@@ -1869,7 +1869,7 @@ msgid "Change server"
 msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
-msgid "Change the name, description or appearance."
+msgid "Change the name, description, template or appearance."
 msgstr ""
 
 #: src/features/settings/security/SecurityPage.tsx
@@ -3256,6 +3256,10 @@ msgstr ""
 msgid "Entry date & time"
 msgstr ""
 
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Entry template"
+msgstr ""
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Entry title"
 msgstr ""
@@ -3296,6 +3300,10 @@ msgstr ""
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Every journal, entry, and its metadata."
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Every new entry in this journal starts with this text."
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
@@ -3717,6 +3725,10 @@ msgstr ""
 
 #: src/lib/journalIcons.ts
 msgid "House"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "How am I feeling?"
 msgstr ""
 
 #: src/features/settings/profile/ProfilePage.tsx
@@ -5936,6 +5948,10 @@ msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "One Markdown file per Moment with media. Open it as an Obsidian vault."
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "One win today:"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -9196,6 +9212,10 @@ msgstr ""
 
 #: src/features/editor/LeaveEditorDialog.tsx
 msgid "What you added isn’t in your journal yet."
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "What’s on my mind?"
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx

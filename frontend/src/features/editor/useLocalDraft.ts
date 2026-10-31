@@ -104,7 +104,7 @@ export type UseLocalDraftOptions = {
   /**
    * When true, skip saving (and remove any previously stored copy) if the
    * draft has no meaningful user content — empty, whitespace-only, or only
-   * `seededPromptText` with no title or media. Used for brand-new entries that
+   * `seededPromptText` or `seededTemplate` with no title or media. Used for brand-new entries that
    * have no server Moment yet.
    */
   skipWhenEmpty?: boolean;
@@ -113,6 +113,8 @@ export type UseLocalDraftOptions = {
    * content when `skipWhenEmpty` is true.
    */
   seededPromptText?: string | null;
+  /** The journal's entry template the body was seeded with, treated the same. */
+  seededTemplate?: string | null;
 };
 
 /**
@@ -148,6 +150,7 @@ export function useLocalDraft({
   onFirstStore,
   skipWhenEmpty = false,
   seededPromptText = null,
+  seededTemplate = null,
 }: UseLocalDraftOptions) {
   const queryClient = useContext(QueryClientContext);
   const [status, setStatus] = useState<DraftStatus>("idle");
@@ -214,6 +217,7 @@ export function useLocalDraft({
     onFirstStore,
     skipWhenEmpty,
     seededPromptText,
+    seededTemplate,
   });
   latest.current = {
     key,
@@ -231,6 +235,7 @@ export function useLocalDraft({
     onFirstStore,
     skipWhenEmpty,
     seededPromptText,
+    seededTemplate,
   };
 
   const cancelPending = useCallback(() => {
@@ -271,7 +276,12 @@ export function useLocalDraft({
 
     if (
       current.skipWhenEmpty &&
-      !hasDraftContent(delta, current.title, current.seededPromptText)
+      !hasDraftContent(
+        delta,
+        current.title,
+        current.seededPromptText,
+        current.seededTemplate,
+      )
     ) {
       return { kind: "empty" };
     }

@@ -84,7 +84,6 @@ import { useLeaveGuard } from "../../lib/useLeaveGuard";
 import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { PromptPickerDialog } from "../prompts/PromptPickerDialog";
-import { prependPromptHeading } from "../prompts/promptSeed";
 import { Byline } from "../sharing/Byline";
 import {
   isSharedJournal,
@@ -133,6 +132,7 @@ import {
   sendEntry,
 } from "./sendEntry";
 import { isExplicitSaveShortcut } from "./shortcuts";
+import { entryTemplateOf, newEntrySeed } from "./templateSeed";
 import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
@@ -461,19 +461,32 @@ export function EntryEditorPage() {
       ? moment.data.note.trim()
       : null;
 
-  const seededInitialContent =
-    promptForEntry && !recovered
-      ? prependPromptHeading(serverInitialContent, promptForEntry.text)
-      : noteToSeed && !recovered
-        ? prependPlainParagraph(serverInitialContent, noteToSeed)
-        : serverInitialContent;
-
   // A new entry can't start in a journal you only view, or, from an old draft
   // on this device, in one you have left.
   const canWriteIn = (id: string | undefined) => {
     const journal = journals.data?.find((item) => item.id === id);
     return Boolean(journal && journalPermissions(journal).can_create_entry);
   };
+  const initialJournalId =
+    (momentId
+      ? (recovered?.draft.journalId ?? entry.data?.journal_id)
+      : [recovered?.draft.journalId, journalId].find(canWriteIn)) ??
+    defaultJournalId(journals.data) ??
+    "";
+
+  // A NEW entry opens on its journal's template, if it has one
+  // (docs/features/journals.md), under any prompt heading. A recovered draft
+  // brings its own content, and an existing entry or a Quick Log handoff owns
+  // its body, so neither is ever templated.
+  const startsFromTemplate = !momentId && !recovered;
+  const seededInitialContent = startsFromTemplate
+    ? newEntrySeed(
+        entryTemplateOf(journals.data, initialJournalId),
+        promptForEntry?.text,
+      )
+    : noteToSeed && !recovered
+      ? prependPlainParagraph(serverInitialContent, noteToSeed)
+      : serverInitialContent;
 
   return (
     <EntryEditorForm
@@ -494,13 +507,8 @@ export function EntryEditorPage() {
             : undefined
           : promptForEntry?.text
       }
-      initialJournalId={
-        (momentId
-          ? (recovered?.draft.journalId ?? entry.data?.journal_id)
-          : [recovered?.draft.journalId, journalId].find(canWriteIn)) ??
-        defaultJournalId(journals.data) ??
-        ""
-      }
+      initialJournalId={initialJournalId}
+      startsFromTemplate={startsFromTemplate}
       initialTitle={recovered?.draft.title ?? entry.data?.title ?? ""}
       journals={journals.data}
       acceptedMedia={formats.data}
@@ -572,6 +580,7 @@ function EntryEditorForm({
   initialPromptId,
   initialPromptText,
   seededNote = false,
+  startsFromTemplate = false,
 }: {
   initialContent: QuillDelta;
   initialJournalId: string;
@@ -609,6 +618,9 @@ function EntryEditorForm({
   /** Quick Log handoff: `moment.note` has been seeded into `initialContent`, so
    *  the first save must also clear it (docs/features/quicklog.md). */
   seededNote?: boolean;
+  /** A NEW entry with no writing yet: its body is the journal's entry template,
+   *  or a blank page. */
+  startsFromTemplate?: boolean;
 }) {
   const { t } = useLingui();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
@@ -679,6 +691,18 @@ function EntryEditorForm({
   const [title, setTitle] = useState(initialTitle);
   const [journalId, setJournalId] = useState(initialJournalId);
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
+  /** `bodyDirty` as of the last keystroke, not the last render. */
+  const bodyTouched = useRef(startsDirty);
+  // Fixed at mount: a draft that opened with its own writing never follows one.
+  const [followsTemplate] = useState(startsFromTemplate);
+  const journalTemplate = followsTemplate
+    ? entryTemplateOf(journals, journalId)
+    : null;
+  /** The template the body was last seeded with. */
+  const [seededTemplate, setSeededTemplate] = useState(journalTemplate);
+  // The seed is a new object on every render, and the surface redraws a changed
+  // document while a save makes it read-only, over what the writer wrote.
+  const [openingContent] = useState(initialContent);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
   /** The last save got no answer, and what this device holds of the writing. */
@@ -848,6 +872,7 @@ function EntryEditorForm({
       !dateChosen.current &&
       !journalDirty,
     seededPromptText,
+    seededTemplate,
   });
 
   /**
@@ -1593,6 +1618,29 @@ function EntryEditorForm({
   const savedOrSaving = mutation.isPending || mutation.isSuccess;
   const saveRef = useRef({ save, pending: savedOrSaving });
   saveRef.current = { save, pending: savedOrSaving };
+
+  // Until the writer starts, the body follows its journal's template. It changes
+  // when they pick another journal, and when the editor opened with the journal
+  // list kept on this device and the current one arrives.
+  useEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface || journalTemplate === seededTemplate) return;
+    if (bodyDirty || bodyTouched.current || savedOrSaving) return;
+    if (surface.isComposing()) return;
+    surface.replaceSeed(newEntrySeed(journalTemplate, initialPromptText));
+    setSeededTemplate(journalTemplate);
+    // A copy stored for the title alone holds the old body.
+    if (dirty) keepLocally();
+  }, [
+    bodyDirty,
+    dirty,
+    initialPromptText,
+    journalTemplate,
+    keepLocally,
+    savedOrSaving,
+    seededTemplate,
+  ]);
+
   const sharedIncomplete = t`Something you shared could not be added. Share it again.`;
   const addSharedContent = async () => {
     takingShared.current++;
@@ -1667,16 +1715,21 @@ function EntryEditorForm({
   // document is still blank and withdrawn the moment the writer types, adds
   // media, or picks a prompt. `EditorToolbar` renders the button and reserves
   // its width in `toolbarFit`; this decides when it is offered at all.
-  const startedEmpty = !(initialContent.ops ?? []).some((op) =>
-    typeof op.insert === "string"
-      ? op.insert.trim().length > 0
-      : Boolean(op.insert),
-  );
+  const startedEmpty = followsTemplate
+    ? !initialPromptText
+    : !(initialContent.ops ?? []).some((op) =>
+        typeof op.insert === "string"
+          ? op.insert.trim().length > 0
+          : Boolean(op.insert),
+      );
+  // An untouched template still counts as an empty entry: its words are the
+  // journal's questions, not the writer's, so the prompt offer stays.
+  const untouchedTemplate = seededTemplate !== null && !bodyDirty;
   const showPromptCta =
     !bannerPromptText &&
     !mutation.isPending &&
     startedEmpty &&
-    wordCount === 0 &&
+    (wordCount === 0 || untouchedTemplate) &&
     inlineMediaPathSet.size === 0;
 
   const [dateError, setDateError] = useState("");
@@ -2391,7 +2444,7 @@ function EntryEditorForm({
           <QuillSurface
             ref={surfaceRef}
             editorId={moment?.entry?.id ?? moment?.id ?? "new-entry"}
-            initialContent={initialContent}
+            initialContent={followsTemplate ? openingContent : initialContent}
             formats={EDITOR_FORMATS}
             onFiles={
               textOnly
@@ -2399,6 +2452,7 @@ function EntryEditorForm({
                 : (files, index) => void media.attach(files, index)
             }
             onUserChange={() => {
+              bodyTouched.current = true;
               setBodyDirty(true);
               keepLocally();
             }}
