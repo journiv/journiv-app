@@ -103,3 +103,49 @@ def test_media_library_filters_by_entity_scope(
     scoped = library(activity_ids=[activity["id"]])
     assert [item["id"] for item in scoped] == [in_media["id"]]
     assert [item["moment_id"] for item in scoped] == [in_scope["id"]]
+
+
+def test_media_library_filters_by_mood_people_and_goal_scope(
+    api_client: JournivApiClient,
+    api_user: ApiUser,
+    moment_factory,
+):
+    token = api_user.access_token
+    mood = api_client.create_mood(token, name="Serene")
+    alice = api_client.request(
+        "POST", "/people/", token=token, json={"name": "Alice"}, expected=(201,)
+    ).json()
+    activity = api_client.create_activity(token, name="Swimming")
+    goal = api_client.create_goal(
+        token, title="Swim daily", frequency_type="daily", activity_id=activity["id"]
+    )
+
+    calm = moment_factory(note="Calm morning", primary_mood_id=mood["id"])
+    with_alice = moment_factory(note="Coffee with Alice")
+    api_client.request(
+        "PUT", f"/moments/{with_alice['id']}/people", token=token,
+        json={"person_ids": [alice["id"]]}, expected=(200,),
+    )
+    swim = moment_factory(
+        note="Morning swim", mood_activity=[{"activity_id": activity["id"]}]
+    )
+    at_home = moment_factory(note="At home")
+    calm_media = upload_sample_media(api_client, token, calm["id"], filename="calm.jpg")
+    alice_media = upload_sample_media(api_client, token, with_alice["id"], filename="alice.jpg")
+    swim_media = upload_sample_media(api_client, token, swim["id"], filename="swim.jpg")
+    upload_sample_media(api_client, token, at_home["id"], filename="home.jpg")
+
+    def library(**params):
+        return api_client.request(
+            "GET", "/media", token=token, params=params, expected=(200,),
+        ).json()["items"]
+
+    # Only completed media is listed; processing may finish asynchronously.
+    deadline = time.monotonic() + 30
+    while len(library()) < 4 and time.monotonic() < deadline:
+        time.sleep(0.5)
+    assert len(library()) == 4
+
+    assert [item["id"] for item in library(mood_ids=[mood["id"]])] == [calm_media["id"]]
+    assert [item["id"] for item in library(person_ids=[alice["id"]])] == [alice_media["id"]]
+    assert [item["id"] for item in library(goal_id=goal["id"])] == [swim_media["id"]]

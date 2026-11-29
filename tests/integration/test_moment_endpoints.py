@@ -517,3 +517,56 @@ def test_moment_calendar_filters_by_entity_scope(
         api_user.access_token, activity_ids=[activity["id"]]
     )
     assert [m["id"] for m in listed] == [with_activity["id"]]
+
+
+def test_moment_calendar_filters_by_mood_people_and_goal_scope(
+    api_client: JournivApiClient,
+    api_user: ApiUser,
+    moment_factory,
+):
+    token = api_user.access_token
+    mood = api_client.create_mood(token, name="Serene")
+    alice = api_client.request(
+        "POST", "/people/", token=token, json={"name": "Alice"}, expected=(201,)
+    ).json()
+    bob = api_client.request(
+        "POST", "/people/", token=token, json={"name": "Bob"}, expected=(201,)
+    ).json()
+    activity = api_client.create_activity(token, name="Swimming")
+    goal = api_client.create_goal(
+        token, title="Swim daily", frequency_type="daily", activity_id=activity["id"]
+    )
+
+    moment_factory(note="Calm morning", logged_date="2026-05-03", primary_mood_id=mood["id"])
+    with_alice = moment_factory(note="Coffee with Alice", logged_date="2026-05-05")
+    with_both = moment_factory(note="Dinner with Alice and Bob", logged_date="2026-05-06")
+    api_client.request(
+        "PUT", f"/moments/{with_alice['id']}/people", token=token,
+        json={"person_ids": [alice["id"]]}, expected=(200,),
+    )
+    api_client.request(
+        "PUT", f"/moments/{with_both['id']}/people", token=token,
+        json={"person_ids": [alice["id"], bob["id"]]}, expected=(200,),
+    )
+    moment_factory(
+        note="Morning swim",
+        logged_date="2026-05-08",
+        mood_activity=[{"activity_id": activity["id"]}],
+    )
+    moment_factory(note="Stayed in", logged_date="2026-05-08")
+
+    def days(**params):
+        body = api_client.request(
+            "GET",
+            "/moments/calendar",
+            token=token,
+            params={"start_date": "2026-05-01", "end_date": "2026-05-31", **params},
+            expected=(200,),
+        ).json()
+        return {item["logged_date_tz"]: item["moment_count"] for item in body}
+
+    assert days() == {"2026-05-03": 1, "2026-05-05": 1, "2026-05-06": 1, "2026-05-08": 2}
+    assert days(mood_ids=[mood["id"]]) == {"2026-05-03": 1}
+    assert days(person_ids=[alice["id"]]) == {"2026-05-05": 1, "2026-05-06": 1}
+    assert days(person_ids=[alice["id"], bob["id"]], people_match="all") == {"2026-05-06": 1}
+    assert days(goal_id=goal["id"]) == {"2026-05-08": 1}
