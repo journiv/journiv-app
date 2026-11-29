@@ -1,12 +1,14 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const generatedRoot = new URL("../src/api/generated/", import.meta.url);
+const generatedRoot = fileURLToPath(
+  new URL("../src/api/generated/", import.meta.url),
+);
 
-async function snapshot(rootUrl) {
-  const root = rootUrl.pathname;
+async function snapshot(root) {
   const files = new Map();
   async function visit(directory) {
     const entries = await readdir(directory, { withFileTypes: true });
@@ -14,9 +16,10 @@ async function snapshot(rootUrl) {
       const path = join(directory, entry.name);
       if (entry.isDirectory()) await visit(path);
       else {
-        const digest = createHash("sha256")
-          .update(await readFile(path))
-          .digest("hex");
+        // Git's core.autocrlf turns checked-in LF into CRLF on Windows, while
+        // the generator emits LF. Compare source content, not checkout EOLs.
+        const contents = (await readFile(path, "utf8")).replace(/\r\n/g, "\n");
+        const digest = createHash("sha256").update(contents).digest("hex");
         files.set(relative(root, path), digest);
       }
     }

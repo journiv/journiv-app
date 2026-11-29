@@ -3,7 +3,7 @@
  * viewer's. `logged_date_tz` is the authoritative local calendar day and is what
  * the Timeline groups by. See DESIGN.md "Time and grouping".
  */
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { fromZonedTime, getTimezoneOffset, toZonedTime } from "date-fns-tz";
 
 const viewerTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -69,6 +69,34 @@ export function zonedWallTimeToUtcIso(
   // Passing a string avoids `new Date(y, m, …)` normalizing a nonexistent
   // time in the browser's own timezone before it reaches `date-fns-tz`.
   const utc = fromZonedTime(wallTimeIso(parts), timeZone);
+
+  // `fromZonedTime` chooses the later occurrence for an ambiguous fall-back
+  // wall time. Find every offset around the candidate instant, keep offsets
+  // that round-trip to the requested wall clock, and choose the earlier UTC
+  // instant when both occurrences are valid.
+  const offsets = new Set<number>();
+  for (let hours = -48; hours <= 48; hours += 6) {
+    offsets.add(
+      getTimezoneOffset(
+        timeZone,
+        new Date(utc.getTime() + hours * 60 * 60 * 1000),
+      ),
+    );
+  }
+  const validCandidates = [...offsets]
+    .map((offset) => new Date(wallTimeValue(parts) - offset))
+    .filter((candidate) => {
+      const rendered = wallTimePartsInZone(candidate.toISOString(), timeZone);
+      return (
+        rendered.year === year &&
+        rendered.month === month &&
+        rendered.day === day &&
+        rendered.hour === hour &&
+        rendered.minute === minute
+      );
+    })
+    .sort((left, right) => left.getTime() - right.getTime());
+  if (validCandidates.length) return validCandidates[0].toISOString();
 
   // For a nonexistent time, date-fns-tz's result round-trips to a wall-clock
   // time before the requested one. Add that difference to preserve the

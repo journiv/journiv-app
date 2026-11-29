@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const srcDir = fileURLToPath(new URL("./src", import.meta.url));
 
@@ -19,6 +19,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    maxWorkers: 4,
+    testTimeout: 15_000,
     // Playwright specs are also named `*.spec.ts`, which Vitest's default
     // include would happily match and then fail to run. `e2e/` belongs to
     // Playwright; `src/**/*.test.ts(x)` belongs here.

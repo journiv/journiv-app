@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sessionStore } from "../../../api/auth/session";
 import {
   isOfflineReadingEnabled,
   purgeOfflineCache,
@@ -11,10 +12,13 @@ import {
   promptInstall,
   subscribeToInstallPrompt,
 } from "../../../app/pwa/installPrompt";
-import { sessionStore } from "../../../api/auth/session";
 import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
+import {
+  photoExifSuggestionsEnabled,
+  setPhotoExifSuggestionsEnabled,
+} from "../../../lib/photoExifPreference";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 function useInstallAvailability() {
@@ -88,6 +92,10 @@ export function AppSettingsPage() {
   const { standalone, canPrompt } = useInstallAvailability();
   const [prompting, setPrompting] = useState(false);
   const [readingEnabled, setReadingEnabled] = useState(isOfflineReadingEnabled);
+  const [exifSuggestions, setExifSuggestions] = useState(
+    photoExifSuggestionsEnabled,
+  );
+  const [exifSettingsError, setExifSettingsError] = useState(false);
   const [updatingReading, setUpdatingReading] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -197,6 +205,38 @@ export function AppSettingsPage() {
             Clear offline data
           </Button>
         </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Photo metadata"
+        intro="Read capture dates and GPS coordinates from uploaded photos on this device. Nothing is recorded until you choose to use a suggestion."
+      >
+        <SettingsRow
+          label="Suggest photo date and location"
+          htmlFor="photo-exif-suggestions"
+          description="Photo metadata is read in your browser and is not uploaded separately."
+          inline
+        >
+          <Switch
+            id="photo-exif-suggestions"
+            checked={exifSuggestions}
+            onCheckedChange={(checked) => {
+              const enabled = checked === true;
+              try {
+                setPhotoExifSuggestionsEnabled(enabled);
+                setExifSuggestions(enabled);
+                setExifSettingsError(false);
+              } catch {
+                setExifSettingsError(true);
+              }
+            }}
+          />
+        </SettingsRow>
+        {exifSettingsError && (
+          <p className="jv-settings__alert" role="alert">
+            This preference couldn’t be saved in this browser.
+          </p>
+        )}
       </SettingsSection>
 
       {storageError && (
