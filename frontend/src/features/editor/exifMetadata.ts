@@ -119,8 +119,17 @@ export async function readPhotoExif(file: File): Promise<PhotoExifSuggestion> {
       gps: true,
       reviveValues: true,
     })) as ExifTags | undefined;
+    const rawDateTags = tags?.OffsetTimeOriginal
+      ? ((await parse(file, {
+          pick: ["DateTimeOriginal"],
+          reviveValues: false,
+        })) as ExifTags | undefined)
+      : undefined;
     const result: PhotoExifSuggestion = {};
-    const date = capturedAt(tags?.DateTimeOriginal, tags?.OffsetTimeOriginal);
+    const date = capturedAt(
+      rawDateTags?.DateTimeOriginal ?? tags?.DateTimeOriginal,
+      tags?.OffsetTimeOriginal,
+    );
     if (date) result.capturedAt = date;
     const latitude = tags?.latitude;
     const longitude = tags?.longitude;

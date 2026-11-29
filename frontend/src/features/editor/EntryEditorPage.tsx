@@ -1510,7 +1510,15 @@ function EntryEditorForm({
                     }}
                   >
                     Use photo date:{" "}
-                    {new Date(photoSuggestion.capturedAt.utc).toLocaleString()}
+                    {formatDayLong(
+                      photoSuggestion.capturedAt.utc,
+                      photoSuggestion.capturedAt.timezone,
+                    )}{" "}
+                    {formatTimeOfDay(
+                      photoSuggestion.capturedAt.utc,
+                      photoSuggestion.capturedAt.timezone,
+                    )}{" "}
+                    ({photoSuggestion.capturedAt.timezone})
                   </Button>
                 )}
                 {photoSuggestion.location && (

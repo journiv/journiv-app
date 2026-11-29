@@ -28,6 +28,7 @@ describe("photo EXIF suggestions", () => {
       expect.objectContaining({
         pick: [
           "DateTimeOriginal",
+          "OffsetTimeOriginal",
           "GPSLatitude",
           "GPSLatitudeRef",
           "GPSLongitude",
