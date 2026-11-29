@@ -71,4 +71,21 @@ describe("photo EXIF suggestions", () => {
     vi.mocked(parse).mockRejectedValueOnce(new Error("bad metadata"));
     await expect(readPhotoExif(jpg("broken.jpg"))).resolves.toEqual({});
   });
+
+  it("falls back to the revived date when the capture offset is invalid", async () => {
+    vi.mocked(parse).mockResolvedValue({
+      DateTimeOriginal: new Date("2024-03-10T07:30:00Z"),
+      OffsetTimeOriginal: "+99:00",
+    });
+
+    await expect(
+      readPhotoExif(jpg("invalid-offset.jpg")),
+    ).resolves.toMatchObject({
+      capturedAt: {
+        utc: "2024-03-10T07:30:00.000Z",
+        timezone: expect.any(String),
+      },
+    });
+    expect(parse).toHaveBeenCalledTimes(1);
+  });
 });
