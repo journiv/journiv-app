@@ -7,8 +7,8 @@ export type PhotoExifSuggestion = {
 
 type ExifTags = {
   DateTimeOriginal?: Date | string;
-  GPSLatitude?: number;
-  GPSLongitude?: number;
+  latitude?: number;
+  longitude?: number;
 };
 
 function validCoordinates(latitude: unknown, longitude: unknown) {
@@ -35,15 +35,21 @@ export async function readPhotoExif(file: File): Promise<PhotoExifSuggestion> {
   try {
     const { parse } = await import("exifr");
     const tags = (await parse(file, {
-      pick: ["DateTimeOriginal", "GPSLatitude", "GPSLongitude"],
+      pick: [
+        "DateTimeOriginal",
+        "GPSLatitude",
+        "GPSLatitudeRef",
+        "GPSLongitude",
+        "GPSLongitudeRef",
+      ],
       gps: true,
       reviveValues: true,
     })) as ExifTags | undefined;
     const result: PhotoExifSuggestion = {};
     const date = capturedAt(tags?.DateTimeOriginal);
     if (date) result.capturedAt = date;
-    const latitude = tags?.GPSLatitude;
-    const longitude = tags?.GPSLongitude;
+    const latitude = tags?.latitude;
+    const longitude = tags?.longitude;
     if (
       typeof latitude === "number" &&
       typeof longitude === "number" &&
