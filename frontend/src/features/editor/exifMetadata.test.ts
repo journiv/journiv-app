@@ -88,4 +88,39 @@ describe("photo EXIF suggestions", () => {
     });
     expect(parse).toHaveBeenCalledTimes(1);
   });
+
+  it("omits impossible capture dates while keeping valid GPS coordinates", async () => {
+    vi.mocked(parse)
+      .mockResolvedValueOnce({
+        DateTimeOriginal: new Date("2024-03-01T12:00:00Z"),
+        OffsetTimeOriginal: "+00:00",
+        latitude: 12.5,
+        longitude: -42.25,
+      })
+      .mockResolvedValueOnce({ DateTimeOriginal: "2024:02:30 12:00:00" });
+
+    await expect(
+      readPhotoExif(jpg("impossible-date.jpg")),
+    ).resolves.toEqual({
+      location: { latitude: 12.5, longitude: -42.25 },
+    });
+  });
+
+  it("keeps valid raw capture dates with an explicit offset", async () => {
+    vi.mocked(parse)
+      .mockResolvedValueOnce({
+        DateTimeOriginal: new Date("2024-02-28T12:00:00Z"),
+        OffsetTimeOriginal: "+00:00",
+      })
+      .mockResolvedValueOnce({ DateTimeOriginal: "2024:02:28 12:00:00" });
+
+    await expect(
+      readPhotoExif(jpg("valid-offset.jpg")),
+    ).resolves.toMatchObject({
+      capturedAt: {
+        utc: "2024-02-28T12:00:00.000Z",
+        timezone: "+00:00",
+      },
+    });
+  });
 });
