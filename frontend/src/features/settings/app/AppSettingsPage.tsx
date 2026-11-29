@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+﻿import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { sessionStore } from "../../../api/auth/session";
 import {
@@ -17,6 +17,10 @@ import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
+import {
+  photoExifSuggestionsEnabled,
+  setPhotoExifSuggestionsEnabled,
+} from "../../../lib/photoExifPreference";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 function useInstallAvailability() {
@@ -70,7 +74,7 @@ function useStorageEstimate() {
 }
 
 /**
- * Settings → Install & offline (docs/features/pwa.md). Install is a one-time
+ * Settings â†’ Install & offline (docs/features/pwa.md). Install is a one-time
  * setup action, never an unsolicited banner or interstitial (DESIGN.md
  * product character) -- this page is the only place it appears.
  */
@@ -79,6 +83,10 @@ export function AppSettingsPage() {
   const { standalone, canPrompt } = useInstallAvailability();
   const [prompting, setPrompting] = useState(false);
   const [readingEnabled, setReadingEnabled] = useState(isOfflineReadingEnabled);
+  const [exifSuggestions, setExifSuggestions] = useState(
+    photoExifSuggestionsEnabled,
+  );
+  const [exifSettingsError, setExifSettingsError] = useState(false);
   const [updatingReading, setUpdatingReading] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -108,8 +116,8 @@ export function AppSettingsPage() {
       setReadingEnabled(previous);
       setStorageError(
         checked
-          ? t`Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again.`
-          : t`Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again.`,
+          ? t`Offline reading couldnâ€™t be enabled. Check that this browser allows site storage, then try again.`
+          : t`Offline reading couldnâ€™t be disabled. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setUpdatingReading(false);
@@ -124,7 +132,7 @@ export function AppSettingsPage() {
       setClearOpen(false);
     } catch {
       setStorageError(
-        t`Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.`,
+        t`Offline data couldnâ€™t be cleared. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setClearing(false);
@@ -136,7 +144,7 @@ export function AppSettingsPage() {
     : ios
       ? secureContext
         ? t`On iPhone or iPad: tap Share, then Add to Home Screen.`
-        : t`On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut.`
+        : t`On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline â€” only the online-only shortcut.`
       : canPrompt
         ? t`Add Journiv to this device's home screen or app list for a faster launch and no browser chrome.`
         : secureContext
@@ -194,6 +202,38 @@ export function AppSettingsPage() {
             <Trans>Clear offline data</Trans>
           </Button>
         </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Photo metadata"
+        intro="Read capture dates and GPS coordinates from uploaded photos on this device. Nothing is recorded until you choose to use a suggestion."
+      >
+        <SettingsRow
+          label="Suggest photo date and location"
+          htmlFor="photo-exif-suggestions"
+          description="Photo metadata is read in your browser and is not uploaded separately."
+          inline
+        >
+          <Switch
+            id="photo-exif-suggestions"
+            checked={exifSuggestions}
+            onCheckedChange={(checked) => {
+              const enabled = checked === true;
+              try {
+                setPhotoExifSuggestionsEnabled(enabled);
+                setExifSuggestions(enabled);
+                setExifSettingsError(false);
+              } catch {
+                setExifSettingsError(true);
+              }
+            }}
+          />
+        </SettingsRow>
+        {exifSettingsError && (
+          <p className="jv-settings__alert" role="alert">
+            This preference couldnâ€™t be saved in this browser.
+          </p>
+        )}
       </SettingsSection>
 
       {storageError && (

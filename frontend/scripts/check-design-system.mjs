@@ -86,7 +86,7 @@ const TOKEN_FACTS = [
 
 function walk(dir, extensions) {
   return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
+    const path = normalizePath(join(dir, name));
     if (statSync(path).isDirectory()) {
       return name === "generated" ? [] : walk(path, extensions);
     }
@@ -95,6 +95,10 @@ function walk(dir, extensions) {
       : [];
   });
 }
+
+// `path.join` uses backslashes on Windows; all rule lists below use
+// repository-style forward slashes so exclusions match on every platform.
+const normalizePath = (path) => path.replaceAll("\\", "/");
 
 /** Strips comments, so a hex code in an explanatory note is not a violation. */
 const withoutComments = (source) =>
@@ -321,7 +325,7 @@ function checkVisibilityHelpersAreUnlayered() {
       ...indexCss.matchAll(
         /@import\s+["'](\.\/[^"']+)["']\s+layer(?:\([^)]*\))?\s*;/g,
       ),
-    ].map(([, path]) => join("src/styles", path)),
+    ].map(([, path]) => normalizePath(join("src/styles", path))),
   );
   const helpers = ["jv-desktop-only", "jv-compact-only"];
   const violations = [];
