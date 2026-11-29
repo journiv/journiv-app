@@ -38,6 +38,7 @@ from app.core.exceptions import (
 from app.core.logging_config import LogCategory, log_warning
 from app.core.media_signing import (
     attach_signed_urls,
+    attach_signed_urls_with_original_fallback,
     is_signature_expired,
 )
 from app.core.signing import verify_media_signature
@@ -254,8 +255,9 @@ async def upload_media(
                 )
 
         response = MomentMediaResponse.model_validate(media_record)
-        return attach_signed_urls(
+        return attach_signed_urls_with_original_fallback(
             response,
+            media_record,
             str(current_user.id),
             include_incomplete=True,
         )
@@ -477,7 +479,11 @@ async def get_media_signed(
             # For internal media, fetch file info while we have the session
             if has_local_file or external_provider != "immich":
                 file_info = await media_service.get_media_file_for_serving(
-                    media_id, uid, session, range_header
+                    media_id,
+                    uid,
+                    session,
+                    range_header,
+                    allow_display_version=True,
                 )
         # Session is now closed - DB connection released
 

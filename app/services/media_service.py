@@ -2526,7 +2526,15 @@ class MediaService:
             "range_info": self._parse_range_header(range_header, file_size=file_size),
         }
 
-    async def get_media_file_for_serving(self, media_id: uuid.UUID, user_id: uuid.UUID, session: Session, range_header: Optional[str] = None) -> Dict[str, Any]:
+    async def get_media_file_for_serving(
+        self,
+        media_id: uuid.UUID,
+        user_id: uuid.UUID,
+        session: Session,
+        range_header: Optional[str] = None,
+        *,
+        allow_display_version: bool = False,
+    ) -> Dict[str, Any]:
         """Get media file information for serving with optional range support.
 
         Args:
@@ -2534,6 +2542,7 @@ class MediaService:
             user_id: UUID of the user requesting the media
             session: Database session
             range_header: Optional Range header value
+            allow_display_version: Serve a browser-compatible display copy when available.
 
         Returns:
             Dict with file_path, file_size, content_type, and optional range info
@@ -2545,7 +2554,7 @@ class MediaService:
         return await self._build_media_file_info(
             media,
             range_header=range_header,
-            allow_display_version=False,
+            allow_display_version=allow_display_version,
         )
 
     async def process_moment_media(self, moment_id: uuid.UUID, user_id: uuid.UUID, session: Session) -> int:

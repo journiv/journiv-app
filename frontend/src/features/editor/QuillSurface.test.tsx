@@ -334,6 +334,36 @@ describe("QuillSurface", () => {
     expect(ref.current?.getContents()).toEqual(before);
   });
 
+  it("refreshes a media embed source by media id without removing the embed", () => {
+    const mediaId = "aaaaaaaa-1111-1111-1111-111111111111";
+    const ref = createRef<QuillSurfaceHandle>();
+    render(
+      <QuillSurface
+        ref={ref}
+        editorId="refresh-media-source"
+        initialContent={{ ops: [{ insert: "Note\n" }] }}
+        formats={[...JOURNIV_DELTA_FORMATS, "image"]}
+      />,
+    );
+    const oldSource = `/api/v1/media/${mediaId}/signed?uid=u&exp=1&sig=old`;
+    const newSource = `/api/v1/media/${mediaId}/signed?uid=u&exp=2&sig=new`;
+    act(() => ref.current?.insertMedia("image", oldSource));
+
+    let updated = false;
+    act(() => {
+      updated =
+        ref.current?.updateMediaSourceForMediaId(mediaId, newSource) ?? false;
+    });
+
+    expect(updated).toBe(true);
+    expect(ref.current?.getContents().ops).toContainEqual({
+      insert: { image: newSource },
+    });
+    expect(ref.current?.getContents().ops).not.toContainEqual({
+      insert: { image: oldSource },
+    });
+  });
+
   it("formats ranged inline and line selections through the imperative adapter", () => {
     const ref = createRef<QuillSurfaceHandle>();
     const stateChanged = vi.fn();
