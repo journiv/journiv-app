@@ -44,7 +44,11 @@ import { useMomentMedia } from "../../components/journiv/useMomentMedia";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { browserTimeZone } from "../../lib/datetime";
+import {
+  browserTimeZone,
+  formatDayLong,
+  formatTimeOfDay,
+} from "../../lib/datetime";
 import { coordinateLabel } from "../../lib/geolocation";
 import { defaultJournalId } from "../../lib/journalOrder";
 import { mediaPath } from "../../lib/mediaUrl";
@@ -1410,7 +1414,15 @@ function EntryEditorForm({
                     }}
                   >
                     Use photo date:{" "}
-                    {new Date(photoSuggestion.capturedAt.utc).toLocaleString()}
+                    {formatDayLong(
+                      photoSuggestion.capturedAt.utc,
+                      photoSuggestion.capturedAt.timezone,
+                    )}{" "}
+                    {formatTimeOfDay(
+                      photoSuggestion.capturedAt.utc,
+                      photoSuggestion.capturedAt.timezone,
+                    )}{" "}
+                    ({photoSuggestion.capturedAt.timezone})
                   </Button>
                 )}
                 {photoSuggestion.location && (
