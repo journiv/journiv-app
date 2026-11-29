@@ -99,9 +99,13 @@ export function ReaderPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteAudioOpen, setDeleteAudioOpen] = useState(false);
   // Kept after close so the dialog keeps its title while it animates out.
-  const [audioToDelete, setAudioToDelete] = useState({ id: "", title: "" });
-  const audioToDeleteId = useRef("");
-  audioToDeleteId.current = audioToDelete.id;
+  const [audioToDelete, setAudioToDelete] = useState({
+    id: "",
+    title: "",
+    token: Symbol(),
+  });
+  const currentAudioDeleteToken = useRef(audioToDelete.token);
+  currentAudioDeleteToken.current = audioToDelete.token;
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -176,7 +180,7 @@ export function ReaderPage() {
   useEffect(() => {
     viewerPushed.current = false;
     setDeleteAudioOpen(false);
-    setAudioToDelete({ id: "", title: "" });
+    setAudioToDelete({ id: "", title: "", token: Symbol() });
   }, [momentId, journalId]);
 
   const setMediaParam = useCallback(
@@ -298,12 +302,13 @@ export function ReaderPage() {
   });
   // Deleting one attachment never prunes its Moment, so the reader stays where
   // it is and simply loses the item. Success closes only the confirmation it
-  // was started from: a route change can have replaced the target meanwhile.
+  // was started from: a route change or a reopened confirmation for the same
+  // item can have replaced it meanwhile, so the media id alone cannot tell.
   const removeAudio = useMutation({
-    mutationFn: (mediaId: string) =>
+    mutationFn: ({ mediaId }: { mediaId: string; token: symbol }) =>
       deleteMomentMedia(queryClient, momentId, mediaId),
-    onSuccess: (_result, mediaId) => {
-      if (audioToDeleteId.current === mediaId) setDeleteAudioOpen(false);
+    onSuccess: (_result, { token }) => {
+      if (currentAudioDeleteToken.current === token) setDeleteAudioOpen(false);
     },
   });
   const download = useMutation({
@@ -457,7 +462,11 @@ export function ReaderPage() {
         separatorBefore: row === firstReadyRow && entryActions.length > 0,
         onSelect: () => {
           removeAudio.reset();
-          setAudioToDelete({ id: item.id, title: dialogTitle });
+          setAudioToDelete({
+            id: item.id,
+            title: dialogTitle,
+            token: Symbol(),
+          });
           setDeleteAudioOpen(true);
         },
       },
@@ -516,7 +525,12 @@ export function ReaderPage() {
         onOpenChange={setDeleteAudioOpen}
         deleting={removeAudio.isPending}
         failed={removeAudio.isError}
-        onConfirm={() => removeAudio.mutate(audioToDelete.id)}
+        onConfirm={() =>
+          removeAudio.mutate({
+            mediaId: audioToDelete.id,
+            token: audioToDelete.token,
+          })
+        }
       />
 
       <div className="jv-reader__scroll">
