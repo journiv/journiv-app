@@ -335,11 +335,11 @@ describe("Library · Activities", () => {
       effectAllowed: "",
       dropEffect: "",
       setData: vi.fn(),
-      getData: vi.fn(() => journal.id),
+      getData: vi.fn(() => read.id),
     };
-    fireEvent.dragStart(journalRow!, { dataTransfer });
-    fireEvent.dragOver(readRow!, { dataTransfer });
-    fireEvent.drop(readRow!, { dataTransfer });
+    fireEvent.dragStart(readRow!, { dataTransfer });
+    fireEvent.dragOver(journalRow!, { dataTransfer });
+    fireEvent.drop(journalRow!, { dataTransfer });
 
     await waitFor(() =>
       expect(api.reorderActivities).toHaveBeenCalledWith({

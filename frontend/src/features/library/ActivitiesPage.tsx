@@ -531,11 +531,7 @@ export function ActivitiesPage() {
                                 )
                               }
                               onDrop={(draggedId) =>
-                                reorderWithinGroup(
-                                  members,
-                                  draggedId,
-                                  activity.id,
-                                )
+                                reorderByDrop(members, draggedId, activity.id)
                               }
                               onEdit={() =>
                                 setActivityForm({
@@ -602,11 +598,7 @@ export function ActivitiesPage() {
                             )
                           }
                           onDrop={(draggedId) =>
-                            reorderWithinGroup(
-                              ungrouped,
-                              draggedId,
-                              activity.id,
-                            )
+                            reorderByDrop(ungrouped, draggedId, activity.id)
                           }
                           onEdit={() =>
                             setActivityForm({ mode: "edit", activity })
