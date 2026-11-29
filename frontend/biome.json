@@ -13,7 +13,6 @@
     ]
   },
   "formatter": {
-    "lineEnding": "lf",
     "indentStyle": "space",
     "indentWidth": 2
   },
