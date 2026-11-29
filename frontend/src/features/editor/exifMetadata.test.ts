@@ -12,8 +12,8 @@ describe("photo EXIF suggestions", () => {
   it("returns valid date and GPS values from the original file", async () => {
     vi.mocked(parse).mockResolvedValue({
       DateTimeOriginal: new Date("2020-04-05T12:30:00Z"),
-      GPSLatitude: 12.5,
-      GPSLongitude: -42.25,
+      latitude: 12.5,
+      longitude: -42.25,
     });
 
     await expect(readPhotoExif(jpg("one.jpg"))).resolves.toEqual({
@@ -26,21 +26,27 @@ describe("photo EXIF suggestions", () => {
     expect(parse).toHaveBeenCalledWith(
       expect.any(File),
       expect.objectContaining({
-        pick: ["DateTimeOriginal", "GPSLatitude", "GPSLongitude"],
+        pick: [
+          "DateTimeOriginal",
+          "GPSLatitude",
+          "GPSLatitudeRef",
+          "GPSLongitude",
+          "GPSLongitudeRef",
+        ],
       }),
     );
   });
 
   it("chooses the first date and first GPS-bearing attachment in file order", async () => {
     vi.mocked(parse)
-      .mockResolvedValueOnce({ GPSLatitude: 10, GPSLongitude: 20 })
+      .mockResolvedValueOnce({ latitude: 10, longitude: 20 })
       .mockResolvedValueOnce({
         DateTimeOriginal: new Date("2022-01-02T03:04:05Z"),
       })
       .mockResolvedValueOnce({
         DateTimeOriginal: new Date("2023-01-02T03:04:05Z"),
-        GPSLatitude: 30,
-        GPSLongitude: 40,
+        latitude: 30,
+        longitude: 40,
       });
 
     await expect(
@@ -54,8 +60,8 @@ describe("photo EXIF suggestions", () => {
 
   it("ignores non-image files, invalid coordinates and unreadable EXIF", async () => {
     vi.mocked(parse).mockResolvedValueOnce({
-      GPSLatitude: 91,
-      GPSLongitude: 181,
+      latitude: 91,
+      longitude: 181,
     });
     await expect(
       readPhotoExif(new File(["x"], "sound.mp3", { type: "audio/mpeg" })),
