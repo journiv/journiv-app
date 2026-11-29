@@ -64,6 +64,15 @@ function photoWallClock(value: unknown): PhotoWallClock | undefined {
   };
 }
 
+function isValidCaptureOffset(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = /^([+-])(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return false;
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  return hours < 14 ? minutes < 60 : hours === 14 && minutes === 0;
+}
+
 function capturedAt(
   value: unknown,
   offsetValue: unknown,
@@ -71,29 +80,27 @@ function capturedAt(
   const wallClock = photoWallClock(value);
   if (!wallClock) return;
 
-  if (typeof offsetValue === "string") {
+  if (isValidCaptureOffset(offsetValue)) {
     const offset = /^([+-])(\d{2}):(\d{2})$/.exec(offsetValue);
     if (offset) {
       const [, direction, hours, minutes] = offset;
       const offsetHours = Number(hours);
       const offsetMinutes = Number(minutes);
-      if (offsetHours <= 14 && offsetMinutes < 60) {
-        const sign = direction === "+" ? 1 : -1;
-        const localAsUtc = Date.UTC(
-          wallClock.year,
-          wallClock.month - 1,
-          wallClock.day,
-          wallClock.hour,
-          wallClock.minute,
-          wallClock.second,
-          wallClock.millisecond,
-        );
-        const utc = new Date(
-          localAsUtc - sign * (offsetHours * 60 + offsetMinutes) * 60_000,
-        );
-        if (Number.isFinite(utc.getTime())) {
-          return { utc: utc.toISOString(), timezone: offsetValue };
-        }
+      const sign = direction === "+" ? 1 : -1;
+      const localAsUtc = Date.UTC(
+        wallClock.year,
+        wallClock.month - 1,
+        wallClock.day,
+        wallClock.hour,
+        wallClock.minute,
+        wallClock.second,
+        wallClock.millisecond,
+      );
+      const utc = new Date(
+        localAsUtc - sign * (offsetHours * 60 + offsetMinutes) * 60_000,
+      );
+      if (Number.isFinite(utc.getTime())) {
+        return { utc: utc.toISOString(), timezone: offsetValue };
       }
     }
   }
@@ -119,16 +126,19 @@ export async function readPhotoExif(file: File): Promise<PhotoExifSuggestion> {
       gps: true,
       reviveValues: true,
     })) as ExifTags | undefined;
-    const rawDateTags = tags?.OffsetTimeOriginal
+    const hasValidOffset = isValidCaptureOffset(tags?.OffsetTimeOriginal);
+    const rawDateTags = hasValidOffset
       ? ((await parse(file, {
           pick: ["DateTimeOriginal"],
           reviveValues: false,
         })) as ExifTags | undefined)
       : undefined;
     const result: PhotoExifSuggestion = {};
+    const rawDate = rawDateTags?.DateTimeOriginal;
+    const useRawDate = hasValidOffset && typeof rawDate === "string";
     const date = capturedAt(
-      rawDateTags?.DateTimeOriginal ?? tags?.DateTimeOriginal,
-      tags?.OffsetTimeOriginal,
+      useRawDate ? rawDate : tags?.DateTimeOriginal,
+      useRawDate ? tags?.OffsetTimeOriginal : undefined,
     );
     if (date) result.capturedAt = date;
     const latitude = tags?.latitude;
