@@ -15,6 +15,8 @@ import {
   LogOut,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings,
@@ -54,10 +56,16 @@ export function AppSidebar({
   user,
   loadingUser,
   onNavigate,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   user?: UserResponse;
   loadingUser: boolean;
   onNavigate?: () => void;
+  /** Icon-rail mode: labels are visually hidden, every item keeps a title. */
+  collapsed?: boolean;
+  /** Present only for the persistent desktop nav; the drawer has no rail. */
+  onToggleCollapsed?: () => void;
 }) {
   const { journals, isLoading, isError, refetch } = useJournalLookup();
   const navigate = useNavigate();
@@ -73,9 +81,27 @@ export function AppSidebar({
   const railJournals = active.slice(0, SIDEBAR_MAX);
 
   return (
-    <div className="jv-nav">
+    <div className={cx("jv-nav", collapsed && "is-collapsed")}>
       <div className="jv-nav__brand">
-        <BrandMark wordmark size={24} />
+        {collapsed ? (
+          <BrandMark title="Journiv" size={24} />
+        ) : (
+          <BrandMark wordmark size={24} />
+        )}
+        {onToggleCollapsed && (
+          <IconButton
+            label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="jv-nav__toggle"
+            aria-expanded={!collapsed}
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <PanelLeftOpen aria-hidden="true" size={16} />
+            ) : (
+              <PanelLeftClose aria-hidden="true" size={16} />
+            )}
+          </IconButton>
+        )}
       </div>
 
       {/* Styled as a button, never as a nav item: it must not pick up the
@@ -86,7 +112,8 @@ export function AppSidebar({
         variant="brand"
         className="jv-nav__new"
         disabled={offline}
-        title={offline ? "New entries need a connection" : undefined}
+        title={offline ? "New entries need a connection" : "New entry"}
+        aria-label="New entry"
         {...(offline
           ? {}
           : {
@@ -101,7 +128,7 @@ export function AppSidebar({
             })}
       >
         <Plus aria-hidden="true" size={16} />
-        New entry
+        <span className="jv-nav__label">New entry</span>
       </Button>
 
       {QUICK_LOG_ENABLED ? (
@@ -111,13 +138,15 @@ export function AppSidebar({
         <Button
           variant="outline"
           className="jv-nav__quick-log"
+          title="Quick log"
+          aria-label="Quick log"
           onClick={() => {
             onNavigate?.();
             shell.openQuickLog();
           }}
         >
           <Zap aria-hidden="true" size={16} />
-          Quick log
+          <span className="jv-nav__label">Quick log</span>
         </Button>
       ) : null}
 
@@ -148,7 +177,9 @@ export function AppSidebar({
         <InsightsNavItem onNavigate={onNavigate} />
       </nav>
 
-      <p className="jv-nav__section">Journals</p>
+      <p className="jv-nav__section" hidden={collapsed}>
+        Journals
+      </p>
       <nav className="jv-nav__group" aria-label="Journals">
         {isLoading && (
           <div
@@ -183,7 +214,9 @@ export function AppSidebar({
         {!isLoading && !isError && <AllJournalsItem onNavigate={onNavigate} />}
       </nav>
 
-      <p className="jv-nav__section">Library</p>
+      <p className="jv-nav__section" hidden={collapsed}>
+        Library
+      </p>
       <nav className="jv-nav__group" aria-label="Library">
         <NavItem
           to="/settings/journaling/people"
@@ -314,9 +347,10 @@ function NavItem({
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={typeof children === "string" ? children : undefined}
     >
       {icon}
-      <span className="jv-truncate">{children}</span>
+      <span className="jv-truncate jv-nav__label">{children}</span>
     </Link>
   );
 }
@@ -344,9 +378,10 @@ function JournalNavItem({
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={journal.title}
     >
       <JournalDot journal={journal} size={15} className="jv-nav__item-dot" />
-      <span className="jv-truncate">{journal.title}</span>
+      <span className="jv-truncate jv-nav__label">{journal.title}</span>
     </Link>
   );
 }
@@ -365,9 +400,10 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title="Insights"
     >
       <ChartNoAxesCombined aria-hidden="true" size={16} />
-      <span className="jv-truncate">Insights</span>
+      <span className="jv-truncate jv-nav__label">Insights</span>
     </Link>
   );
 }
@@ -384,9 +420,10 @@ function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title="All journals"
     >
       <Library aria-hidden="true" size={16} />
-      <span className="jv-truncate">All journals</span>
+      <span className="jv-truncate jv-nav__label">All journals</span>
     </Link>
   );
 }
