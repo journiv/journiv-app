@@ -35,9 +35,55 @@ function validCoordinates(latitude: unknown, longitude: unknown) {
   );
 }
 
+function validPhotoWallClock(value: PhotoWallClock) {
+  const { year, month, day, hour, minute, second, millisecond } = value;
+  if (
+    ![
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      millisecond,
+    ].every(Number.isInteger) ||
+    year < 1 ||
+    year > 9999 ||
+    month < 1 ||
+    month > 12 ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59 ||
+    millisecond < 0 ||
+    millisecond > 999
+  ) {
+    return false;
+  }
+
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31,
+    leapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+  return day >= 1 && day <= daysInMonth[month - 1];
+}
+
 function photoWallClock(value: unknown): PhotoWallClock | undefined {
   if (value instanceof Date && Number.isFinite(value.getTime())) {
-    return {
+    const wallClock = {
       year: value.getFullYear(),
       month: value.getMonth() + 1,
       day: value.getDate(),
@@ -46,6 +92,7 @@ function photoWallClock(value: unknown): PhotoWallClock | undefined {
       second: value.getSeconds(),
       millisecond: value.getMilliseconds(),
     };
+    return validPhotoWallClock(wallClock) ? wallClock : undefined;
   }
   if (typeof value !== "string") return;
   const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(
@@ -53,7 +100,7 @@ function photoWallClock(value: unknown): PhotoWallClock | undefined {
   );
   if (!match) return;
   const [, year, month, day, hour, minute, second] = match;
-  return {
+  const wallClock = {
     year: Number(year),
     month: Number(month),
     day: Number(day),
@@ -62,6 +109,7 @@ function photoWallClock(value: unknown): PhotoWallClock | undefined {
     second: Number(second),
     millisecond: 0,
   };
+  return validPhotoWallClock(wallClock) ? wallClock : undefined;
 }
 
 function isValidCaptureOffset(value: unknown): value is string {
