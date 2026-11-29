@@ -293,6 +293,13 @@ the same draft, placeholder, cancellation, processing-poll, and durable-media
 rules as device upload. The asset endpoint is paged, newest-first, and has no
 server filtering; do not invent one in the client.
 
+Uploaded image files may offer `DateTimeOriginal` and GPS suggestions. The
+browser reads EXIF from the original file locally; it does not send EXIF as a
+separate upload. The first available capture date and first GPS-bearing image in
+selection order are offered separately. Accepting a suggestion is explicit and
+never silently replaces existing Moment metadata. A per-device switch is under
+Settings â†’ Install & offline. Immich media is outside this feature.
+
 ## Voice notes
 
 The Voice note control (a microphone toggle at the end of the Insert group, after

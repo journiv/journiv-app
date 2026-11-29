@@ -35,7 +35,11 @@ import {
   momentQuery,
   promptQuery,
 } from "../../api/query/options";
-import { browserTimeZone } from "../../lib/datetime";
+import {
+  browserTimeZone,
+  formatDayLong,
+  formatTimeOfDay,
+} from "../../lib/datetime";
 import { defaultJournalId } from "../../lib/journalOrder";
 import { useCompactViewport } from "../../lib/useCompactViewport";
 import { mediaPath } from "../../lib/mediaUrl";
@@ -51,6 +55,8 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { coordinateLabel } from "../../lib/geolocation";
+import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { PromptPickerDialog } from "../prompts/PromptPickerDialog";
 import { prependPromptHeading } from "../prompts/promptSeed";
@@ -71,6 +77,7 @@ import {
 } from "./DraftRecovery";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
 import { EntryDateControl } from "./EntryDateControl";
+import type { PhotoExifSuggestion } from "./exifMetadata";
 import { SaveStatus } from "./SaveStatus";
 import { acceptAttribute } from "./mediaUpload";
 import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
@@ -558,6 +565,9 @@ function EntryEditorForm({
   /** Cancel on a reopened draft could not put its stored copy back. */
   const [cancelFailed, setCancelFailed] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [photoSuggestion, setPhotoSuggestion] =
+    useState<PhotoExifSuggestion | null>(null);
+  const [photoLocationError, setPhotoLocationError] = useState("");
   const [deleteVoiceNoteId, setDeleteVoiceNoteId] = useState<string | null>(
     null,
   );
@@ -723,12 +733,23 @@ function EntryEditorForm({
     (mediaId: string) => sessionMediaRef.current.push(mediaId),
     [],
   );
+  const handleExifSuggestion = useCallback(
+    (suggestion: PhotoExifSuggestion) => {
+      setPhotoSuggestion((current) => ({
+        capturedAt: current?.capturedAt ?? suggestion.capturedAt,
+        location: current?.location ?? suggestion.location,
+      }));
+    },
+    [],
+  );
 
   const media = useMediaAttachments({
     surfaceRef,
     ensureDraft: ensureMediaDraft,
     onDirty: onMediaDirty,
     onMediaAdded: trackSessionMedia,
+    exifSuggestionsEnabled: photoExifSuggestionsEnabled(),
+    onExifSuggestion: handleExifSuggestion,
   });
 
   // Immich source: shown as a "This device / Immich" choice inside the picker
@@ -846,6 +867,32 @@ function EntryEditorForm({
     },
     [keepLocally, moment, queryClient],
   );
+
+  const applyPhotoLocation = useCallback(async () => {
+    const location = photoSuggestion?.location;
+    if (!location) return;
+    setPhotoLocationError("");
+    const id = await ensureMomentId();
+    if (!id) return;
+    try {
+      await api.updateMoment(id, {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        location_json: {
+          latitude: location.latitude,
+          longitude: location.longitude,
+        },
+      });
+      onDetailsSaved(id);
+      setPhotoSuggestion((current) =>
+        current ? { ...current, location: undefined } : null,
+      );
+    } catch {
+      setPhotoLocationError(
+        "That photo location couldn’t be saved. Try again.",
+      );
+    }
+  }, [ensureMomentId, onDetailsSaved, photoSuggestion?.location]);
 
   /**
    * Removes the media under the cursor from the writing. The file is not
@@ -1430,6 +1477,56 @@ function EntryEditorForm({
               </>
             }
           />
+
+          {(photoSuggestion?.capturedAt || photoSuggestion?.location) && (
+            <section
+              className="jv-editor__photo-suggestions"
+              aria-label="Photo metadata suggestions"
+            >
+              <p className="jv-label">From your photo</p>
+              <p className="jv-meta">
+                Your current entry details stay as they are unless you choose a
+                suggestion.
+              </p>
+              <div className="jv-editor__photo-suggestion-actions">
+                {photoSuggestion.capturedAt && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={dateMutation.isPending || mutation.isPending}
+                    onClick={() => {
+                      const capturedAt = photoSuggestion.capturedAt;
+                      if (!capturedAt) return;
+                      handleDateChange(capturedAt);
+                      setPhotoSuggestion((current) =>
+                        current ? { ...current, capturedAt: undefined } : null,
+                      );
+                    }}
+                  >
+                    Use photo date:{" "}
+                    {new Date(photoSuggestion.capturedAt.utc).toLocaleString()}
+                  </Button>
+                )}
+                {photoSuggestion.location && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={mutation.isPending}
+                    onClick={() => void applyPhotoLocation()}
+                  >
+                    Use photo location:{" "}
+                    {photoSuggestion.location.latitude.toFixed(5)},{" "}
+                    {photoSuggestion.location.longitude.toFixed(5)}
+                  </Button>
+                )}
+              </div>
+              {photoLocationError && (
+                <p className="jv-editor__photo-suggestion-error" role="alert">
+                  {photoLocationError}
+                </p>
+              )}
+            </section>
+          )}
 
           <LocalDraftStatus
             status={localDraft.status}

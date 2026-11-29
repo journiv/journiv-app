@@ -119,6 +119,10 @@ confirmation.
   refreshed when the run stops. The header pill reads Disabled, Syncing,
   Attention needed, Not yet synced, Synced with warnings (last run `partial`)
   or Synced. Rebuild vault is confirmed with its cost but is not destructive.
+- Appearance → Personalize includes a per-device preference for suggesting
+  photo dates and GPS from uploaded image files. Parsing stays in the browser,
+  and extracted values are only saved when the writer accepts an editor
+  suggestion.
 - Support reads available public version/config/license information. Administration
   owns version checking and Plus license registration: it shows cached update
   state, controls automatic checks, permits a rate-limit-aware manual check,
