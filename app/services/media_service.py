@@ -33,6 +33,7 @@ from app.core.exceptions import (
 )
 from app.core.logging_config import log_error, log_file_upload, log_info, log_warning
 from app.core.media_signing import (
+    _extract_media_id_from_source,
     attach_signed_urls,
     attach_signed_urls_with_original_fallback,
     signed_url_for_journiv,
@@ -2334,12 +2335,6 @@ class MediaService:
         if old_delta is None or new_delta is None:
             return [], []
 
-        old_sources = set(extract_media_sources(old_delta))
-        new_sources = set(extract_media_sources(new_delta))
-        orphaned_sources = old_sources - new_sources
-        if not orphaned_sources:
-            return [], []
-
         media_items = effective_session.exec(
             select(MomentMedia).where(MomentMedia.moment_id == moment_id)
         ).all()
@@ -2349,6 +2344,32 @@ class MediaService:
                 source_to_media[media.file_path] = media
             source_to_media[str(media.id)] = media
 
+        # Compare media identities, not raw strings. The new delta is normalized
+        # to bare media ids, but a stored delta can still hold the hydrated
+        # signed URL (entries saved before create-time normalization, imports).
+        # Diffing raw strings would then never match the removed embed to its
+        # MomentMedia row, and the removed image would survive the save.
+        media_by_id = {str(media.id): media for media in media_items}
+        immich_by_asset_id = {
+            str(media.external_asset_id): str(media.id)
+            for media in media_items
+            if media.external_provider == IntegrationProvider.IMMICH.value
+            and media.external_asset_id
+        }
+
+        def identity(source: str) -> str:
+            if source in source_to_media:
+                return str(source_to_media[source].id)
+            return _extract_media_id_from_source(
+                source, media_by_id, immich_by_asset_id
+            ) or source
+
+        old_ids = {identity(s) for s in extract_media_sources(old_delta)}
+        new_ids = {identity(s) for s in extract_media_sources(new_delta)}
+        orphaned_sources = old_ids - new_ids
+        if not orphaned_sources:
+            return [], []
+
         media_files_to_delete: list[dict] = []
         immich_assets_to_remove: list[str] = []
         removed_count = 0
@@ -2356,8 +2377,6 @@ class MediaService:
         for source in orphaned_sources:
             media = source_to_media.get(source)
             if not media:
-                continue
-            if media.file_path in new_sources or str(media.id) in new_sources:
                 continue
 
             force_delete = media.checksum is None
