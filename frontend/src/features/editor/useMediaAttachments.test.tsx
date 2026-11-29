@@ -5,6 +5,9 @@ import { api } from "../../api/client/api";
 import type { QuillSurfaceHandle } from "./QuillSurface";
 import { useMediaAttachments } from "./useMediaAttachments";
 
+const { readExifMock } = vi.hoisted(() => ({ readExifMock: vi.fn() }));
+vi.mock("./exifMetadata", () => ({ readFirstPhotoExif: readExifMock }));
+
 vi.mock("../../api/client/api", () => ({
   api: { deleteMedia: vi.fn(), momentMedia: vi.fn() },
 }));
@@ -64,7 +67,14 @@ function makeSurface() {
 }
 
 function setup(
-  overrides: { ensureDraft?: () => Promise<{ momentId: string } | null> } = {},
+  overrides: {
+    ensureDraft?: () => Promise<{ momentId: string } | null>;
+    exifSuggestionsEnabled?: boolean;
+    onExifSuggestion?: (suggestion: {
+      capturedAt?: { utc: string; timezone: string };
+      location?: { latitude: number; longitude: number };
+    }) => void;
+  } = {},
 ) {
   const { handle, placeholders, embeds } = makeSurface();
   const ref = createRef<QuillSurfaceHandle>();
@@ -78,6 +88,8 @@ function setup(
         overrides.ensureDraft ?? (async () => ({ momentId: "moment-1" })),
       onDirty,
       onMediaAdded,
+      exifSuggestionsEnabled: overrides.exifSuggestionsEnabled,
+      onExifSuggestion: overrides.onExifSuggestion,
     }),
   );
   return { hook, handle, placeholders, embeds, onDirty, onMediaAdded };
@@ -88,6 +100,7 @@ const photo = (name = "photo.jpg") =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  readExifMock.mockResolvedValue({});
   vi.stubGlobal("URL", {
     ...URL,
     createObjectURL: vi.fn(() => "blob:preview"),
@@ -99,6 +112,49 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("useMediaAttachments", () => {
+  it("offers EXIF values from selected photos when suggestions are enabled", async () => {
+    const pending = deferred();
+    uploadMock.mockReturnValue({ promise: pending.promise, abort: vi.fn() });
+    const onExifSuggestion = vi.fn();
+    const suggestion = {
+      capturedAt: { utc: "2020-01-02T03:04:05.000Z", timezone: "UTC" },
+      location: { latitude: 12, longitude: 34 },
+    };
+    readExifMock.mockResolvedValue(suggestion);
+    const { hook } = setup({
+      exifSuggestionsEnabled: true,
+      onExifSuggestion,
+    });
+
+    await act(async () => {
+      void hook.result.current.attach([photo()]);
+      await Promise.resolve();
+    });
+
+    await waitFor(() =>
+      expect(onExifSuggestion).toHaveBeenCalledWith(suggestion),
+    );
+    expect(readExifMock).toHaveBeenCalled();
+  });
+
+  it("does not inspect photos when EXIF suggestions are disabled", async () => {
+    const pending = deferred();
+    uploadMock.mockReturnValue({ promise: pending.promise, abort: vi.fn() });
+    const onExifSuggestion = vi.fn();
+    const { hook } = setup({
+      exifSuggestionsEnabled: false,
+      onExifSuggestion,
+    });
+
+    await act(async () => {
+      void hook.result.current.attach([photo()]);
+      await Promise.resolve();
+    });
+
+    expect(readExifMock).not.toHaveBeenCalled();
+    expect(onExifSuggestion).not.toHaveBeenCalled();
+  });
+
   it("captures the caret, inserts a placeholder, then uploads", async () => {
     const pending = deferred();
     uploadMock.mockReturnValue({ promise: pending.promise, abort: vi.fn() });

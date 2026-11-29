@@ -3,13 +3,14 @@ import { api } from "../../api/client/api";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { uuid } from "../../lib/uuid";
 import type { InlineMediaKind } from "./deltaProfile";
+import { type PhotoExifSuggestion, readFirstPhotoExif } from "./exifMetadata";
 import { pollMediaProcessing } from "./mediaProcessingPoll";
 import {
   MediaUploadError,
   runWithConcurrency,
+  type UploadHandle,
   uploadErrorMessage,
   uploadMedia,
-  type UploadHandle,
 } from "./mediaUpload";
 import type { QuillSurfaceHandle } from "./QuillSurface";
 import { registerPlaceholder } from "./uploadPlaceholder";
@@ -56,12 +57,16 @@ export function useMediaAttachments({
   ensureDraft,
   onDirty,
   onMediaAdded,
+  exifSuggestionsEnabled,
+  onExifSuggestion,
 }: {
   surfaceRef: React.RefObject<QuillSurfaceHandle | null>;
   ensureDraft: () => Promise<{ momentId: string } | null>;
   onDirty: () => void;
   /** Lets the editor track media introduced by this session, for cancel. */
   onMediaAdded: (mediaId: string) => void;
+  exifSuggestionsEnabled?: boolean;
+  onExifSuggestion?: (suggestion: PhotoExifSuggestion) => void;
 }) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [error, setError] = useState("");
@@ -239,6 +244,16 @@ export function useMediaAttachments({
         setAttachments((current) => [...current, ...queued]);
         onDirty();
 
+        if (exifSuggestionsEnabled && onExifSuggestion) {
+          void readFirstPhotoExif(files).then((suggestion) => {
+            if (
+              mounted.current &&
+              (suggestion.capturedAt || suggestion.location)
+            )
+              onExifSuggestion(suggestion);
+          });
+        }
+
         await runWithConcurrency(
           queued.map(
             (attachment) => () => runUpload(attachment, draft.momentId),
@@ -258,7 +273,14 @@ export function useMediaAttachments({
         setError("Could not add that media. Try again.");
       }
     },
-    [ensureDraft, onDirty, runUpload, surfaceRef],
+    [
+      ensureDraft,
+      exifSuggestionsEnabled,
+      onDirty,
+      onExifSuggestion,
+      runUpload,
+      surfaceRef,
+    ],
   );
 
   const retry = useCallback(

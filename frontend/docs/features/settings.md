@@ -92,6 +92,9 @@ confirmation.
   archive picker is the shared `Dropzone` primitive; the source row carries a
   one-line "how to produce this export" hint per supported source (`journiv`,
   `dayone`, `daylio`).
+- Install & offline includes a per-device preference for reading photo dates
+  and GPS from uploaded image files. Parsing stays in the browser, and extracted
+  values are only saved when the writer accepts an editor suggestion.
 - Support reads available public version/config/license information. Administration
   owns version checking and Plus license registration: it shows cached update
   state, controls automatic checks, permits a rate-limit-aware manual check,
