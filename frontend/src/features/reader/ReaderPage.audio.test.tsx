@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
@@ -383,6 +383,81 @@ describe("reader audio actions", () => {
       expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
     );
     expect(screen.queryByRole("slider", { name: "Seek audio" })).toBeNull();
+  });
+
+  it("keeps the reader and the confirmation when the Moment refresh fails", async () => {
+    let refetchFails = false;
+    vi.mocked(api.deleteMedia).mockImplementation(async () => {
+      refetchFails = true;
+      return undefined as never;
+    });
+    vi.mocked(api.moment).mockImplementation(async () => {
+      if (refetchFails) throw new Error("network");
+      return moment;
+    });
+    await openReader();
+    await screen.findByRole("slider", { name: "Seek audio" });
+
+    await chooseDelete();
+
+    expect(
+      await screen.findByText(
+        "The audio clip couldn’t be deleted. Check your connection and try again.",
+      ),
+    ).toBeTruthy();
+    // The modal hides the page from assistive tech, so include hidden nodes.
+    expect(
+      screen.getByRole("heading", { name: "Harbour morning", hidden: true }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Moment not found")).toBeNull();
+  });
+
+  it("closes only the confirmation a delete was started from", async () => {
+    let finishDelete = () => {};
+    vi.mocked(api.deleteMedia).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishDelete = () => resolve(undefined as never);
+        }),
+    );
+    vi.mocked(api.momentMedia).mockImplementation(async (id: string) => [
+      recording({
+        id: `${id}-clip`,
+        signed_url: `/api/v1/media/${id}-clip/signed?sig=abc`,
+      }),
+    ]);
+    const { router } = await openReader();
+    await screen.findByRole("slider", { name: "Seek audio" });
+    await chooseDelete();
+    await waitFor(() =>
+      expect(api.deleteMedia).toHaveBeenCalledWith("moment-1-clip"),
+    );
+
+    await router.navigate({
+      to: "/timeline/$momentId",
+      params: { momentId: "moment-2" },
+      search: { q: "" },
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Moment actions" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete audio clip…" }),
+    );
+    expect(await screen.findByText("Delete this audio clip?")).toBeTruthy();
+
+    // The first Moment has no observer any more, so its refetch is a no-op and
+    // the delete settles within a tick.
+    await act(async () => {
+      finishDelete();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(screen.getByText("Delete this audio clip?")).toBeTruthy();
+    expect(api.deleteMedia).toHaveBeenCalledTimes(1);
   });
 
   it("drops an open confirmation when the reader moves to another Moment", async () => {

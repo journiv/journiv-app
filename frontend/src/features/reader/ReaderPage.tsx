@@ -16,6 +16,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { api } from "../../api/client/api";
+import { isNotFound } from "../../api/client/errors";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { queryKeys } from "../../api/query/keys";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
@@ -99,6 +100,8 @@ export function ReaderPage() {
   const [deleteAudioOpen, setDeleteAudioOpen] = useState(false);
   // Kept after close so the dialog keeps its title while it animates out.
   const [audioToDelete, setAudioToDelete] = useState({ id: "", title: "" });
+  const audioToDeleteId = useRef("");
+  audioToDeleteId.current = audioToDelete.id;
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -294,11 +297,14 @@ export function ReaderPage() {
     },
   });
   // Deleting one attachment never prunes its Moment, so the reader stays where
-  // it is and simply loses the item.
+  // it is and simply loses the item. Success closes only the confirmation it
+  // was started from: a route change can have replaced the target meanwhile.
   const removeAudio = useMutation({
     mutationFn: (mediaId: string) =>
       deleteMomentMedia(queryClient, momentId, mediaId),
-    onSuccess: () => setDeleteAudioOpen(false),
+    onSuccess: (_result, mediaId) => {
+      if (audioToDeleteId.current === mediaId) setDeleteAudioOpen(false);
+    },
   });
   const download = useMutation({
     mutationFn: async (entryId: string) => {
@@ -349,7 +355,9 @@ export function ReaderPage() {
   });
 
   if (moment.isLoading) return <ReaderSkeleton />;
-  if (moment.isError || !moment.data) {
+  // A refresh that fails keeps the Moment already in hand on screen; only a
+  // Moment the server no longer knows is gone.
+  if (!moment.data || isNotFound(moment.error)) {
     return (
       <div className="jv-pane-status">
         <StatusView
