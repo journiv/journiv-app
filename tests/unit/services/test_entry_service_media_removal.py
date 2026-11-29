@@ -132,24 +132,25 @@ def test_shared_thumbnail_survives_until_last_reference_is_removed(tmp_path):
 
     service = MediaService(session)
     service.media_root = tmp_path
-    for rel in (media.thumbnail_path, media.display_path):
+    for rel in (media.thumbnail_path, media.display_path, media.file_path):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes(b"x")
+    # No checksum => storage cannot reference-count, so the delete is forced.
     info = {
-        "file_path": media.file_path, "checksum": None, "force": False,
+        "file_path": media.file_path, "checksum": None, "force": True,
         "thumbnail_path": media.thumbnail_path, "display_path": media.display_path,
     }
 
     session.delete(media)
     session.commit()
-    with patch("app.services.media_storage_service.MediaStorageService.delete_media"):
-        service._delete_media_file_with_reference_count(user.id, info, session)
+    service._delete_media_file_with_reference_count(user.id, info, session)
     assert (tmp_path / info["thumbnail_path"]).exists()
     assert (tmp_path / info["display_path"]).exists()
+    assert (tmp_path / info["file_path"]).exists()
 
     session.delete(twin)
     session.commit()
-    with patch("app.services.media_storage_service.MediaStorageService.delete_media"):
-        service._delete_media_file_with_reference_count(user.id, info, session)
+    service._delete_media_file_with_reference_count(user.id, info, session)
     assert not (tmp_path / info["thumbnail_path"]).exists()
     assert not (tmp_path / info["display_path"]).exists()
+    assert not (tmp_path / info["file_path"]).exists()

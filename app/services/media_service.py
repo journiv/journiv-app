@@ -2289,6 +2289,23 @@ class MediaService:
             log_warning(f"Failed to trigger asset removal task: {exc}")
 
     @staticmethod
+    def _file_path_in_use(session: Session, file_path: str) -> bool:
+        """True when a remaining MomentMedia row still points at this primary file.
+
+        Fails safe: if the check errors, the file is kept.
+        """
+        try:
+            count = session.exec(
+                select(func.count(MomentMedia.id)).where(
+                    col(MomentMedia.file_path) == file_path
+                )
+            ).one()
+        except SQLAlchemyError as exc:
+            log_warning(f"Could not check references for {file_path}; keeping file: {exc}")
+            return True
+        return bool(count)
+
+    @staticmethod
     def _auxiliary_file_in_use(session: Session, rel_path: str) -> bool:
         """True when a remaining MomentMedia row still points at this thumbnail/display file.
 
@@ -2322,6 +2339,16 @@ class MediaService:
             aux_path = file_info.get(key)
             if aux_path and not self._auxiliary_file_in_use(session, aux_path):
                 self._safe_delete_auxiliary_file(aux_path, label)
+
+        # A forced delete (no checksum, so storage cannot reference-count) would
+        # remove a file another row still serves. Only the last row to point at
+        # a file_path may take the file with it.
+        if file_info.get("force") and self._file_path_in_use(session, file_info["file_path"]):
+            log_info(
+                "Keeping media file still referenced by another record",
+                relative_path=file_info["file_path"],
+            )
+            return
 
         try:
             storage_service = RuntimeMediaStorageService(self.media_root, session)
