@@ -82,18 +82,19 @@ corner a reader already looks in, it is the same menu an Entry uses, and the
 gallery row is one control-height line with no room for another control.
 
 The command confirms through `AppConfirmDialog` and calls
-`DELETE /media/{media_id}`. A failure keeps the confirmation open with a reason.
-A 404 counts as success, because another surface already deleted the clip.
-Success invalidates the Moment, its media list, the moment lists, Calendar,
-and the media library. The confirmation closes only after the Moment and its
-media list refetch, so the clip is gone when the dialog goes. A failed refetch
-keeps the confirmation open with the connection reason; the retry meets the
-404 and refetches again. The other caches refresh in the background. Moving to
-another Moment closes an open confirmation, and a delete started before the
-move closes no confirmation opened after it. A Moment refresh that fails keeps
-the reader on screen with the Moment in hand; only a 404 shows "Moment not
-found". Once the Moment reports no media, no clip is offered
-(see "Media" above). There is no Undo, because the API has no restore contract.
+`DELETE /media/{media_id}`. A failure keeps the confirmation open with a reason. A 404
+counts as success, because another surface already deleted the clip. Success
+invalidates the Moment, its media list, the moment lists, Calendar, and the
+media library. The confirmation closes only after the Moment and its media list
+refetch, so the clip is gone when the dialog goes. A failed refetch keeps the
+confirmation open with the connection reason. The retry only refetches, because
+the confirmation remembers that DELETE succeeded. The other caches refresh in
+the background. Moving to another Moment closes an open confirmation, and a
+delete started before the move closes no confirmation opened after it. A Moment
+refresh that fails keeps the reader on screen with the Moment in hand; only a
+404 shows "Moment not found". Once the Moment reports no media, no clip is
+offered (see "Media" above). There is no Undo, because the API has no restore
+contract.
 
 Deleting media never prunes its Moment. The reader stays where it is and loses
 the clip. A Moment whose only media was that recording becomes marker-only and
@@ -104,8 +105,9 @@ does not read the Delta, so deleting an embedded clip would break the writing.
 Knowing which they are needs the entry in hand and readable: a pending entry has
 reported nothing yet, and an unreadable document falls back to plain text
 without saying what it embeds. Until both hold, no clip is offered. Confirm
-checks the clip again against the entry in hand. If the prose now embeds it, or
-the document is unreadable, the confirmation closes and nothing is deleted. A clip still
+checks the clip again against the entry in hand before any DELETE. If the prose
+now embeds it, or the document is unreadable, the confirmation closes and
+nothing is deleted. A clip still
 `pending` or `processing` is never offered; one that failed to upload is, since
 it is the item a reader most wants to be rid of. Removing media the prose does
 use stays the Editor's prose-save orphan path (docs/features/editor.md), which

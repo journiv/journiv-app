@@ -32,7 +32,10 @@ import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { toast } from "../../components/ui/toast";
-import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
+import {
+  deleteMomentMedia,
+  type MediaDeletion,
+} from "../../components/journiv/deleteMomentMedia";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import {
   MediaViewer,
@@ -103,6 +106,7 @@ export function ReaderPage() {
     id: "",
     title: "",
     token: Symbol(),
+    deletion: { deleted: false } as MediaDeletion,
   });
   const currentAudioDeleteToken = useRef(audioToDelete.token);
   currentAudioDeleteToken.current = audioToDelete.token;
@@ -180,7 +184,12 @@ export function ReaderPage() {
   useEffect(() => {
     viewerPushed.current = false;
     setDeleteAudioOpen(false);
-    setAudioToDelete({ id: "", title: "", token: Symbol() });
+    setAudioToDelete({
+      id: "",
+      title: "",
+      token: Symbol(),
+      deletion: { deleted: false },
+    });
   }, [momentId, journalId]);
 
   const setMediaParam = useCallback(
@@ -305,8 +314,14 @@ export function ReaderPage() {
   // was started from: a route change or a reopened confirmation for the same
   // item can have replaced it meanwhile, so the media id alone cannot tell.
   const removeAudio = useMutation({
-    mutationFn: ({ mediaId }: { mediaId: string; token: symbol }) =>
-      deleteMomentMedia(queryClient, momentId, mediaId),
+    mutationFn: ({
+      mediaId,
+      deletion,
+    }: {
+      mediaId: string;
+      token: symbol;
+      deletion: MediaDeletion;
+    }) => deleteMomentMedia(queryClient, momentId, mediaId, deletion),
     onSuccess: (_result, { token }) => {
       if (currentAudioDeleteToken.current === token) setDeleteAudioOpen(false);
     },
@@ -466,6 +481,7 @@ export function ReaderPage() {
             id: item.id,
             title: dialogTitle,
             token: Symbol(),
+            deletion: { deleted: false },
           });
           setDeleteAudioOpen(true);
         },
@@ -527,14 +543,19 @@ export function ReaderPage() {
         failed={removeAudio.isError}
         onConfirm={() => {
           // The entry can refetch while the dialog is open and start to embed
-          // the clip, or become unreadable.
-          if (!galleryAudio.some((item) => item.id === audioToDelete.id)) {
+          // the clip, or become unreadable. A clip already deleted has left
+          // the gallery, and its retry only refreshes the Moment.
+          if (
+            !audioToDelete.deletion.deleted &&
+            !galleryAudio.some((item) => item.id === audioToDelete.id)
+          ) {
             setDeleteAudioOpen(false);
             return;
           }
           removeAudio.mutate({
             mediaId: audioToDelete.id,
             token: audioToDelete.token,
+            deletion: audioToDelete.deletion,
           });
         }}
       />

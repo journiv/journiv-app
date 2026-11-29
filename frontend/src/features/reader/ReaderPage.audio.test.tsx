@@ -351,6 +351,7 @@ describe("reader audio actions", () => {
   it("keeps the confirmation open when the media refresh fails after the delete", async () => {
     let listFails = false;
     vi.mocked(api.deleteMedia).mockImplementation(async () => {
+      deleted = true;
       listFails = true;
       return undefined as never;
     });
@@ -371,10 +372,6 @@ describe("reader audio actions", () => {
     expect(screen.getByText("Delete this audio clip?")).toBeTruthy();
 
     listFails = false;
-    vi.mocked(api.deleteMedia).mockImplementation(async () => {
-      deleted = true;
-      throw new ApiError("Media not found", { status: 404 });
-    });
     await userEvent.click(
       screen.getByRole("button", { name: "Delete audio clip" }),
     );
@@ -383,6 +380,7 @@ describe("reader audio actions", () => {
       expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
     );
     expect(screen.queryByRole("slider", { name: "Seek audio" })).toBeNull();
+    expect(api.deleteMedia).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the reader and the confirmation when the Moment refresh fails", async () => {
@@ -410,6 +408,40 @@ describe("reader audio actions", () => {
       screen.getByRole("heading", { name: "Harbour morning", hidden: true }),
     ).toBeTruthy();
     expect(screen.queryByText("Moment not found")).toBeNull();
+  });
+
+  it("retries a failed Moment refresh without a second delete", async () => {
+    let momentFails = false;
+    vi.mocked(api.deleteMedia).mockImplementation(async () => {
+      deleted = true;
+      momentFails = true;
+      return undefined as never;
+    });
+    vi.mocked(api.moment).mockImplementation(async () => {
+      if (momentFails) throw new Error("network");
+      return deleted ? { ...moment, media_count: 0 } : moment;
+    });
+    await openReader();
+    await screen.findByRole("slider", { name: "Seek audio" });
+
+    await chooseDelete();
+    expect(
+      await screen.findByText(
+        "The audio clip couldn’t be deleted. Check your connection and try again.",
+      ),
+    ).toBeTruthy();
+
+    momentFails = false;
+    vi.mocked(api.moment).mockClear();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete audio clip" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
+    );
+    expect(api.moment).toHaveBeenCalled();
+    expect(api.deleteMedia).toHaveBeenCalledTimes(1);
   });
 
   it("closes only the confirmation a delete was started from", async () => {
