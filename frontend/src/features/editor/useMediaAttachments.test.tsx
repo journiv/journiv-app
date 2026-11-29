@@ -57,6 +57,7 @@ function makeSurface() {
       embeds.delete(mediaId);
       return index;
     }),
+    updateMediaSourceForMediaId: vi.fn(() => true),
     hasPlaceholder: vi.fn((uploadId: string) => placeholders.has(uploadId)),
     setPlaceholderState: vi.fn(),
   } as unknown as QuillSurfaceHandle;
@@ -201,6 +202,43 @@ describe("useMediaAttachments", () => {
 
     await waitFor(() => expect(hook.result.current.processing).toBe(1));
     expect(hook.result.current.pending).toBe(0);
+  });
+
+  it("refreshes the embed URL when processing finishes", async () => {
+    vi.useFakeTimers();
+    try {
+      uploadMock.mockReturnValue({
+        promise: Promise.resolve({
+          id: "media-1",
+          signed_url: "/api/v1/media/media-1/signed?exp=1&sig=original",
+          upload_status: "pending",
+        }),
+        abort: vi.fn(),
+      });
+      vi.mocked(api.momentMedia).mockResolvedValue([
+        {
+          id: "media-1",
+          signed_url: "/api/v1/media/media-1/signed?exp=2&sig=display",
+          upload_status: "completed",
+        },
+      ] as never);
+      const { hook, handle } = setup();
+
+      await act(async () => {
+        await hook.result.current.attach([photo("photo.heic")]);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+
+      expect(handle.updateMediaSourceForMediaId).toHaveBeenCalledWith(
+        "media-1",
+        "/api/v1/media/media-1/signed?exp=2&sig=display",
+      );
+      expect(hook.result.current.attachments[0].state).toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the writing and offers a retry when an upload fails", async () => {

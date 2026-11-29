@@ -2,6 +2,7 @@
 Media upload integration tests.
 """
 import io
+from pathlib import Path
 
 from tests.integration.helpers import (
     UNKNOWN_UUID,
@@ -53,6 +54,32 @@ def test_media_upload_fetch_and_delete(
         "GET", f"/media/{media_id}/sign", token=api_user.access_token, expected=(404,)
     )
     assert missing.status_code == 404
+
+
+def test_heic_upload_returns_reference_while_processing(
+    api_client: JournivApiClient,
+    api_user: ApiUser,
+    entry_factory,
+):
+    """An HEIC upload must have a durable reference before display transcoding."""
+    entry = entry_factory()
+    fixture_path = Path(__file__).resolve().parents[1] / "fixtures" / "heic_sample.heic"
+    uploaded = api_client.upload_media(
+        api_user.access_token,
+        moment_id=entry["moment_id"],
+        filename="photo.heic",
+        content=fixture_path.read_bytes(),
+        content_type="image/heic",
+    )
+
+    assert uploaded["signed_url"]
+    assert uploaded["upload_status"] == "pending"
+
+    api_client.request(
+        "DELETE",
+        f"/media/{uploaded['id']}",
+        token=api_user.access_token,
+    )
 
 
 def test_media_upload_rejects_invalid_type(
