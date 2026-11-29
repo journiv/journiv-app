@@ -106,3 +106,50 @@ def test_kept_image_is_not_deleted():
     with patch("app.services.media_service.MediaService.delete_media_files_post_commit"):
         service.update_entry(entry.id, user.id, EntryUpdate(content_delta=_delta(signed)))
     assert len(session.exec(select(MomentMedia)).all()) == 1
+
+
+def test_shared_thumbnail_survives_until_last_reference_is_removed(tmp_path):
+    """Deduplicated uploads share thumbnail/display files; deleting one row keeps them."""
+    from app.services.media_service import MediaService
+
+    session = _session()
+    user, _journal, moment, media = _fixtures(session)
+    media.thumbnail_path = "user/thumbs/thumb_photo.jpg"
+    media.display_path = "user/images/photo_display.webp"
+    twin = MomentMedia(
+        moment_id=moment.id,
+        media_type=MediaType.IMAGE,
+        file_path=media.file_path,
+        original_filename="photo-copy.jpg",
+        file_size=1024,
+        mime_type="image/jpeg",
+        upload_status=UploadStatus.COMPLETED,
+        thumbnail_path=media.thumbnail_path,
+        display_path=media.display_path,
+    )
+    session.add_all([media, twin])
+    session.commit()
+
+    service = MediaService(session)
+    service.media_root = tmp_path
+    for rel in (media.thumbnail_path, media.display_path):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(b"x")
+    info = {
+        "file_path": media.file_path, "checksum": None, "force": False,
+        "thumbnail_path": media.thumbnail_path, "display_path": media.display_path,
+    }
+
+    session.delete(media)
+    session.commit()
+    with patch("app.services.media_storage_service.MediaStorageService.delete_media"):
+        service._delete_media_file_with_reference_count(user.id, info, session)
+    assert (tmp_path / info["thumbnail_path"]).exists()
+    assert (tmp_path / info["display_path"]).exists()
+
+    session.delete(twin)
+    session.commit()
+    with patch("app.services.media_storage_service.MediaStorageService.delete_media"):
+        service._delete_media_file_with_reference_count(user.id, info, session)
+    assert not (tmp_path / info["thumbnail_path"]).exists()
+    assert not (tmp_path / info["display_path"]).exists()

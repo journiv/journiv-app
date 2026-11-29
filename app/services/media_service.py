@@ -2288,15 +2288,40 @@ class MediaService:
         except Exception as exc:
             log_warning(f"Failed to trigger asset removal task: {exc}")
 
+    @staticmethod
+    def _auxiliary_file_in_use(session: Session, rel_path: str) -> bool:
+        """True when a remaining MomentMedia row still points at this thumbnail/display file.
+
+        Fails safe: if the check itself errors, the file is treated as in use
+        (a leaked file is recoverable, a deleted shared one is not).
+        """
+        try:
+            count = session.exec(
+                select(func.count(MomentMedia.id)).where(
+                    or_(
+                        col(MomentMedia.thumbnail_path) == rel_path,
+                        col(MomentMedia.display_path) == rel_path,
+                    )
+                )
+            ).one()
+        except SQLAlchemyError as exc:
+            log_warning(f"Could not check references for {rel_path}; keeping file: {exc}")
+            return True
+        return bool(count)
+
     def _delete_media_file_with_reference_count(self, user_id: uuid.UUID, file_info: dict, session: Session) -> None:
         from app.services.media_storage_service import (
             MediaStorageService as RuntimeMediaStorageService,
         )
 
-        if file_info.get("thumbnail_path"):
-            self._safe_delete_auxiliary_file(file_info["thumbnail_path"], "thumbnail")
-        if file_info.get("display_path"):
-            self._safe_delete_auxiliary_file(file_info["display_path"], "display version")
+        # Runs only after the deleting transaction has committed (see
+        # delete_media_files_post_commit), so the removed row no longer counts.
+        # Deduplicated uploads copy thumbnail_path/display_path onto their own
+        # row, so an auxiliary file goes only when nothing else references it.
+        for key, label in (("thumbnail_path", "thumbnail"), ("display_path", "display version")):
+            aux_path = file_info.get(key)
+            if aux_path and not self._auxiliary_file_in_use(session, aux_path):
+                self._safe_delete_auxiliary_file(aux_path, label)
 
         try:
             storage_service = RuntimeMediaStorageService(self.media_root, session)
