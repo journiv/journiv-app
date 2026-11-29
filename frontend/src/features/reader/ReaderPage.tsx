@@ -525,12 +525,18 @@ export function ReaderPage() {
         onOpenChange={setDeleteAudioOpen}
         deleting={removeAudio.isPending}
         failed={removeAudio.isError}
-        onConfirm={() =>
+        onConfirm={() => {
+          // The entry can refetch while the dialog is open and start to embed
+          // the clip, or become unreadable.
+          if (!galleryAudio.some((item) => item.id === audioToDelete.id)) {
+            setDeleteAudioOpen(false);
+            return;
+          }
           removeAudio.mutate({
             mediaId: audioToDelete.id,
             token: audioToDelete.token,
-          })
-        }
+          });
+        }}
       />
 
       <div className="jv-reader__scroll">

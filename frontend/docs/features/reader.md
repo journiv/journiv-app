@@ -103,7 +103,9 @@ shows the write invitation.
 does not read the Delta, so deleting an embedded clip would break the writing.
 Knowing which they are needs the entry in hand and readable: a pending entry has
 reported nothing yet, and an unreadable document falls back to plain text
-without saying what it embeds. Until both hold, no clip is offered. A clip still
+without saying what it embeds. Until both hold, no clip is offered. Confirm
+checks the clip again against the entry in hand. If the prose now embeds it, or
+the document is unreadable, the confirmation closes and nothing is deleted. A clip still
 `pending` or `processing` is never offered; one that failed to upload is, since
 it is the item a reader most wants to be rid of. Removing media the prose does
 use stays the Editor's prose-save orphan path (docs/features/editor.md), which

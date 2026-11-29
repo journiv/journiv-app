@@ -149,7 +149,7 @@ async function openReader() {
     </QueryClientProvider>,
   );
   await router.load();
-  return { router };
+  return { router, queryClient };
 }
 
 /** Walks the whole affordance: PageBar ⋯ → menu item → confirmation. */
@@ -562,6 +562,42 @@ describe("reader audio actions", () => {
       "Download PDF",
       "Delete entry…",
     ]);
+  });
+
+  it("deletes nothing when the prose embeds the clip after the confirmation opens", async () => {
+    const { queryClient } = await openReader();
+    await screen.findByRole("slider", { name: "Seek audio" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Moment actions" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete audio clip…" }),
+    );
+    await screen.findByText("Delete this audio clip?");
+
+    vi.mocked(api.entry).mockResolvedValue(
+      prose({
+        ops: [
+          { insert: "Listen.\n" },
+          { insert: { audio: "/api/v1/media/audio-1/signed?sig=zzz" } },
+          { insert: "\n" },
+        ],
+      }),
+    );
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.entry("entry-1") }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[aria-label="Seek audio"]')).toBeNull(),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete audio clip" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
+    );
+    expect(api.deleteMedia).not.toHaveBeenCalled();
   });
 
   it("withholds the delete until the entry says what the prose embeds", async () => {
