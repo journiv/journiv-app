@@ -7,8 +7,19 @@ export type PhotoExifSuggestion = {
 
 type ExifTags = {
   DateTimeOriginal?: Date | string;
+  OffsetTimeOriginal?: string;
   latitude?: number;
   longitude?: number;
+};
+
+type PhotoWallClock = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  millisecond: number;
 };
 
 function validCoordinates(latitude: unknown, longitude: unknown) {
@@ -24,7 +35,69 @@ function validCoordinates(latitude: unknown, longitude: unknown) {
   );
 }
 
-function capturedAt(value: unknown): PhotoExifSuggestion["capturedAt"] {
+function photoWallClock(value: unknown): PhotoWallClock | undefined {
+  if (value instanceof Date && Number.isFinite(value.getTime())) {
+    return {
+      year: value.getFullYear(),
+      month: value.getMonth() + 1,
+      day: value.getDate(),
+      hour: value.getHours(),
+      minute: value.getMinutes(),
+      second: value.getSeconds(),
+      millisecond: value.getMilliseconds(),
+    };
+  }
+  if (typeof value !== "string") return;
+  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(
+    value,
+  );
+  if (!match) return;
+  const [, year, month, day, hour, minute, second] = match;
+  return {
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+    hour: Number(hour),
+    minute: Number(minute),
+    second: Number(second),
+    millisecond: 0,
+  };
+}
+
+function capturedAt(
+  value: unknown,
+  offsetValue: unknown,
+): PhotoExifSuggestion["capturedAt"] {
+  const wallClock = photoWallClock(value);
+  if (!wallClock) return;
+
+  if (typeof offsetValue === "string") {
+    const offset = /^([+-])(\d{2}):(\d{2})$/.exec(offsetValue);
+    if (offset) {
+      const [, direction, hours, minutes] = offset;
+      const offsetHours = Number(hours);
+      const offsetMinutes = Number(minutes);
+      if (offsetHours <= 14 && offsetMinutes < 60) {
+        const sign = direction === "+" ? 1 : -1;
+        const localAsUtc = Date.UTC(
+          wallClock.year,
+          wallClock.month - 1,
+          wallClock.day,
+          wallClock.hour,
+          wallClock.minute,
+          wallClock.second,
+          wallClock.millisecond,
+        );
+        const utc = new Date(
+          localAsUtc - sign * (offsetHours * 60 + offsetMinutes) * 60_000,
+        );
+        if (Number.isFinite(utc.getTime())) {
+          return { utc: utc.toISOString(), timezone: offsetValue };
+        }
+      }
+    }
+  }
+
   if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return;
   return { utc: value.toISOString(), timezone: browserTimeZone() };
 }
@@ -37,6 +110,7 @@ export async function readPhotoExif(file: File): Promise<PhotoExifSuggestion> {
     const tags = (await parse(file, {
       pick: [
         "DateTimeOriginal",
+        "OffsetTimeOriginal",
         "GPSLatitude",
         "GPSLatitudeRef",
         "GPSLongitude",
@@ -46,7 +120,7 @@ export async function readPhotoExif(file: File): Promise<PhotoExifSuggestion> {
       reviveValues: true,
     })) as ExifTags | undefined;
     const result: PhotoExifSuggestion = {};
-    const date = capturedAt(tags?.DateTimeOriginal);
+    const date = capturedAt(tags?.DateTimeOriginal, tags?.OffsetTimeOriginal);
     if (date) result.capturedAt = date;
     const latitude = tags?.latitude;
     const longitude = tags?.longitude;

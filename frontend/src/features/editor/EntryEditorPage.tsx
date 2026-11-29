@@ -996,6 +996,7 @@ function EntryEditorForm({
         location_json: {
           latitude: location.latitude,
           longitude: location.longitude,
+          name: coordinateLabel(location),
         },
       });
       onDetailsSaved(id);
@@ -1298,17 +1299,21 @@ function EntryEditorForm({
   });
 
   const handleDateChange = useCallback(
-    (next: { utc: string; timezone: string }) => {
+    (next: { utc: string; timezone: string }, onSaved?: () => void) => {
       setDateError("");
       if (moment) {
-        dateMutation.mutate(next);
+        dateMutation.mutate(next, { onSuccess: onSaved });
         return;
       }
       dateChosen.current = true;
       setDraftAt(next);
       setMetaDirty(true);
       keepLocally();
-      if (draft.draft?.momentId) dateMutation.mutate(next);
+      if (draft.draft?.momentId) {
+        dateMutation.mutate(next, { onSuccess: onSaved });
+      } else {
+        onSaved?.();
+      }
     },
     [moment, dateMutation, draft.draft?.momentId, keepLocally],
   );
@@ -1629,9 +1634,10 @@ function EntryEditorForm({
                     onClick={() => {
                       const capturedAt = photoSuggestion.capturedAt;
                       if (!capturedAt) return;
-                      handleDateChange(capturedAt);
-                      setPhotoSuggestion((current) =>
-                        current ? { ...current, capturedAt: undefined } : null,
+                      handleDateChange(capturedAt, () =>
+                        setPhotoSuggestion((current) =>
+                          current ? { ...current, capturedAt: undefined } : null,
+                        ),
                       );
                     }}
                   >
