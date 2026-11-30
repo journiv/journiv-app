@@ -91,11 +91,15 @@ export function useSidebarLayout() {
   const startDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    // Close any drag still in flight before registering a new one.
+    dragCleanup.current?.();
+    const pointerId = event.pointerId;
     const left =
       event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0;
     setDragging(true);
 
     const onMove = (move: PointerEvent) => {
+      if (move.pointerId !== pointerId) return;
       const raw = move.clientX - left;
       const { width } = stateRef.current;
       if (raw < NAV_COLLAPSE_BELOW) {
@@ -107,18 +111,22 @@ export function useSidebarLayout() {
         setState(next);
       }
     };
-    const stop = () => {
+    const finish = () => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
       dragCleanup.current = null;
       setDragging(false);
       write(stateRef.current);
     };
+    const onEnd = (end: PointerEvent) => {
+      if (end.pointerId !== pointerId) return;
+      finish();
+    };
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
-    dragCleanup.current = stop;
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    dragCleanup.current = finish;
   }, []);
 
   return {
