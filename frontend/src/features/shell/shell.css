@@ -37,10 +37,54 @@
 
 .jv-shell__nav {
   grid-row: 2;
+  /* Explicit: the resizer also claims column 1, and an auto-placed nav would
+     be pushed into the list column. */
+  grid-column: 1;
   min-width: 0;
   overflow: hidden auto;
   background: var(--sidebar);
   border-right: 1px solid var(--jv-seam);
+}
+
+/* Resize handle: a thin hit area straddling the nav/list seam. It shares the
+   nav's grid cell, so it needs no extra column. */
+.jv-shell__resizer {
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: end;
+  position: relative;
+  z-index: 20;
+  width: 9px;
+  margin-right: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.jv-shell__resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.jv-shell__resizer:hover::after,
+.jv-shell__resizer:focus-visible::after,
+.is-nav-resizing .jv-shell__resizer::after {
+  background: var(--brand);
+}
+
+.jv-shell__resizer:focus-visible {
+  outline: none;
+}
+
+.is-nav-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.is-nav-resizing .jv-shell__nav {
+  pointer-events: none;
 }
 
 .jv-shell__list {
@@ -74,6 +118,7 @@
 .jv-nav__brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 0 var(--space-2);
   margin-bottom: var(--space-4);
   font-size: 1.0625rem;
@@ -219,6 +264,58 @@
   background: var(--accent);
 }
 
+/* ---- collapsed icon rail ------------------------------------------------ */
+
+.jv-nav.is-collapsed {
+  align-items: center;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+
+.jv-nav.is-collapsed .jv-nav__brand {
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.jv-nav.is-collapsed .jv-nav__label,
+.jv-nav.is-collapsed .jv-nav__account-text,
+.jv-nav.is-collapsed .jv-theme-control,
+.jv-nav.is-collapsed .jv-nav__loading {
+  display: none;
+}
+
+.jv-nav.is-collapsed .jv-nav__new,
+.jv-nav.is-collapsed .jv-nav__quick-log,
+.jv-nav.is-collapsed .jv-nav__group,
+.jv-nav.is-collapsed .jv-nav__item {
+  width: 100%;
+}
+
+.jv-nav.is-collapsed .jv-nav__new,
+.jv-nav.is-collapsed .jv-nav__quick-log {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.jv-nav.is-collapsed .jv-nav__group {
+  margin-top: var(--space-3);
+}
+
+.jv-nav.is-collapsed .jv-nav__item {
+  justify-content: center;
+  padding: 0;
+}
+
+.jv-nav.is-collapsed .jv-nav__item.is-selected::before {
+  left: calc(var(--space-2) * -1);
+}
+
+.jv-nav.is-collapsed .jv-nav__account {
+  flex-direction: column;
+  padding: var(--space-2) 0 0;
+}
+
 /* ---- drawer ------------------------------------------------------------ */
 
 .jv-drawer {
@@ -247,7 +344,8 @@
   .jv-shell {
     grid-template-columns: minmax(var(--list-width-min), 380px) minmax(0, 1fr);
   }
-  .jv-shell__nav {
+  .jv-shell__nav,
+  .jv-shell__resizer {
     display: none;
   }
 }

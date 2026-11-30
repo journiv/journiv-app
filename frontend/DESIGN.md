@@ -267,6 +267,10 @@ bar. Every pane that is a direct child of the shell must name `grid-row: 2`
 unplaced pane is auto-placed into the first row, collapses to its content height
 and overlaps the navigation. `e2e/shell/pane-geometry.spec.ts` guards this at
 the three canonical widths.
+Above 1100px the navigation pane is user-resizable (200-400px, drag or arrow
+keys on the separator) and collapses to a 60px icon rail via the header toggle
+or by dragging under 160px. This is a width preference, not a page-layout
+breakpoint; the choice is remembered in `localStorage` (`journiv.sidebar`).
 Safe-area insets apply to drawers and scrolling-pane bottoms.
 
 The one sanctioned reading of `window.visualViewport` is a control that must
