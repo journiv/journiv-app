@@ -50,6 +50,21 @@ Before you begin, ensure you have:
 
    **Option A: Docker (Recommended)**
 
+   First, create your local `.env` file from the template:
+   ```bash
+   cp env.template .env
+   ```
+
+   > **Windows Contributors:** Before running Docker, ensure shell scripts use Unix (`LF`) line endings so the container entrypoint executes properly:
+   > ```powershell
+   > git config core.autocrlf input
+   > ```
+   > If you already cloned the repository with `CRLF` line endings, convert the scripts before building:
+   > ```powershell
+   > Get-ChildItem scripts\*.sh | ForEach-Object { (Get-Content $_.FullName -Raw) -replace "`r`n", "`n" | Set-Content $_.FullName -NoNewline }
+   > ```
+
+   Then start the containers:
    ```bash
    # Start with SQLite (recommended for quick development)
    docker compose -f docker-compose.dev.sqlite.yml up -d
