@@ -154,3 +154,39 @@ def test_shared_thumbnail_survives_until_last_reference_is_removed(tmp_path):
     assert not (tmp_path / info["thumbnail_path"]).exists()
     assert not (tmp_path / info["display_path"]).exists()
     assert not (tmp_path / info["file_path"]).exists()
+
+
+def test_checksummed_delete_keeps_file_shared_with_unchecksummed_row(tmp_path):
+    """Storage counts references by checksum; a checksum-less twin must still keep the file."""
+    from app.services.media_service import MediaService
+
+    session = _session()
+    user, _journal, moment, media = _fixtures(session)
+    media.checksum = "a" * 64
+    twin = MomentMedia(
+        moment_id=moment.id,
+        media_type=MediaType.IMAGE,
+        file_path=media.file_path,
+        original_filename="photo-legacy.jpg",
+        file_size=1024,
+        mime_type="image/jpeg",
+        upload_status=UploadStatus.COMPLETED,
+    )
+    session.add_all([media, twin])
+    session.commit()
+
+    service = MediaService(session)
+    service.media_root = tmp_path
+    (tmp_path / media.file_path).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / media.file_path).write_bytes(b"x")
+    info = {"file_path": media.file_path, "checksum": media.checksum, "force": False}
+
+    session.delete(media)
+    session.commit()
+    service._delete_media_file_with_reference_count(user.id, info, session)
+    assert (tmp_path / info["file_path"]).exists()
+
+    session.delete(twin)
+    session.commit()
+    service._delete_media_file_with_reference_count(user.id, info, session)
+    assert not (tmp_path / info["file_path"]).exists()

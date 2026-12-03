@@ -2340,10 +2340,11 @@ class MediaService:
             if aux_path and not self._auxiliary_file_in_use(session, aux_path):
                 self._safe_delete_auxiliary_file(aux_path, label)
 
-        # A forced delete (no checksum, so storage cannot reference-count) would
-        # remove a file another row still serves. Only the last row to point at
-        # a file_path may take the file with it.
-        if file_info.get("force") and self._file_path_in_use(session, file_info["file_path"]):
+        # Only the last row to point at a file_path may take the file with it.
+        # Checked for every delete, not just forced ones: storage reference-counts
+        # by checksum, so a remaining row without a checksum (legacy, imports)
+        # that shares this file_path would be invisible to it.
+        if self._file_path_in_use(session, file_info["file_path"]):
             log_info(
                 "Keeping media file still referenced by another record",
                 relative_path=file_info["file_path"],

@@ -164,7 +164,10 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -280,7 +283,10 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -322,7 +328,10 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -416,7 +425,10 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -489,7 +501,10 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -538,7 +553,10 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -573,7 +591,10 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -607,7 +628,10 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service:
+        ) as mock_storage_service, patch(
+            "app.services.media_service.get_session_context",
+            _same_session(session),
+        ):
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
