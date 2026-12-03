@@ -5,7 +5,6 @@ import {
   useRouter,
   useSearch,
 } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -15,32 +14,34 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client/api";
-import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { queryKeys } from "../../api/query/keys";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
+import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
+import { useBootMode } from "../../app/offline/offlineMode";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
 import { MomentChips } from "../../components/journiv/MomentChips";
-import { PageBar } from "../../components/journiv/PageBar";
-import { Button } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
-import { Skeleton } from "../../components/ui/skeleton";
-import { toast } from "../../components/ui/toast";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import {
   MediaViewer,
   momentMediaToViewerItems,
 } from "../../components/journiv/media/MediaViewer";
 import { shouldClearMediaParam } from "../../components/journiv/media/mediaViewerNav";
+import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { useMomentMedia } from "../../components/journiv/useMomentMedia";
-import { useJournalLookup } from "../../lib/useJournalLookup";
+import { Button } from "../../components/ui/button";
+import { IconButton } from "../../components/ui/icon-button";
+import { Skeleton } from "../../components/ui/skeleton";
+import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
+import { useJournalLookup } from "../../lib/useJournalLookup";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
@@ -75,6 +76,7 @@ export function ReaderPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const offline = useBootMode() === "offline-restricted";
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -359,11 +361,15 @@ export function ReaderPage() {
         {
           kind: "command",
           id: "delete-entry",
-          label: "Delete entry…",
+          label: offline
+            ? "Delete entry (needs a connection)"
+            : "Delete entry…",
           icon: Trash2,
           destructive: true,
           separatorBefore: true,
+          disabled: offline,
           onSelect: () => {
+            if (offline) return;
             remove.reset();
             setDeleteOpen(true);
           },
