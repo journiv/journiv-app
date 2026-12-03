@@ -373,7 +373,16 @@ class TestDeleteHeicDisplayVersion:
         test_db.commit()
         test_db.refresh(media)
 
-        await service.delete_media_by_id(media.id, test_user.id, test_db)
+        from contextlib import contextmanager
+        from unittest.mock import patch
+
+        @contextmanager
+        def _same_db():
+            yield test_db
+
+        # Post-commit cleanup opens its own session; aim it at the test database.
+        with patch("app.services.media_service.get_session_context", _same_db):
+            await service.delete_media_by_id(media.id, test_user.id, test_db)
 
         assert not display_file.exists()
 

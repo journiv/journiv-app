@@ -33,6 +33,7 @@ from app.core.exceptions import (
 )
 from app.core.logging_config import log_error, log_file_upload, log_info, log_warning
 from app.core.media_signing import (
+    _extract_media_id_from_source,
     attach_signed_urls,
     attach_signed_urls_with_original_fallback,
     signed_url_for_journiv,
@@ -2287,15 +2288,68 @@ class MediaService:
         except Exception as exc:
             log_warning(f"Failed to trigger asset removal task: {exc}")
 
+    @staticmethod
+    def _file_path_in_use(session: Session, file_path: str) -> bool:
+        """True when a remaining MomentMedia row still points at this primary file.
+
+        Fails safe: if the check errors, the file is kept.
+        """
+        try:
+            count = session.exec(
+                select(func.count(MomentMedia.id)).where(
+                    col(MomentMedia.file_path) == file_path
+                )
+            ).one()
+        except SQLAlchemyError as exc:
+            log_warning(f"Could not check references for {file_path}; keeping file: {exc}")
+            return True
+        return bool(count)
+
+    @staticmethod
+    def _auxiliary_file_in_use(session: Session, rel_path: str) -> bool:
+        """True when a remaining MomentMedia row still points at this thumbnail/display file.
+
+        Fails safe: if the check itself errors, the file is treated as in use
+        (a leaked file is recoverable, a deleted shared one is not).
+        """
+        try:
+            count = session.exec(
+                select(func.count(MomentMedia.id)).where(
+                    or_(
+                        col(MomentMedia.thumbnail_path) == rel_path,
+                        col(MomentMedia.display_path) == rel_path,
+                    )
+                )
+            ).one()
+        except SQLAlchemyError as exc:
+            log_warning(f"Could not check references for {rel_path}; keeping file: {exc}")
+            return True
+        return bool(count)
+
     def _delete_media_file_with_reference_count(self, user_id: uuid.UUID, file_info: dict, session: Session) -> None:
         from app.services.media_storage_service import (
             MediaStorageService as RuntimeMediaStorageService,
         )
 
-        if file_info.get("thumbnail_path"):
-            self._safe_delete_auxiliary_file(file_info["thumbnail_path"], "thumbnail")
-        if file_info.get("display_path"):
-            self._safe_delete_auxiliary_file(file_info["display_path"], "display version")
+        # Runs only after the deleting transaction has committed (see
+        # delete_media_files_post_commit), so the removed row no longer counts.
+        # Deduplicated uploads copy thumbnail_path/display_path onto their own
+        # row, so an auxiliary file goes only when nothing else references it.
+        for key, label in (("thumbnail_path", "thumbnail"), ("display_path", "display version")):
+            aux_path = file_info.get(key)
+            if aux_path and not self._auxiliary_file_in_use(session, aux_path):
+                self._safe_delete_auxiliary_file(aux_path, label)
+
+        # Only the last row to point at a file_path may take the file with it.
+        # Checked for every delete, not just forced ones: storage reference-counts
+        # by checksum, so a remaining row without a checksum (legacy, imports)
+        # that shares this file_path would be invisible to it.
+        if self._file_path_in_use(session, file_info["file_path"]):
+            log_info(
+                "Keeping media file still referenced by another record",
+                relative_path=file_info["file_path"],
+            )
+            return
 
         try:
             storage_service = RuntimeMediaStorageService(self.media_root, session)
@@ -2334,12 +2388,6 @@ class MediaService:
         if old_delta is None or new_delta is None:
             return [], []
 
-        old_sources = set(extract_media_sources(old_delta))
-        new_sources = set(extract_media_sources(new_delta))
-        orphaned_sources = old_sources - new_sources
-        if not orphaned_sources:
-            return [], []
-
         media_items = effective_session.exec(
             select(MomentMedia).where(MomentMedia.moment_id == moment_id)
         ).all()
@@ -2349,6 +2397,32 @@ class MediaService:
                 source_to_media[media.file_path] = media
             source_to_media[str(media.id)] = media
 
+        # Compare media identities, not raw strings. The new delta is normalized
+        # to bare media ids, but a stored delta can still hold the hydrated
+        # signed URL (entries saved before create-time normalization, imports).
+        # Diffing raw strings would then never match the removed embed to its
+        # MomentMedia row, and the removed image would survive the save.
+        media_by_id = {str(media.id): media for media in media_items}
+        immich_by_asset_id = {
+            str(media.external_asset_id): str(media.id)
+            for media in media_items
+            if media.external_provider == IntegrationProvider.IMMICH.value
+            and media.external_asset_id
+        }
+
+        def identity(source: str) -> str:
+            if source in source_to_media:
+                return str(source_to_media[source].id)
+            return _extract_media_id_from_source(
+                source, media_by_id, immich_by_asset_id
+            ) or source
+
+        old_ids = {identity(s) for s in extract_media_sources(old_delta)}
+        new_ids = {identity(s) for s in extract_media_sources(new_delta)}
+        orphaned_sources = old_ids - new_ids
+        if not orphaned_sources:
+            return [], []
+
         media_files_to_delete: list[dict] = []
         immich_assets_to_remove: list[str] = []
         removed_count = 0
@@ -2356,8 +2430,6 @@ class MediaService:
         for source in orphaned_sources:
             media = source_to_media.get(source)
             if not media:
-                continue
-            if media.file_path in new_sources or str(media.id) in new_sources:
                 continue
 
             force_delete = media.checksum is None
