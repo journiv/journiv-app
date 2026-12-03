@@ -34,13 +34,8 @@ import {
   momentQuery,
   promptQuery,
 } from "../../api/query/options";
-import { browserTimeZone } from "../../lib/datetime";
-import { defaultJournalId } from "../../lib/journalOrder";
-import { useCompactViewport } from "../../lib/useCompactViewport";
-import { mediaPath } from "../../lib/mediaUrl";
-import { uuid } from "../../lib/uuid";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
+import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { MomentChips } from "../../components/journiv/MomentChips";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -49,11 +44,25 @@ import { useMomentMedia } from "../../components/journiv/useMomentMedia";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { browserTimeZone } from "../../lib/datetime";
+import { defaultJournalId } from "../../lib/journalOrder";
+import { mediaPath } from "../../lib/mediaUrl";
+import { useCompactViewport } from "../../lib/useCompactViewport";
+import { uuid } from "../../lib/uuid";
+import { JournalFormDialog } from "../journals/JournalFormDialog";
+import "../journals/journals.css";
+import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { PromptPickerDialog } from "../prompts/PromptPickerDialog";
 import { prependPromptHeading } from "../prompts/promptSeed";
 import { useShell } from "../shell/shellContext";
 import { prependPlainParagraph } from "./bodySeed";
+import { DictationBar } from "./DictationBar";
+import {
+  DraftMediaUnreachable,
+  DraftRecoveryPrompt,
+  LocalDraftStatus,
+} from "./DraftRecovery";
 import {
   EMPTY_DELTA,
   INLINE_MEDIA_KINDS,
@@ -62,33 +71,27 @@ import {
   isEditableDocumentDelta,
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
-import {
-  DraftMediaUnreachable,
-  DraftRecoveryPrompt,
-  LocalDraftStatus,
-} from "./DraftRecovery";
 import { draftKeyFor } from "./draftRepository";
+import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
-import { SaveStatus } from "./SaveStatus";
-import { acceptAttribute } from "./mediaUpload";
-import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
-import { useDraftRecovery } from "./useDraftRecovery";
-import { useKeyboardInset } from "./useKeyboardInset";
-import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
-import { useLocalDraft } from "./useLocalDraft";
-import { DictationBar } from "./DictationBar";
-import { useAnchorPruning } from "./useAnchorPruning";
-import { useDictation } from "./useDictation";
-import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
 import { useImmichAttachments } from "./immich/useImmichAttachments";
-import { EditorToolbar } from "./EditorToolbar";
+import { acceptAttribute } from "./mediaUpload";
 import {
   type EditorState,
   QuillSurface,
   type QuillSurfaceHandle,
 } from "./QuillSurface";
+import { SaveStatus } from "./SaveStatus";
 import { isExplicitSaveShortcut } from "./shortcuts";
+import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
+import { useAnchorPruning } from "./useAnchorPruning";
+import { useDictation } from "./useDictation";
+import { useDraftRecovery } from "./useDraftRecovery";
+import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
+import { useKeyboardInset } from "./useKeyboardInset";
+import { useLocalDraft } from "./useLocalDraft";
+import { useMediaAttachments } from "./useMediaAttachments";
 import "./editor.css";
 
 // `acceptAttribute` moved to ./mediaUpload (Quick Log shares it). Re-exported so
@@ -524,6 +527,8 @@ function EntryEditorForm({
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
+  const [createJournalOpen, setCreateJournalOpen] = useState(false);
+  const journalMutations = useJournalMutations();
   const [deleteVoiceNoteId, setDeleteVoiceNoteId] = useState<string | null>(
     null,
   );
@@ -1533,11 +1538,41 @@ function EntryEditorForm({
               busy={mutation.isPending}
             />
           )}
-          {error && (
-            <p className="jv-editor__error" role="alert">
-              {error}
-            </p>
+          {(activeJournals.length === 0 || error) && (
+            <div
+              className="jv-editor__error flex items-center justify-between gap-3"
+              role={error ? "alert" : "status"}
+            >
+              <span>
+                {error || "Create a journal first so you can save this entry."}
+              </span>
+              {activeJournals.length === 0 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    journalMutations.create.reset();
+                    setCreateJournalOpen(true);
+                  }}
+                >
+                  Create a journal
+                </Button>
+              )}
+            </div>
           )}
+          <JournalFormDialog
+            open={createJournalOpen}
+            onOpenChange={setCreateJournalOpen}
+            submitting={journalMutations.create.isPending}
+            failed={journalMutations.create.isError}
+            onSubmit={async (values) => {
+              const created = await journalMutations.create.mutateAsync(values);
+              setJournalId(created.id);
+              setError("");
+              setCreateJournalOpen(false);
+            }}
+          />
 
           {/* Document metadata footer: the word count (docs/features/editor.md
               — T5) and the same people/tag chips the reader shows
