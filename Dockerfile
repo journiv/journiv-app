@@ -15,7 +15,7 @@ RUN npm run build && test -f dist/index.html
 # =========================
 # Stage 2: Python Builder
 # =========================
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.12-slim-trixie AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
   PYTHONUNBUFFERED=1 \
@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   build-essential \
   libffi-dev \
   libpq-dev \
-  libmagic1 \
+  libmagic1t64 \
   libmagic-dev \
   curl \
   ffmpeg \
@@ -43,12 +43,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY uv.lock pyproject.toml ./
 COPY --from=ghcr.io/astral-sh/uv:0.9.28 /uv /uvx /bin/
 ENV UV_SYSTEM_PYTHON=1
-RUN uv sync --locked --no-editable --no-install-project
+# Dev and test packages (pytest, ruff, requests, ...) stay out of release images.
+# The dev compose files set INSTALL_DEV=true so pytest works in the dev container.
+ARG INSTALL_DEV=false
+RUN if [ "$INSTALL_DEV" = "true" ]; then dev_flag=--dev; else dev_flag=--no-dev; fi \
+  && uv sync --locked "$dev_flag" --no-editable --no-install-project
 
 # =========================
 # Stage 3: Runtime
 # =========================
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.12-slim-trixie AS runtime
 
 ARG REQUIRE_PLUS_FEATURES=false
 
@@ -65,7 +69,7 @@ WORKDIR /app
 
 # Install runtime dependencies and verify ffmpeg license
 RUN apt-get update && apt-get install -y --no-install-recommends \
-  libmagic1 \
+  libmagic1t64 \
   curl \
   ffmpeg \
   libffi8 \
