@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from jose import ExpiredSignatureError, JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
@@ -77,17 +77,19 @@ def verify_token(token: str, token_type: str = "access") -> dict:
             token,
             settings.secret_key,
             algorithms=[settings.algorithm],
-            options={"verify_aud": False}
+            # Tokens signed just before a clock correction carry an "iat" in the
+            # future. Expiry is still enforced, so do not reject them for it.
+            options={"verify_aud": False, "verify_iat": False},
         )
 
         if payload.get("type") != token_type:
-            raise JWTError("Invalid token type")
+            raise jwt.InvalidTokenError("Invalid token type")
         # Check for required 'sub' field
         if "sub" not in payload:
-            raise JWTError("Token missing required 'sub' field")
+            raise jwt.InvalidTokenError("Token missing required 'sub' field")
         return payload
-    except ExpiredSignatureError:
+    except jwt.ExpiredSignatureError:
         raise
-    except JWTError as e:
+    except jwt.PyJWTError as e:
         log_error(e)
         raise
