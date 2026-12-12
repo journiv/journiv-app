@@ -18,9 +18,7 @@ dependencies = [
     "psycopg2-binary==2.9.11",
     "asyncpg==0.31.0",
     "pyjwt==2.15.1",
-    # Not used by the backend. The compiled Plus module still imports it, so
-    # keep it until a Plus release without it is published.
-    "python-jose[cryptography]==3.5.0",
+    "cryptography==51.0.1",
     "passlib[argon2]==1.7.4",
     "argon2-cffi==25.1.0",
     "python-multipart==0.0.34",
