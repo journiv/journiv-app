@@ -67,6 +67,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# The base image can lag behind Debian security updates, so install them here.
+# Keep this separate: the ffmpeg check below would hide a failed upgrade.
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
+
 # Install runtime dependencies and verify ffmpeg license
 RUN apt-get update && apt-get install -y --no-install-recommends \
   libmagic1t64 \
