@@ -19,6 +19,7 @@ Journiv’s original source code is licensed separately under the
 | sqlalchemy                | MIT             | [https://github.com/sqlalchemy/sqlalchemy](https://github.com/sqlalchemy/sqlalchemy)                     |
 | alembic                   | MIT             | [https://github.com/sqlalchemy/alembic](https://github.com/sqlalchemy/alembic)                           |
 | psycopg2-binary           | LGPL-3.0        | [https://github.com/psycopg/psycopg2](https://github.com/psycopg/psycopg2)                               |
+| PyJWT                     | MIT             | [https://github.com/jpadilla/pyjwt](https://github.com/jpadilla/pyjwt)                                   |
 | python-jose[cryptography] | MIT             | [https://github.com/mpdavis/python-jose](https://github.com/mpdavis/python-jose)                         |
 | passlib[argon2]           | BSD-2-Clause    | [https://github.com/serge-sans-paille/passlib](https://github.com/serge-sans-paille/passlib)             |
 | argon2-cffi               | MIT             | [https://github.com/hynek/argon2_cffi](https://github.com/hynek/argon2_cffi)                             |

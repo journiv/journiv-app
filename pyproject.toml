@@ -17,6 +17,9 @@ dependencies = [
     "aiosqlite==0.22.1",
     "psycopg2-binary==2.9.11",
     "asyncpg==0.31.0",
+    "pyjwt==2.15.1",
+    # Not used by the backend. The compiled Plus module still imports it, so
+    # keep it until a Plus release without it is published.
     "python-jose[cryptography]==3.5.0",
     "passlib[argon2]==1.7.4",
     "argon2-cffi==25.1.0",
