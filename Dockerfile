@@ -1,7 +1,7 @@
 # =========================
 # Stage 1: React Builder
 # =========================
-FROM node:24-bookworm-slim AS react-builder
+FROM node:25-bookworm-slim AS react-builder
 
 WORKDIR /frontend
 
