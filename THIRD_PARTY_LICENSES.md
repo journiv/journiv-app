@@ -119,6 +119,8 @@ Runtime dependencies of the React frontend (`journiv-backend/frontend`).
 
 - **Manrope** — Licensed under the [**SIL Open Font License 1.1**](https://scripts.sil.org/OFL).
   Source: [https://fonts.google.com/specimen/Manrope](https://fonts.google.com/specimen/Manrope)
+- **Noto Sans CJK**, **Noto UI fonts** and **Noto Color Emoji** — Installed in the Docker image from Debian for PDF export. Licensed under the [**SIL Open Font License 1.1**](https://scripts.sil.org/OFL).
+  Source: [https://github.com/notofonts](https://github.com/notofonts)
 
 ---
 

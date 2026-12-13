@@ -195,6 +195,14 @@ docker run --rm -u 0 --entrypoint bash "$NEW" -c \
     ! grep "^Inst" <<<"$plan"'
 record "no Debian updates missing" $?
 
+# PDF export prints empty boxes for any script without a font. und-zsye is emoji.
+docker run --rm --entrypoint sh "$NEW" -c '
+  for lang in en el ru ar he ja ko zh-cn zh-tw th lo km my hi bn ta te gu pa kn ml si und-zsye; do
+    [ -n "$(fc-list ":lang=$lang")" ] || missing="$missing $lang"
+  done
+  [ -z "$missing" ] || { echo "  No font for:$missing"; exit 1; }'
+record "PDF export has fonts for every supported script" $?
+
 for db in $DATABASES; do
   check_database "$db" "$2" || { record "$db: set up" 1; cleanup_db; }
 done
