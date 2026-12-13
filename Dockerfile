@@ -99,6 +99,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libpango-1.0-0 \
   libpangoft2-1.0-0 \
   libharfbuzz-subset0 \
+  tini \
   && rm -rf /var/lib/apt/lists/* \
   && echo "🔍 Checking FFmpeg license (runtime stage)..." \
   && ffmpeg -version | grep -E "enable-gpl|enable-nonfree" && (echo "❌ GPL/nonfree FFmpeg detected!" && exit 1) || echo "✅ LGPL FFmpeg build verified."
@@ -164,13 +165,18 @@ RUN if [ "$REQUIRE_PLUS_FEATURES" = "true" ]; then \
 
 EXPOSE 8000
 
+# Docker already runs this in a shell. `exec` leaves no child processes behind
+# when Docker kills a check that took too long.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD sh -c 'case "${SERVICE_ROLE:-${SERVICE_ROLE_HEALTHCHECK:-app}}" in \
-  celery-worker) /opt/venv/bin/python -m celery -A app.core.celery_app inspect ping -d "celery@$(hostname)" --timeout=5 | grep -q "pong" ;; \
+  CMD case "${SERVICE_ROLE:-${SERVICE_ROLE_HEALTHCHECK:-app}}" in \
+  celery-worker) exec /opt/venv/bin/python -m celery -A app.core.celery_app inspect ping -d "celery@$(hostname)" --timeout=5 ;; \
   celery-beat) test -f /tmp/celerybeat.pid && kill -0 "$(cat /tmp/celerybeat.pid)" ;; \
   admin-cli) exit 0 ;; \
-  plus-service) curl -f http://localhost:${APP_PORT:-8000}/health ;; \
-  *) curl -f http://localhost:8000/api/v1/health ;; \
-  esac'
+  plus-service) exec curl -f http://localhost:${APP_PORT:-8000}/health ;; \
+  *) exec curl -f http://localhost:8000/api/v1/health ;; \
+  esac
 
-ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
+# Run tini as process 1, for every role. It passes signals on to the app and
+# cleans up orphaned processes, which Celery doesn't do. With -s it also works
+# when Compose sets `init: true` and Docker's own init is process 1.
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/app/scripts/docker-entrypoint.sh"]
