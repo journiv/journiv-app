@@ -1,0 +1,106 @@
+name: Contributor Terms
+
+# Reports a "Contributor terms" commit status on each pull request. Make that
+# status required on main so unticked pull requests cannot be merged.
+#
+# pull_request_target runs this file from the base branch, so a pull request
+# cannot change its own check. It also has a write token: never check out or run
+# code from the pull request here.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: contributor-terms-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check contributor agreement
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the pull request description
+        uses: actions/github-script@v9
+        env:
+          # Keep in sync with .github/pull_request_template.md.
+          STATEMENT: >-
+            I have read and agree to the [Contributor Assignment terms](https://github.com/journiv/journiv-app/blob/main/LICENSE.md#1-contributor-assignment). I hereby assign all rights in this contribution to Swalab Tech, which may relicense it, including commercially. I have the legal right to do so.
+        with:
+          script: |
+            const EXEMPT = ['swalabtech', 'dependabot[bot]'];
+            const MARKER = '<!-- contributor-terms -->';
+            const statement = process.env.STATEMENT;
+
+            // Read the current description: the event's copy may be out of date.
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.payload.pull_request.number,
+            });
+
+            const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+            const exempt = EXEMPT.includes(pr.user.login);
+            const agreed = (pr.body || '')
+              .replace(/<!--[\s\S]*?(-->|$)/g, '')
+              .split(/\r?\n/)
+              .map((line) => line.match(/^\s*[-*+]\s+\[[xX]\]\s+(.*)$/))
+              .some((match) => match && normalize(match[1]) === normalize(statement));
+            const passed = exempt || agreed;
+
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: pr.head.sha,
+              context: 'Contributor terms',
+              state: passed ? 'success' : 'failure',
+              description: exempt
+                ? 'Not required for this author'
+                : agreed
+                  ? 'Contributor Assignment terms accepted'
+                  : 'Tick the contributor agreement box in the description',
+              target_url: pr.html_url,
+            });
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: pr.number,
+              per_page: 100,
+            });
+            const previous = comments.find(
+              (comment) =>
+                comment.user?.login === 'github-actions[bot]' &&
+                comment.body?.startsWith(MARKER),
+            );
+            if (passed && !previous) return;
+
+            const body = passed
+              ? `${MARKER}\nThanks, the contributor agreement is complete.`
+              : [
+                  MARKER,
+                  `Thanks for the pull request, @${pr.user.login}. It can't be merged until you agree to the Contributor Assignment terms.`,
+                  '',
+                  'Please read the terms. If you agree, edit the pull request description and tick the contributor agreement box. If the box is missing, paste this line into the description:',
+                  '',
+                  '```markdown',
+                  `- [x] ${statement}`,
+                  '```',
+                  '',
+                  'The check runs again when you save the description.',
+                ].join('\n');
+
+            if (!previous) {
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: pr.number,
+                body,
+              });
+            } else if (previous.body !== body) {
+              await github.rest.issues.updateComment({
+                ...context.repo,
+                comment_id: previous.id,
+                body,
+              });
+            }

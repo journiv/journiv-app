@@ -15,6 +15,7 @@ Thank you for your interest in contributing to Journiv! This guide will help you
 - [Code Style](#code-style)
 - [Pull Request Process](#pull-request-process)
 - [Getting Help](#getting-help)
+- [License](#license)
 
 ## Code of Conduct
 
@@ -683,6 +684,9 @@ from app.services.user_service import user_service
 
 ### Before Submitting
 
+> [!IMPORTANT]
+> By submitting a contribution, you assign all rights in it to Swalab Tech. Read the [Contributor Assignment terms](LICENSE.md#1-contributor-assignment) before you start. Pull requests that do not agree to them in the description cannot be merged.
+
 Ensure your pull request meets these requirements:
 
 1. **All tests pass**
@@ -716,31 +720,7 @@ Ensure your pull request meets these requirements:
 
 ### Pull Request Template
 
-```markdown
-## Description
-
-Brief description of changes
-
-## Type of Change
-
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
-
-## Testing
-
-- [ ] Tests pass locally
-- [ ] New tests added for new functionality
-- [ ] Manual testing completed
-
-## Checklist
-
-- [ ] Code follows project style guidelines
-- [ ] Self-review completed
-- [ ] Documentation updated
-- [ ] No breaking changes (or clearly documented)
-```
+GitHub fills in the [pull request template](.github/pull_request_template.md) when you open a pull request. Complete each section and tick the contributor agreement box if you agree to the terms. If you open the pull request with a tool that skips the template, copy the template into the description.
 
 ### Review Process
 
@@ -782,7 +762,9 @@ Need assistance or have questions?
 
 ## License
 
-By contributing to Journiv, you agree that your contributions will be licensed under the same license as the project. See the [LICENSE](LICENSE) file for details.
+Journiv is distributed under the terms in [LICENSE.md](LICENSE.md).
+
+By contributing to Journiv, you assign all rights, title, and interest in your contribution to Swalab Tech, which may relicense it under any terms, including commercial licenses. See the [Contributor Assignment terms](LICENSE.md#1-contributor-assignment) for the full text.
 
 ---
 
