@@ -50,7 +50,19 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then dev_flag=--dev; else dev_flag=--no-dev;
   && uv sync --locked "$dev_flag" --no-editable --no-install-project
 
 # =========================
-# Stage 3: Runtime
+# Stage 3: App source
+# =========================
+# Python loads only the compiled Plus module built for its own version and CPU,
+# so drop the others here. Deleting them in the runtime stage wouldn't save space.
+FROM python:3.12-slim-trixie AS app-source
+
+COPY app/ /app/
+RUN suffix="$(python -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX"))')" \
+  && test -n "$suffix" \
+  && find /app/plus -name 'plus_features.cpython-*.so' ! -name "plus_features$suffix" -delete
+
+# =========================
+# Stage 4: Runtime
 # =========================
 FROM python:3.12-slim-trixie AS runtime
 
@@ -106,12 +118,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /app/.venv /opt/venv
 
 # Copy app code and assets
-COPY app/ app/
-
-# Validate Plus module presence in release builds
-RUN if [ "$REQUIRE_PLUS_FEATURES" = "true" ]; then \
-      ls -lh /app/app/plus/plus_features.cpython-312-*.so; \
-    fi
+COPY --from=app-source /app/ app/
 
 # Copy database migration files
 COPY alembic/ alembic/
@@ -141,6 +148,19 @@ RUN adduser --disabled-password --gecos "" --uid 1000 appuser \
   && chown -R appuser:appuser /app /data /opt/venv /opt/journiv
 
 USER appuser
+
+# Release builds must be able to load Plus. The app starts without it if loading
+# fails, so check here, on each platform, before the image is pushed. This loads
+# the whole app, because Plus can also fail by conflicting with the app's models.
+# The settings are placeholders that let it load, and apply only to this step.
+RUN if [ "$REQUIRE_PLUS_FEATURES" = "true" ]; then \
+    SECRET_KEY=placeholder-for-the-build-time-plus-check \
+    DOMAIN_SCHEME=https \
+    DATABASE_URL=sqlite:////tmp/plus-check.db \
+    python -c 'import sys, app.main, app.plus; sys.exit(None if app.plus.PLUS_AVAILABLE else "ERROR: the Plus module did not load")' \
+    && ls -l /app/app/plus/*.so \
+    && rm -f /data/logs/*; \
+  fi
 
 EXPOSE 8000
 
