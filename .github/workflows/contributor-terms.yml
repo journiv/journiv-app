@@ -9,7 +9,7 @@ name: Contributor Terms
 # which would avoid that, on public repositories by default.
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, closed]
 
 permissions:
   pull-requests: read
@@ -62,7 +62,23 @@ jobs:
               pull_number: number,
               mediaType: RENDERED,
             });
-            if (!passes(pr)) {
+
+            // A check belongs to a commit, so it applies to every open pull
+            // request with this head. Pass only if they all agree. This one no
+            // longer counts if it was closed or has newer commits, unless no
+            // other pull request is left to judge.
+            const openPulls = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: 'open',
+              per_page: 100,
+              mediaType: RENDERED,
+            });
+            const others = openPulls.filter(
+              (pull) => pull.number !== number && pull.head.sha === head.sha,
+            );
+            const isCurrent = pr.state === 'open' && pr.head.sha === head.sha;
+
+            if ((isCurrent || others.length === 0) && !passes(pr)) {
               await core.summary
                 .addHeading('Contributor agreement needed', 2)
                 .addRaw('Read the Contributor Assignment terms. If you agree, edit the pull request description and tick the contributor agreement box. If the box is missing, paste this line into the description:', true)
@@ -75,17 +91,7 @@ jobs:
               return;
             }
 
-            // Checks belong to a commit, so this result also applies to other
-            // open pull requests with the same head. Pass only if they all do.
-            const openPulls = await github.paginate(github.rest.pulls.list, {
-              ...context.repo,
-              state: 'open',
-              per_page: 100,
-              mediaType: RENDERED,
-            });
-            const blocking = openPulls.filter(
-              (pull) => pull.number !== number && pull.head.sha === head.sha && !passes(pull),
-            );
+            const blocking = others.filter((pull) => !passes(pull));
             if (blocking.length > 0) {
               const numbers = blocking.map((pull) => `#${pull.number}`).join(', ');
               core.setFailed(
@@ -93,6 +99,4 @@ jobs:
               );
               return;
             }
-            core.info(
-              isExempt(pr) ? 'Not required for this author.' : 'Contributor Assignment terms accepted.',
-            );
+            core.info('Contributor Assignment terms accepted, or not required for this author.');
