@@ -5722,7 +5722,7 @@ export type OidcCallbackApiV1AuthOidcCallbackGetData = {
 
 export type OidcCallbackApiV1AuthOidcCallbackGetErrors = {
     /**
-     * Invalid or expired state parameter, token exchange failed, invalid nonce, or missing OIDC claims
+     * Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims
      */
     400: unknown;
     /**
@@ -13573,7 +13573,14 @@ export type GetPublishedEntryPubIdentifierGetData = {
          */
         identifier: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Embed
+         *
+         * Render simplified embed-friendly view
+         */
+        embed?: boolean;
+    };
     url: '/pub/{identifier}';
 };
 
