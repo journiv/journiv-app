@@ -71,6 +71,10 @@ if [ "${SERVICE_ROLE:-app}" = "app" ]; then
   # Each worker restart can drop requests that have arrived but have not been
   # read yet, so keep restarts rare. They still happen because memory grows
   # slowly, by about 0.4 MB per 1,000 requests. Set to 0 to turn them off.
+  #
+  # Gunicorn closes idle connections after 2 seconds by default, which drops a
+  # request sent at that moment. Keep them open longer than browsers and
+  # reverse proxies usually wait between requests.
   exec "$PYTHON" -m gunicorn app.main:app \
     ${RELOAD_FLAG} \
     -w ${GUNICORN_WORKERS:-2} \
@@ -79,6 +83,7 @@ if [ "${SERVICE_ROLE:-app}" = "app" ]; then
     --max-requests ${GUNICORN_MAX_REQUESTS:-50000} \
     --max-requests-jitter ${GUNICORN_MAX_REQUESTS_JITTER:-5000} \
     --timeout ${GUNICORN_TIMEOUT:-300} \
+    --keep-alive ${GUNICORN_KEEP_ALIVE:-75} \
     --access-logfile - \
     -b 0.0.0.0:8000
 else
