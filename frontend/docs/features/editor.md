@@ -516,6 +516,14 @@ Server drafts do not autosave prose. Local drafts store durable media ids only,
 never signed URLs, object URLs, or base64. Draft canonicalization is the sole
 translation layer that knows media signing.
 
+The debounce bounds what a crash or a killed page can lose. Navigating
+away, the session ending, and hiding or closing the page all write pending edits
+at once. The editor does this from a layout cleanup, the last moment its document
+can be read, and the write commits explicitly, because a closing page never sees
+an ordinary transaction finish. Only edits not yet stored are written on leaving,
+and nothing is written after Cancel, not even the edits Cancel makes when it
+removes unfinished uploads.
+
 Recovered drafts continue the same session. Never allow a recovered local draft
 to claim or cancel an existing saved Moment. Verify its recorded Moment before
 using it; only a definite 404 means it is gone. Leaving keeps the local draft;
