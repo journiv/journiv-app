@@ -1,17 +1,24 @@
 import inspect
 import io
 import uuid
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import anyio.to_thread
 import httpx
 import pytest
 from PIL import Image
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, create_engine
 
 from app.api.v1.endpoints.entries import download_entry_pdf
 from app.integrations.immich import ImmichAssetNotFoundError
+from app.models.base import BaseModel
+from app.models.entry import Entry
 from app.models.enums import MediaType, UploadStatus
-from app.models.moment import MomentMedia
+from app.models.journal import Journal
+from app.models.moment import Moment, MomentMedia
+from app.models.user import User
 from app.services import pdf_media
 from app.services.pdf_media import PDFMediaError, PDFMediaSources
 from app.services.pdf_service import EntryPDFService, PDFService
@@ -265,6 +272,80 @@ async def test_rejected_immich_key_is_recorded_on_the_integration(root, monkeypa
     with pytest.raises(PDFMediaError):
         await _load_in_worker_thread(sources)
     assert recorded == [(OWNER, "Authentication failed")]
+
+
+@pytest.mark.parametrize("published", [False, True])
+async def test_only_the_owners_export_reads_from_their_immich(root, monkeypatch, published):
+    """Anyone can download a published PDF, so it must not use the owner's Immich."""
+    immich_calls = []
+
+    async def fetch(**kwargs):
+        immich_calls.append(kwargs["asset_id"])
+        return _immich_response()
+
+    monkeypatch.setattr(pdf_media, "fetch_proxy_asset", fetch)
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        user = User(email="writer@example.com", password="hashed", name="Writer")
+        session.add(user)
+        session.flush()
+        journal = Journal(user_id=user.id, title="Journal")
+        moment = Moment(
+            user_id=user.id,
+            logged_at_utc=datetime.now(timezone.utc),
+            logged_date_tz=date(2026, 1, 1),
+            logged_timezone="UTC",
+        )
+        session.add_all([journal, moment])
+        session.flush()
+        _write(root / str(user.id) / "images" / "a.jpg")
+        local = _media(file_path=f"{user.id}/images/a.jpg")
+        immich = _media(external_provider="immich", external_asset_id="asset-1")
+        local.moment_id = immich.moment_id = moment.id
+        entry = Entry(
+            user_id=user.id,
+            journal_id=journal.id,
+            moment_id=moment.id,
+            title="Trip",
+            content_delta={"ops": [{"insert": "Trip\n"}]},
+            is_published=True,
+            public_id="trip-1",
+        )
+        session.add_all([local, immich, entry])
+        session.commit()
+
+        service = EntryPDFService(session)
+        service.media_service.media_root = root
+        rendered = {}
+
+        def render(**kwargs):
+            rendered.update(kwargs)
+            return io.BytesIO()
+
+        monkeypatch.setattr(service.pdf_service, "generate_pdf_stream", render)
+        if published:
+            service.generate_published_entry_pdf(identifier="trip-1")
+        else:
+            service.generate_owned_entry_pdf(entry_id=entry.id, user_id=user.id)
+
+        sources = rendered["media_sources"]
+        resolve = rendered["media_url_resolver"]
+        local_url = resolve("image", str(local.id))
+        immich_url = resolve("image", str(immich.id))
+
+    assert sources.load(local_url) == (b"jpg", "image/jpeg")
+    if published:
+        with pytest.raises(PDFMediaError):
+            await _load_in_worker_thread(sources, immich_url)
+        assert immich_calls == []
+    else:
+        assert (await _load_in_worker_thread(sources, immich_url))[0] == b"from immich"
+        assert immich_calls == ["asset-1"]
 
 
 def test_pdf_endpoint_runs_in_a_worker_thread():

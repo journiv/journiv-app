@@ -757,6 +757,9 @@ class EntryPDFService:
                 ).all()
             )
             if moment_media:
+                # No user_id on purpose: anyone can download this PDF, so it must
+                # not fetch from the owner's Immich. Photos that are only in
+                # Immich are not on the published page either.
                 media_url_resolver = self._build_media_url_resolver(
                     media_items=moment_media,
                     public_fallback=True,
