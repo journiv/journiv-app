@@ -277,8 +277,12 @@ describe("Library · Moods", () => {
       position: 20,
       moods: [],
     };
-    const calm: MoodResponse = { ...good, id: "mood-calm", name: "Calm" };
-    const starterIds = starterMoods.map((mood) => mood.id);
+    const calm: MoodResponse = {
+      ...good,
+      id: "mood-calm",
+      name: "Calm",
+      color_value: null,
+    };
     /** What the server returns once it has filed Calm in the starter group. */
     const afterCreate = [
       { ...dailyMoods, moods: [...starterMoods, calm] },
@@ -318,8 +322,8 @@ describe("Library · Moods", () => {
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
-        ["group-daily", { mood_ids: starterIds }],
-        ["group-work", { mood_ids: ["mood-calm"] }],
+        ["group-daily", { remove_mood_ids: ["mood-calm"] }],
+        ["group-work", { add_mood_ids: ["mood-calm"] }],
       ]);
     });
 
@@ -358,11 +362,8 @@ describe("Library · Moods", () => {
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
-        [
-          "group-daily",
-          { mood_ids: starterIds.filter((id) => id !== good.id) },
-        ],
-        ["group-work", { mood_ids: [good.id] }],
+        ["group-daily", { remove_mood_ids: [good.id] }],
+        ["group-work", { add_mood_ids: [good.id] }],
       ]);
       expect(api.updateMood).not.toHaveBeenCalled();
     });
@@ -395,10 +396,134 @@ describe("Library · Moods", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(api.createMood).toHaveBeenCalledTimes(1);
       expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
-        ["group-daily", { mood_ids: starterIds }],
-        ["group-work", { mood_ids: ["mood-calm"] }],
+        ["group-daily", { remove_mood_ids: ["mood-calm"] }],
+        ["group-work", { add_mood_ids: ["mood-calm"] }],
       ]);
     });
+
+    it("changes nothing when a chosen group was deleted elsewhere", async () => {
+      vi.mocked(api.createMood).mockImplementation(async () => {
+        vi.mocked(api.moodGroups).mockResolvedValue([afterCreate[0]]);
+        return calm;
+      });
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      dialog = await screen.findByRole("dialog", { name: "Edit Calm" });
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "no longer exists",
+      );
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(
+          within(dialog).queryByRole("checkbox", { name: "Work" }),
+        ).toBeNull(),
+      );
+
+      // The deleted group must not block the next try.
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Daily Moods" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+    });
+
+    it("saves a name put back after the groups failed to save", async () => {
+      vi.mocked(api.updateMood).mockImplementation(async (_, body) => ({
+        ...good,
+        name: body.name ?? good.name,
+      }));
+      vi.mocked(api.updateMoodGroup).mockRejectedValueOnce(
+        new Error("network"),
+      );
+      await view();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Good actions" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Edit mood" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Edit Good" });
+      const name = within(dialog).getByLabelText("Mood name");
+      await userEvent.clear(name);
+      await userEvent.type(name, "Better");
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Work" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await within(dialog).findByRole("alert");
+
+      await userEvent.clear(name);
+      await userEvent.type(name, "Good");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(
+        vi.mocked(api.updateMood).mock.calls.map(([, body]) => body.name),
+      ).toEqual(["Better", "Good"]);
+    });
+
+    it.each(["succeeds", "fails"])(
+      "leaves a newer form alone when a dismissed save %s",
+      async (outcome) => {
+        let finishCreate = (_: MoodResponse) => {};
+        vi.mocked(api.createMood).mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              finishCreate = resolve;
+            }),
+        );
+        if (outcome === "fails")
+          vi.mocked(api.updateMoodGroup).mockRejectedValue(
+            new Error("network"),
+          );
+        await view();
+        await openGroupAction("Work", "Add mood to group");
+        let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+        await userEvent.type(
+          within(dialog).getByLabelText("Mood name"),
+          "Calm",
+        );
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: "Add mood" }),
+        );
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: "Cancel" }),
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Add mood" }));
+        dialog = await screen.findByRole("dialog", { name: "Add mood" });
+        await userEvent.type(
+          within(dialog).getByLabelText("Mood name"),
+          "Second",
+        );
+
+        const reads = vi.mocked(api.moods).mock.calls.length;
+        finishCreate(calm);
+        // The page refreshes once the first save has finished either way.
+        await waitFor(() =>
+          expect(vi.mocked(api.moods).mock.calls.length).toBeGreaterThan(reads),
+        );
+
+        dialog = screen.getByRole("dialog", { name: "Add mood" });
+        const name = within(dialog).getByLabelText(
+          "Mood name",
+        ) as HTMLInputElement;
+        expect(name.value).toBe("Second");
+        expect(within(dialog).queryByRole("alert")).toBeNull();
+      },
+    );
 
     it("chooses the moods in a group from its menu", async () => {
       await view();
@@ -420,7 +545,7 @@ describe("Library · Moods", () => {
 
       await waitFor(() =>
         expect(api.updateMoodGroup).toHaveBeenCalledWith("group-work", {
-          mood_ids: [good.id, bad.id],
+          add_mood_ids: [good.id, bad.id],
         }),
       );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
