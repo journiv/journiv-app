@@ -108,7 +108,8 @@ def create_db_and_tables():
 
         # Create Alembic config
         alembic_cfg = Config(str(PROJECT_ROOT / "alembic.ini"))
-        alembic_cfg.set_main_option("sqlalchemy.url", database_url)
+        # "%" is special in Alembic's config, and escaped passwords contain it
+        alembic_cfg.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
         # Run migrations
         command.upgrade(alembic_cfg, "head")
