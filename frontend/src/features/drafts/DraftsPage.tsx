@@ -54,10 +54,10 @@ export function DraftsPage() {
   const drafts = useInfiniteQuery(draftsQuery());
   const local = useQuery({
     queryKey: queryKeys.localDrafts(userId ?? ""),
-    // A browser that stores nothing has no local drafts to show.
-    queryFn: () => draftRepository.listForUser(userId ?? "").catch(() => []),
+    queryFn: () => draftRepository.listForUser(userId ?? ""),
     enabled: Boolean(userId),
     networkMode: "always",
+    retry: false,
     staleTime: 0,
   });
   const [target, setTarget] = useState<DraftItem>();
@@ -120,7 +120,22 @@ export function DraftsPage() {
         />
       )}
 
-      {!loading && !drafts.isError && items.length === 0 && (
+      {!loading && local.isError && (
+        <StatusView
+          role="alert"
+          tone="danger"
+          icon={<TriangleAlert size={20} />}
+          title="Writing on this device could not be read"
+          description="Drafts kept only in this browser may be missing from this list."
+          action={
+            <Button variant="secondary" onClick={() => local.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      )}
+
+      {!loading && !drafts.isError && !local.isError && items.length === 0 && (
         <StatusView
           icon={<FilePen size={20} />}
           title="No drafts"

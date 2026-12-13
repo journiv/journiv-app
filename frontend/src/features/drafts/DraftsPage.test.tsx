@@ -16,6 +16,7 @@ import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "../editor/draftCanonical";
 import { draftRepository } from "../editor/draftRepository";
+import { recordingRepository } from "../editor/recordingRepository";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -164,6 +165,39 @@ describe("Drafts", () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect((await rows()).getByText("Title a")).toBeTruthy();
+  });
+
+  it("says so when this device's writing cannot be read", async () => {
+    await writeLocal("Only here");
+    const list = vi
+      .spyOn(draftRepository, "listForUser")
+      .mockRejectedValueOnce(new Error("blocked"));
+    await view();
+    await screen.findByText("Writing on this device could not be read");
+    expect(screen.queryByText("No drafts")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await rows()).getByText("Only here")).toBeTruthy();
+    list.mockRestore();
+  });
+
+  it("discards a draft's voice notes when no writing is stored", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+    vi.mocked(api.entry).mockResolvedValue(draft("a"));
+    const list = vi
+      .spyOn(recordingRepository, "listUnfinished")
+      .mockResolvedValue([
+        { id: "mine", draftKey: `${user.id}:entry:a` },
+        { id: "other", draftKey: `${user.id}:entry:b` },
+      ] as never);
+    const remove = vi
+      .spyOn(recordingRepository, "deleteSession")
+      .mockResolvedValue(undefined as never);
+    await view();
+    await confirmDelete("Title a");
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("mine"));
+    expect(remove).toHaveBeenCalledTimes(1);
+    list.mockRestore();
+    remove.mockRestore();
   });
 
   it("loads the next page after a full one", async () => {

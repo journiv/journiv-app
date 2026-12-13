@@ -1,6 +1,6 @@
 import { api } from "../../api/client/api";
 import { isNotFound } from "../../api/client/errors";
-import { draftRepository } from "../editor/draftRepository";
+import { draftKeyFor, draftRepository } from "../editor/draftRepository";
 import { recordingRepository } from "../editor/recordingRepository";
 import type { DraftItem } from "./draftList";
 
@@ -28,14 +28,25 @@ export async function deleteDraft(item: DraftItem, userId: string) {
     }
   }
 
-  if (!item.localKeys.length) return;
   for (const key of item.localKeys) await draftRepository.delete(key);
   // Unfinished voice notes are filed under the draft's key, which is never
-  // opened again, so nothing could recover them.
-  const sessions = await recordingRepository.listUnfinished(userId);
+  // opened again, so nothing could recover them. Cancel on a reopened draft
+  // keeps them but removes the writing, so the Entry's own key counts even
+  // when no local copy is left.
+  const keys = new Set<string | null>(item.localKeys);
+  if (item.server)
+    keys.add(draftKeyFor({ userId, entryId: item.server.entryId }));
+  const sessions = await recordingRepository
+    .listUnfinished(userId)
+    .catch((error: unknown) => {
+      // With no local copy there may be no usable storage at all, and the
+      // server draft is already gone: don't report that as a failed delete.
+      if (item.localKeys.length) throw error;
+      return [];
+    });
   await Promise.all(
     sessions
-      .filter((session) => item.localKeys.includes(session.draftKey))
+      .filter((session) => keys.has(session.draftKey))
       .map((session) => recordingRepository.deleteSession(session.id)),
   );
 }
