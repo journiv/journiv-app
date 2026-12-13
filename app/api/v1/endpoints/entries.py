@@ -449,12 +449,13 @@ async def delete_entry(
 
 
 @router.get("/{entry_id}/pdf")
-async def download_entry_pdf(
+def download_entry_pdf(
     entry_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
 ):
     """Download an entry as PDF."""
+    # Not async: rendering takes seconds and must not block other requests.
     pdf_service = EntryPDFService(session)
     try:
         pdf_stream, filename = pdf_service.generate_owned_entry_pdf(
