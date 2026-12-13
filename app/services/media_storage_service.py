@@ -27,6 +27,9 @@ class MediaStorageService:
 
     Storage path format: media/{user_id}/{type}/{checksum}.ext
 
+    Folders are shared by all of a user's uploads and are never removed, even
+    when empty: another upload may be about to write into them.
+
     Examples:
         - media/550e8400-e29b-41d4-a716-446655440000/images/a1b2c3...xyz.jpg
         - media/550e8400-e29b-41d4-a716-446655440000/videos/d4e5f6...abc.mp4
@@ -124,7 +127,6 @@ class MediaStorageService:
                 # Check if file already exists (per-user deduplication)
                 if target_path.exists():
                     tmp_path.unlink(missing_ok=True)
-                    self._cleanup_empty_dirs(tmp_dir)
                     log_info(
                         f"Media file already exists (deduplicated): {relative_path}",
                         checksum=checksum,
@@ -132,16 +134,13 @@ class MediaStorageService:
                     )
                     return str(relative_path), checksum, True
 
-                # Ensure parent directory exists
-                target_path.parent.mkdir(parents=True, exist_ok=True)
-
                 try:
+                    # Ensure parent directory exists
+                    target_path.parent.mkdir(parents=True, exist_ok=True)
                     tmp_path.rename(target_path)
-                    self._cleanup_empty_dirs(tmp_dir)
                 except Exception as e:
                     if tmp_path.exists():
                         tmp_path.unlink()
-                    self._cleanup_empty_dirs(tmp_dir)
                     log_error(e, relative_path=str(relative_path), user_id=user_id)
                     raise IOError(f"Failed to store media: {e}") from e
 
@@ -328,9 +327,6 @@ class MediaStorageService:
             full_path.unlink()
             log_info(f"Media file deleted: {relative_path}", checksum=checksum, user_id=user_id)
 
-            # Clean up empty parent directories
-            self._cleanup_empty_dirs(full_path.parent)
-
             return True
 
         except Exception as e:
@@ -377,24 +373,3 @@ class MediaStorageService:
         count = result.scalar()
 
         return count if count else 0
-
-    def _cleanup_empty_dirs(self, directory: Path) -> None:
-        """
-        Remove empty parent directories up to media root.
-
-        Args:
-            directory: Directory to start cleanup from
-        """
-        try:
-            # Don't delete media root itself
-            while directory != self.media_root and directory.exists():
-                # Check if directory is empty
-                if not any(directory.iterdir()):
-                    directory.rmdir()
-                    log_info(f"Removed empty directory: {directory}")
-                    directory = directory.parent
-                else:
-                    # Directory not empty, stop climbing
-                    break
-        except Exception as e:
-            log_warning(f"Failed to cleanup empty directories: {e}")
