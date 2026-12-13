@@ -39,7 +39,7 @@ x-celery-common: &celery-common
     resources:
       limits:
         cpus: "1.0"
-        memory: 1g
+        memory: 512m
       reservations:
         memory: 256m
 
@@ -132,7 +132,7 @@ services:
       resources:
         limits:
           cpus: "2.0"
-          memory: 2g
+          memory: 1g
         reservations:
           memory: 512m
 
