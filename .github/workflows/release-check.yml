@@ -12,10 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       new_version:
-        description: "Image tag to test, such as 0.1.0-beta.27 or a full commit SHA"
+        description: "Image tag to test, such as 0.1.0-beta.27 or a full commit SHA, or a sha256: digest"
         required: true
       old_version:
         description: "Image tag to upgrade from (default: the latest GitHub release)"
+        required: false
+      commit:
+        description: "Commit to take the tests from (default: the newest on the chosen branch)"
         required: false
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Choose the versions
@@ -55,8 +58,8 @@ jobs:
             old="${old#v}"
           fi
           for version in "$NEW_INPUT" "$old"; do
-            if ! [[ "$version" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
-              echo "Not a valid image tag: $version"
+            if ! [[ "$version" =~ ^([A-Za-z0-9_][A-Za-z0-9_.-]*|sha256:[0-9a-f]{64})$ ]]; then
+              echo "Not a valid image tag or digest: $version"
               exit 1
             fi
           done
