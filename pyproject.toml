@@ -33,6 +33,7 @@ dependencies = [
     "httpx==0.28.1",
     "PyNaCl==1.6.2",
     "authlib==1.9.11",
+    "joserfc==1.8.0",
     "redis==7.1.0",
     "itsdangerous==2.2.0",
     "celery==5.6.1",
