@@ -33,7 +33,7 @@ jobs:
             I have read and agree to the [Contributor Assignment terms](https://github.com/journiv/journiv-app/blob/main/LICENSE.md#1-contributor-assignment). I hereby assign all rights in this contribution to Swalab Tech, which may relicense it, including commercially. I have the legal right to do so.
         with:
           script: |
-            const EXEMPT = ['dependabot[bot]'];
+            const EXEMPT = ['swalabtech', 'dependabot[bot]'];
             const statement = process.env.STATEMENT;
             const { number, head } = context.payload.pull_request;
             // Ask for body_html, so GitHub decides what is a real checkbox and
