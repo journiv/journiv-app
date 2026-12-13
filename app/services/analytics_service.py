@@ -62,12 +62,16 @@ class AnalyticsService:
         Writes the row without changing it, because SQLite ignores
         SELECT ... FOR UPDATE.
         """
-        self.session.execute(
+        locked = self.session.execute(
             update(WritingStreak)
             .where(col(WritingStreak.user_id) == user_id)
             .values(user_id=WritingStreak.user_id)
             .execution_options(synchronize_session=False)
         )
+        if cast(Any, locked).rowcount == 0:
+            # Don't read it now: another request may have just created it, and
+            # we would return a row that we haven't locked.
+            return None
         return self.session.exec(
             select(WritingStreak)
             .where(WritingStreak.user_id == user_id)

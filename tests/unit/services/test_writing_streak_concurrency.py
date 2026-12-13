@@ -147,3 +147,19 @@ def test_two_first_entries_at_once_create_one_streak(engine, user_id, monkeypatc
 
     streak = _streak(engine, user_id)
     assert (streak.current_streak, streak.total_entries) == (2, 2)
+
+
+def test_a_streak_created_after_the_lock_attempt_is_not_returned(engine, user_id):
+    """Postgres can show the new row to the read even though nothing was locked."""
+    with Session(engine) as session:
+        execute = session.execute
+
+        def create_after_update(statement, *args, **kwargs):
+            result = execute(statement, *args, **kwargs)
+            session.add(WritingStreak(user_id=user_id))
+            session.flush()
+            return result
+
+        session.execute = create_after_update
+
+        assert AnalyticsService(session)._lock_writing_streak(user_id) is None
