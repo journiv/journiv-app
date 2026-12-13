@@ -2,7 +2,6 @@
 Person service for people and moment-people operations.
 """
 import os
-import shutil
 import uuid
 from datetime import datetime
 from io import BytesIO
@@ -149,7 +148,9 @@ class PersonService:
     def _profile_image_relative_path(
         cls, user_id: uuid.UUID, person_id: uuid.UUID, extension: str
     ) -> Path:
-        return Path("people") / str(user_id) / str(person_id) / f"profile{extension}"
+        # Unique per upload, so deleting an old image can never hit a newer one.
+        filename = f"profile-{uuid.uuid4().hex}{extension}"
+        return Path("people") / str(user_id) / str(person_id) / filename
 
     @classmethod
     def _delete_profile_image_file(cls, relative_path: Optional[str]) -> None:
@@ -165,25 +166,6 @@ class PersonService:
                 parent.rmdir()
             except OSError:
                 break
-
-    @classmethod
-    def _backup_profile_image_file(cls, relative_path: Optional[str]) -> Optional[Path]:
-        if not relative_path:
-            return None
-        target_path = cls._profile_image_absolute_path(relative_path)
-        if not target_path.exists():
-            return None
-        backup_path = target_path.with_name(f"{target_path.name}.{uuid.uuid4().hex}.backup")
-        shutil.copy2(target_path, backup_path)
-        return backup_path
-
-    @classmethod
-    def _restore_profile_image_backup(cls, relative_path: str, backup_path: Optional[Path]) -> None:
-        if backup_path is None or not backup_path.exists():
-            return
-        target_path = cls._profile_image_absolute_path(relative_path)
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(backup_path, target_path)
 
     @classmethod
     def _write_profile_image(
@@ -508,15 +490,6 @@ class PersonService:
         person = self._get_owned_person(user_id, person_id, include_archived=True)
         extension, _ = self._validate_profile_image_bytes(image_bytes)
         previous_path = person.profile_image_path
-        target_relative_path = self._profile_image_relative_path(
-            user_id, person.id, extension
-        ).as_posix()
-        backup_path = (
-            self._backup_profile_image_file(previous_path)
-            if previous_path == target_relative_path
-            else None
-        )
-        relative_path = target_relative_path
         commit_succeeded = False
         relative_path = self._write_profile_image(
             user_id=user_id,
@@ -533,16 +506,9 @@ class PersonService:
             self.session.refresh(person)
         except Exception:
             if not commit_succeeded:
-                if backup_path is not None:
-                    self._restore_profile_image_backup(relative_path, backup_path)
-                else:
-                    self._delete_profile_image_file(relative_path)
+                self._delete_profile_image_file(relative_path)
             raise
-        finally:
-            if backup_path is not None:
-                backup_path.unlink(missing_ok=True)
-        if previous_path and previous_path != relative_path:
-            self._delete_profile_image_file(previous_path)
+        self._delete_profile_image_file(previous_path)
         return self.get_person(user_id, person.id, include_archived=True)
 
     def remove_profile_image(
