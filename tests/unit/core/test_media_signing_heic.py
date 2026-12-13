@@ -1,9 +1,15 @@
 """Tests for HEIC/HEIF-specific signed URL gating in attach_signed_urls."""
 import uuid
 from datetime import datetime, timezone
+from unittest.mock import patch
 
-from app.core.media_signing import attach_signed_urls
+from app.core.media_signing import (
+    attach_signed_urls,
+    attach_signed_urls_to_delta,
+    attach_signed_urls_with_original_fallback,
+)
 from app.models.enums import MediaType, UploadStatus
+from app.models.moment import MomentMedia
 from app.schemas.entry import MomentMediaResponse
 
 
@@ -98,3 +104,69 @@ def test_heic_include_incomplete_still_gates_on_display_path():
     )
 
     assert signed.signed_url is None
+
+
+def test_pending_heic_gets_fallback_url_for_upload_response():
+    """Pending HEIC uploads need a reference before transcoding creates display_path."""
+    media = MomentMedia(
+        id=uuid.uuid4(),
+        moment_id=uuid.uuid4(),
+        media_type=MediaType.IMAGE,
+        mime_type="image/heic",
+        upload_status=UploadStatus.PENDING,
+        file_path="/data/media/img.heic",
+        file_size=1024,
+    )
+    response = MomentMediaResponse.model_validate(media)
+
+    signed = attach_signed_urls_with_original_fallback(
+        response,
+        media,
+        str(uuid.uuid4()),
+        include_incomplete=True,
+    )
+
+    assert signed.signed_url is not None
+    assert str(media.id) in signed.signed_url
+    assert signed.upload_status == UploadStatus.PENDING
+
+
+def test_entry_signing_refreshes_url_when_heic_display_version_appears():
+    class MemoryCache:
+        def __init__(self):
+            self.values = {}
+
+        def get(self, key, namespace):
+            return self.values.get((key, namespace))
+
+        def set(self, key, namespace, value, ttl_seconds=None):
+            self.values[(key, namespace)] = value
+
+    media = MomentMedia(
+        id=uuid.uuid4(),
+        moment_id=uuid.uuid4(),
+        media_type=MediaType.IMAGE,
+        mime_type="image/heic",
+        upload_status=UploadStatus.PROCESSING,
+        file_path="/data/media/img.heic",
+        file_size=1024,
+    )
+    delta = {"ops": [{"insert": {"image": str(media.id)}}]}
+    cache = MemoryCache()
+    user_id = str(uuid.uuid4())
+    now = [1_700_000_000]
+
+    with patch("app.core.media_signing.time.time", side_effect=lambda: now[0]):
+        before_processing = attach_signed_urls_to_delta(
+            delta, [media], user_id, cache=cache
+        )
+        media.display_path = "/data/media/img_display.webp"
+        media.upload_status = UploadStatus.COMPLETED
+        now[0] += 5
+        after_processing = attach_signed_urls_to_delta(
+            delta, [media], user_id, cache=cache
+        )
+
+    before_url = before_processing["ops"][0]["insert"]["image"]
+    after_url = after_processing["ops"][0]["insert"]["image"]
+    assert before_url != after_url
