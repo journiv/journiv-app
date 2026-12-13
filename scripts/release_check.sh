@@ -30,7 +30,14 @@ fi
 REPO=swalabtech/journiv-app
 NEW="$REPO:$1"
 OLD="$REPO:$2"
-DATABASES="${3:-sqlite postgres}"
+case "${3-both}" in
+  both) DATABASES="sqlite postgres" ;;
+  sqlite | postgres) DATABASES="$3" ;;
+  *)
+    echo "Unknown database '$3': use sqlite or postgres, or leave it out for both."
+    exit 2
+    ;;
+esac
 PORT="${RELEASE_CHECK_PORT:-18000}"
 URL="http://127.0.0.1:$PORT"
 ID="journiv-release-check-$$"
@@ -159,14 +166,21 @@ ENV
   record "$db: browser tests" $code
 
   docker logs "$ID-app" >"$OUT/$db-app.log" 2>&1
+  local have_log=$?
   docker logs "$ID-worker" >"$OUT/$db-worker.log" 2>&1
 
   # The tests can pass while the server logs unhandled errors, so check for them.
+  # If the app crashed, its container and log are gone, which is a failure too.
   local errors
-  errors="$(grep -c "Exception in ASGI application" "$OUT/$db-app.log")"
-  [ "$errors" -eq 0 ] || echo "  $errors unhandled errors, see $OUT/$db-app.log"
-  [ "$errors" -eq 0 ]
-  record "$db: no unhandled server errors" $?
+  if [ "$have_log" -ne 0 ]; then
+    echo "  The app container is gone, so its log can't be checked."
+    record "$db: no unhandled server errors" 1
+  else
+    errors="$(grep -c "Exception in ASGI application" "$OUT/$db-app.log")"
+    [ "$errors" -eq 0 ] || echo "  $errors unhandled errors, see $OUT/$db-app.log"
+    [ "$errors" -eq 0 ]
+    record "$db: no unhandled server errors" $?
+  fi
 
   cleanup_db
 }
@@ -178,7 +192,8 @@ fi
 echo "Testing $(docker run --rm --entrypoint /opt/venv/bin/python "$NEW" -c 'import re; print(re.search(r"__version__ = \"(.+?)\"", open("/app/app/__init__.py").read())[1])')"
 
 docker run --rm -u 0 --entrypoint bash "$NEW" -c \
-  'apt-get update -qq -o APT::Update::Error-Mode=any && ! apt-get -s upgrade | grep "^Inst"'
+  'apt-get update -qq -o APT::Update::Error-Mode=any && plan="$(apt-get -s upgrade)" &&
+    ! grep "^Inst" <<<"$plan"'
 record "no Debian updates missing" $?
 
 for db in $DATABASES; do
