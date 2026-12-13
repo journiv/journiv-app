@@ -1614,9 +1614,6 @@ class MediaService:
                     "Reclassification commit failed; moved file back "
                     f"{relocation.new_relative} -> {relocation.old_relative}"
                 )
-            self.media_storage_service._cleanup_empty_dirs(
-                relocation.new_path.parent if not committed else relocation.old_path.parent
-            )
         except OSError as exc:
             log_error(
                 f"Failed to settle audio relocation {relocation.old_relative} -> "
@@ -1729,7 +1726,6 @@ class MediaService:
         try:
             if committed:
                 conversion.old_path.unlink(missing_ok=True)
-                self.media_storage_service._cleanup_empty_dirs(conversion.old_path.parent)
             elif conversion.created:
                 conversion.new_path.unlink(missing_ok=True)
         except OSError as exc:
