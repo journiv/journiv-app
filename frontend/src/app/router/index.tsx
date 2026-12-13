@@ -80,6 +80,10 @@ const PromptLibraryPage = lazyRouteComponent(
   () => import("../../features/prompts/PromptLibraryPage"),
   "PromptLibraryPage",
 );
+const DraftsPage = lazyRouteComponent(
+  () => import("../../features/drafts/DraftsPage"),
+  "DraftsPage",
+);
 
 function NothingSelected() {
   return (
@@ -223,12 +227,15 @@ const readerSearch = (
  */
 const editorSearch = (
   search: Record<string, unknown>,
-): { q: string; draft?: string; prompt?: string } => ({
+): { q: string; draft?: string; prompt?: string; fromDrafts?: true } => ({
   ...timelineSearch(search),
   draft:
     typeof search.draft === "string" && UUID.test(search.draft)
       ? search.draft
       : undefined,
+  // Set by the Drafts page. The draft was there before this session, so Cancel
+  // must not delete it (docs/features/drafts.md).
+  fromDrafts: search.fromDrafts === true || undefined,
   // A prompt to start the entry from (docs/features/prompts.md). The id becomes
   // a query key and, on save, the Moment's `prompt_id`, so it is shape-checked
   // for the same reason `draft` is.
@@ -489,6 +496,22 @@ const libraryTagRoute = createRoute({
   validateSearch: timelineSearch,
   component: TagDetailRoute,
 });
+/** Drafts uses the same wide one-component workspace as Library; opening one
+ *  goes to the ordinary editor route (docs/features/drafts.md). */
+function DraftsRoute() {
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label="Loading Drafts…" />}>
+      <DraftsPage />
+    </Suspense>
+  );
+}
+DraftsRoute.preload = DraftsPage.preload;
+const draftsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/drafts",
+  validateSearch: timelineSearch,
+  component: DraftsRoute,
+});
 /** Insights is a wide analysis workspace like Library, but read-only: one
  *  component, no detail pane, no `Workspace`. `tab` selects the Overview / Mood /
  *  Journals panel; `period` is the shared "Trend period" for the range-based
@@ -710,6 +733,7 @@ const routeTree = rootRoute.addChildren([
     libraryTagRoute,
     libraryPromptsRoute,
     insightsRoute,
+    draftsRoute,
     settingsPeopleRoute,
     settingsMoodsRoute,
     settingsActivitiesRoute,

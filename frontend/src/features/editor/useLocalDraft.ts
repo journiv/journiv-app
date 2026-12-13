@@ -130,6 +130,12 @@ export function useLocalDraft({
    * later edit re-arms it, because that edit is worth keeping.
    */
   const retired = useRef(false);
+  /**
+   * Set by `restore()` and stronger than `retired`: an edit does not re-arm it.
+   * Cancel has discarded the edits, so a keystroke while the old copy is being
+   * put back, or before the editor closes, must not store them again.
+   */
+  const closing = useRef(false);
   // Everything a write needs, read at write time rather than captured when the
   // write was scheduled — otherwise a flush would persist a stale document.
   const latest = useRef({
@@ -227,7 +233,7 @@ export function useLocalDraft({
   }, []);
 
   const write = useCallback(async () => {
-    if (retired.current) return;
+    if (retired.current || closing.current) return;
     const next = snapshot();
     if (next.kind === "nothing") return;
     if (next.kind === "unsupported") {
@@ -300,6 +306,30 @@ export function useLocalDraft({
     }
   }, [cancelPending]);
 
+  /**
+   * Put the local copy back to how it was when the editor opened. For Cancel on
+   * a draft reopened from Drafts: the edits go, the draft does not. Nothing is
+   * stored from here on, so neither typing nor the teardown flush can undo it.
+   *
+   * Unlike `remove`, a failure rejects: the stored copy may still hold the
+   * edits, so the editor has to stay open and say so. Keeping the writing is
+   * then switched back on.
+   */
+  const restore = useCallback(
+    async (record: EditorDraftV1) => {
+      cancelPending();
+      closing.current = true;
+      try {
+        await draftRepository.write(record);
+      } catch (error) {
+        closing.current = false;
+        schedule();
+        throw error;
+      }
+    },
+    [cancelPending, schedule],
+  );
+
   useEffect(() => {
     mounted.current = true;
     /**
@@ -327,7 +357,7 @@ export function useLocalDraft({
     };
   }, [cancelPending, flush, write]);
 
-  return { status, omittedTransientUploads, schedule, flush, remove };
+  return { status, omittedTransientUploads, schedule, flush, remove, restore };
 }
 
 export type LocalDraftState = ReturnType<typeof useLocalDraft>;

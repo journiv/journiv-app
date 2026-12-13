@@ -6696,7 +6696,14 @@ export type DeleteEntryApiV1EntriesEntryIdDeleteData = {
          */
         entry_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Draft Only
+         *
+         * Refuse with 409 unless the entry is still a draft
+         */
+        draft_only?: boolean;
+    };
     url: '/api/v1/entries/{entry_id}';
 };
 
@@ -6713,6 +6720,10 @@ export type DeleteEntryApiV1EntriesEntryIdDeleteErrors = {
      * Entry not found
      */
     404: unknown;
+    /**
+     * `draft_only` was set and the entry is not a draft
+     */
+    409: unknown;
     /**
      * Validation Error
      */

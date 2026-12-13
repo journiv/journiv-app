@@ -512,3 +512,63 @@ describe("remove", () => {
     expect(await draftRepository.read(KEY)).not.toBeNull();
   });
 });
+
+describe("restore", () => {
+  const original = async (seen: { current: LocalDraftState | null }) => {
+    act(() => seen.current?.schedule());
+    await settle();
+    const record = await draftRepository.read(KEY);
+    if (!record) throw new Error("nothing was stored");
+    return record;
+  };
+
+  it("is not undone by typing while it is pending, or by leaving", async () => {
+    const { seen, rerender, unmount } = setup();
+    const record = await original(seen);
+    rerender({ title: "Discarded" });
+
+    let finish = () => {};
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const real = draftRepository.write;
+    const write = vi
+      .spyOn(draftRepository, "write")
+      .mockImplementationOnce(async (next) => {
+        await gate;
+        await real(next);
+      });
+    let restored: Promise<void> | undefined;
+    act(() => {
+      restored = seen.current?.restore(record);
+    });
+    act(() => seen.current?.schedule());
+    await settle();
+    act(() => seen.current?.flush());
+    await idle();
+    expect(write).toHaveBeenCalledTimes(1);
+
+    finish();
+    await act(async () => restored);
+    act(() => seen.current?.schedule());
+    unmount();
+    await idle();
+    expect(await draftRepository.read(KEY)).toEqual(record);
+    write.mockRestore();
+  });
+
+  it("rejects and goes on storing edits when it fails", async () => {
+    const { seen, rerender } = setup();
+    const record = await original(seen);
+    rerender({ title: "Still here" });
+    const write = vi
+      .spyOn(draftRepository, "write")
+      .mockRejectedValueOnce(new DraftStorageError("full"));
+    await act(async () => {
+      await expect(seen.current?.restore(record)).rejects.toThrow("full");
+    });
+    await settle();
+    expect((await draftRepository.read(KEY))?.title).toBe("Still here");
+    write.mockRestore();
+  });
+});
