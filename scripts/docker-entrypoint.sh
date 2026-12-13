@@ -8,7 +8,21 @@ mkdir -p /data/media /data/logs
 
 if [ "${SERVICE_ROLE}" = "celery-worker" ]; then
   echo "Starting Celery worker..."
-  exec "$PYTHON" -m celery -A app.core.celery_app worker --loglevel=info
+  # Compose passes a whole "celery ... worker <options>" command. Keep only the
+  # options and put them after the defaults, so that they win.
+  while [ $# -gt 0 ]; do
+    arg="$1"
+    shift
+    [ "$arg" = "worker" ] && break
+  done
+  # Without --concurrency, Celery starts one process per CPU core, at roughly
+  # 70 MB each.
+  exec "$PYTHON" -m celery -A app.core.celery_app worker \
+    --loglevel=info \
+    --concurrency="${CELERY_WORKER_CONCURRENCY:-1}" \
+    --max-memory-per-child="${CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB:-300000}" \
+    --max-tasks-per-child="${CELERY_WORKER_MAX_TASKS_PER_CHILD:-200}" \
+    "$@"
 elif [ "${SERVICE_ROLE}" = "celery-beat" ]; then
   echo "Starting Celery beat..."
   exec "$PYTHON" -m celery -A app.core.celery_app beat --loglevel=info --scheduler redbeat.RedBeatScheduler --pidfile=/tmp/celerybeat.pid
