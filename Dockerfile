@@ -90,6 +90,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && echo "🔍 Checking FFmpeg license (runtime stage)..." \
   && ffmpeg -version | grep -E "enable-gpl|enable-nonfree" && (echo "❌ GPL/nonfree FFmpeg detected!" && exit 1) || echo "✅ LGPL FFmpeg build verified."
 
+# Fonts for PDF export. The DejaVu fonts installed with the libraries above cover
+# Latin, Greek, Cyrillic, Arabic and Hebrew. These add Chinese, Japanese and
+# Korean, then Thai, Indic and other South-East Asian scripts, then emoji.
+# The serif CJK fonts are left out because the export never uses them (54 MB).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  -o Dpkg::Options::="--path-exclude=/usr/share/fonts/opentype/noto/NotoSerifCJK-*" \
+  fonts-noto-cjk \
+  fonts-noto-ui-core \
+  fonts-noto-color-emoji \
+  && rm -rf /var/lib/apt/lists/*
+
 # Copy venv to /opt/venv (survives volume mount .:/app in dev); symlinks point to /usr/local/bin/python3.12
 COPY --from=builder /app/.venv /opt/venv
 

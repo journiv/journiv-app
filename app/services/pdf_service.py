@@ -4,6 +4,7 @@ PDF export service using WeasyPrint.
 Converts journal entries to PDF format using the Delta-to-HTML render engine.
 """
 
+import gc
 import html
 import logging
 import re
@@ -311,6 +312,11 @@ class PDFService:
                 else HTML(string=html_content)
             )
             pdf_bytes = html.write_pdf()
+
+            # WeasyPrint's documents are reference cycles holding a full copy of
+            # every font used, about 20 MB each for Chinese, Japanese and Korean.
+            # Free them now, or a few exports in a row add hundreds of MB.
+            gc.collect()
 
             logger.info(f"PDF generated successfully, size: {len(pdf_bytes)} bytes")
             return pdf_bytes
