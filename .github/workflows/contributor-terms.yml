@@ -8,20 +8,20 @@ name: Contributor Terms
 # code from the pull request here.
 on:
   pull_request_target:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, closed]
 
 permissions:
   pull-requests: write
   statuses: write
 
+# Grouped by commit because pull requests with the same head share one status.
 concurrency:
-  group: contributor-terms-${{ github.event.pull_request.number }}
+  group: contributor-terms-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 jobs:
   check:
     name: Check contributor agreement
-    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     steps:
       - name: Check the pull request description
@@ -43,26 +43,68 @@ jobs:
             });
 
             const normalize = (text) => text.replace(/\s+/g, ' ').trim();
-            const exempt = EXEMPT.includes(pr.user.login);
-            const agreed = (pr.body || '')
-              .replace(/<!--[\s\S]*?(-->|$)/g, '')
-              .split(/\r?\n/)
-              .map((line) => line.match(/^\s*[-*+]\s+\[[xX]\]\s+(.*)$/))
-              .some((match) => match && normalize(match[1]) === normalize(statement));
-            const passed = exempt || agreed;
+            const isExempt = ({ user }) => EXEMPT.includes(user?.login);
+            const hasAgreed = ({ body }) => {
+              let fence = null;
+              for (const line of (body || '').replace(/<!--[\s\S]*?(-->|$)/g, '').split(/\r?\n/)) {
+                // Skip code blocks: a quoted example is not an agreement.
+                const marker = line.match(/^\s*(?:(?:[-*+]|\d+[.)]|>)\s+)*(`{3,}|~{3,})(.*)$/);
+                if (fence) {
+                  if (
+                    marker &&
+                    marker[1][0] === fence[0] &&
+                    marker[1].length >= fence.length &&
+                    !marker[2].trim()
+                  ) {
+                    fence = null;
+                  }
+                  continue;
+                }
+                if (marker) {
+                  fence = marker[1];
+                  continue;
+                }
+                const task = line.match(/^ {0,3}[-*+]\s+\[[xX]\]\s+(.*)$/);
+                if (task && normalize(task[1]) === normalize(statement)) return true;
+              }
+              return false;
+            };
+            const passes = (pull) => isExempt(pull) || hasAgreed(pull);
+
+            // A commit status applies to every pull request with this head, so
+            // it passes only when all of the open ones do.
+            const openPulls = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const sharing = openPulls.filter(
+              (pull) => pull.head.sha === pr.head.sha && pull.number !== pr.number,
+            );
+            const isOpen = pr.state === 'open';
+            const pulls = isOpen ? [pr, ...sharing] : sharing;
+            if (pulls.length === 0) return;
+
+            const passed = passes(pr);
+            const allPassed = pulls.every(passes);
+            let description = 'Tick the contributor agreement box in the description';
+            if (allPassed) {
+              description = pulls.every(isExempt)
+                ? 'Not required for this author'
+                : 'Contributor Assignment terms accepted';
+            } else if (isOpen && passed) {
+              description = 'Another open pull request with this commit has not agreed';
+            }
 
             await github.rest.repos.createCommitStatus({
               ...context.repo,
               sha: pr.head.sha,
               context: 'Contributor terms',
-              state: passed ? 'success' : 'failure',
-              description: exempt
-                ? 'Not required for this author'
-                : agreed
-                  ? 'Contributor Assignment terms accepted'
-                  : 'Tick the contributor agreement box in the description',
+              state: allPassed ? 'success' : 'failure',
+              description,
               target_url: pr.html_url,
             });
+            if (!isOpen) return;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
