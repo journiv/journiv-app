@@ -1,0 +1,118 @@
+name: Image Scan
+
+# Fails when the Docker image has critical or high vulnerabilities that a newer
+# package version fixes. Ones with no fix yet are ignored.
+#
+# - Pull requests that change what goes into the image: builds it and scans it.
+# - After every main build and weekly rebuild: scans what was published. The
+#   image is already out by then, so a failure means "fix this next".
+#
+# To accept a finding, add its ID and a reason to .trivyignore.
+
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".trivyignore"
+      - ".github/workflows/image-scan.yml"
+  workflow_run:
+    workflows:
+      - "Build & Push Docker Image (main tag)"
+      - "Weekly Image Rebuild"
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published image tag to scan, such as latest"
+        default: main
+        required: true
+
+# These jobs run third-party scanner code, so they get no secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: image-scan-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  pull-request:
+    name: Scan pull request image
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Reuse main's cache, except for the stage that installs Debian updates.
+      # Otherwise a pull request could fail for an update it can't pick up.
+      - name: Build the image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          load: true
+          pull: true
+          tags: journiv-app:scan
+          cache-from: type=gha
+          no-cache-filters: runtime
+
+      # Pinned to a commit, because attackers moved this action's tags in March 2026.
+      - name: Scan for fixable critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: journiv-app:scan
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  published:
+    name: Scan published image (${{ matrix.platform }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+      fail-fast: false
+    env:
+      TRIVY_PLATFORM: ${{ matrix.platform }}
+      # A main build is scanned by its commit tag, so a later merge can't swap the
+      # image. The weekly rebuild only publishes `:main`.
+      TAG: >-
+        ${{ inputs.tag
+        || (github.event.workflow_run.name == 'Weekly Image Rebuild' && 'main')
+        || github.event.workflow_run.head_sha }}
+    steps:
+      # For .trivyignore.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Scan for fixable critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: swalabtech/journiv-app:${{ env.TAG }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Say what to do next
+        if: failure()
+        run: |
+          {
+            echo "The scan of \`swalabtech/journiv-app:$TAG\` ($TRIVY_PLATFORM) failed. If it listed vulnerabilities:"
+            echo
+            echo "- Debian packages: run the **Weekly Image Rebuild** workflow now."
+            echo "- Python packages: update them in \`pyproject.toml\` or \`uv.lock\`."
+          } >> "$GITHUB_STEP_SUMMARY"
