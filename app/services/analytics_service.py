@@ -67,8 +67,7 @@ class AnalyticsService:
             log_info(f"Backdated entry detected for user {user_id}: {entry_date} < {streak.last_entry_date}. Recalculating streak.")
             # Flush the session to ensure the entry is visible in queries
             self.session.flush()
-            result = self.recalculate_writing_streak_stats(user_id)
-            return result if result is not None else streak
+            return self.recalculate_writing_streak_stats(user_id)
 
         # Calculate if this is a consecutive day (only for forward-dated or same-day entries)
         if streak.last_entry_date:
@@ -112,19 +111,19 @@ class AnalyticsService:
             log_info(f"Writing streak updated for user {user_id}")
         return streak
 
-    def recalculate_writing_streak_stats(self, user_id: uuid.UUID) -> Optional[WritingStreak]:
+    def recalculate_writing_streak_stats(self, user_id: uuid.UUID) -> WritingStreak:
         """
         Recalculate writing streak statistics for a user.
 
-        This should be called when entries are deleted to ensure the cached
-        total_entries, total_words, and streak metadata values are accurate.
+        This should be called when entries are deleted or imported to ensure the
+        cached total_entries, total_words, and streak metadata values are accurate.
 
         Returns:
-            WritingStreak object if it exists, None otherwise
+            WritingStreak object, created if the user had none
         """
         streak = self.get_writing_streak(user_id)
         if not streak:
-            return None
+            streak = self.create_writing_streak(user_id)
 
         # `_recalculate_streak_metadata` calls `session.expire_all()`, which
         # discards any unflushed attribute writes on `streak`. Recalculate the
@@ -211,23 +210,23 @@ class AnalyticsService:
         # Expire all to ensure we get fresh data from the database
         self.session.expire_all()
 
-        statement = (
-            select(Entry)
+        # Read only the dates: loading every entry's text would use a lot of
+        # memory after a large import.
+        rows = self.session.exec(
+            select(col(Moment.logged_date_tz), col(Entry.created_at))
+            .select_from(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
                 Entry.user_id == user_id,
                 col(Entry.is_draft).is_(False),
             )
-            .order_by(col(Entry.created_at).desc())
-            .options(joinedload(cast(Any, Entry.moment)))
-        )
-        entries = self.session.exec(statement).all()
+        ).all()
 
         unique_dates = sorted(
             {
-                logged_date
-                for entry in entries
-                if (logged_date := self._entry_logged_date(entry)) is not None
+                entry_date
+                for logged_date, created_at in rows
+                if (entry_date := self._coerce_date(logged_date or created_at)) is not None
             },
             reverse=True,
         )
