@@ -54,13 +54,16 @@ if [ "${SERVICE_ROLE:-app}" = "app" ]; then
     echo "Starting Gunicorn..."
   fi
 
+  # Each worker restart can drop requests that have arrived but have not been
+  # read yet, so keep restarts rare. They still happen because memory grows
+  # slowly, by about 0.4 MB per 1,000 requests. Set to 0 to turn them off.
   exec "$PYTHON" -m gunicorn app.main:app \
     ${RELOAD_FLAG} \
     -w ${GUNICORN_WORKERS:-2} \
     -k uvicorn.workers.UvicornWorker \
     --worker-connections 1000 \
-    --max-requests 1000 \
-    --max-requests-jitter 100 \
+    --max-requests ${GUNICORN_MAX_REQUESTS:-50000} \
+    --max-requests-jitter ${GUNICORN_MAX_REQUESTS_JITTER:-5000} \
     --timeout ${GUNICORN_TIMEOUT:-300} \
     --access-logfile - \
     -b 0.0.0.0:8000
