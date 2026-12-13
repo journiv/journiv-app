@@ -59,7 +59,7 @@ record() { # name, exit code
 
 wait_gone() { # `docker stop` can return before a --rm container is removed
   for _ in $(seq 1 30); do
-    docker ps -a --format '{{.Names}}' | grep -qE "^$ID-($1)$" || return 0
+    grep -qE "^$ID-($1)$" <<<"$(docker ps -a --format '{{.Names}}')" || return 0
     sleep 1
   done
   return 1
@@ -147,8 +147,7 @@ ENV
   start_app "$NEW" && run_pytest "$db-upgrade" tests/upgrade/verify_after_upgrade.py
   record "$db: data is intact after upgrading" $?
 
-  docker exec "$ID-app" curl -fs http://localhost:8000/api/v1/instance/config |
-    grep -q '"available":true'
+  grep -q '"available":true' <<<"$(curl -fs "$URL/api/v1/instance/config")"
   record "$db: Plus module loads" $?
 
   run_pytest "$db-integration" tests/integration
