@@ -32,6 +32,15 @@ class MediaHandler:
         '.wma': 'audio/x-ms-wma'
     }
 
+    # MIME aliases libmagic reports that are not values in MIME_TYPE_MAP, mapped
+    # to the canonical, allow-listed extension to store the file under.
+    MIME_EXTENSION_ALIASES: ClassVar[dict[str, str]] = {
+        "image/heic-sequence": ".heic", "image/heif-sequence": ".heif",
+        "video/mov": ".mov", "video/avi": ".avi",
+        "audio/m4a": ".m4a", "audio/x-m4a": ".m4a", "audio/mp4": ".m4a",
+        "audio/webm": ".webm",
+    }
+
     # Media type categorization by extension
     IMAGE_EXTENSIONS: ClassVar[set[str]] = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tiff", ".svg", ".heic", ".heif"}
     VIDEO_EXTENSIONS: ClassVar[set[str]] = {".mp4", ".avi", ".mov", ".wmv", ".webm", ".mkv", ".flv", ".m4v"}
@@ -136,6 +145,23 @@ class MediaHandler:
         extension = Path(filename).suffix.lower()
 
         return mime_type, extension if extension else None
+
+    @classmethod
+    def canonical_extension(cls, mime_type: Optional[str]) -> Optional[str]:
+        """A safe file extension for a detected MIME type, or None if unknown.
+
+        Used so imported media is stored under an extension that matches its
+        real content, never one taken from the (untrusted) filename.
+        """
+        if not mime_type:
+            return None
+        mime_type = mime_type.split(";")[0].strip().lower()
+        if mime_type in cls.MIME_EXTENSION_ALIASES:
+            return cls.MIME_EXTENSION_ALIASES[mime_type]
+        for ext, mapped in cls.MIME_TYPE_MAP.items():
+            if mapped == mime_type:
+                return ext
+        return None
 
     @staticmethod
     def validate_media_type(mime_type: str, allowed_types: list[str]) -> bool:

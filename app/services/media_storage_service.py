@@ -118,10 +118,17 @@ class MediaStorageService:
                     log_error(e, user_id=user_id)
                     raise IOError(f"Failed to store media: {e}") from e
 
-                # Build target path
-                relative_path = self._build_storage_path(
-                    user_id, media_type, checksum, extension
-                )
+                # Build target path. If containment rejects it (e.g. a symlinked
+                # user directory pointing outside the media root), remove the temp
+                # file we just streamed instead of leaving it behind.
+                try:
+                    relative_path = self._build_storage_path(
+                        user_id, media_type, checksum, extension
+                    )
+                except Exception:
+                    if tmp_path.exists():
+                        tmp_path.unlink()
+                    raise
                 target_path = self.media_root / relative_path
 
                 # Check if file already exists (per-user deduplication)

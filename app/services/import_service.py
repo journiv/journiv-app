@@ -1334,16 +1334,23 @@ class ImportService:
         # Normalize to resolved path for subsequent operations
         source_path = resolved_source
 
-        # Only store media types the normal upload path accepts. Without this,
-        # an import could store an .html or .svg file that /media would then
-        # serve as script on the app origin (stored XSS).
-        is_allowed, _mime, _category, type_error = MediaHandler.validate_media(
+        # Only store media types the normal upload path accepts, and store the
+        # file under an extension derived from its real content type, never from
+        # the (untrusted) filename. This stops an import placing an .html/.svg
+        # file that /media would serve as script, including a polyglot named to
+        # look like an image.
+        is_allowed, detected_mime, _category, type_error = MediaHandler.validate_media(
             source_path,
             max_size_mb=settings.import_export_max_file_size_mb,
             allowed_types=settings.allowed_media_types,
-            allowed_extensions=settings.allowed_file_extensions,
+            allowed_extensions=[],  # the stored extension is decided from the MIME below
         )
-        if not is_allowed:
+        allowed_exts = {ext.lower() for ext in (settings.allowed_file_extensions or [])}
+        stored_extension = source_path.suffix.lower()
+        if stored_extension not in allowed_exts:
+            # e.g. a Daylio recording stored as .bin, or a mislabelled upload.
+            stored_extension = MediaHandler.canonical_extension(detected_mime) or ""
+        if not is_allowed or stored_extension not in allowed_exts:
             warning_msg = f"Media file type not allowed, skipping: {media_dto.filename} ({type_error})"
             log_warning(
                 warning_msg,
@@ -1409,7 +1416,7 @@ class ImportService:
             source=source_path,
             user_id=str(user_id),
             media_type=media_type_dir,
-            extension=source_path.suffix,
+            extension=stored_extension,
             # Recompute from the file; never trust the import's checksum for the
             # path (a value like "../../../journiv" would escape media_root).
             checksum=None,

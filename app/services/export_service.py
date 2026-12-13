@@ -755,16 +755,20 @@ class ExportService:
         """
         sanitized_path = None
         if media.file_path:
+            # Always give the DTO a safe in-zip path, even when the stored path
+            # escapes the media root: the collection pass then finds no file for
+            # it and records it in missing_media, rather than reading outside the
+            # root or silently dropping it from the count.
+            sanitized_path = self._build_media_export_path(media)
             try:
                 actual_path = self._resolve_media_root_path(media.file_path)
             except ValueError:
                 log_warning(
-                    "Media file path escaped media root during export; skipping",
+                    "Media file path escaped media root during export; omitting",
                     media_filename=media.original_filename,
                     file_path=media.file_path,
                 )
             else:
-                sanitized_path = self._build_media_export_path(media)
                 self._media_export_map[sanitized_path] = actual_path
 
         # Determine filename with fallback
@@ -1220,6 +1224,8 @@ class ExportService:
                     try:
                         source_path = self._resolve_media_root_path(media.file_path)
                     except ValueError:
+                        if media.file_path not in self._missing_media_files:
+                            self._missing_media_files.append(media.file_path)
                         log_warning(
                             "Media file path escaped media root during export; skipping",
                             user_id=str(user_id),
