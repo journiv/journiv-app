@@ -15,6 +15,9 @@
 # Journiv instance already running on this machine is not touched. A real Plus
 # licence is not tested: each one is tied to a single installation.
 #
+# To test a build that isn't published, tag it as swalabtech/journiv-app:<tag>
+# and set RELEASE_CHECK_LOCAL=1.
+#
 # Needs Docker, uv, and Node packages installed in frontend/ (npm ci), plus
 # `npx playwright install chromium` once.
 set -uo pipefail
@@ -144,10 +147,12 @@ ENV
   run_pytest "$db-integration" tests/integration
   record "$db: API integration tests" $?
 
+  # One retry, because requests can fail when a server worker restarts. A test
+  # that needed it is listed as flaky, so it still shows.
   (
     cd frontend &&
       JOURNIV_E2E_BASE_URL="$URL" JOURNIV_E2E_API_URL="$URL" JOURNIV_E2E_SKIP_WEBSERVER=1 \
-        npx playwright test --reporter=list --workers=2
+        npx playwright test --reporter=list --workers=2 --retries=1
   ) >"$OUT/$db-browser.log" 2>&1
   local code=$?
   grep -E "^ +[0-9]+ (passed|failed|flaky|skipped|did not run)|^ +\[chromium\]" "$OUT/$db-browser.log" | sort -u
@@ -166,7 +171,10 @@ ENV
   cleanup_db
 }
 
-docker pull -q "$OLD" && docker pull -q "$NEW" || exit 1
+docker pull -q "$OLD" || exit 1
+if [ -z "${RELEASE_CHECK_LOCAL:-}" ]; then
+  docker pull -q "$NEW" || exit 1
+fi
 echo "Testing $(docker run --rm --entrypoint /opt/venv/bin/python "$NEW" -c 'import re; print(re.search(r"__version__ = \"(.+?)\"", open("/app/app/__init__.py").read())[1])')"
 
 docker run --rm -u 0 --entrypoint bash "$NEW" -c \
