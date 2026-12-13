@@ -10,6 +10,7 @@ from app.models.base import BaseModel
 from app.models.mood import Mood
 from app.models.mood_group import MoodGroup, MoodGroupLink
 from app.models.user import User
+from app.schemas.mood_group import MoodGroupUpdate
 from app.services.mood_group_service import MoodGroupNotFoundError, MoodGroupService
 from app.services.mood_service import MoodService
 
@@ -192,3 +193,76 @@ def test_reorder_moods_updates_core_group_link_positions():
         positions = {link.mood_id: link.position for link in links}
         assert positions[mood_second.id] == 0
         assert positions[mood_first.id] == 1
+
+
+def _group_with_moods(session: Session, *names: str):
+    user = _create_user(session)
+    group = _create_group(session, user.id, "Work", 10)
+    moods = [_create_mood(session, user.id, name, i) for i, name in enumerate(names)]
+    return user, group, moods
+
+
+def _linked_ids(session: Session, group: MoodGroup) -> list[uuid.UUID]:
+    return list(
+        session.exec(
+            select(MoodGroupLink.mood_id)
+            .where(MoodGroupLink.mood_group_id == group.id)
+            .order_by(MoodGroupLink.position)
+        ).all()
+    )
+
+
+def test_update_group_adds_and_removes_only_the_named_moods():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        user, group, (good, calm, tired) = _group_with_moods(session, "Good", "Calm", "Tired")
+        service = MoodGroupService(session)
+        service.update_group(group.id, user.id, MoodGroupUpdate(mood_ids=[good.id, calm.id]))
+
+        # Adding a member again, or removing a non-member, changes nothing.
+        change = MoodGroupUpdate(add_mood_ids=[tired.id, calm.id], remove_mood_ids=[good.id])
+        service.update_group(group.id, user.id, change)
+        service.update_group(group.id, user.id, change)
+
+        assert _linked_ids(session, group) == [calm.id, tired.id]
+
+
+def test_update_group_keeps_links_to_deleted_moods():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        user, group, (good, calm, tired) = _group_with_moods(session, "Good", "Calm", "Tired")
+        service = MoodGroupService(session)
+        service.update_group(group.id, user.id, MoodGroupUpdate(mood_ids=[calm.id, tired.id]))
+        moods = MoodService(session)
+        moods.delete_user_mood(user.id, calm)
+
+        # The caller can't see Calm, so both kinds of save leave it out.
+        service.update_group(group.id, user.id, MoodGroupUpdate(mood_ids=[good.id]))
+        service.update_group(group.id, user.id, MoodGroupUpdate(remove_mood_ids=[good.id]))
+        moods.create_user_mood(user.id, {"name": "Calm", "score": 4})
+
+        members = service.get_group_with_moods(user.id, group.id)["moods"]
+        assert [mood["name"] for mood in members] == ["Calm"]
+
+
+def test_update_group_rejects_conflicting_or_foreign_mood_changes():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        user, group, (good,) = _group_with_moods(session, "Good")
+        foreign = _create_mood(session, _create_user(session).id, "Foreign", 0)
+        service = MoodGroupService(session)
+
+        for change in (
+            MoodGroupUpdate(mood_ids=[], add_mood_ids=[good.id]),
+            MoodGroupUpdate(add_mood_ids=[good.id], remove_mood_ids=[good.id]),
+            MoodGroupUpdate(add_mood_ids=[foreign.id]),
+        ):
+            with pytest.raises(ValueError):
+                service.update_group(group.id, user.id, change)
+        assert _linked_ids(session, group) == []

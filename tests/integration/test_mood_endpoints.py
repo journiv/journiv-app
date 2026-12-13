@@ -2,6 +2,7 @@
 Mood API coverage.
 """
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from tests.integration.helpers import (
@@ -256,3 +257,32 @@ def test_recreating_deleted_mood_reactivates_existing_row(
     moods = api_client.get_moods_by_name(api_user.access_token, name=name)
     assert len(moods) == 1
     assert moods[0]["id"] == original["id"]
+
+
+def test_overlapping_group_changes_keep_each_other(
+    api_client: JournivApiClient, api_user: ApiUser
+):
+    """Adding different moods to one group at once must not lose any of them."""
+    token = api_user.access_token
+    moods = [
+        api_client.create_mood(token, name=f"Overlap {i} {uuid.uuid4().hex[:6]}", score=3)
+        for i in range(8)
+    ]
+    group = api_client.create_mood_group(token, name=f"Overlap {uuid.uuid4().hex[:6]}")
+
+    def add(mood_id: str) -> int:
+        # Two requests per mood, so identical changes overlap as well.
+        return api_client.request(
+            "PUT",
+            f"/moods/groups/{group['id']}",
+            token=token,
+            json={"add_mood_ids": [mood_id]},
+        ).status_code
+
+    ids = [mood["id"] for mood in moods]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert set(pool.map(add, ids * 2)) == {200}
+
+    saved = api_client.get_mood_group_by_name(token, name=group["name"])
+    assert saved is not None
+    assert sorted(mood["id"] for mood in saved["moods"]) == sorted(ids)
