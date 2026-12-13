@@ -55,31 +55,17 @@ jobs:
 
           echo "BACKEND_DIR=$backend_dir" >> "$GITHUB_ENV"
 
-      - name: Download Plus native modules (latest release)
+      # The release and its checksums are pinned in the script.
+      - name: Download the pinned Plus modules
         env:
           GH_TOKEN: ${{ secrets.PLUS_FEATURES_REPO_TOKEN }}
-          PLUS_FEATURES_REPO: journiv/journiv-plus-features
         run: |
           set -eo pipefail
-
           if [ -z "$GH_TOKEN" ]; then
             echo "ERROR: PLUS_FEATURES_REPO_TOKEN secret not set"
             exit 1
           fi
-
-          DOWNLOAD_DIR=$(mktemp -d)
-          trap "rm -rf $DOWNLOAD_DIR" EXIT
-          gh release download latest -R "$PLUS_FEATURES_REPO" -p "*.so" -D "$DOWNLOAD_DIR"
-          echo "Downloaded assets:"
-          ls -lh "$DOWNLOAD_DIR"
-
-          mkdir -p "$BACKEND_DIR/app/plus"
-          if ! ls "$DOWNLOAD_DIR"/plus_features*.so 1> /dev/null 2>&1; then
-            echo "ERROR: No plus_features*.so files were downloaded"
-            exit 1
-          fi
-          mv "$DOWNLOAD_DIR"/plus_features*.so "$BACKEND_DIR/app/plus/"
-          ls -lh "$BACKEND_DIR/app/plus/"
+          "$BACKEND_DIR/scripts/fetch_plus_module.sh"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
