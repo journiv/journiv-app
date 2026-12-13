@@ -3,6 +3,7 @@ import {
   useBlocker,
   useNavigate,
   useParams,
+  useRouter,
   useSearch,
 } from "@tanstack/react-router";
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
@@ -162,6 +163,7 @@ export function EntryEditorPage() {
     fromDrafts?: boolean;
   };
   const navigate = useNavigate();
+  const router = useRouter();
   // A prompt to start a NEW entry from (docs/features/prompts.md). It seeds the
   // body heading before the editor mounts and links `prompt_id` on save. A bad
   // id just yields no prompt — it never blocks writing.
@@ -222,6 +224,12 @@ export function EntryEditorPage() {
    */
   const rememberDraftInUrl = useCallback(() => {
     if (!localDraftId || draftParam === localDraftId) return;
+    // The writer is already on their way out and the next page is loading.
+    // Navigating now would ask them a second time, then bring them back here.
+    if (
+      router.latestLocation.pathname !== router.state.resolvedLocation?.pathname
+    )
+      return;
     // Named routes, because only the two "new" routes carry `draft` in their
     // search schema — the type system enforces that the parameter cannot be
     // pushed onto a route that would silently drop it.
@@ -239,7 +247,7 @@ export function EntryEditorPage() {
           search: { q, draft: localDraftId, prompt: promptParam },
           replace: true,
         }));
-  }, [draftParam, journalId, localDraftId, navigate, promptParam, q]);
+  }, [draftParam, journalId, localDraftId, navigate, promptParam, q, router]);
 
   /**
    * Once the editor is open it stays open.
@@ -1219,7 +1227,7 @@ function EntryEditorForm({
     if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
     const localSettled = reopened?.record
       ? Promise.resolve()
-      : localDraft.remove();
+      : localDraft.discard();
     // Abort anything still uploading or importing before leaving. An
     // already-placed item is left exactly alone (`keepPlacedMedia`): the
     // Moment keeps what was actually attached, and touching its embed here
