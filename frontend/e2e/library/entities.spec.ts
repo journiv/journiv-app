@@ -70,6 +70,11 @@ test.describe("library entity journeys", () => {
     ).toBeVisible();
     await expect(moods.getByText(mood, { exact: true })).toHaveCount(1);
     await expect(moods.getByText("Good", { exact: true })).toHaveCount(2);
+
+    // A new group goes below the starter group.
+    await expect(
+      moods.getByRole("button", { name: / group actions$/ }).last(),
+    ).toHaveAccessibleName(`${group} group actions`);
   });
 
   test("creating a person and attaching them to a moment shows them in the reader", async ({

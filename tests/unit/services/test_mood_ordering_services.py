@@ -266,3 +266,24 @@ def test_update_group_rejects_conflicting_or_foreign_mood_changes():
             with pytest.raises(ValueError):
                 service.update_group(group.id, user.id, change)
         assert _linked_ids(session, group) == []
+
+
+def test_update_user_mood_clears_colour_and_icon_only_when_given():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        user = _create_user(session)
+        service = MoodService(session)
+        mood = service.create_user_mood(
+            user.id, {"name": "Calm", "score": 4, "icon": "mood", "color_value": 123}
+        )
+
+        service.update_user_mood(user.id, mood, {"name": "Calmer"})
+        assert (mood.icon, mood.color_value) == ("mood", 123)
+
+        service.update_user_mood(user.id, mood, {"color_value": None})
+        assert (mood.icon, mood.color_value) == ("mood", None)
+
+        service.update_user_mood(user.id, mood, {"icon": None})
+        assert mood.icon is None

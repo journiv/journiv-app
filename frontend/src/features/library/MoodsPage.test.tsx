@@ -264,7 +264,6 @@ describe("Library · Moods", () => {
         name: "Workday",
         color_value: 4282090230,
         icon: null,
-        position: 1,
       }),
     );
   });

@@ -624,7 +624,8 @@ export function MoodsPage() {
           deleteFailed={removeGroup.isError}
           onClose={() => setGroupsManager(undefined)}
           onCreate={async (body) => {
-            await createGroup.mutateAsync({ ...body, position: groups.length });
+            // No position: the server then puts the group last.
+            await createGroup.mutateAsync(body);
           }}
           onUpdate={async (id, body) => {
             await updateGroup.mutateAsync({ id, body });
