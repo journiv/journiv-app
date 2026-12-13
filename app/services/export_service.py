@@ -755,10 +755,21 @@ class ExportService:
         """
         sanitized_path = None
         if media.file_path:
+            # Always give the DTO a safe in-zip path, even when the stored path
+            # escapes the media root: the collection pass then finds no file for
+            # it and records it in missing_media, rather than reading outside the
+            # root or silently dropping it from the count.
             sanitized_path = self._build_media_export_path(media)
-            # Ensure we don't try to resolve None or empty paths
-            actual_path = Path(settings.media_root) / media.file_path
-            self._media_export_map[sanitized_path] = actual_path
+            try:
+                actual_path = self._resolve_media_root_path(media.file_path)
+            except ValueError:
+                log_warning(
+                    "Media file path escaped media root during export; omitting",
+                    media_filename=media.original_filename,
+                    file_path=media.file_path,
+                )
+            else:
+                self._media_export_map[sanitized_path] = actual_path
 
         # Determine filename with fallback
         filename = media.original_filename
@@ -1210,7 +1221,17 @@ class ExportService:
 
                 source_path = self._media_export_map.get(media.file_path)
                 if not source_path:
-                    source_path = Path(settings.media_root) / media.file_path
+                    try:
+                        source_path = self._resolve_media_root_path(media.file_path)
+                    except ValueError:
+                        if media.file_path not in self._missing_media_files:
+                            self._missing_media_files.append(media.file_path)
+                        log_warning(
+                            "Media file path escaped media root during export; skipping",
+                            user_id=str(user_id),
+                            file_path=media.file_path,
+                        )
+                        continue
 
                 if source_path.exists():
                     media_files[media.file_path] = source_path

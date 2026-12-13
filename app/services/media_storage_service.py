@@ -118,10 +118,17 @@ class MediaStorageService:
                     log_error(e, user_id=user_id)
                     raise IOError(f"Failed to store media: {e}") from e
 
-                # Build target path
-                relative_path = self._build_storage_path(
-                    user_id, media_type, checksum, extension
-                )
+                # Build target path. If containment rejects it (e.g. a symlinked
+                # user directory pointing outside the media root), remove the temp
+                # file we just streamed instead of leaving it behind.
+                try:
+                    relative_path = self._build_storage_path(
+                        user_id, media_type, checksum, extension
+                    )
+                except Exception:
+                    if tmp_path.exists():
+                        tmp_path.unlink()
+                    raise
                 target_path = self.media_root / relative_path
 
                 # Check if file already exists (per-user deduplication)
@@ -236,7 +243,19 @@ class MediaStorageService:
         if '/' in extension or '\\' in extension or '..' in extension:
             raise ValueError("extension contains invalid path characters")
 
-        return f"{user_id}/{media_type}/{checksum}{extension}"
+        # The checksum becomes a path segment, so it must not escape the tree.
+        if '/' in checksum or '\\' in checksum or '..' in checksum:
+            raise ValueError("checksum contains invalid path characters")
+
+        relative_path = f"{user_id}/{media_type}/{checksum}{extension}"
+
+        # Defense in depth: whatever the inputs, the result must stay under the
+        # media root.
+        resolved = (self.media_root / relative_path).resolve()
+        if not resolved.is_relative_to(self.media_root):
+            raise ValueError("resolved media path escapes media root")
+
+        return relative_path
 
     def get_full_path(self, relative_path: str) -> Path:
         """

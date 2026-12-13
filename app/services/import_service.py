@@ -1334,6 +1334,38 @@ class ImportService:
         # Normalize to resolved path for subsequent operations
         source_path = resolved_source
 
+        # Only store media types the normal upload path accepts, and store the
+        # file under an extension derived from its real content type, never from
+        # the (untrusted) filename. This stops an import placing an .html/.svg
+        # file that /media would serve as script, including a polyglot named to
+        # look like an image.
+        is_allowed, detected_mime, _category, type_error = MediaHandler.validate_media(
+            source_path,
+            max_size_mb=settings.import_export_max_file_size_mb,
+            allowed_types=settings.allowed_media_types,
+            allowed_extensions=[],  # the stored extension is decided from the MIME below
+        )
+        allowed_exts = {ext.lower() for ext in (settings.allowed_file_extensions or [])}
+        # Prefer an extension derived from the detected content type (so e.g. a
+        # Daylio recording stored as .bin, or PNG bytes named .jpg, are stored
+        # correctly). Fall back to the source suffix only for a permitted type we
+        # do not map -- a self-hoster may add one -- and reject anything that
+        # resolves to no allowed extension.
+        stored_extension = MediaHandler.canonical_extension(detected_mime) or ""
+        if stored_extension not in allowed_exts:
+            stored_extension = source_path.suffix.lower()
+        if not is_allowed or stored_extension not in allowed_exts:
+            warning_msg = f"Media file type not allowed, skipping: {media_dto.filename} ({type_error})"
+            log_warning(
+                warning_msg,
+                user_id=str(user_id),
+                media_filename=media_dto.filename,
+                moment_id=str(moment_id),
+            )
+            self._add_warning(summary, warning_msg, "Skipped (format)")
+            summary.media_files_skipped += 1
+            return {"imported": False, "deduplicated": False, "stored_relative_path": None, "media_id": None}
+
         # Detect Day One md5 from filename (stem)
         # Day One export filenames for media use the MD5 hash as the filename stem per Day One's export format,
         # so extracting source_path.stem yields the media MD5. When that convention isn't present, the code
@@ -1388,8 +1420,10 @@ class ImportService:
             source=source_path,
             user_id=str(user_id),
             media_type=media_type_dir,
-            extension=source_path.suffix,
-            checksum=media_dto.checksum  # Use DTO checksum if available, otherwise will be calculated
+            extension=stored_extension,
+            # Recompute from the file; never trust the import's checksum for the
+            # path (a value like "../../../journiv" would escape media_root).
+            checksum=None,
         )
 
         # Track checksum for in-memory deduplication tracking

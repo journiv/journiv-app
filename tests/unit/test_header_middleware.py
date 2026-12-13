@@ -32,6 +32,7 @@ def app(tmp_path):
             Route("/text", text),
             Route("/pub/post", text),
             Route("/file", file),
+            Route("/media/{user}/images/x.html", text),
             Route("/broken", broken),
         ]
     )
@@ -108,3 +109,14 @@ def test_real_errors_still_surface(app, caplog):
         TestClient(app).get("/broken")
 
     assert any(r.message == "Request failed with exception" for r in caplog.records)
+
+
+def test_media_files_cannot_run_as_script(app):
+    headers = TestClient(app).get("/media/u/images/x.html").headers
+
+    # A direct navigation to an imported file is sandboxed with no script.
+    assert headers["content-security-policy"] == "default-src 'none'; sandbox"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["x-frame-options"] == "DENY"
+    # The app-wide policy, which allows inline scripts, must not apply here.
+    assert "unsafe-inline" not in headers["content-security-policy"]
