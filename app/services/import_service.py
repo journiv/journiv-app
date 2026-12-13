@@ -61,6 +61,7 @@ from app.schemas.dto import (
     PersonDTO,
     PersonGroupDTO,
 )
+from app.services.analytics_service import AnalyticsService
 from app.services.journal_service import JournalService
 from app.services.media_storage_service import MediaStorageService
 from app.services.person_service import PersonService
@@ -731,6 +732,22 @@ class ImportService:
                 self._add_warning(
                     summary,
                     f"Failed to run post-import journal stats recalculation: {recalc_setup_error}",
+                    "Stats recalculation warning",
+                )
+
+            # Imported entries bypass the per-entry streak update too.
+            try:
+                AnalyticsService(self.db).recalculate_writing_streak_stats(user_id)
+            except Exception as streak_error:
+                self.db.rollback()
+                log_error(
+                    streak_error,
+                    user_id=str(user_id),
+                    context="streak_recalculation_failed_after_import",
+                )
+                self._add_warning(
+                    summary,
+                    f"Failed to recalculate writing streak: {streak_error}",
                     "Stats recalculation warning",
                 )
 
