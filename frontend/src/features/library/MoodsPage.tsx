@@ -75,6 +75,8 @@ type MoodFormTarget =
        *  have any part of it: save the groups again even if they look
        *  unchanged. */
       groupsUnsaved?: boolean;
+      /** The same for the name, score and colour. */
+      definitionUnsaved?: boolean;
     };
 
 /** `session` tells one opening of the form from the next, so a save that
@@ -251,10 +253,19 @@ export function MoodsPage() {
       state: MoodFormState;
       save: MoodSave;
     }) => {
-      let mood = state.mode === "edit" ? state.mood : undefined;
-      if (!mood) mood = await api.createMood(save.definition as MoodCreate);
-      else if (save.definition)
-        mood = await api.updateMood(mood.id, save.definition);
+      let mood: MoodResponse;
+      if (state.mode === "create") {
+        mood = await api.createMood(save.definition as MoodCreate);
+      } else {
+        mood = state.mood;
+        if (save.definition) {
+          // A failed request may still have been saved: only its response was
+          // lost. Trying again must then send the fields even if they were put
+          // back to how the form opened.
+          replaceMoodForm(state.session, { ...state, definitionUnsaved: true });
+          mood = await api.updateMood(mood.id, save.definition);
+        }
+      }
       if (!save.groupIds) return;
       // The definition is saved from here on. If the groups fail, trying again
       // must edit this mood, not create a second one, and must compare the
@@ -783,10 +794,20 @@ function ManageMoodsDialog({
   const [selected, setSelected] = useState(initial);
   // Only what the user changed is sent, never the whole list: the group may
   // have gained other moods since this dialog opened.
+  //
+  // A failed save may still have reached the server: only its response was lost.
+  // So every mood an earlier try named is sent again with its latest choice.
+  const [attempted, setAttempted] = useState<string[]>([]);
   const added = moods
-    .filter((mood) => selected.includes(mood.id) && !initial.includes(mood.id))
-    .map((mood) => mood.id);
-  const removed = initial.filter((id) => !selected.includes(id));
+    .map((mood) => mood.id)
+    .filter(
+      (id) =>
+        selected.includes(id) &&
+        (!initial.includes(id) || attempted.includes(id)),
+    );
+  const removed = [...new Set([...initial, ...attempted])].filter(
+    (id) => !selected.includes(id),
+  );
   return (
     <AppAdaptiveDialog
       open
@@ -815,6 +836,7 @@ function ManageMoodsDialog({
         onSubmit={async (event) => {
           event.preventDefault();
           if (submitting) return;
+          setAttempted((ids) => [...new Set([...ids, ...added, ...removed])]);
           try {
             await onSubmit({
               ...(added.length ? { add_mood_ids: added } : {}),
@@ -887,6 +909,7 @@ function MoodFormDialog({
   const trimmed = name.trim();
   const definitionDirty =
     !mood ||
+    (state.mode === "edit" && state.definitionUnsaved) ||
     trimmed !== initialName ||
     score !== initialScore ||
     color !== initialColor;
