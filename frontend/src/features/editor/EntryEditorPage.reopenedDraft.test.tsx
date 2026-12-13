@@ -13,6 +13,8 @@ import type {
 } from "../../api/generated/types.gen";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import type { DurableDraftDelta } from "./draftCanonical";
+import { draftRepository, type EditorDraftV1 } from "./draftRepository";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -72,8 +74,10 @@ const moment: MomentResponse = {
   entry: { ...entry, content_plain_text: "Coffee." },
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
+  await draftRepository.deleteForUser(user.id);
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   sessionStore.adopt({ accessToken: "a", userId: user.id });
   vi.mocked(api.me).mockResolvedValue(user);
   vi.mocked(api.journals).mockResolvedValue([journal]);
@@ -86,9 +90,28 @@ beforeEach(() => {
   vi.mocked(api.updateMoment).mockResolvedValue(moment);
 });
 
-async function open() {
+const LOCAL_ID = "11111111-1111-4111-8111-111111111111";
+const KEY = `${user.id}:new:${LOCAL_ID}`;
+const record = (over: Partial<EditorDraftV1> = {}): EditorDraftV1 => ({
+  key: KEY,
+  userId: user.id,
+  localDraftId: LOCAL_ID,
+  entryId: entry.id,
+  momentId: moment.id,
+  journalId: journal.id,
+  title: "Half a thought",
+  promptId: null,
+  contentDelta: {
+    ops: [{ insert: "Kept words.\n" }],
+  } as unknown as DurableDraftDelta,
+  modifiedAt: now,
+  dirty: true,
+  ...over,
+});
+
+async function open(path = "/timeline/moment-1/edit", recover = false) {
   const router = createAppRouter(
-    createMemoryHistory({ initialEntries: ["/timeline/moment-1/edit"] }),
+    createMemoryHistory({ initialEntries: [path] }),
   );
   const queryClient = createAppQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
@@ -98,6 +121,14 @@ async function open() {
     </QueryClientProvider>,
   );
   await router.load();
+  if (recover)
+    await userEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: "Recover" },
+        { timeout: 10_000 },
+      ),
+    );
   await screen.findByRole("button", { name: "Done" }, { timeout: 10_000 });
   return router;
 }
@@ -129,5 +160,51 @@ describe("a draft reopened from Drafts", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
     expect(api.deleteEntry).not.toHaveBeenCalled();
     expect(api.deleteMoment).not.toHaveBeenCalled();
+  }, 25_000);
+
+  it.each([
+    ["with a server Entry", record()],
+    [
+      "on this device only",
+      record({ entryId: undefined, momentId: undefined }),
+    ],
+  ])(
+    "recovered %s survives Cancel as it was opened",
+    async (_name, stored) => {
+      await draftRepository.write(stored);
+      const router = await open(
+        `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
+        true,
+      );
+      const title = screen.getByRole("textbox", { name: "Entry title" });
+      await userEvent.type(title, " edited");
+      await waitFor(async () =>
+        expect((await draftRepository.read(KEY))?.title).toContain("edited"),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/drafts"),
+      );
+      expect(window.confirm).toHaveBeenCalledWith(
+        expect.stringContaining("stays in Drafts"),
+      );
+      expect(api.deleteEntry).not.toHaveBeenCalled();
+      expect(api.deleteMoment).not.toHaveBeenCalled();
+      expect(await draftRepository.read(KEY)).toEqual(stored);
+    },
+    25_000,
+  );
+
+  it("recovered after a reload, not from Drafts, is still discarded", async () => {
+    await draftRepository.write(record());
+    const router = await open(`/timeline/new?draft=${LOCAL_ID}`, true);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline"),
+    );
+    await waitFor(() =>
+      expect(api.deleteMoment).toHaveBeenCalledWith("moment-1"),
+    );
+    expect(await draftRepository.read(KEY)).toBeNull();
   }, 25_000);
 });

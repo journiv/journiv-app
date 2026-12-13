@@ -227,12 +227,15 @@ const readerSearch = (
  */
 const editorSearch = (
   search: Record<string, unknown>,
-): { q: string; draft?: string; prompt?: string } => ({
+): { q: string; draft?: string; prompt?: string; fromDrafts?: true } => ({
   ...timelineSearch(search),
   draft:
     typeof search.draft === "string" && UUID.test(search.draft)
       ? search.draft
       : undefined,
+  // Set by the Drafts page. The draft was there before this session, so Cancel
+  // must not delete it (docs/features/drafts.md).
+  fromDrafts: search.fromDrafts === true || undefined,
   // A prompt to start the entry from (docs/features/prompts.md). The id becomes
   // a query key and, on save, the Moment's `prompt_id`, so it is shape-checked
   // for the same reason `draft` is.

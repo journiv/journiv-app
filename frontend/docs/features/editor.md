@@ -374,7 +374,8 @@ does not warn about a recording, because there is none.
   Cancel says what happens to an unfinished voice note: on a new entry it is
   discarded (its draft key is never seen again, so nothing staged under it could
   be recovered); on an existing entry it stays on this device and is offered
-  again the next time that entry is edited.
+  again the next time that entry is edited. A draft reopened from Drafts counts
+  as an existing entry here.
 
 **The anchor.** When recording *starts* — before anything can steal focus — the
 caret index and 32 characters of text on each side (`getSelectionIndex`,
@@ -505,7 +506,9 @@ Server and local drafts solve different problems:
 
 [Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
 from there is not owned by the session: Done publishes it, and Cancel drops only
-the new edits and returns to the list.
+the new edits and returns to the list. For a local copy that means writing back
+the record the editor opened with. `fromDrafts` in the URL is what tells this
+apart from a new entry recovered after a reload, which Cancel still discards.
 
 Server drafts do not autosave prose. Local drafts store durable media ids only,
 never signed URLs, object URLs, or base64. Draft canonicalization is the sole
@@ -514,7 +517,8 @@ translation layer that knows media signing.
 Recovered drafts continue the same session. Never allow a recovered local draft
 to claim or cancel an existing saved Moment. Verify its recorded Moment before
 using it; only a definite 404 means it is gone. Leaving keeps the local draft;
-Cancel discards it. A retired record stays retired.
+Cancel discards it, unless it was opened from Drafts. A retired record stays
+retired.
 
 ## Conflicts, errors, and metadata
 

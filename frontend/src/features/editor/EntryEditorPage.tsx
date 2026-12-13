@@ -67,7 +67,7 @@ import {
   DraftRecoveryPrompt,
   LocalDraftStatus,
 } from "./DraftRecovery";
-import { draftKeyFor } from "./draftRepository";
+import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
 import { EntryDateControl } from "./EntryDateControl";
 import { SaveStatus } from "./SaveStatus";
 import { acceptAttribute } from "./mediaUpload";
@@ -152,11 +152,13 @@ export function EntryEditorPage() {
     q = "",
     prompt: promptParam,
     seedNote: seedNoteParam,
+    fromDrafts = false,
   } = useSearch({ strict: false }) as {
     draft?: string;
     q?: string;
     prompt?: string;
     seedNote?: boolean;
+    fromDrafts?: boolean;
   };
   const navigate = useNavigate();
   // A prompt to start a NEW entry from (docs/features/prompts.md). It seeds the
@@ -423,6 +425,8 @@ export function EntryEditorPage() {
       }
       // Content the reader chose to bring back is unsaved by definition.
       startsDirty={choice === "draft"}
+      fromDrafts={fromDrafts || Boolean(entry.data?.is_draft)}
+      recoveredRecord={recovered?.draft}
       onDraftStored={rememberDraftInUrl}
       // The seeded note is now part of the body; the first save clears
       // `moment.note` in the same request so the reader does not show it twice.
@@ -448,6 +452,8 @@ function EntryEditorForm({
   recoveredLoggedAtUtc,
   recoveredLoggedTimezone,
   startsDirty,
+  fromDrafts,
+  recoveredRecord,
   onDraftStored,
   initialPromptId,
   initialPromptText,
@@ -471,6 +477,10 @@ function EntryEditorForm({
   recoveredLoggedAtUtc?: string;
   recoveredLoggedTimezone?: string;
   startsDirty: boolean;
+  /** Opened from Drafts, so Cancel goes back there. */
+  fromDrafts: boolean;
+  /** The local copy this session was opened with, as it was stored. */
+  recoveredRecord?: EditorDraftV1;
   onDraftStored: () => void;
   /** Prompt this NEW entry was opened from (`/timeline/new?prompt=`). Its
    *  heading is already seeded into `initialContent`; this links `prompt_id`
@@ -524,7 +534,13 @@ function EntryEditorForm({
   });
   // An unfinished entry reopened from Drafts (docs/features/drafts.md), as
   // opposed to `draft`, which is the one THIS session creates and may clean up.
-  const reopenedDraft = Boolean(moment?.entry?.is_draft);
+  // Fixed at mount: a later refetch must not change who owns the draft.
+  const [reopened] = useState(() =>
+    moment?.entry?.is_draft || (fromDrafts && recoveredRecord)
+      ? { record: recoveredRecord, identity: recoveredIdentity }
+      : null,
+  );
+  const reopenedDraft = Boolean(reopened);
   const [title, setTitle] = useState(initialTitle);
   const [journalId, setJournalId] = useState(initialJournalId);
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
@@ -1146,31 +1162,41 @@ function EntryEditorForm({
   }
 
   const cancel = () => {
-    const keptMedia = moment ? 0 : sessionMediaRef.current.length;
+    // Files a reopened draft already had stay on it without saying so.
+    const keptMedia = moment
+      ? 0
+      : sessionMediaRef.current.length -
+        (reopened ? (recoveredMediaIds?.length ?? 0) : 0);
     // A recording is speech that exists nowhere else until it is attached, so
     // leaving is never silent about one. On a NEW entry its draft key is never
     // seen again, so nothing unfinished could ever be recovered: say it goes.
+    // A draft reopened from Drafts keeps its key, and so its recordings.
     const unfinishedRecordings =
       (dictation.recording ? 1 : 0) +
       dictation.uploads.failed.length +
       dictation.recoverable.length;
+    const discardQuestion = reopenedDraft
+      ? CANCEL_DRAFT_CONFIRMATION
+      : CANCEL_CONFIRMATION;
     let question = keptMedia
-      ? `${CANCEL_CONFIRMATION} The ${keptMedia === 1 ? "file" : `${keptMedia} files`} you added will stay on this moment.`
-      : reopenedDraft
-        ? CANCEL_DRAFT_CONFIRMATION
-        : CANCEL_CONFIRMATION;
+      ? `${discardQuestion} The ${keptMedia === 1 ? "file" : `${keptMedia} files`} you added will stay on this moment.`
+      : discardQuestion;
     if (unfinishedRecordings > 0) {
-      question += moment
-        ? " A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
-        : " A voice note that hasn’t been added yet will be discarded.";
+      question +=
+        moment || reopenedDraft
+          ? " A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
+          : " A voice note that hasn’t been added yet will be discarded.";
     }
     if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
       return;
     allowNavigationRef.current = true;
-    if (!moment) void dictation.discardAllUnfinished();
+    if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
     // An explicit discard is one of only two things that may remove the local
-    // copy. The other is a confirmed server save.
-    void localDraft.remove();
+    // copy. The other is a confirmed server save. A reopened draft's copy holds
+    // all of its writing, so that one goes back to how it was instead.
+    const localSettled = reopened?.record
+      ? localDraft.restore(reopened.record)
+      : localDraft.remove();
     // Abort anything still uploading or importing before leaving. An
     // already-placed item is left exactly alone (`keepPlacedMedia`): the
     // Moment keeps what was actually attached, and touching its embed here
@@ -1183,9 +1209,15 @@ function EntryEditorForm({
     // A draft created for this session is cleaned up. Media the user actually
     // attached is KEPT: the Moment survives as a media-only Moment rather than
     // silently deleting photographs someone just took.
-    void draft.discard(sessionMediaRef.current.length > 0);
-    // The reader is for finished entries; a draft goes back to its list.
-    if (reopenedDraft) void navigate({ to: "/drafts", search: { q: "" } });
+    // A draft that was already there when this session opened is not ours.
+    if (!reopened?.identity)
+      void draft.discard(sessionMediaRef.current.length > 0);
+    // The reader is for finished entries; a draft goes back to its list, which
+    // reads the local copies as it opens.
+    if (fromDrafts)
+      void localSettled.then(() =>
+        navigate({ to: "/drafts", search: { q: "" } }),
+      );
     else if (moment) void goToReader(moment.id);
     else if (routeJournalId)
       void navigate({

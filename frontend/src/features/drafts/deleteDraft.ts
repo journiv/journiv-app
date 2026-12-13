@@ -1,5 +1,5 @@
 import { api } from "../../api/client/api";
-import { isNotFound } from "../../api/client/errors";
+import { isConflict, isNotFound } from "../../api/client/errors";
 import { draftKeyFor, draftRepository } from "../editor/draftRepository";
 import { recordingRepository } from "../editor/recordingRepository";
 import type { DraftItem } from "./draftList";
@@ -15,15 +15,17 @@ export class DraftPublishedError extends Error {}
  * Moment that has nothing left on it.
  */
 export async function deleteDraft(item: DraftItem, userId: string) {
-  if (item.server) {
-    const { entryId } = item.server;
+  const entryId =
+    item.server?.entryId ??
+    (item.momentId ? await entryOfMoment(item.momentId) : undefined);
+  if (entryId) {
     try {
-      // The list can be minutes old. Deleting on its word alone would destroy
-      // a real journal entry finished on another device in the meantime.
-      const entry = await api.entry(entryId);
-      if (!entry.is_draft) throw new DraftPublishedError();
-      await api.deleteEntry(entryId);
+      // The list can be minutes old. The server refuses if the entry has been
+      // published since, in the same step as deleting it, so a journal entry
+      // finished on another device is never lost.
+      await api.deleteDraftEntry(entryId);
     } catch (error) {
+      if (isConflict(error)) throw new DraftPublishedError();
       if (!isNotFound(error)) throw error;
     }
   }
@@ -34,8 +36,7 @@ export async function deleteDraft(item: DraftItem, userId: string) {
   // keeps them but removes the writing, so the Entry's own key counts even
   // when no local copy is left.
   const keys = new Set<string | null>(item.localKeys);
-  if (item.server)
-    keys.add(draftKeyFor({ userId, entryId: item.server.entryId }));
+  if (entryId) keys.add(draftKeyFor({ userId, entryId }));
   const sessions = await recordingRepository
     .listUnfinished(userId)
     .catch((error: unknown) => {
@@ -49,4 +50,14 @@ export async function deleteDraft(item: DraftItem, userId: string) {
       .filter((session) => keys.has(session.draftKey))
       .map((session) => recordingRepository.deleteSession(session.id)),
   );
+}
+
+/** A failure other than "it is gone" stops the delete before anything goes. */
+async function entryOfMoment(momentId: string) {
+  try {
+    return (await api.moment(momentId)).entry?.id;
+  } catch (error) {
+    if (isNotFound(error)) return undefined;
+    throw error;
+  }
 }

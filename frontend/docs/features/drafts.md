@@ -15,9 +15,17 @@ or Moment id, shows the local writing, and says when it is only on this device.
 A local draft with no server side is listed as well. A local record whose Entry
 is not in the loaded drafts is never listed: that Entry may be published.
 
+A local record can name a Moment but no Entry, because creating the Entry can
+succeed without its answer arriving. Those Moments are looked up before the row
+is called "Only on this device". If the lookup fails, the row says only that the
+writing is on this device, and deleting it looks again first.
+
+If this browser's stored writing cannot be read, the page says so and offers a
+retry. It never shows that as "No drafts".
+
 | The draft has | Opens |
 | --- | --- |
-| a local copy filed under a `localDraftId` | `/timeline/new?draft=`, which offers to recover it |
+| a local copy filed under a `localDraftId` | `/timeline/new?draft=…&fromDrafts=true`, which offers to recover it |
 | anything else | `/timeline/$momentId/edit` |
 
 ## Deleting
@@ -27,8 +35,9 @@ first. It deletes the Entry, not the Moment, as the reader and editor do: photos
 and logged details stay, and the backend removes a Moment left with nothing.
 The local copies and any unfinished voice notes go too.
 
-The Entry is read again immediately before deletion and refused if it is no
-longer a draft. The list may be old, and another device may have published it.
+Deletion sends `draft_only=true`. The list may be old, and another device may
+have published the entry, so the backend checks and deletes in one transaction
+and answers 409 if it is no longer a draft. Nothing local is removed then.
 
 ## Known gaps
 

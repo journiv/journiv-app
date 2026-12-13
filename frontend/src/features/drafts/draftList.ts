@@ -1,4 +1,4 @@
-import type { EntryResponse } from "../../api/generated/types.gen";
+import type { EntryPreviewResponse } from "../../api/generated/types.gen";
 import { draftMediaIds, draftPlainText } from "../editor/draftCanonical";
 import type { EditorDraftV1 } from "../editor/draftRepository";
 
@@ -20,6 +20,13 @@ export type DraftItem = {
   editedAt: string;
   /** Set when the draft exists on the server. */
   server?: { entryId: string; momentId: string };
+  /**
+   * Set when the local copy names a Moment but no Entry. Creating the Entry may
+   * have succeeded without the answer arriving, so deleting looks again.
+   */
+  momentId?: string;
+  /** The Moment could not be checked, so a server draft may exist too. */
+  unverified?: boolean;
   /** Local records holding this draft's writing on this device. */
   localKeys: string[];
   /**
@@ -43,11 +50,56 @@ function hasWriting(record: EditorDraftV1) {
   );
 }
 
-export function buildDraftList(
-  entries: readonly EntryResponse[],
+/** What the list needs; the drafts endpoint and a Moment both provide it. */
+export type ServerDraft = Pick<
+  EntryPreviewResponse,
+  | "id"
+  | "title"
+  | "content_plain_text"
+  | "journal_id"
+  | "moment_id"
+  | "updated_at"
+  | "is_draft"
+>;
+
+/**
+ * A Moment's Entry, null when it has none, or undefined when that is unknown.
+ */
+export type MomentEntries = ReadonlyMap<string, ServerDraft | null | undefined>;
+
+/** A new entry's writing that no known server Entry accounts for. */
+const isOrphan = (record: EditorDraftV1) =>
+  Boolean(record.localDraftId && !record.entryId && hasWriting(record));
+
+/** Moments to look up before saying that a local copy is all there is. */
+export function unresolvedMomentIds(
+  entries: readonly ServerDraft[],
   records: readonly EditorDraftV1[],
+): string[] {
+  const known = new Set(entries.map((entry) => entry.moment_id));
+  return [
+    ...new Set(
+      records.flatMap((record) =>
+        record.momentId && isOrphan(record) && !known.has(record.momentId)
+          ? [record.momentId]
+          : [],
+      ),
+    ),
+  ];
+}
+
+export function buildDraftList(
+  loaded: readonly ServerDraft[],
+  records: readonly EditorDraftV1[],
+  momentEntries: MomentEntries = new Map(),
 ): DraftItem[] {
-  const fromServer = entries.map((entry): DraftItem => {
+  const ids = new Set(loaded.map((entry) => entry.id));
+  // Drafts on a page not loaded yet, found through their Moment.
+  const found = [...momentEntries.values()].filter(
+    (entry): entry is ServerDraft =>
+      Boolean(entry?.is_draft) && !ids.has(entry?.id ?? ""),
+  );
+  const fromServer = [...loaded, ...found].map((entry): DraftItem => {
     const local = records
       .filter(
         (record) =>
@@ -78,12 +130,12 @@ export function buildDraftList(
   const onlyHere = records
     // `entryId` without a match means the entry was published, deleted, or is
     // on a page not loaded yet. It is not known to be a draft, so not listed.
+    // The same goes for a Moment whose Entry turned out to be published.
     .filter(
       (record) =>
-        record.localDraftId &&
-        !record.entryId &&
+        isOrphan(record) &&
         !claimed.has(record.key) &&
-        hasWriting(record),
+        !(record.momentId && momentEntries.get(record.momentId)),
     )
     .map(
       (record): DraftItem => ({
@@ -94,6 +146,10 @@ export function buildDraftList(
         editedAt: record.modifiedAt,
         localKeys: [record.key],
         localDraftId: record.localDraftId,
+        momentId: record.momentId,
+        unverified:
+          Boolean(record.momentId) &&
+          momentEntries.get(record.momentId ?? "") === undefined,
       }),
     );
 

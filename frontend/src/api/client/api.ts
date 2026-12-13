@@ -1022,6 +1022,15 @@ export const api = {
         path: { entry_id },
       }),
     ),
+  /** Refused with 409 if the entry has been published in the meantime. */
+  deleteDraftEntry: (entry_id: string) =>
+    data(
+      deleteEntryApiV1EntriesEntryIdDelete({
+        ...options(),
+        path: { entry_id },
+        query: { draft_only: true },
+      }),
+    ),
   /**
    * The OpenAPI success schema currently says `unknown`, though the endpoint
    * streams an authenticated `application/pdf` response. Keep the generated

@@ -300,6 +300,24 @@ export function useLocalDraft({
     }
   }, [cancelPending]);
 
+  /**
+   * Put the local copy back to how it was when the editor opened. For Cancel on
+   * a draft reopened from Drafts: the edits go, the draft does not. Like
+   * `remove`, it retires the record so the teardown flush cannot undo it.
+   */
+  const restore = useCallback(
+    async (record: EditorDraftV1) => {
+      cancelPending();
+      retired.current = true;
+      try {
+        await draftRepository.write(record);
+      } catch {
+        // The copy with the edits is still stored, so no writing is lost.
+      }
+    },
+    [cancelPending],
+  );
+
   useEffect(() => {
     mounted.current = true;
     /**
@@ -327,7 +345,7 @@ export function useLocalDraft({
     };
   }, [cancelPending, flush, write]);
 
-  return { status, omittedTransientUploads, schedule, flush, remove };
+  return { status, omittedTransientUploads, schedule, flush, remove, restore };
 }
 
 export type LocalDraftState = ReturnType<typeof useLocalDraft>;

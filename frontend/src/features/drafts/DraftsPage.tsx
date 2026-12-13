@@ -1,14 +1,20 @@
 import {
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { FilePen, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
+import { isNotFound } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
-import { currentUserQuery, draftsQuery } from "../../api/query/options";
+import {
+  currentUserQuery,
+  draftsQuery,
+  momentQuery,
+} from "../../api/query/options";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { JournalDot } from "../../components/journiv/JournalBadge";
 import { LibraryRow } from "../../components/journiv/LibraryRow";
@@ -23,7 +29,12 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { draftRepository } from "../editor/draftRepository";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
 import { DraftPublishedError, deleteDraft } from "./deleteDraft";
-import { buildDraftList, type DraftItem } from "./draftList";
+import {
+  buildDraftList,
+  type DraftItem,
+  type ServerDraft,
+  unresolvedMomentIds,
+} from "./draftList";
 import "./drafts.css";
 
 function draftName(item: DraftItem) {
@@ -34,7 +45,10 @@ function draftName(item: DraftItem) {
 function draftLink(item: DraftItem) {
   if (item.localDraftId || !item.server)
     return (
-      <Link to="/timeline/new" search={{ q: "", draft: item.localDraftId }} />
+      <Link
+        to="/timeline/new"
+        search={{ q: "", draft: item.localDraftId, fromDrafts: true }}
+      />
     );
   return (
     <Link
@@ -43,6 +57,14 @@ function draftLink(item: DraftItem) {
       search={{ q: "" }}
     />
   );
+}
+
+/** Where the writing is, when it is not all on the server. */
+function storageNote(item: DraftItem) {
+  if (!item.localKeys.length) return null;
+  return item.server || item.unverified
+    ? "Writing only on this device"
+    : "Only on this device";
 }
 
 /** `/drafts` — every entry started and not finished (docs/features/drafts.md). */
@@ -62,12 +84,27 @@ export function DraftsPage() {
   });
   const [target, setTarget] = useState<DraftItem>();
 
-  const items = useMemo(
-    () => buildDraftList(drafts.data?.pages.flat() ?? [], local.data ?? []),
-    [drafts.data, local.data],
+  const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
+  const settled = !drafts.isLoading && !user.isLoading && !local.isLoading;
+  const momentIds = useMemo(
+    () => (settled ? unresolvedMomentIds(entries, local.data ?? []) : []),
+    [settled, entries, local.data],
   );
-  // Both sides settle first, so a draft never shows as empty and then fills in.
-  const loading = drafts.isLoading || user.isLoading || local.isLoading;
+  const moments = useQueries({
+    queries: momentIds.map((id) => ({ ...momentQuery(id), staleTime: 0 })),
+  });
+  const items = buildDraftList(
+    entries,
+    local.data ?? [],
+    new Map(
+      momentIds.map((id, index): [string, ServerDraft | null | undefined] => {
+        const { data, error } = moments[index];
+        return [id, isNotFound(error) ? null : data && (data.entry ?? null)];
+      }),
+    ),
+  );
+  // Every side settles first, so a draft never shows as empty and then fills in.
+  const loading = !settled || moments.some((moment) => moment.isLoading);
 
   const remove = useMutation({
     mutationFn: (item: DraftItem) => deleteDraft(item, userId ?? ""),
@@ -88,7 +125,9 @@ export function DraftsPage() {
                 queryKeys.entry(item.server.entryId),
                 queryKeys.moment(item.server.momentId),
               ]
-            : []),
+            : item.momentId
+              ? [queryKeys.moment(item.momentId)]
+              : []),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
@@ -158,11 +197,7 @@ export function DraftsPage() {
                 title={draftName(item)}
                 meta={[
                   journal?.title,
-                  !item.server
-                    ? "Only on this device"
-                    : item.localKeys.length > 0
-                      ? "Writing only on this device"
-                      : null,
+                  storageNote(item),
                   `Edited ${formatDateMedium(item.editedAt)}`,
                 ]
                   .filter(Boolean)
@@ -208,7 +243,7 @@ export function DraftsPage() {
               : "Delete this draft?"
           }
           description={
-            target.server
+            target.server || target.unverified
               ? "The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone."
               : "This writing is only on this device and will be permanently removed. This cannot be undone."
           }

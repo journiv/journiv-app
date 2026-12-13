@@ -24,8 +24,8 @@ vi.mock("../../api/client/api", () => ({
     journals: vi.fn(),
     instanceConfig: vi.fn(),
     drafts: vi.fn(),
-    entry: vi.fn(),
-    deleteEntry: vi.fn(),
+    deleteDraftEntry: vi.fn(),
+    moment: vi.fn(),
   },
 }));
 
@@ -67,12 +67,13 @@ const draft = (
 });
 const LOCAL_ID = "11111111-1111-4111-8111-111111111111";
 const LOCAL_KEY = `${user.id}:new:${LOCAL_ID}`;
-const writeLocal = (text: string, entryId?: string) =>
+const writeLocal = (text: string, entryId?: string, momentId?: string) =>
   draftRepository.write({
     key: LOCAL_KEY,
     userId: user.id,
     localDraftId: LOCAL_ID,
     ...(entryId ? { entryId } : {}),
+    ...(momentId ? { momentId } : {}),
     journalId: journal.id,
     title: "",
     contentDelta: {
@@ -92,7 +93,7 @@ beforeEach(async () => {
     oidc_enabled: false,
   } as InstanceConfigResponse);
   vi.mocked(api.drafts).mockResolvedValue([]);
-  vi.mocked(api.deleteEntry).mockResolvedValue(undefined as never);
+  vi.mocked(api.deleteDraftEntry).mockResolvedValue(undefined as never);
 });
 
 async function view() {
@@ -119,7 +120,7 @@ async function confirmDelete(name: string) {
     await screen.findByRole("button", { name: `Delete draft: ${name}` }),
   );
   const dialog = within(await screen.findByRole("alertdialog"));
-  expect(api.deleteEntry).not.toHaveBeenCalled();
+  expect(api.deleteDraftEntry).not.toHaveBeenCalled();
   await actor.click(dialog.getByRole("button", { name: "Delete draft" }));
 }
 
@@ -147,7 +148,7 @@ describe("Drafts", () => {
           name: /Words kept here.*only on this device/,
         })
         .getAttribute("href"),
-    ).toContain(`draft=${LOCAL_ID}`);
+    ).toMatch(new RegExp(`draft=${LOCAL_ID}.*fromDrafts=true`));
   });
 
   it("shows an empty state", async () => {
@@ -182,7 +183,6 @@ describe("Drafts", () => {
 
   it("discards a draft's voice notes when no writing is stored", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
-    vi.mocked(api.entry).mockResolvedValue(draft("a"));
     const list = vi
       .spyOn(recordingRepository, "listUnfinished")
       .mockResolvedValue([
@@ -198,6 +198,68 @@ describe("Drafts", () => {
     expect(remove).toHaveBeenCalledTimes(1);
     list.mockRestore();
     remove.mockRestore();
+  });
+
+  describe("a local copy that names a Moment but no Entry", () => {
+    const momentWith = (entry: EntryResponse | null) =>
+      vi.mocked(api.moment).mockResolvedValue({ entry } as never);
+
+    it("is joined to a server draft that is not loaded yet", async () => {
+      momentWith(draft("far"));
+      await writeLocal("Half bound", undefined, "moment-of-far");
+      await view();
+      expect(
+        (await rows()).getByText(/^Daily notes · Writing only on this device/),
+      ).toBeTruthy();
+      await confirmDelete("Half bound");
+      await waitFor(() =>
+        expect(api.deleteDraftEntry).toHaveBeenCalledWith("far"),
+      );
+    });
+
+    it("is only on this device when the Moment has no Entry", async () => {
+      momentWith(null);
+      await writeLocal("Half bound", undefined, "moment-1");
+      await view();
+      expect(
+        (await rows()).getByText(/^Daily notes · Only on this device/),
+      ).toBeTruthy();
+      await confirmDelete("Half bound");
+      expect(await screen.findByText("No drafts")).toBeTruthy();
+      expect(api.deleteDraftEntry).not.toHaveBeenCalled();
+    });
+
+    it("is only on this device when the Moment is gone", async () => {
+      vi.mocked(api.moment).mockRejectedValue(
+        new ApiError("gone", { status: 404 }),
+      );
+      await writeLocal("Half bound", undefined, "moment-1");
+      await view();
+      expect(
+        (await rows()).getByText(/^Daily notes · Only on this device/),
+      ).toBeTruthy();
+    });
+
+    it("is not listed when the Entry was published", async () => {
+      momentWith(draft("done", { is_draft: false }));
+      await writeLocal("Half bound", undefined, "moment-of-done");
+      await view();
+      expect(await screen.findByText("No drafts")).toBeTruthy();
+    });
+
+    it("is kept, and not called device-only, when that is unknown", async () => {
+      vi.mocked(api.moment).mockRejectedValue(
+        new ApiError("down", { status: 400 }),
+      );
+      await writeLocal("Half bound", undefined, "moment-1");
+      await view();
+      expect(
+        (await rows()).getByText(/^Daily notes · Writing only on this device/),
+      ).toBeTruthy();
+      await confirmDelete("Half bound");
+      await screen.findByText(/The draft couldn’t be deleted/);
+      expect(await draftRepository.read(LOCAL_KEY)).not.toBeNull();
+    });
   });
 
   it("loads the next page after a full one", async () => {
@@ -216,16 +278,15 @@ describe("Drafts", () => {
 
   it("deletes the server draft and its local copy once confirmed", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a", { title: null })]);
-    vi.mocked(api.entry).mockResolvedValue(draft("a"));
     await writeLocal("Words kept here", "a");
     await view();
-    vi.mocked(api.deleteEntry).mockImplementation(async () => {
+    vi.mocked(api.deleteDraftEntry).mockImplementation(async () => {
       vi.mocked(api.drafts).mockResolvedValue([]);
       return undefined as never;
     });
     await confirmDelete("Words kept here");
     expect(await screen.findByText("No drafts")).toBeTruthy();
-    expect(api.deleteEntry).toHaveBeenCalledWith("a");
+    expect(api.deleteDraftEntry).toHaveBeenCalledWith("a");
     expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
   });
 
@@ -234,25 +295,26 @@ describe("Drafts", () => {
     await view();
     await confirmDelete("Only here");
     expect(await screen.findByText("No drafts")).toBeTruthy();
-    expect(api.entry).not.toHaveBeenCalled();
-    expect(api.deleteEntry).not.toHaveBeenCalled();
+    expect(api.deleteDraftEntry).not.toHaveBeenCalled();
   });
 
   it("never deletes an entry that was published since the list loaded", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
-    vi.mocked(api.entry).mockResolvedValue(draft("a", { is_draft: false }));
+    vi.mocked(api.deleteDraftEntry).mockRejectedValue(
+      new ApiError("published", { status: 409 }),
+    );
+    await writeLocal("Title a", "a");
     await view();
     await confirmDelete("Title a");
     expect(
       await screen.findByText(/has since been added to your journal/),
     ).toBeTruthy();
-    expect(api.deleteEntry).not.toHaveBeenCalled();
+    expect(await draftRepository.read(LOCAL_KEY)).not.toBeNull();
   });
 
   it("keeps the dialog and the local copy when the delete fails", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a", { title: null })]);
-    vi.mocked(api.entry).mockResolvedValue(draft("a"));
-    vi.mocked(api.deleteEntry).mockRejectedValue(
+    vi.mocked(api.deleteDraftEntry).mockRejectedValue(
       new ApiError("down", { status: 500 }),
     );
     await writeLocal("Words kept here", "a");
