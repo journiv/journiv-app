@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { FilePen, Trash2, TriangleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { isNotFound } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import {
@@ -120,10 +120,12 @@ export function DraftsPage() {
   // Every side settles first, so a draft never shows as empty and then fills in.
   const loading = !settled || moments.some((moment) => moment.isLoading);
 
+  /** For a delete that has to be retried; see `deleteDraft`. */
+  const resolvedEntries = useRef(new Map<string, string>());
   const remove = useMutation({
     mutationFn: async (item: DraftItem) => {
       if (!userId) throw new Error("The signed-in user is not known");
-      await deleteDraft(item, userId);
+      await deleteDraft(item, userId, resolvedEntries.current);
     },
     onSuccess: () => setTarget(undefined),
     // Refreshed on failure too: a part-finished delete or a draft published

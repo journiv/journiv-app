@@ -252,6 +252,46 @@ describe("Drafts", () => {
       );
     });
 
+    it("still removes its voice notes when the delete is retried", async () => {
+      // Not resolved when the list loads, so only the delete finds the Entry.
+      vi.mocked(api.moment).mockRejectedValue(
+        new ApiError("down", { status: 400 }),
+      );
+      await writeLocal("Half bound", undefined, "moment-of-far");
+      const list = vi
+        .spyOn(recordingRepository, "listUnfinished")
+        .mockResolvedValue([
+          { id: "note", draftKey: `${user.id}:entry:far` },
+        ] as never);
+      const remove = vi
+        .spyOn(recordingRepository, "deleteSession")
+        .mockRejectedValueOnce(new RecordingStorageError("blocked"))
+        .mockResolvedValue(undefined as never);
+      await view();
+      expect(
+        (await rows()).getByText(/^Daily notes · Writing only on this device/),
+      ).toBeTruthy();
+      momentWith(draft("far"));
+      vi.mocked(api.deleteDraftEntry).mockImplementation(async () => {
+        // Its Moment names no Entry any more.
+        momentWith(null);
+        return undefined as never;
+      });
+      await confirmDelete("Half bound");
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await dialog.findByText(/browser’s storage couldn’t be reached/);
+      expect(api.deleteDraftEntry).toHaveBeenCalledWith("far");
+
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Delete draft" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(remove).toHaveBeenLastCalledWith("note");
+      list.mockRestore();
+      remove.mockRestore();
+    });
+
     it("is only on this device when the Moment has no Entry", async () => {
       momentWith(null);
       await writeLocal("Half bound", undefined, "moment-1");

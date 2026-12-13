@@ -13,11 +13,21 @@ export class DraftPublishedError extends Error {}
  * Only the Entry is deleted, never its Moment: like the reader's delete and the
  * editor's Cancel, photos and logged details survive, and the backend removes a
  * Moment that has nothing left on it.
+ *
+ * `resolvedEntries` remembers, by item id, an Entry found through its Moment.
+ * Keep it between attempts: once the Entry is deleted the Moment no longer
+ * names it, and a retry would miss the voice notes filed under it.
  */
-export async function deleteDraft(item: DraftItem, userId: string) {
-  const entryId =
-    item.server?.entryId ??
-    (item.momentId ? await entryOfMoment(item.momentId) : undefined);
+export async function deleteDraft(
+  item: DraftItem,
+  userId: string,
+  resolvedEntries: Map<string, string>,
+) {
+  let entryId = item.server?.entryId ?? resolvedEntries.get(item.id);
+  if (!entryId && item.momentId) {
+    entryId = await entryOfMoment(item.momentId);
+    if (entryId) resolvedEntries.set(item.id, entryId);
+  }
   // Read before anything is deleted: if this fails there may be voice notes
   // left behind, and the draft has to stay listed for the delete to be retried.
   const recordings = await recordingsOf(item, userId, entryId);
