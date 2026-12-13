@@ -35,9 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   ffmpeg \
   libheif-dev \
   libde265-dev \
-  && rm -rf /var/lib/apt/lists/* \
-  && echo "🔍 Checking FFmpeg license (builder stage)..." \
-  && ffmpeg -version | grep -E "enable-gpl|enable-nonfree" && (echo "❌ GPL/nonfree FFmpeg detected!" && exit 1) || echo "✅ LGPL FFmpeg build verified."
+  && rm -rf /var/lib/apt/lists/*
 
 # Use system Python so venv symlinks point to /usr/local/bin (survives COPY to runtime)
 COPY uv.lock pyproject.toml ./
@@ -80,13 +78,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # The base image can lag behind Debian security updates, so install them here.
-# Keep this separate: the ffmpeg check below would hide a failed upgrade.
 # Without Error-Mode=any, a package index that can't be fetched is only a warning.
 RUN apt-get update -o APT::Update::Error-Mode=any \
   && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
-# Install runtime dependencies and verify ffmpeg license
+# Nothing installs packages at runtime, and the app's own environment in /opt/venv
+# has no pip. This removes the base image's copy, which often has open CVEs.
+RUN python -m pip uninstall -y --root-user-action=ignore pip
+
+# Install runtime dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
   libmagic1t64 \
   curl \
@@ -100,9 +101,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libpangoft2-1.0-0 \
   libharfbuzz-subset0 \
   tini \
-  && rm -rf /var/lib/apt/lists/* \
-  && echo "🔍 Checking FFmpeg license (runtime stage)..." \
-  && ffmpeg -version | grep -E "enable-gpl|enable-nonfree" && (echo "❌ GPL/nonfree FFmpeg detected!" && exit 1) || echo "✅ LGPL FFmpeg build verified."
+  && rm -rf /var/lib/apt/lists/*
+
+# Print FFmpeg's build options and licence to the build log. This only reports
+# them: it fails if FFmpeg can't run, not because of which licence it has.
+RUN ffmpeg -L
 
 # Fonts for PDF export. The DejaVu fonts installed with the libraries above cover
 # Latin, Greek, Cyrillic, Arabic and Hebrew. These add Chinese, Japanese and
