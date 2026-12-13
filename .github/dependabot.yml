@@ -1,5 +1,5 @@
 # Weekly dependency updates. Minor and patch updates for each project come as one
-# pull request, and major updates come separately because they need a closer look.
+# pull request. Major updates come separately because they need a closer look.
 #
 # Security updates ignore the schedule. They also need "Dependabot security
 # updates" turned on in the repository settings.
@@ -25,6 +25,7 @@ updates:
         patterns: ["*"]
       python-security:
         applies-to: security-updates
+        update-types: [minor, patch]
         patterns: ["*"]
 
   # React frontend
@@ -52,6 +53,7 @@ updates:
         patterns: [vitest, "@vitest/*"]
       npm-security:
         applies-to: security-updates
+        update-types: [minor, patch]
         patterns: ["*"]
 
   # Base images in the Dockerfile. Their tags (3.12, 24) already follow patch
@@ -82,9 +84,10 @@ updates:
       time: "07:00"
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 3
     commit-message:
       prefix: ci
     groups:
       github-actions:
+        update-types: [minor, patch]
         patterns: ["*"]
