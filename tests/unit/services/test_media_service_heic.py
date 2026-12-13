@@ -266,6 +266,44 @@ class TestProcessUploadedFileHeicSkip:
 
 class TestServingHeicDisplayVersion:
     @pytest.mark.asyncio
+    async def test_serves_display_version_for_browser_rendering(
+        self, tmp_path, test_db, test_user, test_entry
+    ):
+        service = _build_service(tmp_path, test_db)
+        media_root = tmp_path / "media"
+        user_dir = media_root / str(test_user.id) / "images"
+        user_dir.mkdir(parents=True)
+
+        heic_file = user_dir / "photo.heic"
+        heic_file.write_bytes(b"original heic bytes")
+        display_file = user_dir / "photo_display.webp"
+        display_file.write_bytes(b"webp display bytes")
+
+        media = MomentMedia(
+            moment_id=test_entry.moment_id,
+            media_type=MediaType.IMAGE,
+            mime_type="image/heic",
+            upload_status=UploadStatus.COMPLETED,
+            file_path=str(heic_file.relative_to(media_root)),
+            display_path=str(display_file.relative_to(media_root)),
+            original_filename="photo.heic",
+            file_size=19,
+        )
+        test_db.add(media)
+        test_db.commit()
+        test_db.refresh(media)
+
+        result = await service.get_media_file_for_serving(
+            media_id=media.id,
+            user_id=test_user.id,
+            session=test_db,
+            allow_display_version=True,
+        )
+
+        assert result["file_path"] == display_file
+        assert result["content_type"] == "image/webp"
+
+    @pytest.mark.asyncio
     async def test_serves_display_version_when_present(
         self, tmp_path, test_db, test_user, test_entry
     ):

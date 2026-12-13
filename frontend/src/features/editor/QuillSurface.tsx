@@ -81,6 +81,8 @@ export interface QuillSurfaceHandle {
    * embed is in the document (already removed, or never placed).
    */
   removeEmbedForMediaId(mediaId: string): number | null;
+  /** Refreshes a placed embed's signed URL without changing document history. */
+  updateMediaSourceForMediaId(mediaId: string, source: string): boolean;
   /**
    * Forgets undo history. Called after a save, because the backend deletes
    * media that a save removed from the document — an undo afterwards would
@@ -528,6 +530,39 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
             index += 1;
           }
           return null;
+        },
+        updateMediaSourceForMediaId: (mediaId, source) => {
+          const quill = quillRef.current;
+          if (!quill) return false;
+          const normalizedMediaId = mediaId.toLowerCase();
+          let index = 0;
+          for (const op of quill.getContents().ops ?? []) {
+            const insert = op.insert as Record<string, unknown> | string;
+            if (typeof insert === "string") {
+              index += insert.length;
+              continue;
+            }
+            const keys = Object.keys(insert);
+            const kind = keys[0];
+            const currentSource = insert[kind];
+            if (
+              keys.length === 1 &&
+              (INLINE_MEDIA_KINDS as readonly string[]).includes(kind) &&
+              typeof currentSource === "string" &&
+              durableMediaId(mediaPath(currentSource)) === normalizedMediaId
+            ) {
+              quill.updateContents(
+                new Delta()
+                  .retain(index)
+                  .delete(1)
+                  .insert({ [kind]: source }),
+                "silent",
+              );
+              return true;
+            }
+            index += 1;
+          }
+          return false;
         },
         clearHistory: () => quillRef.current?.history.clear(),
         getIndexFromPoint: (clientX, clientY) => {
