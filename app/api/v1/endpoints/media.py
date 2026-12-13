@@ -1,7 +1,6 @@
 """
 Media upload and management endpoints.
 """
-import inspect
 import logging
 import uuid
 from datetime import datetime
@@ -77,15 +76,6 @@ router = APIRouter(prefix="/media", tags=["media"])
 
 def _get_media_service():
     return media_service_module.MediaService()
-
-
-def _get_db_session():
-    """Wrapper around database.get_session to allow easy patching in tests."""
-    session_or_generator = database_module.get_session()
-    if inspect.isgenerator(session_or_generator):
-        yield from session_or_generator
-    else:
-        yield session_or_generator
 
 
 def _handle_batch_sign_errors(batch_response: MediaBatchSignResponse) -> None:
@@ -312,7 +302,7 @@ async def upload_media(
 async def delete_media(
     media_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)]
+    session: Annotated[Session, Depends(database_module.get_session)]
 ):
     """Delete a media file by ID."""
     media_service = _get_media_service()
@@ -358,7 +348,7 @@ async def delete_media(
 async def sign_media_url(
     media_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)],
+    session: Annotated[Session, Depends(database_module.get_session)],
 ):
     """Generate a short-lived signed URL for media playback."""
     media_service = _get_media_service()
@@ -727,7 +717,7 @@ async def get_media_thumbnail_signed(
 async def get_media_info(
     media_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)]
+    session: Annotated[Session, Depends(database_module.get_session)]
 ):
     """Get media information and metadata by ID."""
     media_service = _get_media_service()
@@ -796,7 +786,7 @@ async def get_supported_formats(
 )
 async def get_media_library(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)],
+    session: Annotated[Session, Depends(database_module.get_session)],
     limit: Annotated[int, Query(ge=1, le=200)] = 60,
     cursor_logged_at_utc: Annotated[datetime | None, Query()] = None,
     cursor_id: Annotated[uuid.UUID | None, Query()] = None,
@@ -852,7 +842,7 @@ async def get_media_library(
 async def import_from_immich_async(
     request: ImmichImportRequest,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)],
+    session: Annotated[Session, Depends(database_module.get_session)],
 ):
     """
     Start an import job for Immich assets (supports both link-only and copy modes).
@@ -1068,7 +1058,7 @@ async def import_from_immich_async(
 async def get_import_job_status(
     job_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)],
+    session: Annotated[Session, Depends(database_module.get_session)],
 ):
     """
     Get the status of an import job.
@@ -1097,7 +1087,7 @@ async def get_import_job_status(
 )
 async def repair_immich_thumbnails(
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)],
+    session: Annotated[Session, Depends(database_module.get_session)],
 ):
     """
     Repair missing thumbnails for Immich media.
@@ -1188,7 +1178,7 @@ async def repair_immich_thumbnails(
 async def process_moment_media(
     moment_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
-    session: Annotated[Session, Depends(_get_db_session)]
+    session: Annotated[Session, Depends(database_module.get_session)]
 ):
     """
     Trigger media processing for a moment.
