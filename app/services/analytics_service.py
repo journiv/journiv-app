@@ -5,7 +5,8 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Optional, cast
 
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlmodel import Session, col, func, select
 
@@ -39,12 +40,48 @@ class AnalyticsService:
             self.session.add(streak)
             self.session.commit()
             self.session.refresh(streak)
+        except IntegrityError as exc:
+            self.session.rollback()
+            # Another request created it at the same moment
+            existing = self.get_writing_streak(user_id)
+            if existing is None:
+                log_error(exc)
+                raise
+            return existing
         except SQLAlchemyError as exc:
             self.session.rollback()
             log_error(exc)
             raise
         else:
             log_info(f"Writing streak created for user {user_id}")
+        return streak
+
+    def _lock_writing_streak(self, user_id: uuid.UUID) -> Optional[WritingStreak]:
+        """Read the streak, making other requests wait to change it until commit.
+
+        Writes the row without changing it, because SQLite ignores
+        SELECT ... FOR UPDATE.
+        """
+        self.session.execute(
+            update(WritingStreak)
+            .where(col(WritingStreak.user_id) == user_id)
+            .values(user_id=WritingStreak.user_id)
+            .execution_options(synchronize_session=False)
+        )
+        return self.session.exec(
+            select(WritingStreak)
+            .where(WritingStreak.user_id == user_id)
+            .execution_options(populate_existing=True)
+        ).first()
+
+    def _lock_or_create_writing_streak(self, user_id: uuid.UUID) -> WritingStreak:
+        """Lock the user's streak, creating it first if there is none."""
+        streak = self._lock_writing_streak(user_id)
+        if streak is None:
+            self.create_writing_streak(user_id)
+            streak = self._lock_writing_streak(user_id)
+        if streak is None:
+            raise RuntimeError(f"Writing streak missing for user {user_id}")
         return streak
 
     def update_writing_streak(self, user_id: uuid.UUID, entry_date: date) -> WritingStreak:
@@ -58,9 +95,7 @@ class AnalyticsService:
         elif isinstance(entry_date, datetime):
             entry_date = entry_date.date()
 
-        streak = self.get_writing_streak(user_id)
-        if not streak:
-            streak = self.create_writing_streak(user_id)
+        streak = self._lock_or_create_writing_streak(user_id)
 
         # If backdated entry, recalculate everything from scratch
         if streak.last_entry_date and entry_date < streak.last_entry_date:
@@ -121,9 +156,7 @@ class AnalyticsService:
         Returns:
             WritingStreak object, created if the user had none
         """
-        streak = self.get_writing_streak(user_id)
-        if not streak:
-            streak = self.create_writing_streak(user_id)
+        streak = self._lock_or_create_writing_streak(user_id)
 
         # `_recalculate_streak_metadata` calls `session.expire_all()`, which
         # discards any unflushed attribute writes on `streak`. Recalculate the
@@ -157,7 +190,7 @@ class AnalyticsService:
         this is the lightweight counterpart to `recalculate_writing_streak_stats`
         for edits that only change word counts or publish state.
         """
-        streak = self.get_writing_streak(user_id)
+        streak = self._lock_writing_streak(user_id)
         if not streak:
             return None
         self._update_entry_stats(user_id, streak)
