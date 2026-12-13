@@ -5,6 +5,7 @@ Unit tests for PersonService.
 import uuid
 from datetime import UTC, datetime
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -191,6 +192,32 @@ def test_late_photo_removal_keeps_a_newer_photo(
     stored_path = person_service._get_owned_person(test_user.id, person.id).profile_image_path
     assert stored_path is not None
     assert (tmp_path / stored_path).is_file()
+
+
+def test_photo_upload_survives_removal_of_the_only_photo(
+    test_user: User, monkeypatch: pytest.MonkeyPatch, tmp_path
+):
+    """Removing a person's only photo must not remove the folder an upload is about to use."""
+    monkeypatch.setattr(settings, "media_root", str(tmp_path))
+    person_id = uuid.uuid4()
+
+    def write(image_bytes: bytes) -> str:
+        return PersonService._write_profile_image(
+            user_id=test_user.id, person_id=person_id, image_bytes=image_bytes, extension=".jpg"
+        )
+
+    old_path = write(b"old")
+    real_mkdir = Path.mkdir
+
+    def mkdir_then_remove_old(self, *args, **kwargs):
+        real_mkdir(self, *args, **kwargs)
+        PersonService._delete_profile_image_file(old_path)
+
+    monkeypatch.setattr(Path, "mkdir", mkdir_then_remove_old)
+    new_path = write(b"new")
+
+    assert (tmp_path / new_path).read_bytes() == b"new"
+    assert not (tmp_path / old_path).exists()
 
 
 def test_replacing_then_removing_a_photo_leaves_no_files(

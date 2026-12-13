@@ -156,16 +156,8 @@ class PersonService:
     def _delete_profile_image_file(cls, relative_path: Optional[str]) -> None:
         if not relative_path:
             return
-        media_root = cls._profile_image_root()
-        target_path = cls._profile_image_absolute_path(relative_path)
-        target_path.unlink(missing_ok=True)
-        for parent in target_path.parents:
-            if parent == media_root:
-                break
-            try:
-                parent.rmdir()
-            except OSError:
-                break
+        # Keep the folder even when empty: another upload may be about to write into it.
+        cls._profile_image_absolute_path(relative_path).unlink(missing_ok=True)
 
     @classmethod
     def _write_profile_image(
