@@ -69,7 +69,8 @@ WORKDIR /app
 
 # The base image can lag behind Debian security updates, so install them here.
 # Keep this separate: the ffmpeg check below would hide a failed upgrade.
-RUN apt-get update \
+# Without Error-Mode=any, a package index that can't be fetched is only a warning.
+RUN apt-get update -o APT::Update::Error-Mode=any \
   && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
