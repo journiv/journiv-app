@@ -269,6 +269,164 @@ describe("Library · Moods", () => {
     );
   });
 
+  describe("group membership", () => {
+    const work: MoodGroupWithMoodsResponse = {
+      ...dailyMoods,
+      id: "group-work",
+      name: "Work",
+      position: 20,
+      moods: [],
+    };
+    const calm: MoodResponse = { ...good, id: "mood-calm", name: "Calm" };
+    const starterIds = starterMoods.map((mood) => mood.id);
+    /** What the server returns once it has filed Calm in the starter group. */
+    const afterCreate = [
+      { ...dailyMoods, moods: [...starterMoods, calm] },
+      work,
+    ];
+
+    beforeEach(() => {
+      vi.mocked(api.moodGroups).mockResolvedValue([dailyMoods, work]);
+      vi.mocked(api.createMood).mockImplementation(async () => {
+        vi.mocked(api.moodGroups).mockResolvedValue(afterCreate);
+        return calm;
+      });
+    });
+
+    async function openGroupAction(group: string, action: string) {
+      await userEvent.click(
+        await screen.findByRole("button", { name: `${group} group actions` }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: action }),
+      );
+    }
+
+    it("moves a new mood from the starter group to the chosen one", async () => {
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      const dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      expect(
+        within(dialog)
+          .getByRole("checkbox", { name: "Work" })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        ["group-daily", { mood_ids: starterIds }],
+        ["group-work", { mood_ids: ["mood-calm"] }],
+      ]);
+    });
+
+    it("leaves placement to the server when no group is chosen", async () => {
+      await view();
+      await userEvent.click(screen.getByRole("button", { name: "Add mood" }));
+      const dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+    });
+
+    it("moves an existing mood without rewriting its definition", async () => {
+      await view();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Good actions" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Edit mood" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Edit Good" });
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Daily Moods" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Work" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        [
+          "group-daily",
+          { mood_ids: starterIds.filter((id) => id !== good.id) },
+        ],
+        ["group-work", { mood_ids: [good.id] }],
+      ]);
+      expect(api.updateMood).not.toHaveBeenCalled();
+    });
+
+    it("retries a failed group save on the created mood", async () => {
+      vi.mocked(api.updateMoodGroup).mockRejectedValueOnce(
+        new Error("network"),
+      );
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.selectOptions(
+        within(dialog).getByLabelText("Feeling score"),
+        "4",
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      dialog = await screen.findByRole("dialog", { name: "Edit Calm" });
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "could not be saved",
+      );
+      vi.mocked(api.updateMoodGroup).mockClear();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        ["group-daily", { mood_ids: starterIds }],
+        ["group-work", { mood_ids: ["mood-calm"] }],
+      ]);
+    });
+
+    it("chooses the moods in a group from its menu", async () => {
+      await view();
+      await openGroupAction("Work", "Choose moods");
+      const dialog = await screen.findByRole("dialog", {
+        name: "Choose moods for Work",
+      });
+      const save = within(dialog).getByRole("button", {
+        name: "Save",
+      }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Good" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Bad" }),
+      );
+      await userEvent.click(save);
+
+      await waitFor(() =>
+        expect(api.updateMoodGroup).toHaveBeenCalledWith("group-work", {
+          mood_ids: [good.id, bad.id],
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+  });
+
   it("confirms soft deletion and refreshes moods and groups", async () => {
     await view();
     await userEvent.click(
