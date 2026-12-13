@@ -1,27 +1,28 @@
 name: Contributor Terms
 
-# Reports a "Contributor terms" commit status on each pull request. Make that
-# status required on main so unticked pull requests cannot be merged.
+# Fails unless the pull request description agrees to the contributor terms.
+# Make the "Contributor terms" check required on main so pull requests that do
+# not agree cannot be merged.
 #
-# pull_request_target runs this file from the base branch, so a pull request
-# cannot change its own check. It also has a write token: never check out or run
-# code from the pull request here.
+# pull_request runs this file from the pull request with a read-only token, so
+# review any pull request that changes it. GitHub blocks pull_request_target,
+# which would avoid that, on public repositories by default.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize, closed]
 
 permissions:
-  pull-requests: write
-  statuses: write
+  pull-requests: read
 
-# Grouped by commit because pull requests with the same head share one status.
+# Grouped by commit because pull requests with the same head share one check.
 concurrency:
   group: contributor-terms-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 jobs:
   check:
-    name: Check contributor agreement
+    # The ruleset on main refers to this name.
+    name: Contributor terms
     runs-on: ubuntu-latest
     steps:
       - name: Check the pull request description
@@ -33,20 +34,11 @@ jobs:
         with:
           script: |
             const EXEMPT = ['swalabtech', 'dependabot[bot]'];
-            const MARKER = '<!-- contributor-terms -->';
             const statement = process.env.STATEMENT;
+            const { number, head } = context.payload.pull_request;
             // Ask for body_html, so GitHub decides what is a real checkbox and
             // what is only a quoted example in a code block or comment.
             const RENDERED = { format: 'full' };
-
-            // Read the current description: the event's copy may be out of date.
-            const { data: pr } = await github.rest.pulls.get({
-              ...context.repo,
-              pull_number: context.payload.pull_request.number,
-              mediaType: RENDERED,
-            });
-            // A newer push has its own run, which reports on the new commit.
-            if (pr.head.sha !== context.payload.pull_request.head.sha) return;
 
             const normalize = (text) => text.replace(/\s+/g, ' ').trim();
             const isExempt = ({ user }) => EXEMPT.includes(user?.login);
@@ -64,79 +56,47 @@ jobs:
             };
             const passes = (pull) => isExempt(pull) || hasAgreed(pull);
 
-            // A commit status applies to every pull request with this head, so
-            // it passes only when all of the open ones do.
+            // Read the current description: the event's copy may be out of date.
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: number,
+              mediaType: RENDERED,
+            });
+
+            // A check belongs to a commit, so it applies to every open pull
+            // request with this head. Pass only if they all agree. This one no
+            // longer counts if it was closed or has newer commits, unless no
+            // other pull request is left to judge.
             const openPulls = await github.paginate(github.rest.pulls.list, {
               ...context.repo,
               state: 'open',
               per_page: 100,
               mediaType: RENDERED,
             });
-            const sharing = openPulls.filter(
-              (pull) => pull.head.sha === pr.head.sha && pull.number !== pr.number,
+            const others = openPulls.filter(
+              (pull) => pull.number !== number && pull.head.sha === head.sha,
             );
-            const isOpen = pr.state === 'open';
-            const pulls = isOpen ? [pr, ...sharing] : sharing;
-            if (pulls.length === 0) return;
+            const isCurrent = pr.state === 'open' && pr.head.sha === head.sha;
 
-            const passed = passes(pr);
-            const allPassed = pulls.every(passes);
-            let description = 'Tick the contributor agreement box in the description';
-            if (allPassed) {
-              description = pulls.every(isExempt)
-                ? 'Not required for this author'
-                : 'Contributor Assignment terms accepted';
-            } else if (isOpen && passed) {
-              description = 'Another open pull request with this commit has not agreed';
+            if ((isCurrent || others.length === 0) && !passes(pr)) {
+              await core.summary
+                .addHeading('Contributor agreement needed', 2)
+                .addRaw('Read the Contributor Assignment terms. If you agree, edit the pull request description and tick the contributor agreement box. If the box is missing, paste this line into the description:', true)
+                .addCodeBlock(`- [x] ${statement}`, 'markdown')
+                .addRaw('The check runs again when you save the description.', true)
+                .write();
+              core.setFailed(
+                'Edit the pull request description and tick the contributor agreement box. If the box is missing, copy it from .github/pull_request_template.md.',
+              );
+              return;
             }
 
-            await github.rest.repos.createCommitStatus({
-              ...context.repo,
-              sha: pr.head.sha,
-              context: 'Contributor terms',
-              state: allPassed ? 'success' : 'failure',
-              description,
-              target_url: pr.html_url,
-            });
-            if (!isOpen) return;
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              ...context.repo,
-              issue_number: pr.number,
-              per_page: 100,
-            });
-            const previous = comments.find(
-              (comment) =>
-                comment.user?.login === 'github-actions[bot]' &&
-                comment.body?.startsWith(MARKER),
-            );
-            if (passed && !previous) return;
-
-            const body = passed
-              ? `${MARKER}\nThanks, the contributor agreement is complete.`
-              : [
-                  MARKER,
-                  `Thanks for the pull request, @${pr.user.login}. It can't be merged until you agree to the Contributor Assignment terms.`,
-                  '',
-                  'Please read the terms. If you agree, edit the pull request description and tick the contributor agreement box. If the box is missing, paste this line into the description:',
-                  '',
-                  '```markdown',
-                  `- [x] ${statement}`,
-                  '```',
-                  '',
-                  'The check runs again when you save the description.',
-                ].join('\n');
-
-            if (!previous) {
-              await github.rest.issues.createComment({
-                ...context.repo,
-                issue_number: pr.number,
-                body,
-              });
-            } else if (previous.body !== body) {
-              await github.rest.issues.updateComment({
-                ...context.repo,
-                comment_id: previous.id,
-                body,
-              });
+            const blocking = others.filter((pull) => !passes(pull));
+            if (blocking.length > 0) {
+              const numbers = blocking.map((pull) => `#${pull.number}`).join(', ');
+              core.setFailed(
+                `Pull requests with the same commit have not agreed to the contributor terms: ${numbers}.`,
+              );
+              return;
             }
+            core.info('Contributor Assignment terms accepted, or not required for this author.');
