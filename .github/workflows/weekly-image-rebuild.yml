@@ -33,12 +33,19 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       # The newest main, even when an old run is started again.
       - uses: actions/checkout@v4
         with:
           ref: refs/heads/main
           persist-credentials: false
+
+      - name: Note the commit being built
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # Keep this the same as in docker-release-main.yml.
       - name: Download Plus native modules
@@ -64,6 +71,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push :main
+        id: build
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -76,15 +84,23 @@ jobs:
           build-args: |
             REQUIRE_PLUS_FEATURES=true
 
-  # Image Scan starts by itself after this workflow. Release Check only follows
-  # main builds, so start it here: the new Debian packages haven't been tested.
-  release-check:
-    name: Start Release Check
+  # The new Debian packages haven't been tested or scanned. Pass the digest of this
+  # image and its commit, because a merge can move `:main` before the checks start.
+  checks:
+    name: Start Release Check and Image Scan
     needs: rebuild
     runs-on: ubuntu-latest
     permissions:
       actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ needs.rebuild.outputs.commit }}
+      DIGEST: ${{ needs.rebuild.outputs.digest }}
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run release-check.yml -R "$GITHUB_REPOSITORY" --ref main -f new_version=main
+      - name: Start Release Check
+        run: gh workflow run release-check.yml --ref main -f new_version="${DIGEST:?}" -f commit="${COMMIT:?}"
+
+      - name: Start Image Scan
+        if: ${{ !cancelled() }}
+        run: gh workflow run image-scan.yml --ref main -f image="${DIGEST:?}"
