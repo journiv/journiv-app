@@ -18,6 +18,8 @@ type SaveStatusProps = {
   dirty: boolean;
   /** This entry already exists on the server, so "not dirty" means "in sync". */
   hasMoment: boolean;
+  /** That entry is still a draft, so it is stored but not in the journal. */
+  isDraft?: boolean;
   /** The local-device copy's state (docs/features/editor.md — Local drafts). */
   localStatus: DraftStatus;
 };
@@ -37,6 +39,7 @@ function describe({
   saving,
   dirty,
   hasMoment,
+  isDraft,
   localStatus,
 }: SaveStatusProps): StatusView {
   if (saving) {
@@ -69,6 +72,15 @@ function describe({
       tone: "unsaved",
       label: "Unsaved",
       detail,
+      icon: <PencilLine aria-hidden="true" size={14} />,
+    };
+  }
+
+  if (isDraft) {
+    return {
+      tone: "idle",
+      label: "Draft",
+      detail: "This is a draft. Press Done to add it to your journal.",
       icon: <PencilLine aria-hidden="true" size={14} />,
     };
   }

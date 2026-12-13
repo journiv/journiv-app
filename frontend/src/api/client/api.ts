@@ -77,6 +77,7 @@ import {
   getSystemPromptsApiV1PromptsGet,
   getTagAnalyticsApiV1TagsAnalyticsGet,
   getTagDetailAnalyticsApiV1TagsTagIdAnalyticsGet,
+  getUserDraftsApiV1EntriesDraftsGet,
   getUserJournalsApiV1JournalsGet,
   getUserTagsApiV1TagsGet,
   getVersionInfoApiV1InstanceVersionInfoGet,
@@ -1000,6 +1001,9 @@ export const api = {
    */
   createDraftEntry: (body: EntryDraftCreate) =>
     data(createDraftEntryApiV1EntriesDraftPost({ ...options(), body })),
+  /** Draft Entries, newest change first. A plain array with no total. */
+  drafts: (query: { limit: number; offset: number }) =>
+    data(getUserDraftsApiV1EntriesDraftsGet({ ...options(), query })),
   deleteMoment: (moment_id: string) =>
     data(
       deleteMomentApiV1MomentsMomentIdDelete({

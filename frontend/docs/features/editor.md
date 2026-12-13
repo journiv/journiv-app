@@ -503,6 +503,10 @@ Server and local drafts solve different problems:
 | visible across devices as draft identity | device-local |
 | finalized by Done or session Cancel | retired on save or explicit discard |
 
+[Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
+from there is not owned by the session: Done publishes it, and Cancel drops only
+the new edits and returns to the list.
+
 Server drafts do not autosave prose. Local drafts store durable media ids only,
 never signed URLs, object URLs, or base64. Draft canonicalization is the sole
 translation layer that knows media signing.
@@ -516,7 +520,9 @@ Cancel discards it. A retired record stays retired.
 
 For existing Entries, send expected_updated_at. A 409 leaves writing intact and
 offers Save anyway without that version. There is no merge or diff because the
-backend has no history. Do not send the version for invisible draft Entries.
+backend has no history. Do not send the version for a draft Entry this session
+created. A draft reopened from [Drafts](drafts.md) does send it, because another
+device may have changed or published it.
 
 ApiError preserves status. Never read an unavailable request as a resource
 absence. Use the shared UUID helper rather than direct crypto.randomUUID so

@@ -80,6 +80,10 @@ const PromptLibraryPage = lazyRouteComponent(
   () => import("../../features/prompts/PromptLibraryPage"),
   "PromptLibraryPage",
 );
+const DraftsPage = lazyRouteComponent(
+  () => import("../../features/drafts/DraftsPage"),
+  "DraftsPage",
+);
 
 function NothingSelected() {
   return (
@@ -489,6 +493,22 @@ const libraryTagRoute = createRoute({
   validateSearch: timelineSearch,
   component: TagDetailRoute,
 });
+/** Drafts uses the same wide one-component workspace as Library; opening one
+ *  goes to the ordinary editor route (docs/features/drafts.md). */
+function DraftsRoute() {
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label="Loading Drafts…" />}>
+      <DraftsPage />
+    </Suspense>
+  );
+}
+DraftsRoute.preload = DraftsPage.preload;
+const draftsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/drafts",
+  validateSearch: timelineSearch,
+  component: DraftsRoute,
+});
 /** Insights is a wide analysis workspace like Library, but read-only: one
  *  component, no detail pane, no `Workspace`. `tab` selects the Overview / Mood /
  *  Journals panel; `period` is the shared "Trend period" for the range-based
@@ -710,6 +730,7 @@ const routeTree = rootRoute.addChildren([
     libraryTagRoute,
     libraryPromptsRoute,
     insightsRoute,
+    draftsRoute,
     settingsPeopleRoute,
     settingsMoodsRoute,
     settingsActivitiesRoute,

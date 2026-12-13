@@ -1,0 +1,234 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sessionStore } from "../../api/auth/session";
+import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
+import type {
+  EntryResponse,
+  InstanceConfigResponse,
+  JournalResponse,
+  UserResponse,
+} from "../../api/generated/types.gen";
+import { createAppQueryClient } from "../../app/queryClient";
+import { createAppRouter } from "../../app/router";
+import type { DurableDraftDelta } from "../editor/draftCanonical";
+import { draftRepository } from "../editor/draftRepository";
+
+vi.mock("../../api/client/api", () => ({
+  api: {
+    me: vi.fn(),
+    journals: vi.fn(),
+    instanceConfig: vi.fn(),
+    drafts: vi.fn(),
+    entry: vi.fn(),
+    deleteEntry: vi.fn(),
+  },
+}));
+
+const now = "2026-12-01T09:00:00Z";
+const user: UserResponse = {
+  id: "user-1",
+  email: "writer@example.com",
+  name: "Writer",
+  role: "user",
+  is_active: true,
+  created_at: now,
+  updated_at: now,
+};
+const journal: JournalResponse = {
+  id: "journal-1",
+  user_id: user.id,
+  title: "Daily notes",
+  is_favorite: false,
+  is_archived: false,
+  entry_count: 0,
+  total_words: 0,
+  created_at: now,
+  updated_at: now,
+};
+const draft = (
+  id: string,
+  over: Partial<EntryResponse> = {},
+): EntryResponse => ({
+  id,
+  user_id: user.id,
+  journal_id: journal.id,
+  moment_id: `moment-of-${id}`,
+  title: `Title ${id}`,
+  word_count: 0,
+  is_draft: true,
+  created_at: now,
+  updated_at: now,
+  ...over,
+});
+const LOCAL_ID = "11111111-1111-4111-8111-111111111111";
+const LOCAL_KEY = `${user.id}:new:${LOCAL_ID}`;
+const writeLocal = (text: string, entryId?: string) =>
+  draftRepository.write({
+    key: LOCAL_KEY,
+    userId: user.id,
+    localDraftId: LOCAL_ID,
+    ...(entryId ? { entryId } : {}),
+    journalId: journal.id,
+    title: "",
+    contentDelta: {
+      ops: [{ insert: `${text}\n` }],
+    } as unknown as DurableDraftDelta,
+    modifiedAt: now,
+    dirty: true,
+  });
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  sessionStore.adopt({ accessToken: "a", userId: user.id });
+  await draftRepository.deleteForUser(user.id);
+  vi.mocked(api.me).mockResolvedValue(user);
+  vi.mocked(api.journals).mockResolvedValue([journal]);
+  vi.mocked(api.instanceConfig).mockResolvedValue({
+    oidc_enabled: false,
+  } as InstanceConfigResponse);
+  vi.mocked(api.drafts).mockResolvedValue([]);
+  vi.mocked(api.deleteEntry).mockResolvedValue(undefined as never);
+});
+
+async function view() {
+  const router = createAppRouter(
+    createMemoryHistory({ initialEntries: ["/drafts"] }),
+  );
+  const queryClient = createAppQueryClient();
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await router.load();
+  await screen.findByRole("heading", { name: "Drafts" });
+}
+
+const rows = async () =>
+  within(await screen.findByRole("list", { name: "Drafts" }));
+
+async function confirmDelete(name: string) {
+  const actor = userEvent.setup();
+  await actor.click(
+    await screen.findByRole("button", { name: `Delete draft: ${name}` }),
+  );
+  const dialog = within(await screen.findByRole("alertdialog"));
+  expect(api.deleteEntry).not.toHaveBeenCalled();
+  await actor.click(dialog.getByRole("button", { name: "Delete draft" }));
+}
+
+describe("Drafts", () => {
+  it("is in the sidebar and links a server draft to the editor", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+    await view();
+    expect(
+      (await rows())
+        .getByRole("link", { name: /Title a.*Daily notes/ })
+        .getAttribute("href"),
+    ).toContain("/timeline/moment-of-a/edit");
+    expect(
+      screen.getAllByRole("link", { name: "Drafts", current: "page" }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("opens the local copy when this device holds the writing", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a", { title: null })]);
+    await writeLocal("Words kept here", "a");
+    await view();
+    expect(
+      (await rows())
+        .getByRole("link", {
+          name: /Words kept here.*only on this device/,
+        })
+        .getAttribute("href"),
+    ).toContain(`draft=${LOCAL_ID}`);
+  });
+
+  it("shows an empty state", async () => {
+    await view();
+    expect(await screen.findByText("No drafts")).toBeTruthy();
+  });
+
+  it("offers a retry when the server's drafts cannot be loaded", async () => {
+    vi.mocked(api.drafts).mockRejectedValueOnce(
+      new ApiError("down", { status: 500 }),
+    );
+    await view();
+    await screen.findByText("Drafts could not be loaded");
+    expect(screen.queryByText("No drafts")).toBeNull();
+    vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await rows()).getByText("Title a")).toBeTruthy();
+  });
+
+  it("loads the next page after a full one", async () => {
+    vi.mocked(api.drafts).mockImplementation(async ({ offset }) =>
+      offset === 0
+        ? Array.from({ length: 50 }, (_, i) => draft(`p${i}`))
+        : [draft("last")],
+    );
+    await view();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Load more" }),
+    );
+    expect(await screen.findByText("Title last")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
+  it("deletes the server draft and its local copy once confirmed", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a", { title: null })]);
+    vi.mocked(api.entry).mockResolvedValue(draft("a"));
+    await writeLocal("Words kept here", "a");
+    await view();
+    vi.mocked(api.deleteEntry).mockImplementation(async () => {
+      vi.mocked(api.drafts).mockResolvedValue([]);
+      return undefined as never;
+    });
+    await confirmDelete("Words kept here");
+    expect(await screen.findByText("No drafts")).toBeTruthy();
+    expect(api.deleteEntry).toHaveBeenCalledWith("a");
+    expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
+  });
+
+  it("deletes device-only writing without calling the server", async () => {
+    await writeLocal("Only here");
+    await view();
+    await confirmDelete("Only here");
+    expect(await screen.findByText("No drafts")).toBeTruthy();
+    expect(api.entry).not.toHaveBeenCalled();
+    expect(api.deleteEntry).not.toHaveBeenCalled();
+  });
+
+  it("never deletes an entry that was published since the list loaded", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+    vi.mocked(api.entry).mockResolvedValue(draft("a", { is_draft: false }));
+    await view();
+    await confirmDelete("Title a");
+    expect(
+      await screen.findByText(/has since been added to your journal/),
+    ).toBeTruthy();
+    expect(api.deleteEntry).not.toHaveBeenCalled();
+  });
+
+  it("keeps the dialog and the local copy when the delete fails", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a", { title: null })]);
+    vi.mocked(api.entry).mockResolvedValue(draft("a"));
+    vi.mocked(api.deleteEntry).mockRejectedValue(
+      new ApiError("down", { status: 500 }),
+    );
+    await writeLocal("Words kept here", "a");
+    await view();
+    await confirmDelete("Words kept here");
+    expect(
+      await screen.findByText(/The draft couldn’t be deleted/),
+    ).toBeTruthy();
+    await waitFor(async () =>
+      expect(await draftRepository.read(LOCAL_KEY)).not.toBeNull(),
+    );
+  });
+});

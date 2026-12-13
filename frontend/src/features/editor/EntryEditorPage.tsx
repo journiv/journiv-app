@@ -109,6 +109,9 @@ const LEAVE_CONFIRMATION =
   "Leave without saving to your journal? Your writing is kept on this device.";
 const CANCEL_CONFIRMATION =
   "Discard this entry? The writing will not be kept on this device either.";
+/** A reopened draft outlives Cancel: only this session's edits are dropped. */
+const CANCEL_DRAFT_CONFIRMATION =
+  "Discard the changes you just made? The draft itself stays in Drafts.";
 
 export const EDITOR_FORMATS = [
   ...JOURNIV_DELTA_FORMATS,
@@ -519,6 +522,9 @@ function EntryEditorForm({
     loggedTimezone: draftAt.timezone,
     initialIdentity: recoveredIdentity,
   });
+  // An unfinished entry reopened from Drafts (docs/features/drafts.md), as
+  // opposed to `draft`, which is the one THIS session creates and may clean up.
+  const reopenedDraft = Boolean(moment?.entry?.is_draft);
   const [title, setTitle] = useState(initialTitle);
   const [journalId, setJournalId] = useState(initialJournalId);
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
@@ -986,6 +992,7 @@ function EntryEditorForm({
       queryClient.setQueryData(queryKeys.moment(savedMoment.id), savedMoment);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.drafts }),
         queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
         queryClient.invalidateQueries({ queryKey: queryKeys.insights }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prompts }),
@@ -1149,7 +1156,9 @@ function EntryEditorForm({
       dictation.recoverable.length;
     let question = keptMedia
       ? `${CANCEL_CONFIRMATION} The ${keptMedia === 1 ? "file" : `${keptMedia} files`} you added will stay on this moment.`
-      : CANCEL_CONFIRMATION;
+      : reopenedDraft
+        ? CANCEL_DRAFT_CONFIRMATION
+        : CANCEL_CONFIRMATION;
     if (unfinishedRecordings > 0) {
       question += moment
         ? " A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
@@ -1175,7 +1184,9 @@ function EntryEditorForm({
     // attached is KEPT: the Moment survives as a media-only Moment rather than
     // silently deleting photographs someone just took.
     void draft.discard(sessionMediaRef.current.length > 0);
-    if (moment) void goToReader(moment.id);
+    // The reader is for finished entries; a draft goes back to its list.
+    if (reopenedDraft) void navigate({ to: "/drafts", search: { q: "" } });
+    else if (moment) void goToReader(moment.id);
     else if (routeJournalId)
       void navigate({
         to: "/journals/$journalId",
@@ -1223,6 +1234,7 @@ function EntryEditorForm({
               saving={mutation.isPending}
               dirty={dirty}
               hasMoment={Boolean(moment)}
+              isDraft={reopenedDraft}
               localStatus={localDraft.status}
             />
           )
@@ -1237,6 +1249,7 @@ function EntryEditorForm({
                 saving={mutation.isPending}
                 dirty={dirty}
                 hasMoment={Boolean(moment)}
+                isDraft={reopenedDraft}
                 localStatus={localDraft.status}
               />
             )}

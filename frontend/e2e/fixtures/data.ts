@@ -1,11 +1,13 @@
 import type { Client } from "@/api/generated/client";
 import {
   bulkAddTagsToMomentApiV1MomentsMomentIdTagsPost,
+  createDraftEntryApiV1EntriesDraftPost,
   createJournalApiV1JournalsPost,
   createMomentApiV1MomentsPost,
   getAllMoodsApiV1MoodsGet,
 } from "@/api/generated";
 import type {
+  EntryResponse,
   JournalResponse,
   MomentResponse,
   MoodResponse,
@@ -95,6 +97,36 @@ export class DataFactory {
       },
     });
     return unwrap(result, "POST /api/v1/moments");
+  }
+
+  /** A draft Entry on its own Moment, as the editor makes one. */
+  async draft(options: {
+    journalId: string;
+    title?: string;
+    body?: string;
+  }): Promise<EntryResponse> {
+    const moment = unwrap(
+      await createMomentApiV1MomentsPost({
+        client: this.client,
+        body: {
+          logged_at_utc: FROZEN_NOW.toISOString(),
+          logged_timezone: TEST_TIMEZONE,
+        },
+      }),
+      "POST /api/v1/moments",
+    );
+    const result = await createDraftEntryApiV1EntriesDraftPost({
+      client: this.client,
+      body: {
+        journal_id: options.journalId,
+        moment_id: moment.id,
+        title: options.title ?? this.label("Draft"),
+        content_delta: options.body
+          ? { ops: [{ insert: `${options.body}\n` }] }
+          : null,
+      },
+    });
+    return unwrap(result, "POST /api/v1/entries/draft");
   }
 
   /** The user's mood set (seeded on account creation). */
