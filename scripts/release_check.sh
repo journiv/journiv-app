@@ -147,7 +147,9 @@ ENV
   start_app "$NEW" && run_pytest "$db-upgrade" tests/upgrade/verify_after_upgrade.py
   record "$db: data is intact after upgrading" $?
 
-  grep -q '"available":true' <<<"$(curl -fs "$URL/api/v1/instance/config")"
+  # Save the response first, so a request that fails part-way can't pass.
+  local config
+  config="$(curl -fs "$URL/api/v1/instance/config")" && grep -q '"available":true' <<<"$config"
   record "$db: Plus module loads" $?
 
   run_pytest "$db-integration" tests/integration
