@@ -65,7 +65,7 @@ jobs:
 
       # Pinned to a commit, because attackers moved this action's tags in March 2026.
       - name: Scan for fixable critical and high vulnerabilities
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: journiv-app:scan
           scanners: vuln
@@ -95,7 +95,7 @@ jobs:
           persist-credentials: false
 
       - name: Scan for fixable critical and high vulnerabilities
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: swalabtech/journiv-app${{ startsWith(env.IMAGE, 'sha256:') && '@' || ':' }}${{ env.IMAGE }}
           scanners: vuln
