@@ -16,7 +16,10 @@ import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "../editor/draftCanonical";
 import { draftRepository } from "../editor/draftRepository";
-import { recordingRepository } from "../editor/recordingRepository";
+import {
+  RecordingStorageError,
+  recordingRepository,
+} from "../editor/recordingRepository";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -198,6 +201,38 @@ describe("Drafts", () => {
     expect(remove).toHaveBeenCalledTimes(1);
     list.mockRestore();
     remove.mockRestore();
+  });
+
+  it("deletes nothing when voice notes cannot be looked up", async () => {
+    vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+    const list = vi
+      .spyOn(recordingRepository, "listUnfinished")
+      .mockRejectedValueOnce(new RecordingStorageError("blocked"));
+    await view();
+    await confirmDelete("Title a");
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await dialog.findByText(/browser’s storage couldn’t be reached/);
+    expect(api.deleteDraftEntry).not.toHaveBeenCalled();
+
+    await userEvent.click(dialog.getByRole("button", { name: "Delete draft" }));
+    await waitFor(() => expect(api.deleteDraftEntry).toHaveBeenCalledWith("a"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    list.mockRestore();
+  });
+
+  it("does not claim there are no drafts when the user is unknown", async () => {
+    await writeLocal("Only here");
+    vi.mocked(api.me).mockRejectedValue(new ApiError("down", { status: 500 }));
+    await view();
+    await screen.findByText("Writing on this device could not be read");
+    expect(screen.queryByText("No drafts")).toBeNull();
+
+    vi.mocked(api.me).mockResolvedValue(user);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await rows()).getByText("Only here")).toBeTruthy();
+    expect(
+      screen.queryByText("Writing on this device could not be read"),
+    ).toBeNull();
   });
 
   describe("a local copy that names a Moment but no Entry", () => {

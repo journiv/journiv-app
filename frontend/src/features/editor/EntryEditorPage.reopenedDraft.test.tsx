@@ -14,7 +14,11 @@ import type {
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "./draftCanonical";
-import { draftRepository, type EditorDraftV1 } from "./draftRepository";
+import {
+  DraftStorageError,
+  draftRepository,
+  type EditorDraftV1,
+} from "./draftRepository";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -194,6 +198,49 @@ describe("a draft reopened from Drafts", () => {
     },
     25_000,
   );
+
+  it("stays open when Cancel cannot put the stored copy back", async () => {
+    const stored = record();
+    await draftRepository.write(stored);
+    const router = await open(
+      `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
+      true,
+    );
+    const title = screen.getByRole("textbox", { name: "Entry title" });
+    await userEvent.type(title, " edited");
+    await waitFor(async () =>
+      expect((await draftRepository.read(KEY))?.title).toContain("edited"),
+    );
+
+    const write = vi
+      .spyOn(draftRepository, "write")
+      .mockRejectedValueOnce(new DraftStorageError("full"));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const alert = await screen.findByText(/changes couldn’t be discarded/);
+    expect(alert).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/timeline/new");
+    write.mockRestore();
+
+    // The editor goes on protecting the writing: it stores new edits...
+    await userEvent.type(title, " more");
+    await waitFor(async () =>
+      expect((await draftRepository.read(KEY))?.title).toContain("more"),
+    );
+    // ...and asks before leaving.
+    vi.mocked(window.confirm).mockClear().mockReturnValue(false);
+    await userEvent.click(
+      screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
+    );
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(router.state.location.pathname).toBe("/timeline/new");
+
+    // Trying again does not ask twice.
+    vi.mocked(window.confirm).mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(await draftRepository.read(KEY)).toEqual(stored);
+  }, 25_000);
 
   it("recovered after a reload, not from Drafts, is still discarded", async () => {
     await draftRepository.write(record());

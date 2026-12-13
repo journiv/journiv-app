@@ -46,6 +46,7 @@ import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery"
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { useMomentMedia } from "../../components/journiv/useMomentMedia";
+import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -546,6 +547,9 @@ function EntryEditorForm({
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
+  /** Cancel on a reopened draft could not put its stored copy back. */
+  const [cancelFailed, setCancelFailed] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [deleteVoiceNoteId, setDeleteVoiceNoteId] = useState<string | null>(
     null,
   );
@@ -933,6 +937,7 @@ function EntryEditorForm({
      */
     mutationFn: async (overwrite: boolean = false) => {
       setError("");
+      setCancelFailed(false);
       const contentDelta = surfaceRef.current?.getContents();
       if (!contentDelta) throw new Error("Editor is not ready");
       if (!journalId) throw new Error("Choose a Journal before saving");
@@ -1189,13 +1194,31 @@ function EntryEditorForm({
     }
     if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
       return;
-    allowNavigationRef.current = true;
-    if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
+    void discardAndLeave();
+  };
+
+  /** Cancel, once confirmed. Also its retry, which does not ask again. */
+  const discardAndLeave = async () => {
     // An explicit discard is one of only two things that may remove the local
     // copy. The other is a confirmed server save. A reopened draft's copy holds
-    // all of its writing, so that one goes back to how it was instead.
+    // all of its writing, so that one goes back to how it was instead — first,
+    // because if it can't, nothing else may be discarded and the editor stays.
+    if (reopened?.record) {
+      setCancelFailed(false);
+      setCancelling(true);
+      try {
+        await localDraft.restore(reopened.record);
+      } catch {
+        setCancelFailed(true);
+        return;
+      } finally {
+        setCancelling(false);
+      }
+    }
+    allowNavigationRef.current = true;
+    if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
     const localSettled = reopened?.record
-      ? localDraft.restore(reopened.record)
+      ? Promise.resolve()
       : localDraft.remove();
     // Abort anything still uploading or importing before leaving. An
     // already-placed item is left exactly alone (`keepPlacedMedia`): the
@@ -1288,7 +1311,7 @@ function EntryEditorForm({
             <Button
               variant="ghost"
               onClick={cancel}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || cancelling}
             >
               Cancel
             </Button>
@@ -1302,6 +1325,26 @@ function EntryEditorForm({
           </>
         }
       />
+
+      {/* Above the scroll owner, so it is seen however long the entry is. */}
+      {cancelFailed && (
+        <Alert variant="destructive" className="jv-editor__cancel-error">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription>
+            <p>
+              Your changes couldn’t be discarded, because this browser’s storage
+              couldn’t be reached. Nothing has been lost.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void discardAndLeave()}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Dictation: the live recording, its upload, recovery and errors. A
           non-scrolling flex sibling like PageBar, so Stop stays on screen; it

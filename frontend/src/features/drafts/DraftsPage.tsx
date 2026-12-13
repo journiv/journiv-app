@@ -26,7 +26,8 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { formatDateMedium } from "../../lib/datetime";
 import { truncate } from "../../lib/moment";
 import { useJournalLookup } from "../../lib/useJournalLookup";
-import { draftRepository } from "../editor/draftRepository";
+import { DraftStorageError, draftRepository } from "../editor/draftRepository";
+import { RecordingStorageError } from "../editor/recordingRepository";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
 import { DraftPublishedError, deleteDraft } from "./deleteDraft";
 import {
@@ -67,6 +68,17 @@ function storageNote(item: DraftItem) {
     : "Only on this device";
 }
 
+function deleteErrorMessage(error: Error) {
+  if (error instanceof DraftPublishedError)
+    return "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.";
+  if (
+    error instanceof DraftStorageError ||
+    error instanceof RecordingStorageError
+  )
+    return "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again.";
+  return "The draft couldn’t be deleted. Check your connection and try again.";
+}
+
 /** `/drafts` — every entry started and not finished (docs/features/drafts.md). */
 export function DraftsPage() {
   const queryClient = useQueryClient();
@@ -82,6 +94,8 @@ export function DraftsPage() {
     retry: false,
     staleTime: 0,
   });
+  // Without the user there is no telling whose writing on this device to read.
+  const userUnknown = user.isError && !userId;
   const [target, setTarget] = useState<DraftItem>();
 
   const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
@@ -107,7 +121,10 @@ export function DraftsPage() {
   const loading = !settled || moments.some((moment) => moment.isLoading);
 
   const remove = useMutation({
-    mutationFn: (item: DraftItem) => deleteDraft(item, userId ?? ""),
+    mutationFn: async (item: DraftItem) => {
+      if (!userId) throw new Error("The signed-in user is not known");
+      await deleteDraft(item, userId);
+    },
     onSuccess: () => setTarget(undefined),
     // Refreshed on failure too: a part-finished delete or a draft published
     // elsewhere has changed what belongs in the list.
@@ -159,7 +176,7 @@ export function DraftsPage() {
         />
       )}
 
-      {!loading && local.isError && (
+      {!loading && (userUnknown || local.isError) && (
         <StatusView
           role="alert"
           tone="danger"
@@ -167,20 +184,27 @@ export function DraftsPage() {
           title="Writing on this device could not be read"
           description="Drafts kept only in this browser may be missing from this list."
           action={
-            <Button variant="secondary" onClick={() => local.refetch()}>
+            <Button
+              variant="secondary"
+              onClick={() => (userUnknown ? user : local).refetch()}
+            >
               Try again
             </Button>
           }
         />
       )}
 
-      {!loading && !drafts.isError && !local.isError && items.length === 0 && (
-        <StatusView
-          icon={<FilePen size={20} />}
-          title="No drafts"
-          description="An entry you leave before pressing Done waits for you here."
-        />
-      )}
+      {!loading &&
+        !drafts.isError &&
+        !userUnknown &&
+        !local.isError &&
+        items.length === 0 && (
+          <StatusView
+            icon={<FilePen size={20} />}
+            title="No drafts"
+            description="An entry you leave before pressing Done waits for you here."
+          />
+        )}
 
       {!loading && items.length > 0 && (
         <ul
@@ -256,9 +280,7 @@ export function DraftsPage() {
             <Alert variant="destructive">
               <TriangleAlert aria-hidden="true" />
               <AlertDescription>
-                {remove.error instanceof DraftPublishedError
-                  ? "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline."
-                  : "The draft couldn’t be deleted. Check your connection and try again."}
+                {deleteErrorMessage(remove.error)}
               </AlertDescription>
             </Alert>
           )}

@@ -18,6 +18,9 @@ export async function deleteDraft(item: DraftItem, userId: string) {
   const entryId =
     item.server?.entryId ??
     (item.momentId ? await entryOfMoment(item.momentId) : undefined);
+  // Read before anything is deleted: if this fails there may be voice notes
+  // left behind, and the draft has to stay listed for the delete to be retried.
+  const recordings = await recordingsOf(item, userId, entryId);
   if (entryId) {
     try {
       // The list can be minutes old. The server refuses if the entry has been
@@ -31,25 +34,21 @@ export async function deleteDraft(item: DraftItem, userId: string) {
   }
 
   for (const key of item.localKeys) await draftRepository.delete(key);
+  for (const session of recordings)
+    await recordingRepository.deleteSession(session.id);
+}
+
+async function recordingsOf(item: DraftItem, userId: string, entryId?: string) {
+  // A browser without IndexedDB cannot have staged a recording.
+  if (typeof indexedDB === "undefined") return [];
   // Unfinished voice notes are filed under the draft's key, which is never
   // opened again, so nothing could recover them. Cancel on a reopened draft
   // keeps them but removes the writing, so the Entry's own key counts even
   // when no local copy is left.
   const keys = new Set<string | null>(item.localKeys);
   if (entryId) keys.add(draftKeyFor({ userId, entryId }));
-  const sessions = await recordingRepository
-    .listUnfinished(userId)
-    .catch((error: unknown) => {
-      // With no local copy there may be no usable storage at all, and the
-      // server draft is already gone: don't report that as a failed delete.
-      if (item.localKeys.length) throw error;
-      return [];
-    });
-  await Promise.all(
-    sessions
-      .filter((session) => keys.has(session.draftKey))
-      .map((session) => recordingRepository.deleteSession(session.id)),
-  );
+  const sessions = await recordingRepository.listUnfinished(userId);
+  return sessions.filter((session) => keys.has(session.draftKey));
 }
 
 /** A failure other than "it is gone" stops the delete before anything goes. */

@@ -21,7 +21,8 @@ is called "Only on this device". If the lookup fails, the row says only that the
 writing is on this device, and deleting it looks again first.
 
 If this browser's stored writing cannot be read, the page says so and offers a
-retry. It never shows that as "No drafts".
+retry. It never shows that as "No drafts". The same goes for a failed user lookup,
+since stored writing is filed by user.
 
 | The draft has | Opens |
 | --- | --- |
@@ -33,7 +34,8 @@ retry. It never shows that as "No drafts".
 Delete is the row's only action, so it is always visible, and it always asks
 first. It deletes the Entry, not the Moment, as the reader and editor do: photos
 and logged details stay, and the backend removes a Moment left with nothing.
-The local copies and any unfinished voice notes go too.
+The local copies and any unfinished voice notes go too. Voice notes are
+looked up before anything is deleted, so a failure there can be retried.
 
 Deletion sends `draft_only=true`. The list may be old, and another device may
 have published the entry, so the backend checks and deletes in one transaction

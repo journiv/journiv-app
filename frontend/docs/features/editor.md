@@ -509,6 +509,8 @@ from there is not owned by the session: Done publishes it, and Cancel drops only
 the new edits and returns to the list. For a local copy that means writing back
 the record the editor opened with. `fromDrafts` in the URL is what tells this
 apart from a new entry recovered after a reload, which Cancel still discards.
+If writing it back fails, the editor stays open with a retry and goes on keeping
+edits; nothing else is discarded first.
 
 Server drafts do not autosave prose. Local drafts store durable media ids only,
 never signed URLs, object URLs, or base64. Draft canonicalization is the sole
