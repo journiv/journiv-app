@@ -1346,10 +1346,14 @@ class ImportService:
             allowed_extensions=[],  # the stored extension is decided from the MIME below
         )
         allowed_exts = {ext.lower() for ext in (settings.allowed_file_extensions or [])}
-        stored_extension = source_path.suffix.lower()
+        # Prefer an extension derived from the detected content type (so e.g. a
+        # Daylio recording stored as .bin, or PNG bytes named .jpg, are stored
+        # correctly). Fall back to the source suffix only for a permitted type we
+        # do not map -- a self-hoster may add one -- and reject anything that
+        # resolves to no allowed extension.
+        stored_extension = MediaHandler.canonical_extension(detected_mime) or ""
         if stored_extension not in allowed_exts:
-            # e.g. a Daylio recording stored as .bin, or a mislabelled upload.
-            stored_extension = MediaHandler.canonical_extension(detected_mime) or ""
+            stored_extension = source_path.suffix.lower()
         if not is_allowed or stored_extension not in allowed_exts:
             warning_msg = f"Media file type not allowed, skipping: {media_dto.filename} ({type_error})"
             log_warning(
