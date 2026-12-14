@@ -146,11 +146,14 @@ Read the [docs](https://journiv.com/docs) to learn more about Journiv and config
 
 ## Contributing
 
-Contributions are welcome! Please see CONTRIBUTING.md and LICENSE for guidelines.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+> [!IMPORTANT]
+> **Before opening a pull request:** by submitting a contribution, you assign all rights in it to Swalab Tech, which may relicense it, including commercially. Please read the [Contributor Assignment terms](LICENSE.md#1-contributor-assignment) first. You must agree to them in the pull request description before your pull request can be merged.
 
 ## License
 
-This project is licensed under the terms specified in the LICENSE file.
+This project is licensed under the terms specified in the [LICENSE.md](LICENSE.md) file.
 
 ## Support
 

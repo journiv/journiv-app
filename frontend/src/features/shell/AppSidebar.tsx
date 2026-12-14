@@ -10,6 +10,7 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Clock3,
+  FilePen,
   Images,
   Library,
   LogOut,
@@ -146,6 +147,13 @@ export function AppSidebar({
           Media
         </NavItem>
         <InsightsNavItem onNavigate={onNavigate} />
+        <NavItem
+          to="/drafts"
+          onNavigate={onNavigate}
+          icon={<FilePen aria-hidden="true" size={16} />}
+        >
+          Drafts
+        </NavItem>
       </nav>
 
       <p className="jv-nav__section">Journals</p>
@@ -284,6 +292,7 @@ function NavItem({
 }: {
   to:
     | "/timeline"
+    | "/drafts"
     | "/settings/journaling/people"
     | "/library/prompts"
     | "/library/tags"

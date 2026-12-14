@@ -1,0 +1,114 @@
+name: Release Check
+
+# Tests a published image: upgrading from the previous release, the API, the
+# browser and the server log. It only reports. Tagging and publishing a release
+# stay manual.
+
+on:
+  workflow_run:
+    workflows: ["Build & Push Docker Image (main tag)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      new_version:
+        description: "Image tag to test, such as 0.1.0-beta.27 or a full commit SHA, or a sha256: digest"
+        required: true
+      old_version:
+        description: "Image tag to upgrade from (default: the latest GitHub release)"
+        required: false
+      commit:
+        description: "Commit to take the tests from (default: the newest on the chosen branch)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    name: Release Check (${{ matrix.database }})
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      matrix:
+        database: [sqlite, postgres]
+      fail-fast: false
+
+    steps:
+      # After a build, use the tests from the commit the image was built from.
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Choose the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The commit tag, not `main`, so a later merge can't swap the image.
+          NEW_INPUT: ${{ inputs.new_version || github.event.workflow_run.head_sha }}
+          OLD_INPUT: ${{ inputs.old_version }}
+        run: |
+          set -euo pipefail
+          old="$OLD_INPUT"
+          if [ -z "$old" ]; then
+            old="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+            old="${old#v}"
+          fi
+          for version in "$NEW_INPUT" "$old"; do
+            if ! [[ "$version" =~ ^([A-Za-z0-9_][A-Za-z0-9_.-]*|sha256:[0-9a-f]{64})$ ]]; then
+              echo "Not a valid image tag or digest: $version"
+              exit 1
+            fi
+          done
+          echo "NEW_VERSION=$NEW_INPUT" >> "$GITHUB_ENV"
+          echo "OLD_VERSION=$old" >> "$GITHUB_ENV"
+          echo "Testing \`$NEW_INPUT\`, upgrading from \`$old\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install mise
+        uses: jdx/mise-action@146a28175021df8ca24f8ee1828cc2a60f980bd5 # v3
+
+      - name: Install test dependencies
+        run: mise run ci:install:test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install browser test dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the release check
+        env:
+          DATABASE: ${{ matrix.database }}
+          TMPDIR: ${{ runner.temp }}/release-check
+        run: |
+          set -o pipefail
+          mkdir -p "$TMPDIR"
+          scripts/release_check.sh "$NEW_VERSION" "$OLD_VERSION" "$DATABASE" | tee "$RUNNER_TEMP/output.txt"
+
+      - name: Add the results to the summary
+        if: always()
+        run: |
+          {
+            echo '```text'
+            sed -n '/^== Results/,/^Logs:/p' "$RUNNER_TEMP/output.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check-${{ matrix.database }}
+          path: |
+            ${{ runner.temp }}/release-check/**/*.log
+            frontend/test-results/
+          retention-days: 7

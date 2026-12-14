@@ -3,6 +3,7 @@ import {
   useBlocker,
   useNavigate,
   useParams,
+  useRouter,
   useSearch,
 } from "@tanstack/react-router";
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
@@ -46,6 +47,7 @@ import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery"
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { useMomentMedia } from "../../components/journiv/useMomentMedia";
+import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -67,7 +69,7 @@ import {
   DraftRecoveryPrompt,
   LocalDraftStatus,
 } from "./DraftRecovery";
-import { draftKeyFor } from "./draftRepository";
+import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
 import { EntryDateControl } from "./EntryDateControl";
 import { SaveStatus } from "./SaveStatus";
 import { acceptAttribute } from "./mediaUpload";
@@ -109,6 +111,9 @@ const LEAVE_CONFIRMATION =
   "Leave without saving to your journal? Your writing is kept on this device.";
 const CANCEL_CONFIRMATION =
   "Discard this entry? The writing will not be kept on this device either.";
+/** A reopened draft outlives Cancel: only this session's edits are dropped. */
+const CANCEL_DRAFT_CONFIRMATION =
+  "Discard the changes you just made? The draft itself stays in Drafts.";
 
 export const EDITOR_FORMATS = [
   ...JOURNIV_DELTA_FORMATS,
@@ -149,13 +154,16 @@ export function EntryEditorPage() {
     q = "",
     prompt: promptParam,
     seedNote: seedNoteParam,
+    fromDrafts = false,
   } = useSearch({ strict: false }) as {
     draft?: string;
     q?: string;
     prompt?: string;
     seedNote?: boolean;
+    fromDrafts?: boolean;
   };
   const navigate = useNavigate();
+  const router = useRouter();
   // A prompt to start a NEW entry from (docs/features/prompts.md). It seeds the
   // body heading before the editor mounts and links `prompt_id` on save. A bad
   // id just yields no prompt — it never blocks writing.
@@ -216,6 +224,12 @@ export function EntryEditorPage() {
    */
   const rememberDraftInUrl = useCallback(() => {
     if (!localDraftId || draftParam === localDraftId) return;
+    // The writer is already on their way out and the next page is loading.
+    // Navigating now would ask them a second time, then bring them back here.
+    if (
+      router.latestLocation.pathname !== router.state.resolvedLocation?.pathname
+    )
+      return;
     // Named routes, because only the two "new" routes carry `draft` in their
     // search schema — the type system enforces that the parameter cannot be
     // pushed onto a route that would silently drop it.
@@ -233,7 +247,7 @@ export function EntryEditorPage() {
           search: { q, draft: localDraftId, prompt: promptParam },
           replace: true,
         }));
-  }, [draftParam, journalId, localDraftId, navigate, promptParam, q]);
+  }, [draftParam, journalId, localDraftId, navigate, promptParam, q, router]);
 
   /**
    * Once the editor is open it stays open.
@@ -420,6 +434,8 @@ export function EntryEditorPage() {
       }
       // Content the reader chose to bring back is unsaved by definition.
       startsDirty={choice === "draft"}
+      fromDrafts={fromDrafts || Boolean(entry.data?.is_draft)}
+      recoveredRecord={recovered?.draft}
       onDraftStored={rememberDraftInUrl}
       // The seeded note is now part of the body; the first save clears
       // `moment.note` in the same request so the reader does not show it twice.
@@ -445,6 +461,8 @@ function EntryEditorForm({
   recoveredLoggedAtUtc,
   recoveredLoggedTimezone,
   startsDirty,
+  fromDrafts,
+  recoveredRecord,
   onDraftStored,
   initialPromptId,
   initialPromptText,
@@ -468,6 +486,10 @@ function EntryEditorForm({
   recoveredLoggedAtUtc?: string;
   recoveredLoggedTimezone?: string;
   startsDirty: boolean;
+  /** Opened from Drafts, so Cancel goes back there. */
+  fromDrafts: boolean;
+  /** The local copy this session was opened with, as it was stored. */
+  recoveredRecord?: EditorDraftV1;
   onDraftStored: () => void;
   /** Prompt this NEW entry was opened from (`/timeline/new?prompt=`). Its
    *  heading is already seeded into `initialContent`; this links `prompt_id`
@@ -519,11 +541,23 @@ function EntryEditorForm({
     loggedTimezone: draftAt.timezone,
     initialIdentity: recoveredIdentity,
   });
+  // An unfinished entry reopened from Drafts (docs/features/drafts.md), as
+  // opposed to `draft`, which is the one THIS session creates and may clean up.
+  // Fixed at mount: a later refetch must not change who owns the draft.
+  const [reopened] = useState(() =>
+    moment?.entry?.is_draft || (fromDrafts && recoveredRecord)
+      ? { record: recoveredRecord, identity: recoveredIdentity }
+      : null,
+  );
+  const reopenedDraft = Boolean(reopened);
   const [title, setTitle] = useState(initialTitle);
   const [journalId, setJournalId] = useState(initialJournalId);
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
+  /** Cancel on a reopened draft could not put its stored copy back. */
+  const [cancelFailed, setCancelFailed] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [deleteVoiceNoteId, setDeleteVoiceNoteId] = useState<string | null>(
     null,
   );
@@ -911,6 +945,7 @@ function EntryEditorForm({
      */
     mutationFn: async (overwrite: boolean = false) => {
       setError("");
+      setCancelFailed(false);
       const contentDelta = surfaceRef.current?.getContents();
       if (!contentDelta) throw new Error("Editor is not ready");
       if (!journalId) throw new Error("Choose a Journal before saving");
@@ -986,6 +1021,7 @@ function EntryEditorForm({
       queryClient.setQueryData(queryKeys.moment(savedMoment.id), savedMoment);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.drafts }),
         queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
         queryClient.invalidateQueries({ queryKey: queryKeys.insights }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prompts }),
@@ -1139,29 +1175,59 @@ function EntryEditorForm({
   }
 
   const cancel = () => {
-    const keptMedia = moment ? 0 : sessionMediaRef.current.length;
+    // Files a reopened draft already had stay on it without saying so.
+    const keptMedia = moment
+      ? 0
+      : sessionMediaRef.current.length -
+        (reopened ? (recoveredMediaIds?.length ?? 0) : 0);
     // A recording is speech that exists nowhere else until it is attached, so
     // leaving is never silent about one. On a NEW entry its draft key is never
     // seen again, so nothing unfinished could ever be recovered: say it goes.
+    // A draft reopened from Drafts keeps its key, and so its recordings.
     const unfinishedRecordings =
       (dictation.recording ? 1 : 0) +
       dictation.uploads.failed.length +
       dictation.recoverable.length;
-    let question = keptMedia
-      ? `${CANCEL_CONFIRMATION} The ${keptMedia === 1 ? "file" : `${keptMedia} files`} you added will stay on this moment.`
+    const discardQuestion = reopenedDraft
+      ? CANCEL_DRAFT_CONFIRMATION
       : CANCEL_CONFIRMATION;
+    let question = keptMedia
+      ? `${discardQuestion} The ${keptMedia === 1 ? "file" : `${keptMedia} files`} you added will stay on this moment.`
+      : discardQuestion;
     if (unfinishedRecordings > 0) {
-      question += moment
-        ? " A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
-        : " A voice note that hasn’t been added yet will be discarded.";
+      question +=
+        moment || reopenedDraft
+          ? " A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
+          : " A voice note that hasn’t been added yet will be discarded.";
     }
     if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
       return;
-    allowNavigationRef.current = true;
-    if (!moment) void dictation.discardAllUnfinished();
+    void discardAndLeave();
+  };
+
+  /** Cancel, once confirmed. Also its retry, which does not ask again. */
+  const discardAndLeave = async () => {
     // An explicit discard is one of only two things that may remove the local
-    // copy. The other is a confirmed server save.
-    void localDraft.remove();
+    // copy. The other is a confirmed server save. A reopened draft's copy holds
+    // all of its writing, so that one goes back to how it was instead — first,
+    // because if it can't, nothing else may be discarded and the editor stays.
+    if (reopened?.record) {
+      setCancelFailed(false);
+      setCancelling(true);
+      try {
+        await localDraft.restore(reopened.record);
+      } catch {
+        setCancelFailed(true);
+        return;
+      } finally {
+        setCancelling(false);
+      }
+    }
+    allowNavigationRef.current = true;
+    if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
+    const localSettled = reopened?.record
+      ? Promise.resolve()
+      : localDraft.discard();
     // Abort anything still uploading or importing before leaving. An
     // already-placed item is left exactly alone (`keepPlacedMedia`): the
     // Moment keeps what was actually attached, and touching its embed here
@@ -1174,8 +1240,16 @@ function EntryEditorForm({
     // A draft created for this session is cleaned up. Media the user actually
     // attached is KEPT: the Moment survives as a media-only Moment rather than
     // silently deleting photographs someone just took.
-    void draft.discard(sessionMediaRef.current.length > 0);
-    if (moment) void goToReader(moment.id);
+    // A draft that was already there when this session opened is not ours.
+    if (!reopened?.identity)
+      void draft.discard(sessionMediaRef.current.length > 0);
+    // The reader is for finished entries; a draft goes back to its list, which
+    // reads the local copies as it opens.
+    if (fromDrafts)
+      void localSettled.then(() =>
+        navigate({ to: "/drafts", search: { q: "" } }),
+      );
+    else if (moment) void goToReader(moment.id);
     else if (routeJournalId)
       void navigate({
         to: "/journals/$journalId",
@@ -1223,6 +1297,7 @@ function EntryEditorForm({
               saving={mutation.isPending}
               dirty={dirty}
               hasMoment={Boolean(moment)}
+              isDraft={reopenedDraft}
               localStatus={localDraft.status}
             />
           )
@@ -1237,13 +1312,14 @@ function EntryEditorForm({
                 saving={mutation.isPending}
                 dirty={dirty}
                 hasMoment={Boolean(moment)}
+                isDraft={reopenedDraft}
                 localStatus={localDraft.status}
               />
             )}
             <Button
               variant="ghost"
               onClick={cancel}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || cancelling}
             >
               Cancel
             </Button>
@@ -1257,6 +1333,26 @@ function EntryEditorForm({
           </>
         }
       />
+
+      {/* Above the scroll owner, so it is seen however long the entry is. */}
+      {cancelFailed && (
+        <Alert variant="destructive" className="jv-editor__cancel-error">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription>
+            <p>
+              Your changes couldn’t be discarded, because this browser’s storage
+              couldn’t be reached. Nothing has been lost.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void discardAndLeave()}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Dictation: the live recording, its upload, recovery and errors. A
           non-scrolling flex sibling like PageBar, so Stop stays on screen; it

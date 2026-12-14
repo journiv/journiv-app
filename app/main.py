@@ -3,7 +3,6 @@ Main FastAPI application for Journiv.
 """
 
 import socket
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, cast
@@ -44,6 +43,7 @@ from app.core.rate_limiting import limiter, rate_limit_exceeded_handler
 from app.frontend import frontend_router
 from app.middleware.compression import MediaSafeGZipMiddleware
 from app.middleware.csp_middleware import create_csp_middleware
+from app.middleware.process_time import ProcessTimeMiddleware
 from app.middleware.request_logging import RequestLoggingMiddleware, request_id_ctx
 from app.plus import plus_public_router
 
@@ -258,13 +258,7 @@ app.add_middleware(
 # -----------------------------------------------------------------------------
 # General Middleware
 # -----------------------------------------------------------------------------
-@app.middleware("http")
-async def add_process_time_header(request: Request, call_next):
-    """Add X-Process-Time header."""
-    start_time = time.time()
-    response = await call_next(request)
-    response.headers["X-Process-Time"] = str(time.time() - start_time)
-    return response
+app.add_middleware(cast(Any, ProcessTimeMiddleware))
 
 
 # -----------------------------------------------------------------------------

@@ -8,6 +8,13 @@ on:
     # (direct pushes to main should be disabled)
   workflow_dispatch:
 
+# Build one commit at a time, so an older build can't finish last and take over
+# `:main`. A running build is left to finish. If several are waiting, only the
+# last one is kept: GitHub cancels the others, and Release Check skips them.
+concurrency:
+  group: docker-release-main-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,31 +55,17 @@ jobs:
 
           echo "BACKEND_DIR=$backend_dir" >> "$GITHUB_ENV"
 
-      - name: Download Plus native modules (latest release)
+      # The release and its checksums are pinned in the script.
+      - name: Download the pinned Plus modules
         env:
           GH_TOKEN: ${{ secrets.PLUS_FEATURES_REPO_TOKEN }}
-          PLUS_FEATURES_REPO: journiv/journiv-plus-features
         run: |
           set -eo pipefail
-
           if [ -z "$GH_TOKEN" ]; then
             echo "ERROR: PLUS_FEATURES_REPO_TOKEN secret not set"
             exit 1
           fi
-
-          DOWNLOAD_DIR=$(mktemp -d)
-          trap "rm -rf $DOWNLOAD_DIR" EXIT
-          gh release download latest -R "$PLUS_FEATURES_REPO" -p "*.so" -D "$DOWNLOAD_DIR"
-          echo "Downloaded assets:"
-          ls -lh "$DOWNLOAD_DIR"
-
-          mkdir -p "$BACKEND_DIR/app/plus"
-          if ! ls "$DOWNLOAD_DIR"/plus_features*.so 1> /dev/null 2>&1; then
-            echo "ERROR: No plus_features*.so files were downloaded"
-            exit 1
-          fi
-          mv "$DOWNLOAD_DIR"/plus_features*.so "$BACKEND_DIR/app/plus/"
-          ls -lh "$BACKEND_DIR/app/plus/"
+          "$BACKEND_DIR/scripts/fetch_plus_module.sh"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -86,16 +79,35 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # GitHub doesn't promise to run waiting builds in order, and an old run can
+      # be started again by hand. Only the newest commit may move `:main`.
+      - name: Choose the image tags
+        id: tags
+        env:
+          IMAGE: swalabtech/journiv-app
+        run: |
+          set -euo pipefail
+          newest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          {
+            echo "tags<<EOF"
+            # The commit tag never changes, and Release Check tests it.
+            echo "$IMAGE:$GITHUB_SHA"
+            if [ "$GITHUB_SHA" = "$newest" ]; then
+              echo "$IMAGE:main"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_SHA" != "$newest" ]; then
+            echo "::notice::main has moved on to $newest, so this build leaves :main alone."
+          fi
+
       - name: Build and Push (main tag)
         uses: docker/build-push-action@v5
         with:
           context: ${{ env.BACKEND_DIR }}
           file: ${{ env.BACKEND_DIR }}/Dockerfile
           push: true
-          # Add a tag based on the short commit SHA for immutability
-          tags: |
-            swalabtech/journiv-app:main
-            swalabtech/journiv-app:${{ github.sha }}
+          tags: ${{ steps.tags.outputs.tags }}
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
