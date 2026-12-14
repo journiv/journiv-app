@@ -104,6 +104,7 @@ Runtime dependencies of the React frontend (`journiv-backend/frontend`).
 | quill                      | BSD-3-Clause | [https://github.com/slab/quill](https://github.com/slab/quill)                                         |
 | recharts                   | MIT          | [https://github.com/recharts/recharts](https://github.com/recharts/recharts)                           |
 | yet-another-react-lightbox | MIT          | [https://github.com/igordanchenko/yet-another-react-lightbox](https://github.com/igordanchenko/yet-another-react-lightbox) |
+| maplibre-gl                | BSD-3-Clause | [https://github.com/maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js)               |
 | lucide-react               | ISC          | [https://github.com/lucide-icons/lucide](https://github.com/lucide-icons/lucide)                       |
 | date-fns / date-fns-tz     | MIT          | [https://github.com/date-fns/date-fns](https://github.com/date-fns/date-fns)                           |
 | react-day-picker           | MIT          | [https://github.com/gpbl/react-day-picker](https://github.com/gpbl/react-day-picker)                   |

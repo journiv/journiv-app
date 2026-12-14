@@ -14,6 +14,7 @@ import {
   Images,
   Library,
   LogOut,
+  MapPin,
   Monitor,
   Moon,
   Plus,
@@ -147,6 +148,7 @@ export function AppSidebar({
           Media
         </NavItem>
         <InsightsNavItem onNavigate={onNavigate} />
+        <MapNavItem onNavigate={onNavigate} />
         <NavItem
           to="/drafts"
           onNavigate={onNavigate}
@@ -377,6 +379,28 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
     >
       <ChartNoAxesCombined aria-hidden="true" size={16} />
       <span className="jv-truncate">Insights</span>
+    </Link>
+  );
+}
+
+/** Map (Atlas) — another way of navigating the timeline: your located Moments on
+ *  a map. A Journiv Plus surface, but the nav item is always shown; the route
+ *  renders the locked state for a non-Plus instance (docs/features/atlas.md). Its
+ *  `{ tab }` search differs from the timeline `NavItem` contract, so — like
+ *  Insights — it is a small standalone link. */
+function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
+  const matchRoute = useMatchRoute();
+  const selected = Boolean(matchRoute({ to: "/atlas", fuzzy: true }));
+  return (
+    <Link
+      to="/atlas"
+      search={{ tab: "map" }}
+      onClick={onNavigate}
+      className={cx("jv-nav__item", selected && "is-selected")}
+      aria-current={selected ? "page" : undefined}
+    >
+      <MapPin aria-hidden="true" size={16} />
+      <span className="jv-truncate">Map</span>
     </Link>
   );
 }

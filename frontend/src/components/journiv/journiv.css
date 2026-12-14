@@ -504,8 +504,9 @@
    never per card, row, skeleton, or nested pane — so navigating to a screen
    (or, below 860px, toggling from list to page) reads as a single settled
    motion rather than a cascade. `.jv-shell__list` / `.jv-shell__page` are
-   shell.css's list/detail pane roots; `.jv-library` is the span-two
-   workspace root (Tags, People, Insights, …) — declared here, not
+   shell.css's list/detail pane roots; `.jv-library` and `.jv-atlas`
+   are the span-two workspace roots (Tags, People, Insights, …; Map and place
+   detail) — declared here, not
    duplicated in either stylesheet, so a rule in either can safely change
    without touching this one. `.jv-route-fallback` is excluded because a
    route fallback is transient geometry, not a screen to animate onto
@@ -527,6 +528,7 @@
 
 .jv-shell__list:not(.jv-route-fallback),
 .jv-shell__page:not(.jv-route-fallback),
-.jv-library {
+.jv-library,
+.jv-atlas {
   animation: jv-pane-enter var(--duration-enter) var(--ease);
 }

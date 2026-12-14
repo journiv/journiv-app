@@ -327,8 +327,17 @@ muted foreground and brand focus ring; the one brand button variant;
 NativeSelect; IconButton's accessible target; coarse-pointer view-switch
 growth; visually hidden native radios where a swatch or icon is the value;
 selection as surface plus rail plus aria-current; documented Journiv extra
-roles; and non-themeable radius. Any new divergence needs a concrete product
-reason and belongs here, not as a feature-local visual fork.
+roles; non-themeable radius; and the Atlas map canvas. Any new divergence needs
+a concrete product reason and belongs here, not as a feature-local visual fork.
+
+The **Atlas map canvas** (MapLibre GL, at `/atlas`) is not a Base Vega
+primitive, because no primitive draws a pannable clustered basemap. The rules
+that ship with it: every control over the map is still a Base Vega
+`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`; the basemap's colours
+are token-derived and themed light and dark; markers follow the states table
+(resting carries border, fill and shadow; selection is accent plus rail plus
+`aria-current`); and brand blue never colours a marker. Atlas owns the feature
+contract ([docs/features/atlas.md](docs/features/atlas.md)).
 
 ## Data visualization
 
@@ -344,7 +353,9 @@ SVG marks in the Library workspace
 ([src/features/library/tagCharts.tsx](src/features/library/tagCharts.tsx))
 remain valid for a one- or two-mark aside where a full chart would be
 overweight. Insights owns the feature contract for the analytics surface
-([docs/features/insights.md](docs/features/insights.md)).
+([docs/features/insights.md](docs/features/insights.md)). The Atlas map is a
+spatial view, not a chart — its canvas is covered above under allowed
+divergences ([docs/features/atlas.md](docs/features/atlas.md)).
 
 ## Verification
 

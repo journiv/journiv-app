@@ -30,3 +30,7 @@ class InstanceConfigResponse(BaseModel):
     oidc_enabled: bool  # Whether OIDC authentication is available
     oidc_only: bool  # Whether OIDC is the only allowed authentication method
     plus: PlusCapability
+    # MapLibre style URL the Atlas frontend loads directly from the map provider
+    # (light, and an optional dark variant). Configurable for self-hosted tiles.
+    map_style_url: str
+    map_style_url_dark: Optional[str] = None

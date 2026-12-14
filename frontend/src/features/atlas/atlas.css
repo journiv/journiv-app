@@ -1,0 +1,911 @@
+/* Atlas (Map) — a wide Plus workspace. The map is a full-bleed non-scrolling
+   layer inside the shell's two content columns; the compact PageBar and the
+   thin header are its flex siblings. Everything here draws on the design
+   tokens — the map chrome must be identifiable at rest and theme-aware
+   (DESIGN.md). Feature-local: see docs/features/atlas.md. */
+
+.jv-atlas {
+  /* Row 2 is the shell's content row; rows 1 and 3 are the offline and update
+     bars (shell.css). A direct shell child must name its row or a span-two
+     item auto-places into row 1 and collapses on top of the nav. */
+  grid-row: 2;
+  grid-column: span 2;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--background);
+}
+
+@media (max-width: 860px) {
+  .jv-atlas {
+    grid-column: span 1;
+  }
+}
+
+.jv-atlas__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.jv-atlas__heading {
+  margin: 0;
+}
+
+.jv-atlas__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* ---- the map itself ---------------------------------------------------- */
+
+.jv-atlas__map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The map container's own fill (`position:absolute; inset:0`) is set inline by
+   MapGL — a class here would tie on specificity with maplibre-gl.css's
+   `.maplibregl-map` and lose on load order, collapsing the canvas to height 0. */
+.jv-atlas__gl {
+  position: absolute;
+  inset: 0;
+}
+
+.jv-map__canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Overlaid controls. The container is inert; its children take pointer events. */
+.jv-atlas__overlay {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  /* Above the status layer, so a filter that matches nothing can be undone. */
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.jv-atlas__overlay > * {
+  pointer-events: auto;
+}
+
+.jv-atlas__filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.jv-atlas-filter__field {
+  display: inline-flex;
+}
+
+.jv-atlas__switch {
+  box-shadow: var(--shadow-sm);
+}
+
+.jv-atlas__switch [aria-current="page"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+@media (hover: none) {
+  .jv-atlas__switch [data-slot="button"],
+  .jv-atlas__places-sort [data-slot="button"] {
+    min-height: var(--tap-target);
+  }
+}
+
+/* ---- markers --------------------------------------------------------------
+   HTML markers, so the count text stays on the app font and tabular numerals
+   and the chrome stays on tokens. Brand is never a marker fill; a selected
+   marker takes the brand as an outline (DESIGN.md, "Selection is never
+   colour-only"). Hover is a halo. Never use `transform` or `scale` here:
+   MapLibre positions the element with `transform`, so a transition on it makes
+   markers trail the map, and `scale` multiplies that offset and moves the
+   marker out from under the pointer. */
+
+.jv-map-cluster {
+  --size: 40px;
+  inline-size: var(--size);
+  block-size: var(--size);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+.jv-map-cluster:hover {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+.jv-map-pin {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 3px solid var(--card);
+  border-radius: 999px;
+  background: var(--muted-foreground);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+.jv-map-pin:hover {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+/* A single located Moment that carries media: a photo chip once its signed
+   thumbnail lands (`paintThumb` adds `has-photo`), a plain dot until then. */
+.jv-map-pin--media {
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+
+.jv-map-pin--media.has-photo {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--card);
+  background-color: var(--muted);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.jv-map-pin--static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.jv-map-cluster.is-selected,
+.jv-map-pin.is-selected {
+  border-color: var(--brand);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.jv-map-cluster:focus-visible,
+.jv-map-pin:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---- overlaid states ------------------------------------------------------ */
+
+.jv-atlas__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--background) 55%, transparent);
+}
+
+.jv-atlas__veil-spinner {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 2px solid var(--border);
+  border-block-start-color: var(--muted-foreground);
+  border-radius: 999px;
+  animation: jv-atlas-spin 0.8s linear infinite;
+}
+
+@keyframes jv-atlas-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.jv-atlas__status {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  gap: var(--space-2);
+  background: var(--background);
+}
+
+.jv-atlas__toast {
+  position: absolute;
+  inset-block-end: var(--space-6);
+  inset-inline: 0;
+  z-index: 4;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - var(--space-8));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  font-size: 0.875rem;
+}
+
+/* ---- peek ---------------------------------------------------------------- */
+
+.jv-atlas-peek__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-atlas-peek__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.jv-atlas-peek__row:hover {
+  background: var(--accent);
+}
+
+.jv-atlas-peek__row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.jv-atlas-peek__more {
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+}
+
+.jv-atlas-peek__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--foreground);
+}
+
+/* ---- locked state ------------------------------------------------------- */
+
+.jv-atlas__sample {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 1px 1px,
+    var(--border) 1px,
+    transparent 0
+  );
+  background-size: var(--space-6) var(--space-6);
+  opacity: 0.5;
+  filter: saturate(0);
+}
+
+.jv-atlas__locked-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+
+/* ---- MapLibre control chrome, conformed to tokens --------------------- */
+
+.jv-atlas .maplibregl-ctrl-group {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.jv-atlas .maplibregl-ctrl-group button + button {
+  border-block-start: 1px solid var(--border);
+}
+
+/* The icons are dark images that MapLibre ships for a light control. */
+.dark .jv-atlas .maplibregl-ctrl-group .maplibregl-ctrl-icon,
+.dark .jv-atlas .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+/* Two classes on the element: MapLibre's compact variant has a white fill of
+   its own. */
+.jv-atlas .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--background) 85%, transparent);
+  color: var(--muted-foreground);
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+}
+
+.jv-atlas .maplibregl-ctrl-attrib a {
+  color: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-map-cluster,
+  .jv-map-pin,
+  .jv-place-marker {
+    transition: none;
+  }
+  .jv-atlas__veil-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* ======================================================================
+   Places list  +  Place detail  +  shared media thumb
+   ====================================================================== */
+
+.jv-atlas-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.jv-atlas-link:hover {
+  text-decoration: underline;
+}
+
+/* ---- media thumb ---- */
+
+.jv-atlas-thumb {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--muted);
+  background-position: center;
+  background-size: cover;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.jv-atlas-thumb--sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.8125rem;
+}
+
+.jv-atlas-thumb--md {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  font-size: 0.95rem;
+}
+
+.jv-atlas-thumb--lg {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  font-size: 1.1rem;
+}
+
+/* ---- Places: list │ map split ---- */
+
+.jv-atlas__places {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jv-atlas__places-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.jv-atlas__places-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.jv-atlas__places-sort {
+  margin-inline-start: auto;
+}
+
+.jv-atlas__places-sort [aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.jv-atlas__places-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.jv-atlas__places-list-pane {
+  flex: 0 0 clamp(22rem, 34vw, 32rem);
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-4)
+    max(var(--space-16), env(safe-area-inset-bottom));
+  border-inline-end: 1px solid var(--border);
+}
+
+.jv-atlas__places-map-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.jv-atlas__places-gl,
+.jv-atlas__places-map-pane .jv-map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.jv-atlas__places-map-blank {
+  position: absolute;
+  inset: 0;
+  background: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .jv-atlas__places-list-pane {
+    flex-basis: clamp(20rem, 44vw, 28rem);
+  }
+}
+
+@media (max-width: 860px) {
+  .jv-atlas__places-map-pane {
+    display: none;
+  }
+  .jv-atlas__places-list-pane {
+    flex: 1;
+    flex-basis: auto;
+    border-inline-end: 0;
+    padding-inline: var(--space-6);
+  }
+}
+
+.jv-atlas-places__list {
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  max-inline-size: 46rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.jv-atlas-places__unnamed {
+  max-inline-size: 46rem;
+  margin: var(--space-8) auto 0;
+}
+
+.jv-atlas-places__unnamed .jv-section-title {
+  margin: 0 0 var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-place-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-radius: var(--radius-md);
+  transition: background var(--duration-fast) ease;
+}
+
+.jv-atlas-place-row + .jv-atlas-place-row {
+  border-block-start: 1px solid var(--border);
+}
+
+.jv-atlas-place-row:hover,
+.jv-atlas-place-row.is-active {
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.jv-atlas-place-row:hover + .jv-atlas-place-row,
+.jv-atlas-place-row.is-active + .jv-atlas-place-row {
+  border-color: transparent;
+}
+
+.jv-atlas-place-row__main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.jv-atlas-place-row__main:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.jv-atlas-place-row__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jv-atlas-place-row__title {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.jv-atlas-place-row__sub {
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-place-row__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-place-row__tomap {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) ease,
+    background var(--duration-fast) ease;
+}
+
+.jv-atlas-place-row:hover .jv-atlas-place-row__tomap,
+.jv-atlas-place-row.is-active .jv-atlas-place-row__tomap,
+.jv-atlas-place-row__tomap:focus-visible {
+  opacity: 1;
+}
+
+/* Nothing to hover on a touch screen. */
+@media (hover: none) {
+  .jv-atlas-place-row__tomap {
+    inline-size: var(--tap-target);
+    block-size: var(--tap-target);
+    opacity: 1;
+  }
+}
+
+.jv-atlas-place-row__tomap:hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.jv-atlas-place-row__tomap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Place markers on the Places map. */
+.jv-place-marker {
+  --size: 34px;
+  inline-size: var(--size);
+  block-size: var(--size);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--card);
+  border-radius: 999px;
+  background: var(--muted-foreground);
+  color: var(--card);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+.jv-place-marker.has-photo {
+  --size: 44px;
+  border-radius: var(--radius-md);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: transparent;
+}
+
+.jv-place-marker--fuzzy {
+  background: var(--card);
+  border-style: dashed;
+  border-color: var(--muted-foreground);
+  color: var(--muted-foreground);
+}
+
+.jv-place-marker:hover {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+.jv-place-marker.is-active {
+  border-color: var(--brand);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+/* ---- Place detail ---- */
+
+.jv-atlas-detail__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(var(--space-16), env(safe-area-inset-bottom));
+}
+
+.jv-atlas-detail__scroll > .jv-atlas-link,
+.jv-atlas-detail__head,
+.jv-atlas-detail__list,
+.jv-atlas-detail__more,
+.jv-atlas-detail__loading {
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.jv-atlas-detail__back {
+  display: inline-flex;
+  margin-block: var(--space-4) 0;
+}
+
+.jv-atlas-detail__map {
+  position: relative;
+  block-size: 12rem;
+  margin-block: var(--space-3);
+  background: var(--muted);
+}
+
+.jv-atlas-detail__gl {
+  position: absolute;
+  inset: 0;
+}
+
+.jv-atlas-detail__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-end: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.jv-atlas-detail__head h1 {
+  margin: 0;
+}
+
+.jv-atlas-detail__sub {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-detail__meta {
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-detail__list {
+  margin-block: var(--space-2);
+  padding-block: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.jv-atlas-detail__row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.jv-atlas-detail__row:hover {
+  background: var(--accent);
+}
+
+.jv-atlas-detail__row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.jv-atlas-detail__row-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jv-atlas-detail__title {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.jv-atlas-detail__lead {
+  color: var(--muted-foreground);
+}
+
+.jv-atlas-detail__more {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--space-4);
+}
+
+.jv-atlas-detail__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+/* ---- peek row now carries a thumb ---- */
+
+.jv-atlas-peek__thumb {
+  margin-block-start: 2px;
+}
+
+.jv-atlas-peek__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ---- reading panel (AtlasReaderPanel) ------------------------------------
+   A flex sibling of the map inside `.jv-atlas__body`: on a wide screen it docks
+   right and the map takes the rest; at <=860px it covers the map area with a
+   Back control. See docs/features/atlas.md. */
+
+.jv-atlas__panel {
+  flex: 0 0 min(33rem, 40vw);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-inline-start: 1px solid var(--border);
+}
+
+/* Focused only to announce it to assistive tech on open — no ring on the
+   whole panel. */
+.jv-atlas__panel:focus {
+  outline: none;
+}
+
+@media (max-width: 1100px) {
+  .jv-atlas__panel {
+    flex-basis: clamp(22rem, 46vw, 30rem);
+  }
+}
+
+@media (max-width: 860px) {
+  .jv-atlas__panel {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    flex-basis: auto;
+    border-inline-start: 0;
+  }
+}
+
+.jv-atlas__panel-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.jv-atlas__panel-bar-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.jv-atlas__panel-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.jv-atlas__panel-steps span {
+  min-inline-size: 3.5ch;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.jv-atlas__panel-open {
+  gap: var(--space-1);
+}
+
+.jv-atlas__panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.jv-atlas__panel-column {
+  inline-size: 100%;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--space-16);
+}
+
+.jv-atlas__panel-column .jv-prose {
+  max-width: none;
+}
+
+@media (max-width: 860px) {
+  .jv-atlas__panel-column {
+    padding-block: var(--space-6)
+      max(var(--space-16), env(safe-area-inset-bottom));
+    padding-inline: max(var(--space-4), env(safe-area-inset-left))
+      max(var(--space-4), env(safe-area-inset-right));
+  }
+}

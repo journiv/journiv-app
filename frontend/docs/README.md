@@ -7,7 +7,7 @@ and nearby tests.
 | If the task touches… | Read… |
 | --- | --- |
 | any UI | [`../DESIGN.md`](../DESIGN.md) |
-| Moment classification, metadata, time, locations/map, Calendar, or media list modes | [`domain/moments.md`](domain/moments.md) |
+| Moment classification, metadata, time, per-Moment location labels, Calendar, or media list modes | [`domain/moments.md`](domain/moments.md) |
 | routing, placement, API/client, query/cache, generated OpenAPI, or unit testing | [`architecture/frontend.md`](architecture/frontend.md) |
 | visual references or browser tests | [`../e2e/README.md`](../e2e/README.md) |
 | Reader or signed media URLs | [`features/reader.md`](features/reader.md) |
@@ -20,6 +20,7 @@ and nearby tests.
 | Library: People, Tags, Goals, Moods, Activities, or Immich people | [`features/library.md`](features/library.md) |
 | Insights: writing/mood analytics, streaks, the `/insights` workspace | [`features/insights.md`](features/insights.md) |
 | Prompts: the `/library/prompts` library, the editor prompt picker, `prompt_id` | [`features/prompts.md`](features/prompts.md) |
+| Atlas: the `/atlas` Map + Places surface, `/atlas/places/$placeKey`, map markers/clustering, `/api/v1/plus/atlas/*`, basemap provider config | [`features/atlas.md`](features/atlas.md) |
 | personalization/theme import | [`features/personalization.md`](features/personalization.md) |
 | login, signup, or OIDC | [`features/authentication.md`](features/authentication.md) |
 | installability, service worker, offline, app updates | [`features/pwa.md`](features/pwa.md) |
