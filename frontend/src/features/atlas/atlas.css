@@ -61,6 +61,11 @@
   inset: 0;
 }
 
+/* MapLibre sets its own font on the map, which the markers would inherit. */
+.jv-atlas .maplibregl-map {
+  font-family: var(--font-sans);
+}
+
 .jv-map__canvas:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -142,6 +147,34 @@
   box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: box-shadow var(--duration-fast) ease;
+}
+
+/* The group's newest photo, with the count in a corner. `--size` is set inline
+   for the circle, so it is not used here. */
+.jv-map-cluster.has-photo {
+  inline-size: 52px;
+  block-size: 52px;
+  border: 2px solid var(--card);
+  border-radius: var(--radius-md);
+  background-color: var(--muted);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.jv-map-cluster.has-photo .jv-map-cluster__count {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: -10px;
+  display: grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.75rem;
 }
 
 .jv-map-cluster:hover {

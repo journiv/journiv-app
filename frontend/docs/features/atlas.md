@@ -168,14 +168,15 @@ Contract notes the frontend relies on:
 - **Markers** (`src/features/atlas/atlas.css`, global states table):
   - cluster → `.jv-map-cluster`: `--card` fill, `--line-strong` border,
     `shadow-md`, tabular count. ~40–76px, stepped by count in `paintCluster`
-    (`36 + log10(count)·18`). **No brand blue.**
+    (`36 + log10(count)·18`). **No brand blue.** When a moment in the group has
+    a photo, the newest one (`cover`, reduced by `clusterProperties`) replaces
+    the circle as a 52px tile with the count in a corner badge.
   - unclustered, no media → `.jv-map-pin` — a 20px `--muted-foreground` dot.
   - unclustered, single Moment with media → `.jv-map-pin--media`. A 20px dot
     until its batch-signed thumbnail of `representative_media_id` arrives, then
     `paintThumb` adds `has-photo` and it becomes a **48px photo chip**
     (`--radius-md`, `background-size: cover`). Falls back to the dot if signing
-    fails. Photo chips appear only for a single pin or an expanded
-    cluster/peek — never the default cluster style.
+    fails, as a cluster falls back to its circle.
   - selected → a `--brand` border and outline.
 - **Interactions.**
   - cluster tap → `getClusterExpansionZoom` → `easeTo` (`jumpTo` under
