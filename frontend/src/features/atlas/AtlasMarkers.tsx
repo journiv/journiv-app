@@ -7,6 +7,7 @@ import { formatDayMedium } from "../../lib/datetime";
 import {
   type AtlasPointProperties,
   boundsOfPoints,
+  coverMediaId,
   pointsToFeatureCollection,
 } from "./pointsToGeoJson";
 
@@ -42,8 +43,13 @@ function featureToPoint(
   };
 }
 
-function paintCluster(el: HTMLElement, count: number) {
-  el.textContent = count > 999 ? `${Math.round(count / 1000)}k` : String(count);
+function paintCluster(el: HTMLElement, count: number, cover: unknown) {
+  const label = el.firstElementChild;
+  if (label) {
+    label.textContent =
+      count > 999 ? `${Math.round(count / 1000)}k` : String(count);
+  }
+  el.dataset.mediaId = coverMediaId(cover) ?? "";
   el.style.setProperty(
     "--size",
     `${Math.min(36 + Math.log10(Math.max(count, 1)) * 18, 76)}px`,
@@ -55,6 +61,9 @@ function clusterElement(): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "jv-map-cluster";
+  const count = document.createElement("span");
+  count.className = "jv-map-cluster__count";
+  el.append(count);
   return el;
 }
 
@@ -82,14 +91,12 @@ function paintSelected(el: HTMLElement, selected: boolean) {
   else el.removeAttribute("aria-current");
 }
 
-/** Paint a media pin with its signed thumbnail, or leave it a plain tile. */
+/** Paint a pin or cluster with its signed thumbnail, or leave it plain. */
 function paintThumb(
   el: HTMLElement,
   getThumb: (id: string | null | undefined) => string | undefined,
 ) {
-  const id = el.dataset.mediaId;
-  if (!id) return;
-  const url = getThumb(id);
+  const url = getThumb(el.dataset.mediaId);
   el.style.backgroundImage = url ? `url("${url}")` : "";
   el.classList.toggle("has-photo", Boolean(url));
 }
@@ -127,7 +134,7 @@ export function AtlasMarkers({
   onPeek: (points: AtlasPoint[]) => void;
   /** Signed thumbnail URL for a media id, when available. */
   getThumb: (id: string | null | undefined) => string | undefined;
-  /** Media ids of the single pins on screen, so only those get signed. */
+  /** Media ids of the markers on screen, so only those get signed. */
   onVisibleMedia: (ids: string[]) => void;
 }) {
   const map = useMapGL();
@@ -165,6 +172,18 @@ export function AtlasMarkers({
           data: pointsToFeatureCollection(pointsRef.current),
           cluster: true,
           clusterRadius: 60,
+          // The newest photo of the group (see `coverOf`).
+          clusterProperties: {
+            cover: [
+              [
+                "case",
+                [">", ["accumulated"], ["get", "cover"]],
+                ["accumulated"],
+                ["get", "cover"],
+              ],
+              ["get", "cover"],
+            ],
+          },
           clusterMaxZoom: ATLAS_MAX_ZOOM,
           maxzoom: ATLAS_MAX_ZOOM + 1,
         });
@@ -288,7 +307,6 @@ export function AtlasMarkers({
             );
             const el = pointElement(point);
             el.addEventListener("click", () => onPeekRef.current([point]));
-            paintThumb(el, getThumbRef.current);
             marker = new maplibregl.Marker({ element: el }).setLngLat(
               geom.coordinates as [number, number],
             );
@@ -302,14 +320,14 @@ export function AtlasMarkers({
           marker.setLngLat(geom.coordinates as [number, number]);
         }
 
+        const el = marker.getElement();
         if (isCluster) {
-          paintCluster(marker.getElement(), Number(props.point_count) || 0);
+          paintCluster(el, Number(props.point_count) || 0, props.cover);
         } else {
-          const el = marker.getElement();
-          if (el.dataset.mediaId) visibleMedia.push(el.dataset.mediaId);
           paintSelected(el, props.moment_id === selectedRef.current);
-          paintThumb(el, getThumbRef.current);
         }
+        if (el.dataset.mediaId) visibleMedia.push(el.dataset.mediaId);
+        paintThumb(el, getThumbRef.current);
       }
       for (const [key, marker] of markers.current) {
         if (!seen.has(key)) {
@@ -382,10 +400,10 @@ export function AtlasMarkers({
     }
   }, [selectedMomentId]);
 
-  // Re-paint media pins as their signed thumbnails arrive.
+  // Re-paint the markers as their signed thumbnails arrive.
   useEffect(() => {
-    for (const [key, marker] of markers.current) {
-      if (key.startsWith("p:")) paintThumb(marker.getElement(), getThumb);
+    for (const marker of markers.current.values()) {
+      paintThumb(marker.getElement(), getThumb);
     }
   }, [getThumb]);
 

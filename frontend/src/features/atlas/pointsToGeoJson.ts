@@ -10,6 +10,7 @@ export type AtlasPointProperties = {
   has_media: 0 | 1;
   representative_media_id: string;
   journal_id: string;
+  cover: string;
 };
 
 export type AtlasFeatureCollection = FeatureCollection<
@@ -24,6 +25,17 @@ const isFinitePair = (p: AtlasPoint) =>
   p.lat <= 90 &&
   p.lng >= -180 &&
   p.lng <= 180;
+
+/** A moment's photo as `<time>|<media id>`, or "". The greatest one of a group
+ *  is its newest photo. */
+const coverOf = (point: AtlasPoint) =>
+  point.representative_media_id
+    ? `${point.logged_at_utc}|${point.representative_media_id}`
+    : "";
+
+/** The media id in a `cover`. */
+export const coverMediaId = (cover: unknown): string | undefined =>
+  (typeof cover === "string" && cover.split("|")[1]) || undefined;
 
 /** Located Moments → a GeoJSON `FeatureCollection` for the clustered map source.
  *  Bad coordinates are dropped rather than plotted at (0, 0). */
@@ -44,6 +56,7 @@ export function pointsToFeatureCollection(
         has_media: point.media_item_count > 0 ? 1 : 0,
         representative_media_id: point.representative_media_id ?? "",
         journal_id: point.journal_id ?? "",
+        cover: coverOf(point),
       },
     })),
   };

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AtlasPoint } from "../../api/generated/types.gen";
-import { boundsOfPoints, pointsToFeatureCollection } from "./pointsToGeoJson";
+import {
+  boundsOfPoints,
+  coverMediaId,
+  pointsToFeatureCollection,
+} from "./pointsToGeoJson";
 
 const point = (over: Partial<AtlasPoint>): AtlasPoint => ({
   moment_id: "m1",
@@ -39,6 +43,22 @@ describe("pointsToFeatureCollection", () => {
   it("has_media is 0 when there is no media", () => {
     const fc = pointsToFeatureCollection([point({ media_item_count: 0 })]);
     expect(fc.features[0].properties.has_media).toBe(0);
+  });
+
+  it("gives each photo a cover that sorts by time, and none without a photo", () => {
+    const covers = pointsToFeatureCollection([
+      point({
+        logged_at_utc: "2026-01-02T00:00:00Z",
+        representative_media_id: "a-newer",
+      }),
+      point({
+        logged_at_utc: "2025-12-31T00:00:00Z",
+        representative_media_id: "z-older",
+      }),
+      point({ representative_media_id: null }),
+    ]).features.map((f) => f.properties.cover);
+    expect(coverMediaId([...covers].sort().at(-1))).toBe("a-newer");
+    expect(coverMediaId(covers[2])).toBeUndefined();
   });
 
   it("drops points with non-finite or out-of-range coordinates", () => {
