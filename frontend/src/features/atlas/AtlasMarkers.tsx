@@ -1,6 +1,6 @@
 import type { Point } from "geojson";
 import * as maplibregl from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
 import { useMapGL } from "../../components/ui/map";
 import { formatDayMedium } from "../../lib/datetime";
@@ -108,6 +108,7 @@ export function AtlasMarkers({
   selectedMomentId,
   shouldFitBounds,
   filterKey,
+  restoredFilter,
   reducedMotion,
   onPeek,
   getThumb,
@@ -120,6 +121,8 @@ export function AtlasMarkers({
   /** Identifies the active filters. When they change and none of the matching
    *  moments are in view, the map moves to them. */
   filterKey: string;
+  /** The filters whose camera Back or Forward restored; they are not fitted. */
+  restoredFilter: RefObject<string | null>;
   reducedMotion: boolean;
   onPeek: (points: AtlasPoint[]) => void;
   /** Signed thumbnail URL for a media id, when available. */
@@ -355,7 +358,7 @@ export function AtlasMarkers({
     const first = fittedFilter.current === null;
     fittedFilter.current = filterKey;
     const bounds = boundsOfPoints(points);
-    if (!bounds) return;
+    if (!bounds || restoredFilter.current === filterKey) return;
     const view = map.getBounds();
     const inView = () =>
       points.some((p) =>
@@ -369,7 +372,7 @@ export function AtlasMarkers({
         animate: !motionRef.current,
       });
     }
-  }, [map, points, filterKey]);
+  }, [map, points, filterKey, restoredFilter]);
 
   // Keep the selected marker's class in sync when `sel` changes without a move.
   useEffect(() => {

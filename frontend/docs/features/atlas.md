@@ -186,7 +186,8 @@ Contract notes the frontend relies on:
   - a **user-driven** `moveend` (drag/zoom — `event.originalEvent` set) → writes
     `c=lat,lng,zoom` (`replace`). Programmatic moves (`fitBounds`, cluster
     `easeTo`) are ignored, so they don't race the first-load fit.
-  - browser **Back / Forward** → the map jumps to the URL's `c`. Other changes of
+  - browser **Back / Forward** → the map jumps to the URL's `c`, and is not
+    fitted even if the filters changed too. Other changes of
     `c` are the map's own writes and are not applied.
   - a **filter change** closes the panel and drops the peek list.
   - first load with data and no `c` → `fitBounds` to the point bounds. A later
@@ -264,7 +265,8 @@ atlasFilters(search))`, `enabled: plus.isSupporter`:
 
 States: skeletons while loading; `isPlusLocked` → locked message; `404` →
 "That place isn't here" with a back link; other errors → retry. A later page that
-fails keeps the loaded moments; only its button retries it.
+fails keeps the loaded moments; only its button retries it. A `413` is the
+exception: a retry cannot work, so it shows the narrowing message.
 
 ## Reading panel — `AtlasReaderPanel`
 

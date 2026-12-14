@@ -139,7 +139,9 @@ export function AtlasPlaceDetailPage() {
   // A later page that fails leaves the loaded moments in place (see below).
   if (
     query.isError &&
-    (!query.isFetchNextPageError || isPlusLocked(query.error))
+    (!query.isFetchNextPageError ||
+      isPlusLocked(query.error) ||
+      isFilterTooBroad(query.error))
   ) {
     if (isPlusLocked(query.error)) {
       return frame(

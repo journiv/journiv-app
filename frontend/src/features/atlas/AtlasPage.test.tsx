@@ -515,36 +515,37 @@ describe("AtlasPage — supporter", () => {
 });
 
 describe("AtlasPlaceDetailPage", () => {
-  it("keeps the loaded moments when the next page fails, and retries that page", async () => {
-    const row = (id: string, title: string) => ({
-      moment_id: id,
-      logged_at_utc: "2026-05-01T10:00:00Z",
-      logged_timezone: "UTC",
-      logged_date_tz: "2026-05-01",
-      title,
-      lead: null,
-      kind: "entry",
+  const row = (id: string, title: string) => ({
+    moment_id: id,
+    logged_at_utc: "2026-05-01T10:00:00Z",
+    logged_timezone: "UTC",
+    logged_date_tz: "2026-05-01",
+    title,
+    lead: null,
+    kind: "entry",
+    media_item_count: 0,
+    representative_media_id: null,
+    journal_id: null,
+  });
+  const page = (moment: ReturnType<typeof row>, more: boolean) => ({
+    place: {
+      key: "u1_b",
+      approx_label: "Near 12.34, -56.78",
+      moment_count: 2,
       media_item_count: 0,
+      moments_with_media_count: 0,
+      first_logged_date: "2026-05-01",
+      last_logged_date: "2026-05-01",
+      centroid_lat: 12.34,
+      centroid_lng: -56.78,
       representative_media_id: null,
-      journal_id: null,
-    });
-    const page = (moment: ReturnType<typeof row>, more: boolean) => ({
-      place: {
-        key: "u1_b",
-        approx_label: "Near 12.34, -56.78",
-        moment_count: 2,
-        media_item_count: 0,
-        moments_with_media_count: 0,
-        first_logged_date: "2026-05-01",
-        last_logged_date: "2026-05-01",
-        centroid_lat: 12.34,
-        centroid_lng: -56.78,
-        representative_media_id: null,
-      },
-      moments: [moment],
-      next_cursor_logged_at_utc: more ? "2026-05-01T10:00:00Z" : null,
-      next_cursor_id: more ? M1 : null,
-    });
+    },
+    moments: [moment],
+    next_cursor_logged_at_utc: more ? "2026-05-01T10:00:00Z" : null,
+    next_cursor_id: more ? M1 : null,
+  });
+
+  it("keeps the loaded moments when the next page fails, and retries that page", async () => {
     vi.mocked(api.atlasPlaceDetail)
       .mockResolvedValueOnce(page(row(M1, "First one"), true) as never)
       .mockRejectedValueOnce(new ApiError("down", { status: 400 }))
@@ -560,5 +561,21 @@ describe("AtlasPlaceDetailPage", () => {
     expect(await screen.findByText("Second one")).toBeTruthy();
     expect(screen.getByText("First one")).toBeTruthy();
     expect(api.atlasPlaceDetail).toHaveBeenCalledTimes(3);
+  });
+
+  it("a later page with too many moments asks for a narrower filter", async () => {
+    vi.mocked(api.atlasPlaceDetail)
+      .mockResolvedValueOnce(page(row(M1, "First one"), true) as never)
+      .mockRejectedValueOnce(
+        new ApiError("atlas_filter_too_broad", { status: 413 }),
+      );
+    await view("/atlas/places/u1_b");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Load more" }),
+    );
+    expect(
+      await screen.findByText("Too many moments to open this place"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

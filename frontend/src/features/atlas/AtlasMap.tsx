@@ -63,16 +63,27 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `filterKey` is the trigger, not an input.
   useEffect(() => setPeek(null), [filterKey]);
 
+  // The filters whose camera Back or Forward restored, so that the markers do
+  // not fit the map to them.
+  const restoredFilter = useRef<string | null>(null);
+
   // Back and Forward restore the URL's camera. Only those: following every
   // change of `c` would pull the map back to a position written mid-gesture.
   useEffect(
     () =>
       router.history.subscribe(({ location, action }) => {
-        if (action.type === "PUSH" || action.type === "REPLACE") return;
         if (location.pathname !== "/atlas") return;
-        const target = parseCamera(
-          validateAtlasSearch(router.options.parseSearch(location.search)).c,
+        const next = validateAtlasSearch(
+          router.options.parseSearch(location.search),
         );
+        const nextFilter = JSON.stringify(atlasFilters(next));
+        if (action.type === "PUSH" || action.type === "REPLACE") {
+          if (restoredFilter.current !== nextFilter)
+            restoredFilter.current = null;
+          return;
+        }
+        const target = parseCamera(next.c);
+        restoredFilter.current = target ? nextFilter : null;
         if (target) {
           mapRef.current?.jumpTo({
             center: [target.lng, target.lat],
@@ -219,6 +230,7 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
               selectedMomentId={selectedId ?? undefined}
               shouldFitBounds={!camera}
               filterKey={filterKey}
+              restoredFilter={restoredFilter}
               reducedMotion={reducedMotion}
               onPeek={openPeek}
               getThumb={thumbs.get}
