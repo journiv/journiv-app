@@ -229,6 +229,7 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
               />
             ) : isFilterTooBroad(places.error) ? (
               <StatusView
+                role="alert"
                 icon={<Compass size={20} />}
                 title="Too many places to list at once"
                 description="Choose a journal or a shorter date range above to narrow it down."

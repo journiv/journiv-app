@@ -404,9 +404,9 @@ describe("AtlasPage — supporter", () => {
       new ApiError("atlas_filter_too_broad", { status: 413 }),
     );
     await view("/atlas?tab=places");
-    expect(
-      await screen.findByText("Too many places to list at once"),
-    ).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Too many places to list at once",
+    );
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -573,9 +573,9 @@ describe("AtlasPlaceDetailPage", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Load more" }),
     );
-    expect(
-      await screen.findByText("Too many moments to open this place"),
-    ).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Too many moments to open this place",
+    );
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

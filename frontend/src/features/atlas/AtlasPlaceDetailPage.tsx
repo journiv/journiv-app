@@ -155,6 +155,7 @@ export function AtlasPlaceDetailPage() {
     if (isFilterTooBroad(query.error)) {
       return frame(
         <StatusView
+          role="alert"
           icon={<Compass size={20} />}
           title="Too many moments to open this place"
           description="Go back to Places and choose a journal or a shorter date range."
