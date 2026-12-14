@@ -25,10 +25,11 @@ function presetToRange(preset: Exclude<RangePreset, "custom">): {
   if (preset === "all") return {};
   const tz = browserTimeZone();
   const today = todayInTimezone(tz);
+  // Both ends are included, so today is one of the days.
   if (preset === "year")
     return { from: `${today.slice(0, 4)}-01-01`, to: today };
-  if (preset === "12mo") return { from: shiftIsoDate(today, -365), to: today };
-  return { from: shiftIsoDate(today, -30), to: today };
+  if (preset === "12mo") return { from: shiftIsoDate(today, -364), to: today };
+  return { from: shiftIsoDate(today, -29), to: today };
 }
 
 function rangeToPreset(search: AtlasSearch): RangePreset {
@@ -66,7 +67,12 @@ export function AtlasFilterBar({
 
   const setJournal = (value: string) =>
     navigate({
-      search: (prev) => ({ ...prev, journal: value || undefined }),
+      search: (prev) => ({
+        ...prev,
+        journal: value || undefined,
+        // The open moment may not be in the new scope.
+        sel: undefined,
+      }),
       replace: true,
     });
 
@@ -74,7 +80,12 @@ export function AtlasFilterBar({
     if (value === "custom") return;
     const range = presetToRange(value as Exclude<RangePreset, "custom">);
     navigate({
-      search: (prev) => ({ ...prev, from: range.from, to: range.to }),
+      search: (prev) => ({
+        ...prev,
+        from: range.from,
+        to: range.to,
+        sel: undefined,
+      }),
       replace: true,
     });
   };

@@ -183,8 +183,9 @@ export function AtlasReaderPanel({
               moment={data}
               journal={journal}
               kindLabel={momentKindLabel(data, kind)}
+              dateHeading="h2"
               title={
-                title ? <h1 className="jv-entry-title">{title}</h1> : undefined
+                title ? <h2 className="jv-entry-title">{title}</h2> : undefined
               }
             />
 
@@ -251,9 +252,11 @@ export function AtlasReaderPanel({
                     )
                   }
                   title={
-                    kind === "media-only"
-                      ? "This moment has photos but no writing"
-                      : "Nothing written yet"
+                    kind === "note-only"
+                      ? "This moment is a note"
+                      : kind === "media-only"
+                        ? "This moment has photos but no writing"
+                        : "Nothing written yet"
                   }
                   description="Open it in the timeline to add an entry."
                 />

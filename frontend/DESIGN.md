@@ -333,8 +333,10 @@ a concrete product reason and belongs here, not as a feature-local visual fork.
 The **Atlas map canvas** (MapLibre GL, at `/atlas`) is not a Base Vega
 primitive, because no primitive draws a pannable clustered basemap. The rules
 that ship with it: every control over the map is still a Base Vega
-`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`; the basemap's colours
-are token-derived and themed light and dark; markers follow the states table
+`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`, except MapLibre's own
+zoom and attribution controls, which `atlas.css` conforms to tokens; the
+basemap's colours belong to the provider's style, with a fixed dark palette when
+no dark style is configured; markers follow the states table
 (resting carries border, fill and shadow; selection is accent plus rail plus
 `aria-current`); and brand blue never colours a marker. Atlas owns the feature
 contract ([docs/features/atlas.md](docs/features/atlas.md)).

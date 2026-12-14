@@ -21,6 +21,7 @@ vi.mock("../../api/client/api", () => ({
     instanceConfig: vi.fn(),
     atlasMap: vi.fn(),
     atlasPlaces: vi.fn(),
+    atlasPlaceDetail: vi.fn(),
     batchSignMedia: vi.fn(),
   },
 }));
@@ -214,11 +215,34 @@ describe("AtlasPage — Plus gating", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Learn about Plus" })).toBeNull();
   });
+
+  it("a failed capability check is an error with a retry, not a missing feature", async () => {
+    vi.mocked(api.instanceConfig).mockRejectedValue(
+      new ApiError("down", { status: 500 }),
+    );
+    await view();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText(/not included in this build/)).toBeNull();
+
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(SUPPORTER));
+    await userEvent.click(retry);
+    expect(await screen.findByTestId("map-gl")).toBeTruthy();
+  });
 });
 
 describe("AtlasPage — supporter", () => {
   it("renders the map body and fetches the points once", async () => {
     vi.mocked(api.instanceConfig).mockResolvedValue(config(SUPPORTER));
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
     await view();
     await screen.findByRole("heading", { name: "Map", level: 1 });
     expect(await screen.findByTestId("map-gl")).toBeTruthy();
@@ -458,5 +482,83 @@ describe("AtlasPage — supporter", () => {
       "3f0e6a1c-9b2d-4c7a-8e1f-2a3b4c5d6e7f",
     );
     expect(panel.getAttribute("data-siblings")).toBe("0");
+  });
+
+  it("a filter change drops the open moment and the list it came from", async () => {
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    const router = await view();
+    await userEvent.click(await screen.findByText("fake-cluster"));
+    await userEvent.click(
+      (await screen.findAllByText("Kraków"))
+        .map((el) => el.closest("button"))
+        .find(Boolean) as HTMLElement,
+    );
+    await screen.findByTestId("reader-panel");
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("Filter by date range"),
+      "30d",
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("reader-panel")).toBeNull(),
+    );
+    expect(router.state.location.search.sel).toBeUndefined();
+    expect(screen.queryByText("2 moments")).toBeNull();
+    const { from, to } = router.state.location.search;
+    const days = (Date.parse(to ?? "") - Date.parse(from ?? "")) / 86_400_000;
+    expect(days + 1).toBe(30);
+  });
+});
+
+describe("AtlasPlaceDetailPage", () => {
+  it("keeps the loaded moments when the next page fails, and retries that page", async () => {
+    const row = (id: string, title: string) => ({
+      moment_id: id,
+      logged_at_utc: "2026-05-01T10:00:00Z",
+      logged_timezone: "UTC",
+      logged_date_tz: "2026-05-01",
+      title,
+      lead: null,
+      kind: "entry",
+      media_item_count: 0,
+      representative_media_id: null,
+      journal_id: null,
+    });
+    const page = (moment: ReturnType<typeof row>, more: boolean) => ({
+      place: {
+        key: "u1_b",
+        approx_label: "Near 12.34, -56.78",
+        moment_count: 2,
+        media_item_count: 0,
+        moments_with_media_count: 0,
+        first_logged_date: "2026-05-01",
+        last_logged_date: "2026-05-01",
+        centroid_lat: 12.34,
+        centroid_lng: -56.78,
+        representative_media_id: null,
+      },
+      moments: [moment],
+      next_cursor_logged_at_utc: more ? "2026-05-01T10:00:00Z" : null,
+      next_cursor_id: more ? M1 : null,
+    });
+    vi.mocked(api.atlasPlaceDetail)
+      .mockResolvedValueOnce(page(row(M1, "First one"), true) as never)
+      .mockRejectedValueOnce(new ApiError("down", { status: 400 }))
+      .mockResolvedValueOnce(page(row(M2, "Second one"), false) as never);
+
+    await view("/atlas/places/u1_b");
+    await screen.findByText("First one");
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("First one")).toBeTruthy();
+
+    await userEvent.click(retry);
+    expect(await screen.findByText("Second one")).toBeTruthy();
+    expect(screen.getByText("First one")).toBeTruthy();
+    expect(api.atlasPlaceDetail).toHaveBeenCalledTimes(3);
   });
 });

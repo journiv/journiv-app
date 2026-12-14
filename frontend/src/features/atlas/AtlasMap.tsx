@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { MapPinned, TriangleAlert, X } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { IconButton } from "../../components/ui/icon-button";
 import { MapGL } from "../../components/ui/map";
 import { usePrefersReducedMotion } from "../../lib/usePrefersReducedMotion";
 import { AtlasFilterBar } from "./AtlasFilterBar";
+import { AtlasMapSkeleton } from "./AtlasMapSkeleton";
 import { ATLAS_MAX_ZOOM, AtlasMarkers } from "./AtlasMarkers";
 import { AtlasPeek } from "./AtlasPeek";
 import { AtlasReaderPanel } from "./AtlasReaderPanel";
@@ -20,6 +21,7 @@ import {
   atlasFilters,
   parseCamera,
   serializeCamera,
+  validateAtlasSearch,
 } from "./atlasSearch";
 import { useAtlasBasemap } from "./mapStyle";
 import { useSignedThumbnails } from "./useSignedThumbnails";
@@ -30,9 +32,11 @@ const NO_POINTS: AtlasPoint[] = [];
  *  stays out of the main bundle and out of tests that never open the map. */
 export function AtlasMap({ search }: { search: AtlasSearch }) {
   const navigate = useNavigate({ from: "/atlas" });
+  const router = useRouter();
   const filters = atlasFilters(search);
+  const filterKey = JSON.stringify(filters);
   const points = useQuery(atlasPointsQuery(filters));
-  const { styleUrl, onStyleLoad } = useAtlasBasemap();
+  const { styleUrl, onStyleLoad, mapRef } = useAtlasBasemap();
   const reducedMotion = usePrefersReducedMotion();
   const camera = parseCamera(search.c);
   const thumbs = useSignedThumbnails();
@@ -54,6 +58,30 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
     : [];
 
   useEffect(() => () => window.clearTimeout(troubleTimer.current), []);
+
+  // The list belongs to the filters it was opened under.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `filterKey` is the trigger, not an input.
+  useEffect(() => setPeek(null), [filterKey]);
+
+  // Back and Forward restore the URL's camera. Only those: following every
+  // change of `c` would pull the map back to a position written mid-gesture.
+  useEffect(
+    () =>
+      router.history.subscribe(({ location, action }) => {
+        if (action.type === "PUSH" || action.type === "REPLACE") return;
+        if (location.pathname !== "/atlas") return;
+        const target = parseCamera(
+          validateAtlasSearch(router.options.parseSearch(location.search)).c,
+        );
+        if (target) {
+          mapRef.current?.jumpTo({
+            center: [target.lng, target.lat],
+            zoom: target.zoom,
+          });
+        }
+      }),
+    [router, mapRef],
+  );
 
   // A single co-located Moment skips the list and reads straight away (a real
   // history entry, so Back closes the panel); a cluster of 2+ opens the list.
@@ -190,7 +218,7 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
               points={data ?? NO_POINTS}
               selectedMomentId={selectedId ?? undefined}
               shouldFitBounds={!camera}
-              filterKey={JSON.stringify(filters)}
+              filterKey={filterKey}
               reducedMotion={reducedMotion}
               onPeek={openPeek}
               getThumb={thumbs.get}
@@ -199,15 +227,7 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
           </MapGL>
         )}
 
-        {points.isLoading && (
-          <div
-            className="jv-atlas__veil"
-            role="status"
-            aria-label="Loading map"
-          >
-            <span className="jv-atlas__veil-spinner" aria-hidden="true" />
-          </div>
-        )}
+        {points.isLoading && <AtlasMapSkeleton />}
 
         {empty && (
           <div className="jv-atlas__status">

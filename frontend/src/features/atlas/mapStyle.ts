@@ -147,7 +147,13 @@ export function useAtlasBasemap(): {
 
   const onStyleLoad = useCallback(
     (map: MapLibreMap) => {
-      mapRef.current = map;
+      if (mapRef.current !== map) {
+        mapRef.current = map;
+        // A later theme change must not load a style into a removed map.
+        map.once("remove", () => {
+          if (mapRef.current === map) mapRef.current = null;
+        });
+      }
       darkenBasemap(map, needsDarkFallback);
     },
     [needsDarkFallback],

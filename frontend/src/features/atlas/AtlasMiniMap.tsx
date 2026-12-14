@@ -1,5 +1,7 @@
+import { MapPinned } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { useEffect } from "react";
+import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
 import { useAtlasBasemap } from "./mapStyle";
 
@@ -40,6 +42,14 @@ export function AtlasMiniMap({
       initialCenter={[lng, lat]}
       initialZoom={12}
       onStyleLoad={onStyleLoad}
+      unsupported={
+        <div className="jv-atlas__status">
+          <StatusView
+            icon={<MapPinned size={20} />}
+            title="This browser can’t draw the map"
+          />
+        </div>
+      }
       className="jv-atlas-detail__gl"
     >
       <MiniMapMarker lat={lat} lng={lng} />

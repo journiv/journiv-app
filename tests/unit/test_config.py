@@ -425,6 +425,11 @@ class TestPostgresCredentials:
 class TestMapStyleUrl:
     """MAP_STYLE_URL / MAP_STYLE_URL_DARK for the Atlas basemap."""
 
+    @pytest.fixture(autouse=True)
+    def _no_exported_values(self, monkeypatch):
+        monkeypatch.delenv("MAP_STYLE_URL", raising=False)
+        monkeypatch.delenv("MAP_STYLE_URL_DARK", raising=False)
+
     def _make(self, **kwargs):
         return make_settings(
             secret_key="test-secret-key-for-testing-only-32-chars",
@@ -455,6 +460,14 @@ class TestMapStyleUrl:
         assert settings.map_style_url == (
             "https://tiles.openfreemap.org/styles/liberty"
         )
+
+    def test_network_path_url_gets_https_and_a_path_is_kept(self):
+        settings = self._make(
+            map_style_url="//maps.example.com/style.json",
+            map_style_url_dark="/static/night.json",
+        )
+        assert settings.map_style_url == "https://maps.example.com/style.json"
+        assert settings.map_style_url_dark == "/static/night.json"
 
     def test_blank_dark_is_none(self):
         settings = self._make(map_style_url_dark="  ")

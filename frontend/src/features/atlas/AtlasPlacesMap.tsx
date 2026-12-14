@@ -1,9 +1,11 @@
+import { MapPinned } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type {
   AtlasPlace,
   AtlasUnnamedBucket,
 } from "../../api/generated/types.gen";
+import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
 import { useAtlasBasemap } from "./mapStyle";
 
@@ -166,7 +168,10 @@ function PlacesMarkers({
     fittedFilter.current = filterKey;
     const view = map.getBounds();
     const inView = [...named, ...unnamed].some((p) =>
-      view.contains([p.centroid_lng, p.centroid_lat]),
+      // The view can run past 180° when the map shows two worlds.
+      [0, 360, -360].some((turn) =>
+        view.contains([p.centroid_lng + turn, p.centroid_lat]),
+      ),
     );
     if (first || !inView) {
       map.fitBounds(bounds, { padding: 64, maxZoom: 13, animate: false });
@@ -215,6 +220,15 @@ export function AtlasPlacesMap({
       style={styleUrl}
       label="Map of your places"
       onStyleLoad={onStyleLoad}
+      unsupported={
+        <div className="jv-atlas__status">
+          <StatusView
+            icon={<MapPinned size={20} />}
+            title="This browser can’t draw the map"
+            description="The map needs WebGL, which is turned off or not supported here. The list still works."
+          />
+        </div>
+      }
       className="jv-atlas__places-gl"
     >
       <PlacesMarkers

@@ -54,7 +54,8 @@ component state; only a single-Moment peek (`sel`) is deep-linkable.
 
 `AtlasPage` and `AtlasPlaceDetailPage` gate on `usePlusCapability()`:
 
-- `plus.loading` → skeleton.
+- `plus.loading` → skeleton under the compact page bar.
+- `plus.failed` → an error with a retry; the license state is unknown.
 - `!plus.isSupporter` → `AtlasLocked`, mirroring the Tag-analytics locked pattern
   (docs/features/library.md):
   - `plus.available && !isSupporter` → upsell over a static sample map, with a
@@ -185,6 +186,9 @@ Contract notes the frontend relies on:
   - a **user-driven** `moveend` (drag/zoom — `event.originalEvent` set) → writes
     `c=lat,lng,zoom` (`replace`). Programmatic moves (`fitBounds`, cluster
     `easeTo`) are ignored, so they don't race the first-load fit.
+  - browser **Back / Forward** → the map jumps to the URL's `c`. Other changes of
+    `c` are the map's own writes and are not applied.
+  - a **filter change** closes the panel and drops the peek list.
   - first load with data and no `c` → `fitBounds` to the point bounds. A later
     filter change moves the camera only when no matching moment is in view.
 - **Peek → panel flow** (`AtlasMap` state machine):
@@ -259,7 +263,8 @@ atlasFilters(search))`, `enabled: plus.isSupporter`:
 - an `IntersectionObserver` sentinel plus an explicit "Load more" button.
 
 States: skeletons while loading; `isPlusLocked` → locked message; `404` →
-"That place isn't here" with a back link; other errors → retry.
+"That place isn't here" with a back link; other errors → retry. A later page that
+fails keeps the loaded moments; only its button retries it.
 
 ## Reading panel — `AtlasReaderPanel`
 
@@ -271,7 +276,8 @@ flex sibling of `.jv-atlas__map` inside `.jv-atlas__body`:
   ≤1100px). The map takes the rest and stays interactive; `MapGL`'s
   `ResizeObserver` re-fits it as the panel mounts/unmounts.
 - **≤ 860px** — `position: absolute; inset: 0` over the map area, with a Back
-  control. The map keeps running behind it.
+  control. The covered map is `visibility: hidden`, so the keyboard cannot reach
+  it, and keeps its size.
 
 The presentation switch is **pure CSS at the allowed breakpoints** — no
 viewport check in feature code (DESIGN.md). It is not a modal on wide screens;
@@ -376,8 +382,9 @@ any maplibre-gl major upgrade.
 
 The MapLibre GL canvas is a documented allowed divergence (DESIGN.md) — it is
 not a Base Vega primitive. Every **control** over the map is still a Base Vega
-`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`; basemap colours are
-token-derived and themed; markers follow the global states table; brand blue
+`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`, except MapLibre's own
+zoom and attribution controls; basemap colours belong to the provider's style,
+with a fixed dark palette as the fallback; markers follow the global states table; brand blue
 never colours a marker. Feature CSS is scoped to `src/features/atlas/atlas.css`
 and uses only the allowed breakpoints.
 
@@ -390,9 +397,6 @@ and uses only the allowed breakpoints.
   journeys, and the light/dark visual pass at 1440 / 1024 / 390, are blocked on
   a supporter-tier worker fixture (and a `data.moment` option for location).
 - No date picker: past years can only be reached through a `from` / `to` link.
-- `AtlasReaderPanel` on compact covers the map but is not a focus trap — Tab can
-  reach the (hidden) map controls behind it. `Escape` and the Back control work;
-  a full trap would need the `Drawer` primitive.
 - Deep-linking `?sel=` while the points query is failing shows the map error
   without the panel (the panel is skipped in `AtlasMap`'s error return).
 - `locationLabel` (`src/components/journiv/MomentMeta.tsx`) was **not** lifted to

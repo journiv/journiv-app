@@ -45,9 +45,10 @@ const AtlasPlacesMap = lazy(async () => ({
 }));
 
 function sortNamed(rows: AtlasPlace[], sort: Sort): AtlasPlace[] {
-  if (sort === "count") return rows;
   const copy = [...rows];
-  if (sort === "recent") {
+  if (sort === "count") {
+    copy.sort((a, b) => b.moment_count - a.moment_count);
+  } else if (sort === "recent") {
     copy.sort((a, b) => b.last_logged_date.localeCompare(a.last_logged_date));
   } else {
     copy.sort((a, b) => a.label.localeCompare(b.label));
@@ -59,9 +60,10 @@ function sortBuckets(
   rows: AtlasUnnamedBucket[],
   sort: Sort,
 ): AtlasUnnamedBucket[] {
-  if (sort === "count") return rows;
   const copy = [...rows];
-  if (sort === "recent") {
+  if (sort === "count") {
+    copy.sort((a, b) => b.moment_count - a.moment_count);
+  } else if (sort === "recent") {
     copy.sort((a, b) => b.last_logged_date.localeCompare(a.last_logged_date));
   } else {
     copy.sort((a, b) => a.approx_label.localeCompare(b.approx_label));

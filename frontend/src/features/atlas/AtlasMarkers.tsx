@@ -76,6 +76,12 @@ function pointElement(point: AtlasPoint): HTMLButtonElement {
   return el;
 }
 
+function paintSelected(el: HTMLElement, selected: boolean) {
+  el.classList.toggle("is-selected", selected);
+  if (selected) el.setAttribute("aria-current", "true");
+  else el.removeAttribute("aria-current");
+}
+
 /** Paint a media pin with its signed thumbnail, or leave it a plain tile. */
 function paintThumb(
   el: HTMLElement,
@@ -124,6 +130,10 @@ export function AtlasMarkers({
   const map = useMapGL();
   const markers = useRef(new Map<string, maplibregl.Marker>());
   const fittedFilter = useRef<string | null>(null);
+  /** What each pin was drawn from, to notice an edited moment. */
+  const drawn = useRef(new Map<string, string>());
+  const filterKeyRef = useRef(filterKey);
+  filterKeyRef.current = filterKey;
   const pointsRef = useRef(points);
   pointsRef.current = points;
   const selectedRef = useRef(selectedMomentId);
@@ -171,14 +181,19 @@ export function AtlasMarkers({
         | maplibregl.GeoJSONSource
         | undefined;
       if (!source) return;
+      // The answers come later; by then the filters may have changed.
+      const scope = filterKeyRef.current;
+      const stale = () => disposed || filterKeyRef.current !== scope;
       source
         .getClusterExpansionZoom(clusterId)
         .then((zoom) => {
+          if (stale()) return;
           const current = map.getZoom();
           const leaves = () =>
             source
               .getClusterLeaves(clusterId, pointsRef.current.length, 0)
-              .then((features) =>
+              .then((features) => {
+                if (stale()) return;
                 onPeekRef.current(
                   features
                     .map((f) => {
@@ -193,8 +208,8 @@ export function AtlasMarkers({
                     .sort((a, b) =>
                       b.logged_at_utc.localeCompare(a.logged_at_utc),
                     ),
-                ),
-              )
+                );
+              })
               .catch(() => undefined);
           if (zoom > SAME_SPOT_ZOOM || zoom - current < 0.5) {
             void leaves();
@@ -249,6 +264,11 @@ export function AtlasMarkers({
         seen.add(key);
 
         let marker = markers.current.get(key);
+        const look = isCluster ? "" : JSON.stringify(props);
+        if (marker && drawn.current.get(key) !== look) {
+          marker.remove();
+          marker = undefined;
+        }
         if (!marker) {
           if (isCluster) {
             const el = clusterElement();
@@ -272,6 +292,7 @@ export function AtlasMarkers({
           }
           marker.addTo(map);
           markers.current.set(key, marker);
+          drawn.current.set(key, look);
         } else {
           // Cluster ids are reused when the filters change the point set, so a
           // known id can be a different cluster in a different place.
@@ -283,10 +304,7 @@ export function AtlasMarkers({
         } else {
           const el = marker.getElement();
           if (el.dataset.mediaId) visibleMedia.push(el.dataset.mediaId);
-          el.classList.toggle(
-            "is-selected",
-            props.moment_id === selectedRef.current,
-          );
+          paintSelected(el, props.moment_id === selectedRef.current);
           paintThumb(el, getThumbRef.current);
         }
       }
@@ -294,6 +312,7 @@ export function AtlasMarkers({
         if (!seen.has(key)) {
           marker.remove();
           markers.current.delete(key);
+          drawn.current.delete(key);
         }
       }
       onVisibleMediaRef.current(visibleMedia);
@@ -320,6 +339,7 @@ export function AtlasMarkers({
       map.off("style.load", ensureSource);
       for (const marker of markers.current.values()) marker.remove();
       markers.current.clear();
+      drawn.current.clear();
     };
   }, [map]);
 
@@ -355,9 +375,7 @@ export function AtlasMarkers({
   useEffect(() => {
     for (const [key, marker] of markers.current) {
       if (!key.startsWith("p:")) continue;
-      marker
-        .getElement()
-        .classList.toggle("is-selected", key === `p:${selectedMomentId}`);
+      paintSelected(marker.getElement(), key === `p:${selectedMomentId}`);
     }
   }, [selectedMomentId]);
 

@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures/test";
 /** Atlas (`/atlas`) is a Journiv **Plus** surface. The e2e harness provisions
  *  authenticated **non-Plus** workers only and this backend has no compiled
  *  Plus module, so what a real browser can prove deterministically here is the
- *  route wiring and the locked preview — both variants. The licensed
+ *  route wiring and the locked preview (the upsell variant is in Vitest). The licensed
  *  Map → peek → Reader and Places → detail → Reader journeys, and the
  *  light/dark visual pass, are blocked on a supporter-tier worker fixture
  *  (docs/features/atlas.md "Known gaps"); AtlasPage.test.tsx covers the licensed
@@ -37,36 +37,6 @@ test.describe("Atlas", { tag: "@smoke" }, () => {
     await expect(
       atlas.getByRole("link", { name: "Learn about Plus" }),
     ).toHaveCount(0);
-  });
-
-  test("an available-but-unlicensed instance shows the upsell", async ({
-    page,
-  }) => {
-    // Fetch the real /instance/config and flip only the Plus block, so the
-    // intercepted schema stays honest (mirrors auth/signup.spec.ts).
-    await page.route("**/api/v1/instance/config", async (route) => {
-      const response = await route.fetch();
-      const config = await response.json();
-      await route.fulfill({
-        json: {
-          ...config,
-          plus: {
-            ...config.plus,
-            available: true,
-            tier: "member",
-            upgrade_url: "https://journiv.com/plus",
-          },
-        },
-      });
-    });
-
-    await page.goto("/atlas");
-
-    const atlas = page.getByRole("main", { name: "Map" });
-    await expect(atlas.getByText("Map is part of Journiv Plus")).toBeVisible();
-    await expect(
-      atlas.getByRole("link", { name: "Learn about Plus" }),
-    ).toHaveAttribute("href", "https://journiv.com/plus");
   });
 
   test.describe("signed out", () => {

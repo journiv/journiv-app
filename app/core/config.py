@@ -193,6 +193,9 @@ class Settings(BaseSettings):
             v = v.strip()
         if not v:
             return DEFAULT_MAP_STYLE_URL if info.field_name == 'map_style_url' else None
+        # "//host/style.json" is another site, so the security policy needs its origin.
+        if isinstance(v, str) and v.startswith("//"):
+            v = f"https:{v}"
         return v
 
     # Application configuration

@@ -72,7 +72,8 @@ export function AtlasPlaceDetailPage() {
   // Infinite scroll.
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !query.hasNextPage) return;
+    // After a failed page only the button tries again, or this would loop.
+    if (!node || !query.hasNextPage || query.isFetchNextPageError) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries[0]?.isIntersecting && !query.isFetchingNextPage) {
         void query.fetchNextPage();
@@ -80,7 +81,12 @@ export function AtlasPlaceDetailPage() {
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [query.hasNextPage, query.isFetchingNextPage, query.fetchNextPage]);
+  }, [
+    query.hasNextPage,
+    query.isFetchingNextPage,
+    query.isFetchNextPageError,
+    query.fetchNextPage,
+  ]);
 
   const backLink = (
     <Link
@@ -130,7 +136,11 @@ export function AtlasPlaceDetailPage() {
     );
   }
 
-  if (query.isError) {
+  // A later page that fails leaves the loaded moments in place (see below).
+  if (
+    query.isError &&
+    (!query.isFetchNextPageError || isPlusLocked(query.error))
+  ) {
     if (isPlusLocked(query.error)) {
       return frame(
         <StatusView
@@ -277,12 +287,19 @@ export function AtlasPlaceDetailPage() {
 
       {query.hasNextPage && (
         <div ref={sentinel} className="jv-atlas-detail__more">
+          {query.isFetchNextPageError && (
+            <p role="alert">The next moments could not be loaded.</p>
+          )}
           <Button
             variant="secondary"
             onClick={() => query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
           >
-            {query.isFetchingNextPage ? "Loading…" : "Load more"}
+            {query.isFetchingNextPage
+              ? "Loading…"
+              : query.isFetchNextPageError
+                ? "Try again"
+                : "Load more"}
           </Button>
         </div>
       )}

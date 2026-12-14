@@ -12,8 +12,8 @@ def test_instance_config_exposes_map_style_url(api_client):
     """The Atlas frontend loads the basemap style directly from this URL."""
     payload = api_client.request("GET", "/instance/config", expected=(200,)).json()
 
-    assert "map_style_url" in payload
-    assert payload["map_style_url"].startswith("http")
+    # A path on this server is allowed too, so don't expect "http".
+    assert isinstance(payload["map_style_url"], str) and payload["map_style_url"]
     assert "map_style_url_dark" in payload  # present, may be null
 
 
