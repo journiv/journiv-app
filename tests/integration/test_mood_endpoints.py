@@ -2,6 +2,7 @@
 Mood API coverage.
 """
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from tests.integration.helpers import (
@@ -256,3 +257,81 @@ def test_recreating_deleted_mood_reactivates_existing_row(
     moods = api_client.get_moods_by_name(api_user.access_token, name=name)
     assert len(moods) == 1
     assert moods[0]["id"] == original["id"]
+
+
+def test_overlapping_group_changes_keep_each_other(
+    api_client: JournivApiClient, api_user: ApiUser
+):
+    """Adding different moods to one group at once must not lose any of them."""
+    token = api_user.access_token
+    moods = [
+        api_client.create_mood(token, name=f"Overlap {i} {uuid.uuid4().hex[:6]}", score=3)
+        for i in range(8)
+    ]
+    group = api_client.create_mood_group(token, name=f"Overlap {uuid.uuid4().hex[:6]}")
+
+    def add(mood_id: str) -> int:
+        # Two requests per mood, so identical changes overlap as well.
+        return api_client.request(
+            "PUT",
+            f"/moods/groups/{group['id']}",
+            token=token,
+            json={"add_mood_ids": [mood_id]},
+        ).status_code
+
+    ids = [mood["id"] for mood in moods]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert set(pool.map(add, ids * 2)) == {200}
+
+    saved = api_client.get_mood_group_by_name(token, name=group["name"])
+    assert saved is not None
+    assert sorted(mood["id"] for mood in saved["moods"]) == sorted(ids)
+
+
+def test_update_mood_clears_colour_and_icon_only_when_sent_as_null(
+    api_client: JournivApiClient, api_user: ApiUser
+):
+    """null clears an optional field; a field left out stays as it is."""
+    token = api_user.access_token
+    mood = api_client.create_mood(
+        token,
+        name=f"Colourful {uuid.uuid4().hex[:6]}",
+        score=4,
+        icon="mood",
+        color_value=0x3B82F6,
+    )
+
+    def update(**fields) -> dict:
+        api_client.request(
+            "PUT", f"/moods/{mood['id']}", token=token, json=fields, expected=(200,)
+        )
+        return api_client.request(
+            "GET", f"/moods/{mood['id']}", token=token, expected=(200,)
+        ).json()
+
+    renamed = update(name=f"Renamed {uuid.uuid4().hex[:6]}")
+    assert (renamed["icon"], renamed["color_value"]) == ("mood", 0x3B82F6)
+
+    no_colour = update(color_value=None)
+    assert (no_colour["icon"], no_colour["color_value"]) == ("mood", None)
+
+    no_icon = update(icon=None)
+    assert (no_icon["icon"], no_icon["color_value"]) == (None, None)
+
+    # Required fields can't be cleared, so null leaves them unchanged.
+    unchanged = update(name=None, score=None)
+    assert (unchanged["name"], unchanged["score"]) == (renamed["name"], 4)
+
+
+def test_new_mood_group_goes_after_the_starter_group(
+    api_client: JournivApiClient, api_user: ApiUser
+):
+    """A group created without a position is listed last."""
+    token = api_user.access_token
+    names = [f"Group {i} {uuid.uuid4().hex[:6]}" for i in range(2)]
+    for name in names:
+        api_client.create_mood_group(token, name=name)
+
+    listed = [group["name"] for group in api_client.list_mood_groups(token)]
+    assert len(listed) == 3
+    assert listed[1:] == names

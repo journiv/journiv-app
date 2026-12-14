@@ -341,6 +341,12 @@
   background: var(--muted);
 }
 
+/* The dialog body already scrolls. A second, capped scroller inside it cut the
+   list off between rows with nothing to show there was more. */
+.jv-library-checklist--full {
+  max-height: none;
+}
+
 .jv-library-checklist--people {
   border-block: 1px solid var(--border);
   padding-block: var(--space-2);

@@ -50,13 +50,27 @@ preserves existing moment links. Use actual create/update/delete operations;
 generated reorder endpoints are not an instruction to add UI reorder controls.
 
 Goals use the existing Goal contract and history dialog. Moods are identity
-colours/names rather than a presumed emotional scale. Tags use their existing
+colours/names rather than a presumed emotional scale.
+
+Like people, a mood can be in several groups. Its form lists the groups, and a
+group's menu offers “Add mood to group” and “Choose moods”. The API has no
+groups field on a mood: membership is written on the group, with `add_mood_ids`
+and `remove_mood_ids`. Send only the moods the user changed. Never send the full
+`mood_ids` list from here: it would undo a change made on another device. The
+server files every new mood in the starter group; creating one with a group
+choice then moves it to exactly the chosen groups, and with no choice leaves it
+there. If the mood is saved but its groups fail, the form switches to editing
+the saved mood, so trying again cannot create a second one.
+
+Tags use their existing
 detail workspace and scoped Timeline action. Data marks stay minimal and
 feature-local until another surface needs them.
 
 ## Known gaps
 
 - Mood colours are identity, not valence; use category/score for meaning.
+- Mood groups organise this page only. The mood pickers in Quick Log and Moment
+  details show one flat list.
 - Immich people cannot change sync_enabled after import, face suggestions are
   synchronous, empty suggestions are unexplained, and imported people lack an
   appearance count.

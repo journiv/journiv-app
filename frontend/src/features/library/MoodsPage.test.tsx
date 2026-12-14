@@ -264,9 +264,385 @@ describe("Library · Moods", () => {
         name: "Workday",
         color_value: 4282090230,
         icon: null,
-        position: 1,
       }),
     );
+  });
+
+  describe("group membership", () => {
+    const work: MoodGroupWithMoodsResponse = {
+      ...dailyMoods,
+      id: "group-work",
+      name: "Work",
+      position: 20,
+      moods: [],
+    };
+    const calm: MoodResponse = {
+      ...good,
+      id: "mood-calm",
+      name: "Calm",
+      color_value: null,
+    };
+    /** What the server returns once it has filed Calm in the starter group. */
+    const afterCreate = [
+      { ...dailyMoods, moods: [...starterMoods, calm] },
+      work,
+    ];
+
+    beforeEach(() => {
+      vi.mocked(api.moodGroups).mockResolvedValue([dailyMoods, work]);
+      vi.mocked(api.createMood).mockImplementation(async () => {
+        vi.mocked(api.moodGroups).mockResolvedValue(afterCreate);
+        return calm;
+      });
+    });
+
+    async function openGroupAction(group: string, action: string) {
+      await userEvent.click(
+        await screen.findByRole("button", { name: `${group} group actions` }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: action }),
+      );
+    }
+
+    it("moves a new mood from the starter group to the chosen one", async () => {
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      const dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      expect(
+        within(dialog)
+          .getByRole("checkbox", { name: "Work" })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        ["group-daily", { remove_mood_ids: ["mood-calm"] }],
+        ["group-work", { add_mood_ids: ["mood-calm"] }],
+      ]);
+    });
+
+    it("leaves placement to the server when no group is chosen", async () => {
+      await view();
+      await userEvent.click(screen.getByRole("button", { name: "Add mood" }));
+      const dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+    });
+
+    it("moves an existing mood without rewriting its definition", async () => {
+      await view();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Good actions" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Edit mood" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Edit Good" });
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Daily Moods" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Work" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        ["group-daily", { remove_mood_ids: [good.id] }],
+        ["group-work", { add_mood_ids: [good.id] }],
+      ]);
+      expect(api.updateMood).not.toHaveBeenCalled();
+    });
+
+    it("retries a failed group save on the created mood", async () => {
+      vi.mocked(api.updateMoodGroup).mockRejectedValueOnce(
+        new Error("network"),
+      );
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.selectOptions(
+        within(dialog).getByLabelText("Feeling score"),
+        "4",
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      dialog = await screen.findByRole("dialog", { name: "Edit Calm" });
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "could not be saved",
+      );
+      vi.mocked(api.updateMoodGroup).mockClear();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(api.updateMoodGroup).mock.calls).toEqual([
+        ["group-daily", { remove_mood_ids: ["mood-calm"] }],
+        ["group-work", { add_mood_ids: ["mood-calm"] }],
+      ]);
+    });
+
+    it("changes nothing when a chosen group was deleted elsewhere", async () => {
+      vi.mocked(api.createMood).mockImplementation(async () => {
+        vi.mocked(api.moodGroups).mockResolvedValue([afterCreate[0]]);
+        return calm;
+      });
+      await view();
+      await openGroupAction("Work", "Add mood to group");
+      let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+      await userEvent.type(within(dialog).getByLabelText("Mood name"), "Calm");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Add mood" }),
+      );
+
+      dialog = await screen.findByRole("dialog", { name: "Edit Calm" });
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "no longer exists",
+      );
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(
+          within(dialog).queryByRole("checkbox", { name: "Work" }),
+        ).toBeNull(),
+      );
+
+      // The deleted group must not block the next try.
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Daily Moods" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(api.createMood).toHaveBeenCalledTimes(1);
+      expect(api.updateMoodGroup).not.toHaveBeenCalled();
+    });
+
+    it("saves a name put back after the groups failed to save", async () => {
+      vi.mocked(api.updateMood).mockImplementation(async (_, body) => ({
+        ...good,
+        name: body.name ?? good.name,
+      }));
+      vi.mocked(api.updateMoodGroup).mockRejectedValueOnce(
+        new Error("network"),
+      );
+      await view();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Good actions" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Edit mood" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Edit Good" });
+      const name = within(dialog).getByLabelText("Mood name");
+      await userEvent.clear(name);
+      await userEvent.type(name, "Better");
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Work" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await within(dialog).findByRole("alert");
+
+      await userEvent.clear(name);
+      await userEvent.type(name, "Good");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Save" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(
+        vi.mocked(api.updateMood).mock.calls.map(([, body]) => body.name),
+      ).toEqual(["Better", "Good"]);
+    });
+
+    it.each(["succeeds", "fails"])(
+      "leaves a newer form alone when a dismissed save %s",
+      async (outcome) => {
+        let finishCreate = (_: MoodResponse) => {};
+        vi.mocked(api.createMood).mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              finishCreate = resolve;
+            }),
+        );
+        if (outcome === "fails")
+          vi.mocked(api.updateMoodGroup).mockRejectedValue(
+            new Error("network"),
+          );
+        await view();
+        await openGroupAction("Work", "Add mood to group");
+        let dialog = await screen.findByRole("dialog", { name: "Add mood" });
+        await userEvent.type(
+          within(dialog).getByLabelText("Mood name"),
+          "Calm",
+        );
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: "Add mood" }),
+        );
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: "Cancel" }),
+        );
+        await userEvent.click(screen.getByRole("button", { name: "Add mood" }));
+        dialog = await screen.findByRole("dialog", { name: "Add mood" });
+        await userEvent.type(
+          within(dialog).getByLabelText("Mood name"),
+          "Second",
+        );
+
+        const reads = vi.mocked(api.moods).mock.calls.length;
+        finishCreate(calm);
+        // The page refreshes once the first save has finished either way.
+        await waitFor(() =>
+          expect(vi.mocked(api.moods).mock.calls.length).toBeGreaterThan(reads),
+        );
+
+        dialog = screen.getByRole("dialog", { name: "Add mood" });
+        const name = within(dialog).getByLabelText(
+          "Mood name",
+        ) as HTMLInputElement;
+        expect(name.value).toBe("Second");
+        expect(within(dialog).queryByRole("alert")).toBeNull();
+      },
+    );
+
+    it("chooses the moods in a group from its menu", async () => {
+      await view();
+      await openGroupAction("Work", "Choose moods");
+      const dialog = await screen.findByRole("dialog", {
+        name: "Choose moods for Work",
+      });
+      const save = within(dialog).getByRole("button", {
+        name: "Save",
+      }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Good" }),
+      );
+      await userEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Bad" }),
+      );
+      await userEvent.click(save);
+
+      await waitFor(() =>
+        expect(api.updateMoodGroup).toHaveBeenCalledWith("group-work", {
+          add_mood_ids: [good.id, bad.id],
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    /** Saves are applied, but the first response never arrives. */
+    function loseFirstGroupResponse(members: Set<string>) {
+      let lost = false;
+      vi.mocked(api.updateMoodGroup).mockImplementation(async (_, body) => {
+        for (const id of body.add_mood_ids ?? []) members.add(id);
+        for (const id of body.remove_mood_ids ?? []) members.delete(id);
+        if (!lost) {
+          lost = true;
+          throw new Error("response lost");
+        }
+        return work;
+      });
+    }
+
+    it("undoes an earlier choice that was saved without a response", async () => {
+      const members = new Set<string>();
+      loseFirstGroupResponse(members);
+      await view();
+      await openGroupAction("Work", "Choose moods");
+      const dialog = await screen.findByRole("dialog");
+      const toggle = (name: string) =>
+        userEvent.click(within(dialog).getByRole("checkbox", { name }));
+      const save = () =>
+        userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+      await toggle("Good");
+      await save();
+      await within(dialog).findByRole("alert");
+      expect([...members]).toEqual([good.id]);
+      // Added on another device meanwhile: not this dialog's to remove.
+      members.add(meh.id);
+
+      await toggle("Good");
+      await toggle("Bad");
+      await save();
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect([...members].sort()).toEqual([bad.id, meh.id].sort());
+    });
+
+    it("restores a member whose removal was saved without a response", async () => {
+      const members = new Set(starterMoods.map((mood) => mood.id));
+      loseFirstGroupResponse(members);
+      await view();
+      await openGroupAction("Daily Moods", "Choose moods");
+      const dialog = await screen.findByRole("dialog");
+      const goodBox = within(dialog).getByRole("checkbox", { name: "Good" });
+      const save = within(dialog).getByRole("button", { name: "Save" });
+      await userEvent.click(goodBox);
+      await userEvent.click(save);
+      await within(dialog).findByRole("alert");
+      expect(members.has(good.id)).toBe(false);
+
+      await userEvent.click(goodBox);
+      await userEvent.click(save);
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(members.size).toBe(starterMoods.length);
+    });
+
+    it("sends a restored name when the first save lost its response", async () => {
+      let savedName = good.name;
+      vi.mocked(api.updateMood)
+        .mockImplementationOnce(async (_, body) => {
+          savedName = body.name ?? savedName;
+          throw new Error("response lost");
+        })
+        .mockImplementation(async (_, body) => {
+          savedName = body.name ?? savedName;
+          return { ...good, name: savedName };
+        });
+      await view();
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Good actions" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Edit mood" }),
+      );
+      const dialog = await screen.findByRole("dialog", { name: "Edit Good" });
+      const name = within(dialog).getByLabelText("Mood name");
+      const save = within(dialog).getByRole("button", { name: "Save" });
+      await userEvent.clear(name);
+      await userEvent.type(name, "Better");
+      await userEvent.click(save);
+      await within(dialog).findByRole("alert");
+      expect(savedName).toBe("Better");
+
+      await userEvent.clear(name);
+      await userEvent.type(name, "Good");
+      await userEvent.click(save);
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(savedName).toBe("Good");
+    });
   });
 
   it("confirms soft deletion and refreshes moods and groups", async () => {

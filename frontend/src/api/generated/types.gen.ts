@@ -3657,8 +3657,22 @@ export type MoodGroupUpdate = {
     position?: number | null;
     /**
      * Mood Ids
+     *
+     * Replaces the group's whole mood list. To change only some moods, use add_mood_ids and remove_mood_ids: they can't undo a change made elsewhere at the same time.
      */
     mood_ids?: Array<string> | null;
+    /**
+     * Add Mood Ids
+     *
+     * Moods to add to the end of the group. Can't be combined with mood_ids.
+     */
+    add_mood_ids?: Array<string> | null;
+    /**
+     * Remove Mood Ids
+     *
+     * Moods to remove from the group. Can't be combined with mood_ids.
+     */
+    remove_mood_ids?: Array<string> | null;
 };
 
 /**
