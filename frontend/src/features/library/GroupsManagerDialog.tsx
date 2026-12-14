@@ -52,9 +52,8 @@ function countLabel(count: number, singular: string, plural: string) {
  * One dialog, three views: the group list (rename / recolour / delete each,
  * plus New group), the appearance form, and a delete confirmation. Views swap
  * in place — no stacked large modals (docs/features/journals.md). Entity assignment is not
- * edited here: People and Moods own many-to-many membership in their own forms
- * and group menus, while an Activity / Goal chooses its single optional group
- * in its own form.
+ * edited here: People owns many-to-many membership on each person, while an
+ * Activity / Goal / Mood chooses its single optional group in its own form.
  */
 export function GroupsManagerDialog({
   groups,

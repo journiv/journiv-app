@@ -68,10 +68,6 @@ must not be used to update the committed specification. Start a Plus-enabled
 backend, run the standard `api:pull` workflow above, re-minify the specification,
 run `api:generate`, and commit both the regenerated specification and client.
 
-`tests/unit/test_openapi_snapshot.py` fails when the committed specification
-differs from the backend. It ignores the version number and the Plus routes,
-because CI does not have the Plus binary.
-
 `ApiError` preserves HTTP status. Treat an unavailable request as unavailable,
 not as proof that a resource was deleted. Keep user-visible errors human and
 never silently discard a failed action.

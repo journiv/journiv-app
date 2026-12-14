@@ -15,7 +15,7 @@ from fastapi import (
     status,
 )
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jwt import PyJWTError
+from jose import JWTError
 from sqlmodel import Session
 
 from app.api.dependencies import get_current_user_optional
@@ -294,7 +294,7 @@ async def refresh_token(
 
     except HTTPException:
         raise
-    except PyJWTError as e:
+    except JWTError as e:
         log_error(e, request_id=None)
         raise HTTPException(
             status_code=401,

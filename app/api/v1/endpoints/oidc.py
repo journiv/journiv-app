@@ -9,7 +9,6 @@ from urllib.parse import urlencode, urlparse
 from authlib.integrations.starlette_client import OAuthError
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
-from joserfc.errors import JoseError
 from sqlmodel import Session, select
 
 from app.core.auth_cookies import (
@@ -159,7 +158,7 @@ async def oidc_login(request: Request):
     responses={
         307: {"description": "Redirect to the SPA with a one-time login ticket"},
         400: {
-            "description": "Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims"
+            "description": "Invalid or expired state parameter, token exchange failed, invalid nonce, or missing OIDC claims"
         },
         403: {"description": "User provisioning failed"},
         404: {"description": "OIDC authentication is not enabled"},
@@ -200,14 +199,9 @@ async def oidc_callback(
         raise HTTPException(
             status_code=400, detail=f"OIDC authentication failed: {exc.error}"
         ) from None
-    except JoseError as exc:
-        # Bad signature, wrong nonce, issuer or audience, expired, and so on
-        log_error(f"OIDC ID token rejected: {exc}")
-        raise HTTPException(
-            status_code=400, detail="OIDC authentication failed: invalid ID token"
-        ) from None
 
     # Extract claims from ID token or userinfo
+    token.get("id_token")
     claims = token.get("userinfo") or token.get("id_token_claims") or {}
 
     # Some providers require an explicit userinfo call

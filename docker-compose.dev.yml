@@ -20,10 +20,7 @@ x-base-env: &base-env
   ALLOW_INSECURE_COOKIE_AUTH_OVER_HTTP: "true"
 
 x-dev-common: &dev-common
-  build:
-    context: .
-    args:
-      INSTALL_DEV: "true"
+  build: .
   env_file:
     - .env
   volumes:

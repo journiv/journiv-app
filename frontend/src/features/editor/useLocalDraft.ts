@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
 import { canonicalizeDeltaForDraft } from "./draftCanonical";
 import {
@@ -129,11 +123,6 @@ export function useLocalDraft({
    */
   const stored = useRef(false);
   /**
-   * Edits were reported that no completed write holds yet. Teardown writes only
-   * then, so leaving a recovered draft untouched does not rewrite the copy.
-   */
-  const unstored = useRef(false);
-  /**
    * Set by `remove()`. A confirmed save and an explicit discard both delete the
    * record and then leave the editor — and leaving runs the teardown flush.
    * Without this latch that flush can write the record straight back, and a
@@ -141,13 +130,6 @@ export function useLocalDraft({
    * later edit re-arms it, because that edit is worth keeping.
    */
   const retired = useRef(false);
-  /**
-   * Set by `restore()` and `discard()`, and stronger than `retired`: an edit
-   * does not re-arm it. Cancel has discarded the edits, so nothing after it may
-   * store them again — not a keystroke before the editor closes, and not the
-   * edits Cancel itself makes when it takes unfinished uploads out.
-   */
-  const closing = useRef(false);
   // Everything a write needs, read at write time rather than captured when the
   // write was scheduled — otherwise a flush would persist a stale document.
   const latest = useRef({
@@ -245,7 +227,7 @@ export function useLocalDraft({
   }, []);
 
   const write = useCallback(async () => {
-    if (retired.current || closing.current) return;
+    if (retired.current) return;
     const next = snapshot();
     if (next.kind === "nothing") return;
     if (next.kind === "unsupported") {
@@ -254,8 +236,6 @@ export function useLocalDraft({
     }
     const { record } = next;
     if (mounted.current) setStatus("saving");
-    // Cleared before the write, so an edit made during it counts as unstored.
-    unstored.current = false;
     try {
       await draftRepository.write(record);
       if (mounted.current) {
@@ -264,14 +244,12 @@ export function useLocalDraft({
       }
       // Announced once, and only for a write that actually landed — the editor
       // puts the draft id in the URL from this, and there should be nothing in
-      // the URL to come back to until there is really something stored. Never
-      // after the editor has gone: that would navigate straight back into it.
+      // the URL to come back to until there is really something stored.
       if (!stored.current) {
         stored.current = true;
-        if (mounted.current) latest.current.onFirstStore?.();
+        latest.current.onFirstStore?.();
       }
     } catch (error) {
-      unstored.current = true;
       if (!mounted.current) return;
       setStatus(
         error instanceof DraftStorageError && error.unavailable
@@ -290,7 +268,6 @@ export function useLocalDraft({
   /** Write in a moment, unless something else changes first. */
   const schedule = useCallback(() => {
     retired.current = false;
-    unstored.current = true;
     cancelPending();
     timer.current = window.setTimeout(() => {
       timer.current = null;
@@ -302,8 +279,7 @@ export function useLocalDraft({
    * Forget the local copy.
    *
    * Only two things may call this: a CONFIRMED server save, and the user
-   * explicitly discarding (through `discard`). Never a failure, never a
-   * timestamp comparison.
+   * explicitly discarding. Never a failure, never a timestamp comparison.
    */
   const remove = useCallback(async () => {
     cancelPending();
@@ -324,39 +300,8 @@ export function useLocalDraft({
     }
   }, [cancelPending]);
 
-  /**
-   * Cancel: forget the local copy, and store nothing more from this editor.
-   */
-  const discard = useCallback(() => {
-    closing.current = true;
-    return remove();
-  }, [remove]);
-
-  /**
-   * Put the local copy back to how it was when the editor opened. For Cancel on
-   * a draft reopened from Drafts: the edits go, the draft does not. Nothing is
-   * stored from here on, so neither typing nor the teardown flush can undo it.
-   *
-   * Unlike `remove`, a failure rejects: the stored copy may still hold the
-   * edits, so the editor has to stay open and say so. Keeping the writing is
-   * then switched back on.
-   */
-  const restore = useCallback(
-    async (record: EditorDraftV1) => {
-      cancelPending();
-      closing.current = true;
-      try {
-        await draftRepository.write(record);
-      } catch (error) {
-        closing.current = false;
-        schedule();
-        throw error;
-      }
-    },
-    [cancelPending, schedule],
-  );
-
   useEffect(() => {
+    mounted.current = true;
     /**
      * `visibilitychange` is the one that lands. `pagehide` fires too late on
      * mobile for an async IndexedDB transaction to be certain of completing —
@@ -373,37 +318,16 @@ export function useLocalDraft({
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onPageHide);
-    };
-  }, [flush]);
-
-  /**
-   * Teardown is a flush point: leaving the editor by any route — including an
-   * in-app navigation that never fires a page lifecycle event — must not drop
-   * the last few hundred milliseconds of typing.
-   *
-   * A LAYOUT effect, and it has to be. `getDocument` reads the editing surface
-   * through a ref. React runs a parent's layout cleanups before its children's,
-   * and passive ones only after every ref is detached, so from a passive
-   * cleanup there is no document left to read and the edits are lost silently.
-   */
-  useLayoutEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
+      // Teardown is a flush point: leaving the editor by any route — including
+      // an in-app navigation that never fires a page lifecycle event — must not
+      // drop the last few hundred milliseconds of typing.
       cancelPending();
-      if (unstored.current) void write();
+      void write();
+      mounted.current = false;
     };
-  }, [cancelPending, write]);
+  }, [cancelPending, flush, write]);
 
-  return {
-    status,
-    omittedTransientUploads,
-    schedule,
-    flush,
-    remove,
-    discard,
-    restore,
-  };
+  return { status, omittedTransientUploads, schedule, flush, remove };
 }
 
 export type LocalDraftState = ReturnType<typeof useLocalDraft>;

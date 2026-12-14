@@ -3657,22 +3657,8 @@ export type MoodGroupUpdate = {
     position?: number | null;
     /**
      * Mood Ids
-     *
-     * Replaces the group's whole mood list. To change only some moods, use add_mood_ids and remove_mood_ids: they can't undo a change made elsewhere at the same time.
      */
     mood_ids?: Array<string> | null;
-    /**
-     * Add Mood Ids
-     *
-     * Moods to add to the end of the group. Can't be combined with mood_ids.
-     */
-    add_mood_ids?: Array<string> | null;
-    /**
-     * Remove Mood Ids
-     *
-     * Moods to remove from the group. Can't be combined with mood_ids.
-     */
-    remove_mood_ids?: Array<string> | null;
 };
 
 /**
@@ -5157,16 +5143,6 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
-    /**
-     * Input
-     */
-    input?: unknown;
-    /**
-     * Context
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
 };
 
 /**
@@ -5736,7 +5712,7 @@ export type OidcCallbackApiV1AuthOidcCallbackGetData = {
 
 export type OidcCallbackApiV1AuthOidcCallbackGetErrors = {
     /**
-     * Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims
+     * Invalid or expired state parameter, token exchange failed, invalid nonce, or missing OIDC claims
      */
     400: unknown;
     /**
@@ -6710,14 +6686,7 @@ export type DeleteEntryApiV1EntriesEntryIdDeleteData = {
          */
         entry_id: string;
     };
-    query?: {
-        /**
-         * Draft Only
-         *
-         * Refuse with 409 unless the entry is still a draft
-         */
-        draft_only?: boolean;
-    };
+    query?: never;
     url: '/api/v1/entries/{entry_id}';
 };
 
@@ -6734,10 +6703,6 @@ export type DeleteEntryApiV1EntriesEntryIdDeleteErrors = {
      * Entry not found
      */
     404: unknown;
-    /**
-     * `draft_only` was set and the entry is not a draft
-     */
-    409: unknown;
     /**
      * Validation Error
      */
@@ -13598,14 +13563,7 @@ export type GetPublishedEntryPubIdentifierGetData = {
          */
         identifier: string;
     };
-    query?: {
-        /**
-         * Embed
-         *
-         * Render simplified embed-friendly view
-         */
-        embed?: boolean;
-    };
+    query?: never;
     url: '/pub/{identifier}';
 };
 

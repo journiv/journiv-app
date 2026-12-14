@@ -425,8 +425,7 @@ def _resolve_signed_url(
     cache: ScopedCache,
     external_base_url: Optional[str],
 ) -> Optional[str]:
-    display_state = "display" if media.display_path else "original"
-    cache_key = f"{user_id}__{media.moment_id}__{media.id}__{display_state}"
+    cache_key = f"{user_id}__{media.moment_id}__{media.id}__original"
     cached = cache.get(cache_key, "signed_url")
     if cached:
         expires_at = cached.get("expires_at")

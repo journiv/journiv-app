@@ -14,7 +14,6 @@ from app.api.dependencies import get_current_user
 from app.core.database import get_session
 from app.core.exceptions import (
     ConcurrentModificationError,
-    EntryNotDraftError,
     EntryNotFoundError,
     JournalNotFoundError,
     ValidationError,
@@ -410,7 +409,6 @@ async def update_entry(
         401: {"description": "Not authenticated"},
         403: {"description": "Account inactive"},
         404: {"description": "Entry not found"},
-        409: {"description": "`draft_only` was set and the entry is not a draft"},
         500: {"description": "Internal server error"},
     },
 )
@@ -418,20 +416,14 @@ async def delete_entry(
     entry_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
-    draft_only: Annotated[
-        bool,
-        Query(description="Refuse with 409 unless the entry is still a draft"),
-    ] = False,
 ):
     """
     Delete an entry.
     """
     entry_service = EntryService(session)
     try:
-        entry_service.delete_entry(entry_id, current_user.id, draft_only=draft_only)
+        entry_service.delete_entry(entry_id, current_user.id)
         log_user_action(current_user.email, "Deleted entry", request_id=None)
-    except EntryNotDraftError:
-        raise HTTPException(status_code=409, detail="Entry is not a draft") from None
     except EntryNotFoundError:
         raise HTTPException(status_code=404, detail="Entry not found") from None
     except Exception as e:
@@ -449,13 +441,12 @@ async def delete_entry(
 
 
 @router.get("/{entry_id}/pdf")
-def download_entry_pdf(
+async def download_entry_pdf(
     entry_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
 ):
     """Download an entry as PDF."""
-    # Not async: rendering takes seconds and must not block other requests.
     pdf_service = EntryPDFService(session)
     try:
         pdf_stream, filename = pdf_service.generate_owned_entry_pdf(

@@ -123,6 +123,9 @@ media needs one entry refetch because its URLs live in the document.
   does not declare its binary `application/pdf` response, so the generated client
   types the body as `unknown`; the client wrapper parses the Blob defensively as
   a workaround. The endpoint should declare the response properly.
+- PDF export (backend follow-up): the owned endpoint renders
+  WeasyPrint synchronously inside an `async` handler, blocking the event loop for
+  the whole render. Offload the render (thread pool or worker).
 - Reader PageBar can be visually bare for journal-less quick logs.
 - The full-screen viewer is wired on the Reader only. The Media Library grid
   still navigates to the moment; wiring it to open the viewer in place needs a

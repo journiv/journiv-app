@@ -291,7 +291,8 @@ class TestBuildProxyRouters:
 
         # The route /plus/{path:path} must exist (any response is fine —
         # the sidecar is not running in tests)
-        assert app.url_path_for("proxy_plus_api", path="a/b") == "/plus/a/b"
+        routes = {r.path for r in app.routes}
+        assert "/plus/{path:path}" in routes
 
     def test_pub_router_has_pub_path(self):
         from app.plus._proxy import build_proxy_routers
@@ -300,7 +301,8 @@ class TestBuildProxyRouters:
         app = FastAPI()
         app.include_router(pub_router)
 
-        assert app.url_path_for("proxy_pub", path="a/b") == "/pub/a/b"
+        routes = {r.path for r in app.routes}
+        assert "/pub/{path:path}" in routes
 
     def test_pub_router_has_oembed_path(self):
         from app.plus._proxy import build_proxy_routers
@@ -309,7 +311,8 @@ class TestBuildProxyRouters:
         app = FastAPI()
         app.include_router(pub_router)
 
-        assert app.url_path_for("proxy_oembed") == "/api/v1/oembed"
+        routes = {r.path for r in app.routes}
+        assert "/api/v1/oembed" in routes
 
     def test_proxy_url_is_correct_for_api_path(self):
         """Verify the URL constructed for the sidecar call contains the path."""

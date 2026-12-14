@@ -27,17 +27,6 @@ def _setup_session():
     return Session(engine)
 
 
-def _same_session(session: Session):
-    """Point the post-commit cleanup's fresh session at the test database."""
-    from contextlib import contextmanager
-
-    @contextmanager
-    def _ctx():
-        yield session
-
-    return _ctx
-
-
 def _create_user(session: Session) -> User:
     """Create a test user."""
     user = User(
@@ -164,10 +153,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -228,10 +214,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -283,10 +266,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -328,10 +308,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -377,10 +354,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -425,10 +399,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -501,10 +472,7 @@ class TestOrphanedMediaDeletion:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -553,10 +521,7 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -591,10 +556,7 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 
@@ -628,10 +590,7 @@ class TestOrphanedMediaDeletionEdgeCases:
 
         with patch(
             "app.services.media_storage_service.MediaStorageService"
-        ) as mock_storage_service, patch(
-            "app.services.media_service.get_session_context",
-            _same_session(session),
-        ):
+        ) as mock_storage_service:
             mock_instance = MagicMock()
             mock_storage_service.return_value = mock_instance
 

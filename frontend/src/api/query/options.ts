@@ -358,24 +358,6 @@ export const mediaFormatsQuery = () =>
     queryFn: () => api.mediaFormats(),
     staleTime: 3_600_000,
   });
-export const DRAFTS_PAGE_SIZE = 50;
-/**
- * Draft entries (docs/features/drafts.md). The endpoint reports no total, so a
- * full page is what says there may be another. Always refetched on arrival:
- * drafts come and go in the editor, and on other devices.
- */
-export const draftsQuery = () =>
-  infiniteQueryOptions({
-    queryKey: queryKeys.drafts,
-    queryFn: ({ pageParam }) =>
-      api.drafts({ limit: DRAFTS_PAGE_SIZE, offset: pageParam }),
-    initialPageParam: 0,
-    getNextPageParam: (page, pages) =>
-      page.length === DRAFTS_PAGE_SIZE
-        ? pages.length * DRAFTS_PAGE_SIZE
-        : undefined,
-    staleTime: 0,
-  });
 export const momentQuery = (id: string) =>
   queryOptions({
     queryKey: queryKeys.moment(id),

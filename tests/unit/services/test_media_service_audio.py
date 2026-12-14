@@ -316,6 +316,7 @@ class TestProcessAudioOnlyContainer:
         assert stored.exists()
         assert done.file_size == stored.stat().st_size
         assert not old_path.exists()
+        assert not old_path.parent.exists()  # empty videos/ directory is tidied
         assert not (service.media_root / str(test_user.id) / "audio" / "dictation.webm").exists()
 
     def test_audio_only_mp4_becomes_audio_mp4(
@@ -458,6 +459,7 @@ class TestProcessAudioOnlyContainer:
         assert (service.media_root / original_path).exists()
         assert not audio_path.exists()
         assert not audio_path.with_suffix(".m4a").exists()
+        assert not audio_path.parent.exists()
 
     def test_reprocessing_identical_bytes_adopts_the_existing_audio_file(
         self, service, test_db, test_user, test_entry, fixtures_dir

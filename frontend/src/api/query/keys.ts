@@ -183,11 +183,6 @@ export const queryKeys = {
    */
   momentMedia: (id: string) => ["moment", id, "media"] as const,
   entry: (id: string) => ["entry", id] as const,
-  /** Unfinished entries on the server (docs/features/drafts.md). */
-  drafts: ["drafts"] as const,
-  /** Unfinished writing in this browser's IndexedDB. Scoped by user so one
-   *  account's writing is never served to another from the cache. */
-  localDrafts: (userId: string) => ["local-drafts", userId] as const,
   allMoments: ["moments"] as const,
   allMomentCalendars: ["moment-calendar"] as const,
   allMediaLibraries: ["media-library"] as const,

@@ -5,8 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Optional, cast
 
-from sqlalchemy import update
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlmodel import Session, col, func, select
 
@@ -40,52 +39,12 @@ class AnalyticsService:
             self.session.add(streak)
             self.session.commit()
             self.session.refresh(streak)
-        except IntegrityError as exc:
-            self.session.rollback()
-            # Another request created it at the same moment
-            existing = self.get_writing_streak(user_id)
-            if existing is None:
-                log_error(exc)
-                raise
-            return existing
         except SQLAlchemyError as exc:
             self.session.rollback()
             log_error(exc)
             raise
         else:
             log_info(f"Writing streak created for user {user_id}")
-        return streak
-
-    def _lock_writing_streak(self, user_id: uuid.UUID) -> Optional[WritingStreak]:
-        """Read the streak, making other requests wait to change it until commit.
-
-        Writes the row without changing it, because SQLite ignores
-        SELECT ... FOR UPDATE.
-        """
-        locked = self.session.execute(
-            update(WritingStreak)
-            .where(col(WritingStreak.user_id) == user_id)
-            .values(user_id=WritingStreak.user_id)
-            .execution_options(synchronize_session=False)
-        )
-        if cast(Any, locked).rowcount == 0:
-            # Don't read it now: another request may have just created it, and
-            # we would return a row that we haven't locked.
-            return None
-        return self.session.exec(
-            select(WritingStreak)
-            .where(WritingStreak.user_id == user_id)
-            .execution_options(populate_existing=True)
-        ).first()
-
-    def _lock_or_create_writing_streak(self, user_id: uuid.UUID) -> WritingStreak:
-        """Lock the user's streak, creating it first if there is none."""
-        streak = self._lock_writing_streak(user_id)
-        if streak is None:
-            self.create_writing_streak(user_id)
-            streak = self._lock_writing_streak(user_id)
-        if streak is None:
-            raise RuntimeError(f"Writing streak missing for user {user_id}")
         return streak
 
     def update_writing_streak(self, user_id: uuid.UUID, entry_date: date) -> WritingStreak:
@@ -99,14 +58,17 @@ class AnalyticsService:
         elif isinstance(entry_date, datetime):
             entry_date = entry_date.date()
 
-        streak = self._lock_or_create_writing_streak(user_id)
+        streak = self.get_writing_streak(user_id)
+        if not streak:
+            streak = self.create_writing_streak(user_id)
 
         # If backdated entry, recalculate everything from scratch
         if streak.last_entry_date and entry_date < streak.last_entry_date:
             log_info(f"Backdated entry detected for user {user_id}: {entry_date} < {streak.last_entry_date}. Recalculating streak.")
             # Flush the session to ensure the entry is visible in queries
             self.session.flush()
-            return self.recalculate_writing_streak_stats(user_id)
+            result = self.recalculate_writing_streak_stats(user_id)
+            return result if result is not None else streak
 
         # Calculate if this is a consecutive day (only for forward-dated or same-day entries)
         if streak.last_entry_date:
@@ -150,17 +112,19 @@ class AnalyticsService:
             log_info(f"Writing streak updated for user {user_id}")
         return streak
 
-    def recalculate_writing_streak_stats(self, user_id: uuid.UUID) -> WritingStreak:
+    def recalculate_writing_streak_stats(self, user_id: uuid.UUID) -> Optional[WritingStreak]:
         """
         Recalculate writing streak statistics for a user.
 
-        This should be called when entries are deleted or imported to ensure the
-        cached total_entries, total_words, and streak metadata values are accurate.
+        This should be called when entries are deleted to ensure the cached
+        total_entries, total_words, and streak metadata values are accurate.
 
         Returns:
-            WritingStreak object, created if the user had none
+            WritingStreak object if it exists, None otherwise
         """
-        streak = self._lock_or_create_writing_streak(user_id)
+        streak = self.get_writing_streak(user_id)
+        if not streak:
+            return None
 
         # `_recalculate_streak_metadata` calls `session.expire_all()`, which
         # discards any unflushed attribute writes on `streak`. Recalculate the
@@ -194,7 +158,7 @@ class AnalyticsService:
         this is the lightweight counterpart to `recalculate_writing_streak_stats`
         for edits that only change word counts or publish state.
         """
-        streak = self._lock_writing_streak(user_id)
+        streak = self.get_writing_streak(user_id)
         if not streak:
             return None
         self._update_entry_stats(user_id, streak)
@@ -247,23 +211,23 @@ class AnalyticsService:
         # Expire all to ensure we get fresh data from the database
         self.session.expire_all()
 
-        # Read only the dates: loading every entry's text would use a lot of
-        # memory after a large import.
-        rows = self.session.exec(
-            select(col(Moment.logged_date_tz), col(Entry.created_at))
-            .select_from(Entry)
+        statement = (
+            select(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
                 Entry.user_id == user_id,
                 col(Entry.is_draft).is_(False),
             )
-        ).all()
+            .order_by(col(Entry.created_at).desc())
+            .options(joinedload(cast(Any, Entry.moment)))
+        )
+        entries = self.session.exec(statement).all()
 
         unique_dates = sorted(
             {
-                entry_date
-                for logged_date, created_at in rows
-                if (entry_date := self._coerce_date(logged_date or created_at)) is not None
+                logged_date
+                for entry in entries
+                if (logged_date := self._entry_logged_date(entry)) is not None
             },
             reverse=True,
         )

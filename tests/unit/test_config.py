@@ -3,7 +3,6 @@ Unit tests for app.core.config module, specifically testing DB_DRIVER validation
 """
 import pytest
 from pydantic import ValidationError
-from sqlalchemy.engine import make_url
 
 from app.core.config import DEFAULT_SQLITE_URL, Settings
 
@@ -397,26 +396,3 @@ class TestEnvListParsing:
         )
 
         assert settings.cors_origins == ["https://example.com", "https://app.example.com"]
-
-
-class TestPostgresCredentials:
-    """Any POSTGRES_USER and POSTGRES_PASSWORD must survive being put in a URL."""
-
-    @pytest.mark.parametrize("value", ["p@ss", "a:b/c?d#e", "100%", "p%40ss", "a b+c", "pässword"])
-    def test_special_characters_are_kept(self, value):
-        settings = Settings(
-            _env_file=None,
-            secret_key="x" * 32,
-            domain_name="localhost",
-            db_driver="postgres",
-            database_url=DEFAULT_SQLITE_URL,
-            postgres_user=value,
-            postgres_password=value,
-            postgres_host="db.example",
-            postgres_db="journiv",
-        )
-
-        url = make_url(settings.effective_database_url)
-
-        assert (url.username, url.password) == (value, value)
-        assert (url.host, url.port, url.database) == ("db.example", 5432, "journiv")

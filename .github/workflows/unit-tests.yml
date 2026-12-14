@@ -7,17 +7,13 @@ on:
     paths:
       - "app/**"
       - "tests/**"
-      - "frontend/openapi/openapi.json"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - ".github/workflows/unit-tests.yml"
   pull_request:
     paths:
       - "app/**"
       - "tests/**"
-      - "frontend/openapi/openapi.json"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - ".github/workflows/unit-tests.yml"
   workflow_dispatch:
 

@@ -4,7 +4,6 @@ PDF export service using WeasyPrint.
 Converts journal entries to PDF format using the Delta-to-HTML render engine.
 """
 
-import gc
 import html
 import logging
 import re
@@ -35,7 +34,6 @@ from app.models.mood import Mood
 from app.services.journal_service import JournalService
 from app.services.media_service import MediaService
 from app.services.tag_service import TagService
-from app.services.pdf_media import PDFMediaSources
 from app.utils.quill_delta import extract_media_sources
 from app.utils.render_engine import render_delta_to_html
 
@@ -256,7 +254,6 @@ class PDFService:
         base_url: Optional[str] = None,
         suppress_media_types: Optional[set[str]] = None,
         media_preview_resolver: Optional[Callable[[str, str], Optional[str]]] = None,
-        media_sources: Optional[PDFMediaSources] = None,
     ) -> bytes:
         """
         Generate a PDF from an entry's Delta content.
@@ -269,7 +266,6 @@ class PDFService:
             tags: Optional comma-separated tags string
             media_url_resolver: Optional function to resolve media IDs to URLs
             base_url: Optional base URL for resolving relative URLs in the PDF
-            media_sources: The media the PDF may load. Nothing else is loaded.
 
         Returns:
             PDF file as bytes
@@ -316,16 +312,12 @@ class PDFService:
                 len(title or ""),
                 len(sanitized_delta.get("ops", [])) if isinstance(sanitized_delta, dict) else 0,
             )
-            pdf_bytes = HTML(
-                string=html_content,
-                base_url=base_url,
-                url_fetcher=(media_sources or PDFMediaSources()).fetch,
-            ).write_pdf()
-
-            # WeasyPrint's documents are reference cycles holding a full copy of
-            # every font used, about 20 MB each for Chinese, Japanese and Korean.
-            # Free them now, or a few exports in a row add hundreds of MB.
-            gc.collect()
+            html = (
+                HTML(string=html_content, base_url=base_url)
+                if base_url
+                else HTML(string=html_content)
+            )
+            pdf_bytes = html.write_pdf()
 
             logger.info(f"PDF generated successfully, size: {len(pdf_bytes)} bytes")
             return pdf_bytes
@@ -353,7 +345,6 @@ class PDFService:
         base_url: Optional[str] = None,
         suppress_media_types: Optional[set[str]] = None,
         media_preview_resolver: Optional[Callable[[str, str], Optional[str]]] = None,
-        media_sources: Optional[PDFMediaSources] = None,
     ) -> BytesIO:
         """
         Generate a PDF and return as BytesIO stream.
@@ -382,7 +373,6 @@ class PDFService:
             base_url=base_url,
             suppress_media_types=suppress_media_types,
             media_preview_resolver=media_preview_resolver,
-            media_sources=media_sources,
         )
 
         stream = BytesIO(pdf_bytes)
@@ -500,16 +490,10 @@ class EntryPDFService:
             candidate = match.group(1)
             if candidate in media_ids:
                 return candidate
-            # Immich proxy URLs hold Immich's ID for the asset, not ours.
-            for item in media_items:
-                if item.external_asset_id and str(item.external_asset_id) == candidate:
-                    return str(item.id)
 
         return None
 
-    def _resolve_local_media_uri(
-        self, media: MomentMedia, sources: PDFMediaSources
-    ) -> Optional[str]:
+    def _resolve_local_media_uri(self, media: MomentMedia) -> Optional[str]:
         if not media.file_path:
             return None
 
@@ -519,7 +503,7 @@ class EntryPDFService:
                 display_full_path = (root / media.display_path).resolve()
                 display_full_path.relative_to(root)
                 if display_full_path.exists():
-                    return sources.add_file(display_full_path)
+                    return display_full_path.as_uri()
         except Exception:
             logger.warning(
                 "Failed to resolve display media path for PDF export",
@@ -527,7 +511,7 @@ class EntryPDFService:
             )
 
         try:
-            return sources.add_file(self.media_service.get_media_file_path(media))
+            return self.media_service.get_media_file_path(media).as_uri()
         except Exception:
             logger.warning(
                 "Failed to resolve local media path for PDF export",
@@ -536,14 +520,12 @@ class EntryPDFService:
             )
             return None
 
-    def _resolve_local_thumbnail_uri(
-        self, media: MomentMedia, sources: PDFMediaSources
-    ) -> Optional[str]:
+    def _resolve_local_thumbnail_uri(self, media: MomentMedia) -> Optional[str]:
         if not media.thumbnail_path:
             return None
 
         try:
-            return sources.add_file(self.media_service.get_media_thumbnail_path(media))
+            return self.media_service.get_media_thumbnail_path(media).as_uri()
         except Exception:
             logger.warning(
                 "Failed to resolve local thumbnail path for PDF export",
@@ -559,10 +541,7 @@ class EntryPDFService:
         user_id: Optional[UUID] = None,
         public_fallback: bool = False,
         variant: str = "original",
-        sources: Optional[PDFMediaSources] = None,
     ) -> Callable[[str, str], str]:
-        if sources is None:
-            sources = PDFMediaSources(self.media_service.media_root, user_id)
         media_by_id = {str(item.id): item for item in media_items if item.id}
         base_url = self._get_base_url()
         if variant == "thumbnail":
@@ -581,20 +560,15 @@ class EntryPDFService:
                 if media:
                     local_uri: Optional[str] = None
                     if variant == "thumbnail":
-                        local_uri = self._resolve_local_thumbnail_uri(media, sources)
+                        local_uri = self._resolve_local_thumbnail_uri(media)
                     elif media_type == "image":
-                        local_uri = self._resolve_local_media_uri(media, sources)
+                        local_uri = self._resolve_local_media_uri(media)
                     if local_uri:
                         return local_uri
 
                     if user_id is not None:
                         if media.external_provider == "immich" and media.external_asset_id:
-                            asset_id = str(media.external_asset_id)
-                            url = f"{base_url}{signed_url_for_immich(asset_id, str(user_id), variant, signed_url_expires_at)}"
-                            sources.add_immich_asset(url, asset_id, variant)
-                            return url
-                        if variant == "thumbnail":
-                            return ""
+                            return f"{base_url}{signed_url_for_immich(str(media.external_asset_id), str(user_id), variant, signed_url_expires_at)}"
                         return f"{base_url}{signed_url_for_journiv(media_id, str(user_id), variant, signed_url_expires_at)}"
 
                     if public_fallback:
@@ -699,7 +673,6 @@ class EntryPDFService:
         media_url_resolver: Optional[Callable[[str, str], str]] = None,
         suppress_media_types: Optional[set[str]] = None,
         media_preview_resolver: Optional[Callable[[str, str], Optional[str]]] = None,
-        media_sources: Optional[PDFMediaSources] = None,
     ) -> BytesIO:
         date_str, tags_str, location_str = self._extract_moment_metadata(moment)
         return self.pdf_service.generate_pdf_stream(
@@ -713,7 +686,6 @@ class EntryPDFService:
             base_url=self._get_base_url(),
             suppress_media_types=suppress_media_types,
             media_preview_resolver=media_preview_resolver,
-            media_sources=media_sources,
         )
 
     def generate_owned_entry_pdf(
@@ -730,7 +702,6 @@ class EntryPDFService:
 
         moment = self.session.get(Moment, entry.moment_id) if entry.moment_id else None
         delta_payload = entry.content_delta or {"ops": []}
-        media_sources = PDFMediaSources(self.media_service.media_root, entry.user_id)
         media_url_resolver: Optional[Callable[[str, str], str]] = None
         attachment_items: list[dict[str, Any]] = []
         suppress_media_types = {"audio"}
@@ -746,13 +717,11 @@ class EntryPDFService:
                 media_url_resolver = self._build_media_url_resolver(
                     media_items=moment_media,
                     user_id=user_id,
-                    sources=media_sources,
                 )
                 thumbnail_url_resolver = self._build_media_url_resolver(
                     media_items=moment_media,
                     user_id=user_id,
                     variant="thumbnail",
-                    sources=media_sources,
                 )
                 media_preview_resolver = thumbnail_url_resolver
                 attachment_items = self._collect_attachment_items(
@@ -770,7 +739,6 @@ class EntryPDFService:
             media_url_resolver=media_url_resolver,
             suppress_media_types=suppress_media_types,
             media_preview_resolver=media_preview_resolver,
-            media_sources=media_sources,
         )
         return pdf_stream, self._build_filename(entry)
 
@@ -792,7 +760,6 @@ class EntryPDFService:
             raise PDFEntryNotFoundError("Entry not found or not published")
 
         moment = self.session.get(Moment, entry.moment_id) if entry.moment_id else None
-        media_sources = PDFMediaSources(self.media_service.media_root, entry.user_id)
         media_url_resolver: Optional[Callable[[str, str], str]] = None
         attachment_items: list[dict[str, Any]] = []
         suppress_media_types = {"audio"}
@@ -804,19 +771,14 @@ class EntryPDFService:
                 ).all()
             )
             if moment_media:
-                # No user_id on purpose: anyone can download this PDF, so it must
-                # not fetch from the owner's Immich. Photos that are only in
-                # Immich are not on the published page either.
                 media_url_resolver = self._build_media_url_resolver(
                     media_items=moment_media,
                     public_fallback=True,
-                    sources=media_sources,
                 )
                 thumbnail_url_resolver = self._build_media_url_resolver(
                     media_items=moment_media,
                     public_fallback=True,
                     variant="thumbnail",
-                    sources=media_sources,
                 )
                 media_preview_resolver = thumbnail_url_resolver
                 attachment_items = self._collect_attachment_items(
@@ -834,7 +796,6 @@ class EntryPDFService:
             media_url_resolver=media_url_resolver,
             suppress_media_types=suppress_media_types,
             media_preview_resolver=media_preview_resolver,
-            media_sources=media_sources,
         )
         return pdf_stream, self._build_filename(entry, include_public_id=True)
 

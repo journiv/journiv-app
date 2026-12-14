@@ -8,7 +8,7 @@ import os
 import secrets
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, cast
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -248,10 +248,7 @@ class Settings(BaseSettings):
                 default_db = "journiv_prod" if self.environment == "production" else "journiv_dev"
                 db = self.postgres_db or default_db
                 port = self.postgres_port or 5432
-                # Escape characters such as "@" and "/" that have a meaning in URLs
-                user = quote(user, safe="")
-                password = quote(self.postgres_password or "", safe="")
-                return f"postgresql://{user}:{password}@{host}:{port}/{db}"
+                return f"postgresql://{user}:{self.postgres_password}@{host}:{port}/{db}"
 
             # Use DATABASE_URL if it's a PostgreSQL URL
             if has_postgres_database_url:

@@ -1,7 +1,6 @@
 import io
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 
 from PIL import Image
 from sqlmodel import Session, create_engine, select
@@ -193,9 +192,7 @@ def test_prepare_people_lookup_imports_exported_profile_image_path(tmp_path, mon
         )
 
         persisted = db.exec(select(Person).where(Person.user_id == user.id)).one()
-        stored_path = Path(persisted.profile_image_path)
-        assert stored_path.parent == Path(f"people/{user.id}/{persisted.id}")
-        assert stored_path.suffix == ".jpg"
+        assert persisted.profile_image_path == f"people/{user.id}/{persisted.id}/profile.jpg"
         assert (tmp_path / "stored" / persisted.profile_image_path).exists()
         assert summary.people_created == 1
 

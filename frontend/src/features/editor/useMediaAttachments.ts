@@ -108,13 +108,7 @@ export function useMediaAttachments({
         mediaId,
         isActive: () => mounted.current,
         timers: timers.current,
-        onOutcome: (outcome) => {
-          if (outcome.state === "done" && outcome.signedUrl) {
-            surfaceRef.current?.updateMediaSourceForMediaId(
-              mediaId,
-              outcome.signedUrl,
-            );
-          }
+        onOutcome: (outcome) =>
           patch(
             uploadId,
             outcome.state === "done"
@@ -124,11 +118,10 @@ export function useMediaAttachments({
                   message: outcome.message,
                   failureReason: outcome.reason,
                 },
-          );
-        },
+          ),
       });
     },
-    [patch, surfaceRef],
+    [patch],
   );
 
   const runUpload = useCallback(

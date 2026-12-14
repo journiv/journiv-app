@@ -7,8 +7,7 @@ on:
     paths:
       - "app/**"
       - "tests/upgrade/**"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - "docker-compose*.yml"
       - "Dockerfile"
       - "alembic/**"
@@ -17,8 +16,7 @@ on:
     paths:
       - "app/**"
       - "tests/upgrade/**"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - "docker-compose*.yml"
       - "Dockerfile"
       - "alembic/**"
@@ -28,10 +26,10 @@ on:
       old_version:
         description: "Old version to upgrade from (Docker tag)"
         required: false
-        default: "0.1.0-beta.28"
+        default: "0.1.0-beta.25"
 
 env:
-  OLD_VERSION: ${{ github.event.inputs.old_version || '0.1.0-beta.28' }}
+  OLD_VERSION: ${{ github.event.inputs.old_version || '0.1.0-beta.25' }}
   NEW_VERSION: ci-latest
 
 jobs:

@@ -107,10 +107,6 @@ class ValidationError(JournivAppException):
     pass
 
 
-class EntryNotDraftError(JournivAppException):
-    """Raised when a draft-only operation meets an entry that is published."""
-
-
 class ConcurrentModificationError(JournivAppException):
     """Raised when an update is based on a version that is no longer current.
 

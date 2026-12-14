@@ -5,7 +5,7 @@ import uuid
 from typing import Iterable, List, Optional
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlmodel import Session, col, delete, func, select, update
+from sqlmodel import Session, col, func, select
 
 from app.core.db_utils import normalize_uuid_list
 from app.core.logging_config import log_error, log_info
@@ -168,17 +168,7 @@ class MoodGroupService:
         if not group or group.user_id != user_id:
             raise MoodGroupNotFoundError(f"Mood group {group_id} not found")
 
-        add_ids = data.add_mood_ids or []
-        remove_ids = data.remove_mood_ids or []
-        if data.mood_ids is not None and (add_ids or remove_ids):
-            raise ValueError("mood_ids can't be combined with add_mood_ids or remove_mood_ids")
-        if set(add_ids) & set(remove_ids):
-            raise ValueError("A mood can't be both added and removed")
-
-        update_data = data.model_dump(
-            exclude_unset=True,
-            exclude={"mood_ids", "add_mood_ids", "remove_mood_ids"},
-        )
+        update_data = data.model_dump(exclude_unset=True, exclude={"mood_ids"})
         if "name" in update_data and update_data["name"]:
             self._ensure_unique_name(user_id, update_data["name"], exclude_id=group_id)
         for key, value in update_data.items():
@@ -189,9 +179,6 @@ class MoodGroupService:
             if data.mood_ids is not None:
                 self._validate_mood_ids(user_id, data.mood_ids)
                 self._replace_group_links(group.id, data.mood_ids)
-            elif add_ids or remove_ids:
-                self._validate_mood_ids(user_id, add_ids)
-                self._change_group_links(group.id, add_ids, remove_ids)
             self._commit()
             self.session.refresh(group)
         except ValueError as exc:
@@ -280,27 +267,12 @@ class MoodGroupService:
             log_info(f"Mood group moods reordered for user {user_id}, group {group_id}")
 
     def _replace_group_links(self, group_id: uuid.UUID, mood_ids: Iterable[uuid.UUID]) -> None:
-        """Make these the group's moods.
-
-        Links to deleted (inactive) moods stay: callers never see those moods,
-        so leaving them out isn't a request to remove them, and adding a deleted
-        mood again brings the same row back.
-        """
-        self._lock_group(group_id)
         mood_ids = list(dict.fromkeys(mood_ids))
         existing_links = self.session.exec(
             select(MoodGroupLink).where(MoodGroupLink.mood_group_id == group_id)
         ).all()
         existing_map = {link.mood_id: link for link in existing_links}
-        inactive_ids = self.session.exec(
-            select(MoodGroupLink.mood_id)
-            .join(Mood, col(Mood.id) == col(MoodGroupLink.mood_id))
-            .where(
-                MoodGroupLink.mood_group_id == group_id,
-                col(Mood.is_active).is_(False),
-            )
-        ).all()
-        keep_ids = {*mood_ids, *inactive_ids}
+        keep_ids = set(mood_ids)
 
         for link in existing_links:
             if link.mood_id not in keep_ids:
@@ -319,49 +291,6 @@ class MoodGroupService:
                     )
                 )
         # Caller is responsible for committing.
-
-    def _change_group_links(
-        self,
-        group_id: uuid.UUID,
-        add_ids: Iterable[uuid.UUID],
-        remove_ids: Iterable[uuid.UUID],
-    ) -> None:
-        """Add and remove these moods, leaving every other link alone."""
-        self._lock_group(group_id)
-        remove_ids = list(remove_ids)
-        if remove_ids:
-            self.session.execute(
-                delete(MoodGroupLink).where(
-                    col(MoodGroupLink.mood_group_id) == group_id,
-                    col(MoodGroupLink.mood_id).in_(normalize_uuid_list(remove_ids)),
-                )
-            )
-        links = self.session.exec(
-            select(MoodGroupLink).where(MoodGroupLink.mood_group_id == group_id)
-        ).all()
-        members = {link.mood_id for link in links}
-        position = max((link.position for link in links), default=-1) + 1
-        for mood_id in dict.fromkeys(add_ids):
-            if mood_id in members:
-                continue
-            self.session.add(
-                MoodGroupLink(mood_group_id=group_id, mood_id=mood_id, position=position)
-            )
-            position += 1
-        # Caller is responsible for committing.
-
-    def _lock_group(self, group_id: uuid.UUID) -> None:
-        """Make other requests wait to change this group's moods until commit.
-
-        Writes the row without changing it, because SQLite ignores
-        SELECT ... FOR UPDATE.
-        """
-        self.session.execute(
-            update(MoodGroup)
-            .where(col(MoodGroup.id) == group_id)
-            .values(id=MoodGroup.id)
-            .execution_options(synchronize_session=False)
-        )
 
     def _get_moods_for_groups(
         self,

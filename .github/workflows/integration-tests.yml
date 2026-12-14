@@ -7,8 +7,7 @@ on:
     paths:
       - "app/**"
       - "tests/**"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - "docker-compose*.yml"
       - "Dockerfile"
       - ".github/workflows/integration-tests.yml"
@@ -16,8 +15,7 @@ on:
     paths:
       - "app/**"
       - "tests/**"
-      - "pyproject.toml"
-      - "uv.lock"
+      - "requirements/**"
       - "docker-compose*.yml"
       - "Dockerfile"
       - ".github/workflows/integration-tests.yml"

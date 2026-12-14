@@ -612,14 +612,6 @@ class ImportJobStatusResponse(JobStatusResponse):
     """
     source_type: ImportSourceType = Field(..., description="Source type: journiv, markdown, dayone")
 
-    @field_validator("result_data")
-    @classmethod
-    def drop_id_mappings(cls, value: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        """Jobs saved before beta.28 still hold a large ID list that no client uses."""
-        if value and "id_mappings" in value:
-            return {key: item for key, item in value.items() if key != "id_mappings"}
-        return value
-
 
 class ExportJobListResponse(BaseModel):
     """A keyset-paginated page of export jobs."""
@@ -693,11 +685,8 @@ class ImportResultSummary(BaseModel):
         default_factory=dict,
         description="Count of warnings by category (e.g., 'Skipped due to size', 'Skipped due to dimensions')"
     )
-    # Only needed while importing. It has a pair for every imported item, so it is
-    # left out of the saved job and the API response.
     id_mappings: Dict[str, Dict[str, str]] = Field(
         default_factory=dict,
-        exclude=True,
         description="Mapping of external IDs to newly created IDs grouped by entity type"
     )
 

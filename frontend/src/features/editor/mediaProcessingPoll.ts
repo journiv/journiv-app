@@ -17,7 +17,7 @@ export const PROCESSING_STALLED_MESSAGE =
   "This file is still being processed. Keep writing — reload the entry later to check, or retry now.";
 
 export type ProcessingOutcome =
-  | { state: "done"; signedUrl?: string }
+  | { state: "done" }
   | {
       state: "failed";
       message: string;
@@ -77,15 +77,14 @@ export function pollMediaProcessing({
     }
     try {
       const items = await api.momentMedia(momentId);
-      const media = items.find((candidate) => candidate.id === mediaId);
-      if (media?.upload_status === "completed") {
-        onOutcome({
-          state: "done",
-          signedUrl: media.signed_url ?? undefined,
-        });
+      const status = items.find(
+        (candidate) => candidate.id === mediaId,
+      )?.upload_status;
+      if (status === "completed") {
+        onOutcome({ state: "done" });
         return;
       }
-      if (media?.upload_status === "failed") {
+      if (status === "failed") {
         onOutcome({
           state: "failed",
           message: PROCESSING_FAILED_MESSAGE,

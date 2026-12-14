@@ -104,11 +104,6 @@ By submitting any code, documentation, translations, or other material
    under any terms, including commercial licenses.
 4. You represent that your Contribution is an original work and that
    you have the legal right to assign it.
-5. To the extent the assignment above is not effective under applicable
-   law, you grant the project owner a perpetual, irrevocable, worldwide,
-   royalty-free, non-exclusive, transferable license, with the right to
-   sublicense, to use, reproduce, modify, distribute, and relicense the
-   Contribution under any terms, including commercial licenses.
 
 ## 2. Excluded Components
 
