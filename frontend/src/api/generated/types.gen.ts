@@ -418,6 +418,282 @@ export type AnalyticsDashboard = {
 export type AssetType = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'OTHER';
 
 /**
+ * AtlasMapResponse
+ *
+ * Every located Moment for the active filter set. The client holds this in
+ * memory and clusters it locally (MapLibre / Supercluster); pan and zoom never
+ * refetch.
+ */
+export type AtlasMapResponse = {
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+    /**
+     * Points
+     */
+    points: Array<AtlasPoint>;
+};
+
+/**
+ * AtlasPlace
+ *
+ * A named place — a POI (name [+ street]) or a locality-level grouping —
+ * aggregated from Moment `location_json`.
+ */
+export type AtlasPlace = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Street
+     */
+    street?: string | null;
+    /**
+     * Locality
+     */
+    locality?: string | null;
+    /**
+     * Admin Area
+     */
+    admin_area?: string | null;
+    /**
+     * Country
+     */
+    country?: string | null;
+    /**
+     * Moment Count
+     */
+    moment_count: number;
+    /**
+     * Media Item Count
+     */
+    media_item_count: number;
+    /**
+     * Moments With Media Count
+     */
+    moments_with_media_count: number;
+    /**
+     * First Logged Date
+     */
+    first_logged_date: string;
+    /**
+     * Last Logged Date
+     */
+    last_logged_date: string;
+    /**
+     * Centroid Lat
+     */
+    centroid_lat: number;
+    /**
+     * Centroid Lng
+     */
+    centroid_lng: number;
+    /**
+     * Representative Media Id
+     */
+    representative_media_id?: string | null;
+};
+
+/**
+ * AtlasPlaceDetailResponse
+ *
+ * One place opened up: the aggregate header plus a keyset-paginated,
+ * chronological (newest first) list of its Moments.
+ */
+export type AtlasPlaceDetailResponse = {
+    /**
+     * Place
+     */
+    place: AtlasPlace | AtlasUnnamedBucket;
+    /**
+     * Moments
+     */
+    moments: Array<AtlasPlaceMoment>;
+    /**
+     * Next Cursor Logged At Utc
+     */
+    next_cursor_logged_at_utc?: string | null;
+    /**
+     * Next Cursor Id
+     */
+    next_cursor_id?: string | null;
+};
+
+/**
+ * AtlasPlaceMoment
+ *
+ * One Moment row in a Place detail list. The frontend links `moment_id` to
+ * the core Reader at /timeline/$momentId.
+ */
+export type AtlasPlaceMoment = {
+    /**
+     * Moment Id
+     */
+    moment_id: string;
+    /**
+     * Logged At Utc
+     */
+    logged_at_utc: string;
+    /**
+     * Logged Timezone
+     */
+    logged_timezone: string;
+    /**
+     * Logged Date Tz
+     */
+    logged_date_tz: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Lead
+     */
+    lead?: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Media Item Count
+     */
+    media_item_count: number;
+    /**
+     * Representative Media Id
+     */
+    representative_media_id?: string | null;
+    /**
+     * Journal Id
+     */
+    journal_id?: string | null;
+};
+
+/**
+ * AtlasPlacesResponse
+ *
+ * Named places and unnamed proximity buckets for the active filter set.
+ * The frontend renders `unnamed` in its own section, below `named`.
+ */
+export type AtlasPlacesResponse = {
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Named
+     */
+    named: Array<AtlasPlace>;
+    /**
+     * Unnamed
+     */
+    unnamed: Array<AtlasUnnamedBucket>;
+};
+
+/**
+ * AtlasPoint
+ *
+ * One located Moment on the map.
+ */
+export type AtlasPoint = {
+    /**
+     * Moment Id
+     */
+    moment_id: string;
+    /**
+     * Lat
+     */
+    lat: number;
+    /**
+     * Lng
+     */
+    lng: number;
+    /**
+     * Logged At Utc
+     */
+    logged_at_utc: string;
+    /**
+     * Logged Timezone
+     */
+    logged_timezone: string;
+    /**
+     * Media Item Count
+     */
+    media_item_count: number;
+    /**
+     * Representative Media Id
+     */
+    representative_media_id?: string | null;
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Journal Id
+     */
+    journal_id?: string | null;
+};
+
+/**
+ * AtlasUnnamedBucket
+ *
+ * A deterministic proximity bucket for Moments that have coordinates but no
+ * usable place name. Labelled with a rounded coordinate only — no reverse
+ * geocoding, no invented names.
+ */
+export type AtlasUnnamedBucket = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Approx Label
+     */
+    approx_label: string;
+    /**
+     * Moment Count
+     */
+    moment_count: number;
+    /**
+     * Media Item Count
+     */
+    media_item_count: number;
+    /**
+     * Moments With Media Count
+     */
+    moments_with_media_count: number;
+    /**
+     * First Logged Date
+     */
+    first_logged_date: string;
+    /**
+     * Last Logged Date
+     */
+    last_logged_date: string;
+    /**
+     * Centroid Lat
+     */
+    centroid_lat: number;
+    /**
+     * Centroid Lng
+     */
+    centroid_lng: number;
+    /**
+     * Representative Media Id
+     */
+    representative_media_id?: string | null;
+};
+
+/**
  * Body_login_for_access_token_api_v1_auth_token_post
  */
 export type BodyLoginForAccessTokenApiV1AuthTokenPost = {
@@ -1996,6 +2272,14 @@ export type InstanceConfigResponse = {
      */
     oidc_only: boolean;
     plus: PlusCapability;
+    /**
+     * Map Style Url
+     */
+    map_style_url: string;
+    /**
+     * Map Style Url Dark
+     */
+    map_style_url_dark?: string | null;
 };
 
 /**
@@ -13493,6 +13777,167 @@ export type GetTagDetailAnalyticsApiV1PlusAnalyticsTagsTagIdGetResponses = {
 };
 
 export type GetTagDetailAnalyticsApiV1PlusAnalyticsTagsTagIdGetResponse = GetTagDetailAnalyticsApiV1PlusAnalyticsTagsTagIdGetResponses[keyof GetTagDetailAnalyticsApiV1PlusAnalyticsTagsTagIdGetResponses];
+
+export type GetAtlasMapApiV1PlusAtlasMapGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Journal Id
+         *
+         * Scope to one journal
+         */
+        journal_id?: string | null;
+        /**
+         * Start Date
+         *
+         * logged_date_tz >= this
+         */
+        start_date?: string | null;
+        /**
+         * End Date
+         *
+         * logged_date_tz <= this
+         */
+        end_date?: string | null;
+    };
+    url: '/api/v1/plus/atlas/map';
+};
+
+export type GetAtlasMapApiV1PlusAtlasMapGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAtlasMapApiV1PlusAtlasMapGetError = GetAtlasMapApiV1PlusAtlasMapGetErrors[keyof GetAtlasMapApiV1PlusAtlasMapGetErrors];
+
+export type GetAtlasMapApiV1PlusAtlasMapGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AtlasMapResponse;
+};
+
+export type GetAtlasMapApiV1PlusAtlasMapGetResponse = GetAtlasMapApiV1PlusAtlasMapGetResponses[keyof GetAtlasMapApiV1PlusAtlasMapGetResponses];
+
+export type GetAtlasPlacesApiV1PlusAtlasPlacesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Journal Id
+         *
+         * Scope to one journal
+         */
+        journal_id?: string | null;
+        /**
+         * Start Date
+         *
+         * logged_date_tz >= this
+         */
+        start_date?: string | null;
+        /**
+         * End Date
+         *
+         * logged_date_tz <= this
+         */
+        end_date?: string | null;
+    };
+    url: '/api/v1/plus/atlas/places';
+};
+
+export type GetAtlasPlacesApiV1PlusAtlasPlacesGetErrors = {
+    /**
+     * Filter matches too many Moments
+     */
+    413: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAtlasPlacesApiV1PlusAtlasPlacesGetError = GetAtlasPlacesApiV1PlusAtlasPlacesGetErrors[keyof GetAtlasPlacesApiV1PlusAtlasPlacesGetErrors];
+
+export type GetAtlasPlacesApiV1PlusAtlasPlacesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AtlasPlacesResponse;
+};
+
+export type GetAtlasPlacesApiV1PlusAtlasPlacesGetResponse = GetAtlasPlacesApiV1PlusAtlasPlacesGetResponses[keyof GetAtlasPlacesApiV1PlusAtlasPlacesGetResponses];
+
+export type GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Place Key
+         */
+        place_key: string;
+    };
+    query?: {
+        /**
+         * Journal Id
+         *
+         * Must match the /places call
+         */
+        journal_id?: string | null;
+        /**
+         * Start Date
+         *
+         * Must match the /places call
+         */
+        start_date?: string | null;
+        /**
+         * End Date
+         *
+         * Must match the /places call
+         */
+        end_date?: string | null;
+        /**
+         * Cursor Logged At Utc
+         */
+        cursor_logged_at_utc?: string | null;
+        /**
+         * Cursor Id
+         */
+        cursor_id?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/plus/atlas/places/{place_key}';
+};
+
+export type GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetErrors = {
+    /**
+     * Unknown or empty place key
+     */
+    404: unknown;
+    /**
+     * Filter matches too many Moments
+     */
+    413: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetError = GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetErrors[keyof GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetErrors];
+
+export type GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AtlasPlaceDetailResponse;
+};
+
+export type GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetResponse = GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetResponses[keyof GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetResponses];
 
 export type ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchData = {
     body: PublishUpdate;

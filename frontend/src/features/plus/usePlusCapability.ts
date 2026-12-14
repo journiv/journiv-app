@@ -15,6 +15,9 @@ import { instanceConfigQuery } from "../../api/query/options";
  */
 export type PlusCapabilityState = {
   loading: boolean;
+  /** The capability could not be read, so `available` and `tier` say nothing. */
+  failed: boolean;
+  retry: () => void;
   /** Plus code is deployable here (binary loaded, or proxy configured). */
   available: boolean;
   /** Resolved licence tier; "member" is the unlicensed / free state. */
@@ -29,11 +32,13 @@ const SUPPORTER_TIERS = new Set(["supporter", "believer"]);
 const FALLBACK_UPGRADE_URL = "https://journiv.com/plus";
 
 export function usePlusCapability(): PlusCapabilityState {
-  const { data, isLoading } = useQuery(instanceConfigQuery());
+  const { data, isLoading, isError, refetch } = useQuery(instanceConfigQuery());
   const plus = data?.plus;
   const tier = plus?.tier ?? "member";
   return {
     loading: isLoading,
+    failed: isError && !data,
+    retry: () => void refetch(),
     available: plus?.available ?? false,
     tier,
     isSupporter: SUPPORTER_TIERS.has(tier),

@@ -43,4 +43,6 @@ async def get_instance_config(
         oidc_enabled=settings.oidc_enabled,
         oidc_only=settings.oidc_only,
         plus=get_plus_capability(session),
+        map_style_url=settings.map_style_url,
+        map_style_url_dark=settings.map_style_url_dark,
     )

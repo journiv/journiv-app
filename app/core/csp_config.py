@@ -6,7 +6,8 @@ Centralized configuration for Content Security Policy and related security heade
 import json
 import secrets
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 from app.core.logging_config import log_info
 
@@ -15,6 +16,48 @@ class CSPEnvironment(Enum):
     DEVELOPMENT = "development"
     PRODUCTION = "production"
     TESTING = "testing"
+
+
+def _http_origin(url: Optional[str]) -> Optional[str]:
+    """The ``scheme://host[:port]`` origin of an http(s) URL, else None.
+
+    A relative, same-origin, or non-http(s) URL (e.g. ``pmtiles://``) yields
+    None and contributes nothing to CSP.
+    """
+    if not isinstance(url, str) or not url.strip():
+        return None
+    try:
+        parts = urlsplit(url.strip())
+        port = parts.port
+    except ValueError:  # e.g. "http://host:abc"; a typo must not stop startup
+        return None
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    if port:
+        host = f"{host}:{port}"
+    return f"{parts.scheme}://{host}"
+
+
+def _map_provider_origins() -> List[str]:
+    """HTTP(S) origins the browser must reach for the Atlas basemap — the
+    MapLibre style plus the vector tiles, glyphs and sprites it references.
+
+    Derived from ``MAP_STYLE_URL`` / ``MAP_STYLE_URL_DARK`` so pointing the app
+    at a self-hosted provider keeps CSP correct with no code change. Imported
+    lazily to avoid a settings <-> csp import cycle.
+    """
+    try:
+        from app.core.config import settings
+        candidates = (settings.map_style_url, settings.map_style_url_dark)
+    except Exception:  # settings not importable yet (shouldn't happen at runtime)
+        return []
+    origins: List[str] = []
+    for candidate in candidates:
+        origin = _http_origin(candidate)
+        if origin and origin not in origins:
+            origins.append(origin)
+    return origins
 
 
 class CSPConfig:
@@ -30,17 +73,33 @@ class CSPConfig:
     def _build_config(self) -> Dict[str, Any]:
         if self.environment == CSPEnvironment.DEVELOPMENT:
             config = self._development_config()
-            log_info(f"CSP Configuration loaded: DEVELOPMENT environment\n{json.dumps(config, indent=2)}")
-            return config
-
         elif self.environment == CSPEnvironment.PRODUCTION:
             config = self._production_config()
-            log_info(f"CSP Configuration loaded: PRODUCTION environment\n{json.dumps(config, indent=2)}")
-            return config
         else:
             config = self._testing_config()
-            log_info(f"CSP Configuration loaded: TESTING environment\n{json.dumps(config, indent=2)}")
-            return config
+        self._apply_map_provider_origins(config)
+        log_info(
+            f"CSP Configuration loaded: {self.environment.value.upper()} environment"
+            f"\n{json.dumps(config, indent=2)}"
+        )
+        return config
+
+    @staticmethod
+    def _apply_map_provider_origins(config: Dict[str, Any]) -> None:
+        """Allow the configured Atlas map provider's origin in connect-src and
+        img-src (MapLibre fetches style JSON, vector tiles, glyphs and sprites).
+        No-op when the provider is same-origin/relative or CSP has no directives
+        (the testing profile)."""
+        directives = config.get("directives") or {}
+        origins = _map_provider_origins()
+        if not origins:
+            return
+        for key in ("connect-src", "img-src"):
+            sources = directives.get(key)
+            if isinstance(sources, list):
+                for origin in origins:
+                    if origin not in sources:
+                        sources.append(origin)
 
     # ---------------------------------------------------------------------
     #  DEVELOPMENT

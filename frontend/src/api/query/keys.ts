@@ -61,6 +61,24 @@ export type CalendarFilters = {
 };
 export type MediaFilters = { journal_id?: string; media_type?: string };
 
+/** Atlas (Map / Places) — a Journiv Plus surface. The same journal + date
+ *  filters scope the map points, the places aggregation and every place-detail
+ *  page (docs/features/atlas.md). */
+export type AtlasFilters = {
+  journal_id?: string;
+  /** ISO `YYYY-MM-DD`. */
+  start_date?: string;
+  end_date?: string;
+};
+
+export function normalizeAtlasFilters(filters: AtlasFilters) {
+  return {
+    ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+    ...(filters.start_date ? { start_date: filters.start_date } : {}),
+    ...(filters.end_date ? { end_date: filters.end_date } : {}),
+  };
+}
+
 export function normalizeCalendarFilters(filters: CalendarFilters) {
   return {
     ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
@@ -170,6 +188,22 @@ export const queryKeys = {
   prompt: (id: string) => ["prompts", "item", id] as const,
   moments: (filters: MomentFilters) =>
     ["moments", normalizeMomentFilters(filters)] as const,
+  /** Atlas map points and places. Nested under `["moments"]` so the editor's
+   *  post-save `invalidateQueries(["moments"])` also refreshes a newly located
+   *  Moment on the map. `allAtlas` drops just the Atlas surface. */
+  atlasPoints: (filters: AtlasFilters) =>
+    ["moments", "atlas", "points", normalizeAtlasFilters(filters)] as const,
+  atlasPlaces: (filters: AtlasFilters) =>
+    ["moments", "atlas", "places", normalizeAtlasFilters(filters)] as const,
+  atlasPlaceDetail: (placeKey: string, filters: AtlasFilters) =>
+    [
+      "moments",
+      "atlas",
+      "place-detail",
+      placeKey,
+      normalizeAtlasFilters(filters),
+    ] as const,
+  allAtlas: ["moments", "atlas"] as const,
   momentCalendar: (filters: CalendarFilters) =>
     ["moment-calendar", normalizeCalendarFilters(filters)] as const,
   mediaLibrary: (filters: MediaFilters) =>

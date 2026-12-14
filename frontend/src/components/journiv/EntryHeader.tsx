@@ -17,6 +17,9 @@ import { JournalBadge } from "./JournalBadge";
  * `title` is a slot: the reader passes an <h1>, the editor passes its title
  * field. When it is omitted this component renders the date as the <h1>.
  *
+ * `dateHeading` is the level of that date heading, for a header inside a page
+ * that has its own <h1>.
+ *
  * `dateControl` is likewise a slot: the editor passes an interactive control
  * that edits the Moment's `logged_at_utc` (docs/features/editor.md); the reader passes
  * nothing and the date/time renders as plain text.
@@ -28,6 +31,7 @@ export function EntryHeader({
   journal,
   showJournal = true,
   title,
+  dateHeading: DateHeading = "h1",
   dateControl,
   kindLabel,
   children,
@@ -44,6 +48,7 @@ export function EntryHeader({
    */
   showJournal?: boolean;
   title?: ReactNode;
+  dateHeading?: "h1" | "h2";
   /** Editor-only: replaces the static date/time line with an editable control. */
   dateControl?: ReactNode;
   kindLabel?: string | null;
@@ -65,7 +70,9 @@ export function EntryHeader({
         </>
       ) : (
         <>
-          <h1 className="jv-entry-title jv-entry-title--date">{day}</h1>
+          <DateHeading className="jv-entry-title jv-entry-title--date">
+            {day}
+          </DateHeading>
           {dateControl ?? (
             <p className="jv-entry-header__date jv-meta">
               {time}

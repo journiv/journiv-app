@@ -9,6 +9,7 @@ import {
   normalizeMomentFilters,
   queryKeys,
   sameMomentScope,
+  type AtlasFilters,
   type CalendarFilters,
   type MediaFilters,
   type MomentFilters,
@@ -542,4 +543,64 @@ export const mediaLibraryQuery = (filters: MediaFilters) =>
           }
         : undefined,
     staleTime: 60_000,
+  });
+
+/**
+ * Atlas (Map) — every located Moment for the active filter set, in one payload.
+ * The map holds the whole set in memory and clusters it locally (MapLibre /
+ * Supercluster); panning and zooming never refetch. Only a filter change (or an
+ * editor save that invalidates `["moments"]`) triggers a new request. A 403 is
+ * "no paid licence" — the caller renders the locked state, so `retryTransient`
+ * (which does not retry 4xx) is correct. `docs/features/atlas.md`.
+ */
+export const atlasPointsQuery = (filters: AtlasFilters) =>
+  queryOptions({
+    queryKey: queryKeys.atlasPoints(filters),
+    queryFn: () => api.atlasMap(filters),
+    staleTime: 60_000,
+    retry: retryTransient,
+  });
+
+/** Atlas → Places: named places and unnamed proximity buckets for the filter
+ *  set. Same gating and retry semantics as `atlasPointsQuery`. */
+export const atlasPlacesQuery = (filters: AtlasFilters) =>
+  queryOptions({
+    queryKey: queryKeys.atlasPlaces(filters),
+    queryFn: () => api.atlasPlaces(filters),
+    staleTime: 60_000,
+    retry: retryTransient,
+  });
+
+/**
+ * Atlas → one place opened up: the aggregate header plus a keyset-paginated,
+ * newest-first list of its Moments. The `journal`/date filters MUST be the same
+ * ones the Places list was built with — the server re-resolves the opaque key
+ * against that filtered set. A 404 (`ValueError` server-side) means the key no
+ * longer resolves; the caller shows a "place not found" state.
+ */
+export const atlasPlaceDetailInfiniteQuery = (
+  placeKey: string,
+  filters: AtlasFilters,
+) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.atlasPlaceDetail(placeKey, filters),
+    queryFn: ({ pageParam }) =>
+      api.atlasPlaceDetail(placeKey, {
+        ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+        ...(filters.start_date ? { start_date: filters.start_date } : {}),
+        ...(filters.end_date ? { end_date: filters.end_date } : {}),
+        ...(pageParam ?? {}),
+      }),
+    initialPageParam: undefined as
+      | { cursor_logged_at_utc?: string; cursor_id?: string }
+      | undefined,
+    getNextPageParam: (page) =>
+      page.next_cursor_logged_at_utc && page.next_cursor_id
+        ? {
+            cursor_logged_at_utc: page.next_cursor_logged_at_utc,
+            cursor_id: page.next_cursor_id,
+          }
+        : undefined,
+    staleTime: 60_000,
+    retry: retryTransient,
   });

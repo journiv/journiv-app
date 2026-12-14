@@ -17,6 +17,10 @@ import {
   ListPaneFallback,
   WorkspacePaneFallback,
 } from "../../components/journiv/RouteFallback";
+import {
+  validateAtlasSearch,
+  validatePlaceDetailSearch,
+} from "../../features/atlas/atlasSearch";
 import { LoginPage } from "../../features/auth/LoginPage";
 import { OidcFinishPage } from "../../features/auth/OidcFinishPage";
 import { SignUpPage } from "../../features/auth/SignUpPage";
@@ -75,6 +79,14 @@ const TagDetailPage = lazyRouteComponent(
 const InsightsPage = lazyRouteComponent(
   () => import("../../features/insights/InsightsPage"),
   "InsightsPage",
+);
+const AtlasPage = lazyRouteComponent(
+  () => import("../../features/atlas/AtlasPage"),
+  "AtlasPage",
+);
+const AtlasPlaceDetailPage = lazyRouteComponent(
+  () => import("../../features/atlas/AtlasPlaceDetailPage"),
+  "AtlasPlaceDetailPage",
 );
 const PromptLibraryPage = lazyRouteComponent(
   () => import("../../features/prompts/PromptLibraryPage"),
@@ -549,6 +561,40 @@ const insightsRoute = createRoute({
   validateSearch: insightsSearch,
   component: InsightsRoute,
 });
+/** Atlas (Map) — a Journiv Plus surface, and a wide Library-style workspace:
+ *  one component, no detail pane. Selecting a Moment routes to the ordinary
+ *  Reader; the map camera and filters ride in the URL (docs/features/atlas.md). */
+function AtlasRoute() {
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label="Loading Map…" />}>
+      <AtlasPage />
+    </Suspense>
+  );
+}
+AtlasRoute.preload = AtlasPage.preload;
+const atlasRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/atlas",
+  validateSearch: validateAtlasSearch,
+  component: AtlasRoute,
+});
+/** One place opened up — a wide pushed detail like Tag detail, not a third
+ *  pane. Carries only the shared journal + date filters so the server can
+ *  re-resolve the opaque place key (docs/features/atlas.md). */
+function AtlasPlaceDetailRoute() {
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label="Loading place…" />}>
+      <AtlasPlaceDetailPage />
+    </Suspense>
+  );
+}
+AtlasPlaceDetailRoute.preload = AtlasPlaceDetailPage.preload;
+const atlasPlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/atlas/places/$placeKey",
+  validateSearch: validatePlaceDetailSearch,
+  component: AtlasPlaceDetailRoute,
+});
 /** The prompt library is a wide Library-style workspace: one component, no
  *  detail pane. Choosing a prompt opens `/timeline/new?prompt=` rather than a
  *  third pane (docs/features/prompts.md). */
@@ -733,6 +779,8 @@ const routeTree = rootRoute.addChildren([
     libraryTagRoute,
     libraryPromptsRoute,
     insightsRoute,
+    atlasRoute,
+    atlasPlaceRoute,
     draftsRoute,
     settingsPeopleRoute,
     settingsMoodsRoute,
