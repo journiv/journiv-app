@@ -1,9 +1,8 @@
 import { expect, test } from "../fixtures/test";
 
 /** Atlas (`/atlas`) is a Journiv **Plus** surface. The e2e harness provisions
- *  authenticated **non-Plus** workers only and this backend has no compiled
- *  Plus module, so what a real browser can prove deterministically here is the
- *  route wiring and the locked preview (the upsell variant is in Vitest). The licensed
+ *  unlicensed workers only, so what a real browser can prove here is the route
+ *  wiring and the locked preview, with or without the Plus module. The licensed
  *  Map → peek → Reader and Places → detail → Reader journeys, and the
  *  light/dark visual pass, are blocked on a supporter-tier worker fixture
  *  (docs/features/atlas.md "Known gaps"); AtlasPage.test.tsx covers the licensed
@@ -23,20 +22,28 @@ test.describe("Atlas", { tag: "@smoke" }, () => {
     await expect(page.getByRole("main", { name: "Map" })).toBeVisible();
   });
 
-  test("a non-Plus build shows the locked preview with no call to action", async ({
+  test("an unlicensed instance shows the locked preview", async ({
     page,
+    request,
   }) => {
-    // The default e2e backend is built without the Plus features module, so
-    // `plus.available` is already false — this is the real, unmodified state.
+    // Source builds have no Plus module; the release image does. Both are
+    // unlicensed here, so each has its own message.
+    const config = await (await request.get("/api/v1/instance/config")).json();
+    const available: boolean = config.plus.available;
+
     await page.goto("/atlas");
 
     const atlas = page.getByRole("main", { name: "Map" });
     await expect(
-      atlas.getByText("Map is not included in this build"),
+      atlas.getByText(
+        available
+          ? "Map is part of Journiv Plus"
+          : "Map is not included in this build",
+      ),
     ).toBeVisible();
     await expect(
       atlas.getByRole("link", { name: "Learn about Plus" }),
-    ).toHaveCount(0);
+    ).toHaveCount(available ? 1 : 0);
   });
 
   test.describe("signed out", () => {
