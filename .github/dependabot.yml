@@ -19,6 +19,14 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: build
+    # Held until the code is updated for them. Newer SQLAlchemy and sqlmodel
+    # releases give type-check errors, and SQLAlchemy 2.1 no longer installs
+    # greenlet, which the app needs to start.
+    ignore:
+      - dependency-name: sqlalchemy
+        versions: [">=2.0.49"]
+      - dependency-name: sqlmodel
+        versions: [">=0.0.44"]
     groups:
       python:
         update-types: [minor, patch]
@@ -40,6 +48,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: build
+    # Held until the code is updated for it: Biome 2.6 reformats the docs and
+    # adds lint errors whose fix reorders app CSS.
+    ignore:
+      - dependency-name: "@biomejs/biome"
+        versions: [">=2.6.0"]
     groups:
       npm:
         update-types: [minor, patch]
@@ -75,6 +88,9 @@ updates:
       # The compiled Plus module only loads on Python 3.12.
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Odd Node versions never become LTS.
+      - dependency-name: node
+        versions: ["25.x", "27.x", "29.x"]
 
   - package-ecosystem: github-actions
     directory: /
