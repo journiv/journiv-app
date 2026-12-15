@@ -9,6 +9,7 @@ import logging
 import os
 import shutil
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
@@ -18,6 +19,18 @@ from app.utils.import_export.media_handler import MediaHandler
 from app.utils.import_export.temp_paths import get_import_temp_root
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class VaultZipEntry:
+    """
+    One file to place in a Markdown vault zip, at `path` (vault-relative).
+    Exactly one of `content` (text: a note, stub, README, Journiv.base) or
+    `source_path` (a media file to stream from disk) is set.
+    """
+    path: str
+    content: Optional[str] = None
+    source_path: Optional[Path] = None
 
 DEFAULT_MAX_FILES = 50000
 
@@ -240,6 +253,65 @@ class ZipHandler:
         except Exception as e:
             log_error(e, output_path=str(output_path))
             raise IOError(f"ZIP creation failed: {e}") from e
+
+    @staticmethod
+    def create_vault_zip(
+        output_path: Path,
+        entries: Iterable[VaultZipEntry],
+        cancellation_check: Optional[Callable[[], None]] = None,
+    ) -> int:
+        """
+        Create a Markdown vault ZIP archive.
+
+        Unlike `create_export_zip`, which is hardwired to `data.json` +
+        `media/`, this streams an arbitrary vault tree: `entries` is consumed
+        lazily so a caller can generate notes chunk-by-chunk without holding
+        the whole vault in memory at once.
+
+        Args:
+            output_path: Path for the output ZIP file
+            entries: Vault files to write, each either text content or a
+                source file path to stream from disk
+            cancellation_check: Optional callable invoked periodically so a
+                long archive can be abandoned promptly when the job is
+                cancelled. A partially written archive is deleted first.
+
+        Returns:
+            Total size of the created ZIP file in bytes
+        """
+        from app.utils.import_export.cancellation import JobCancelledError
+
+        try:
+            with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+                for index, entry in enumerate(entries):
+                    if cancellation_check is not None and index % 25 == 0:
+                        cancellation_check()
+                    if entry.content is not None:
+                        zipf.writestr(entry.path, entry.content)
+                    elif entry.source_path is not None:
+                        if entry.source_path.exists():
+                            zipf.write(entry.source_path, entry.path)
+                        else:
+                            log_warning(
+                                f"Vault media file not found: {entry.source_path}",
+                                source_path=str(entry.source_path),
+                            )
+
+            return output_path.stat().st_size
+
+        except JobCancelledError:
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+        except Exception as e:
+            log_error(e, output_path=str(output_path))
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise IOError(f"Vault ZIP creation failed: {e}") from e
 
     @staticmethod
     def extract_zip(

@@ -85,7 +85,11 @@ confirmation.
   `running` job can be cancelled (`POST /export/{id}/cancel`, `POST
   /import/{id}/cancel`, confirmed); cancellation is cooperative — the worker
   stops at its next progress checkpoint and the job moves to `cancelled`, which
-  reads as a neutral end state, not a failure. Export scope is full or a chosen
+  reads as a neutral end state, not a failure. Export has an output format
+  (`export_format`): a re-importable Journiv archive (`.zip` with `data.json`
+  plus media, the default) or a Markdown vault (`.zip` with one Markdown file
+  per Moment, openable as an Obsidian vault) — orthogonal to scope, and shown
+  on the finished job's details overlay. Export scope is full or a chosen
   set of journals (archived included, marked). The completed panel reads the
   job's `result_data` — export item/size/missing-media counts, import
   created-vs-skipped totals with the warning list behind a disclosure. The

@@ -113,8 +113,33 @@ describe("Settings · Export", () => {
     await waitFor(() =>
       expect(api.createExport).toHaveBeenCalledWith({
         export_type: "journal",
+        export_format: "journiv",
         include_media: true,
         journal_ids: ["j1"],
+      }),
+    );
+  });
+
+  it("defaults to the Journiv archive format and posts the Markdown vault format when chosen", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    expect(
+      screen.getByRole("radio", { name: /Journiv archive/ }).ariaChecked,
+    ).toBe("true");
+
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "markdown_vault",
+        include_media: true,
       }),
     );
   });
@@ -151,6 +176,35 @@ describe("Settings · Export", () => {
       name: "Download archive",
     });
     expect(link.getAttribute("href")).toBe("https://example.test/download");
+  });
+
+  it("shows vault counts and lets the format change once a vault export completes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "completed",
+        progress: 100,
+        export_format: "markdown_vault",
+        result_data: { moment_count: 9, stub_count: 1, media_count: 2 },
+      }),
+    );
+    vi.mocked(api.signExportUrl).mockResolvedValue({
+      signed_url: "https://example.test/download",
+      expires_at: 0,
+    });
+
+    renderPage(<ExportPage />);
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    expect(await screen.findByText("9 moments")).toBeTruthy();
+    expect(screen.getByText("1 linked note")).toBeTruthy();
+    const archive = screen.getByRole("radio", { name: /Journiv archive/ });
+    expect(archive.hasAttribute("disabled")).toBe(false);
+    expect(archive.getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("blocks a new export while one is still running", async () => {
@@ -254,9 +308,10 @@ describe("Settings · Export", () => {
             total_items: 9,
             completed_at: "2026-09-06T09:01:00Z",
             file_size: 7168,
+            export_format: "markdown_vault",
             result_data: {
-              journal_count: 5,
-              entry_count: 9,
+              moment_count: 9,
+              stub_count: 3,
               media_count: 4,
               missing_media_count: 1,
             },
@@ -273,8 +328,9 @@ describe("Settings · Export", () => {
       const details = await screen.findByRole("dialog", {
         name: "Export details",
       });
-      expect(within(details).getByText("5 journals")).toBeTruthy();
-      expect(within(details).getByText("9 entries")).toBeTruthy();
+      expect(within(details).getByText("9 moments")).toBeTruthy();
+      expect(within(details).getByText("3 linked notes")).toBeTruthy();
+      expect(within(details).getByText("Markdown vault")).toBeTruthy();
       expect(within(details).getByText("4 media files")).toBeTruthy();
       expect(within(details).getByText("1 media file missing")).toBeTruthy();
       expect(within(details).getByText("7 KB")).toBeTruthy();
