@@ -188,6 +188,26 @@ describe("UpdatesLicensePage", () => {
     },
   );
 
+  it("says the license server is unreachable, and keeps the registration form away, on a 502", async () => {
+    vi.mocked(api.licenseInfo).mockRejectedValue(
+      new ApiError("upstream down", { status: 502 }),
+    );
+    renderPage();
+
+    await waitFor(
+      () =>
+        expect(
+          screen.getByText(/license server couldn.t be reached/i),
+        ).toBeTruthy(),
+      { timeout: 6000 },
+    );
+    expect(screen.getByText(/your license is unchanged/i)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Register license" }),
+    ).toBeNull();
+    expect(screen.queryByLabelText("License key")).toBeNull();
+  });
+
   it("registers a license with the editable email and then refreshes status", async () => {
     vi.mocked(api.licenseInfo)
       .mockRejectedValueOnce(new ApiError("No license", { status: 404 }))

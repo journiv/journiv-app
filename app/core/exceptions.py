@@ -144,3 +144,11 @@ class LicenseResetRateLimitedError(JournivAppException):
     def __init__(self, retry_after: int):
         super().__init__("Rate limit exceeded")
         self.retry_after = retry_after
+
+
+class LicenseServerUnavailableError(JournivAppException):
+    """Raised when the Journiv Plus license server can't answer a license lookup.
+
+    Distinct from "no license registered": the installed license is untouched,
+    the answer is just unknown right now.
+    """
