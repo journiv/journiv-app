@@ -34,7 +34,7 @@ jobs:
       # ever mocked. This reuses the image build and compose overlay that
       # integration-tests.yml already relies on.
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build Journiv Docker image
         uses: docker/build-push-action@v5
