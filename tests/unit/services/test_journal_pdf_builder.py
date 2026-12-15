@@ -441,7 +441,36 @@ def test_filename_stems_are_safe_and_unique(session, env, rendered, tmp_path):
     pdfs = _builder(session, user).build(tmp_path)
 
     stems = sorted(p.filename_stem for p in pdfs)
-    assert stems == ["Work-Life-2024", "Work-Life-2024-2", "journal"]
+    assert stems == ["Work-Life-2024", "Work-Life-2024-2", "日記"]
+
+
+def test_a_numbered_duplicate_never_takes_another_journals_name(session, env, rendered, tmp_path):
+    user = _user(session)
+    for title in ("Travel", "Travel", "travel-2"):
+        _journal(session, user, title, entries=1)
+
+    stems = [p.filename_stem.lower() for p in _builder(session, user).build(tmp_path)]
+
+    assert len(set(stems)) == 3
+
+
+def test_cover_date_is_in_the_users_timezone(session, env, rendered, tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from app.models.user import UserSettings
+
+    user = _user(session)
+    session.add(UserSettings(user_id=user.id, time_zone="Pacific/Kiritimati"))  # UTC+14
+    session.commit()
+    _journal(session, user, "Days", entries=1)
+    monkeypatch.setattr(
+        "app.services.pdf_export.journal_pdf_builder.utc_now",
+        lambda: datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc),
+    )
+
+    _builder(session, user).build(tmp_path)
+
+    assert rendered[-1]["exported_on"] == "January 01, 2027"
 
 
 def test_progress_reports_the_renderable_total(session, env, rendered, tmp_path):
@@ -649,3 +678,16 @@ def test_template_escapes_user_text_but_trusts_rendered_content():
     assert "<img src=x" not in html
     assert "&lt;b&gt;here&lt;/b&gt;" in html
     assert "<p><strong>ok</strong></p>" in html
+
+
+def test_entryless_pdf_over_several_chunks_lists_each_moment_once(session, env, rendered, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.pdf_export.journal_pdf_builder.ENTRY_CHUNK_SIZE", 2)
+    user = _user(session)
+    for day in range(5):
+        _entryless(session, user, note=f"Moment {day}", day=day)
+
+    _builder(session, user, include_entryless=True).build(tmp_path)
+
+    notes = [card["note"] for card in rendered[-1]["entries"]]
+    assert notes == [f"Moment {day}" for day in range(5)]
+

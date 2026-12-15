@@ -6,10 +6,13 @@ oldest-first, each rendered through the same per-entry path the Reader's
 single-entry PDF uses. WeasyPrint holds a document's whole HTML tree in memory
 before writing, so a journal is built and written in one call and a journal
 over `pdf_export_max_entries_per_journal` is skipped rather than risking the
-worker.
+worker. Photos are handed to WeasyPrint as JPEG, which it embeds without
+holding the decoded image (see `PDFMediaSources(printable_dir=...)`).
 """
 import gc
 import re
+import shutil
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -22,17 +25,17 @@ from sqlmodel import col, select
 
 from app.core.config import settings
 from app.core.logging_config import log_info
-from app.core.time_utils import utc_now
+from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
 from app.models.enums import ExportType
 from app.models.journal import Journal
 from app.models.moment import Moment, MomentMedia
 from app.models.mood import Mood
+from app.models.user import UserSettings
 from app.services.pdf_media import PDFMediaSources
 from app.services.pdf_service import (
     EntryPDFService,
     PDFService,
-    sanitize_filename_stem,
 )
 
 # Entries fetched and rendered per round trip. The progress callback commits
@@ -104,7 +107,7 @@ class JournalPDFBuilder:
         self._entry_pdf: Optional[EntryPDFService] = None
         # The media the PDF being rendered may load; one per PDF.
         self._media_sources = PDFMediaSources()
-        self.exported_on = utc_now().strftime("%B %d, %Y")
+        self.exported_on = to_local(utc_now(), self._user_timezone()).strftime("%B %d, %Y")
 
         self.warnings: List[str] = []
         self.stats: Dict[str, Any] = {
@@ -114,6 +117,15 @@ class JournalPDFBuilder:
             "empty_journal_count": 0,
             "skipped_journal_count": 0,
         }
+
+    def _user_timezone(self) -> Optional[str]:
+        """The user's timezone, so the cover's export date is their date."""
+        try:
+            return self.db.execute(
+                select(UserSettings.time_zone).where(col(UserSettings.user_id) == self.user_id)
+            ).scalar_one_or_none()
+        except Exception:  # noqa: BLE001 - the date falls back to UTC
+            return None
 
     @property
     def entry_pdf(self) -> EntryPDFService:
@@ -259,7 +271,10 @@ class JournalPDFBuilder:
         on_progress: Callable[[int], None],
     ) -> RenderedPDF:
         entries: List[Dict[str, Any]] = []
-        self._media_sources = PDFMediaSources(self.entry_pdf.media_service.media_root, self.user_id)
+        images_dir = output_path.with_name(f"{output_path.stem}-images")
+        self._media_sources = PDFMediaSources(
+            self.entry_pdf.media_service.media_root, self.user_id, printable_dir=images_dir
+        )
         first_date: Optional[date] = None
         last_date: Optional[date] = None
 
@@ -280,23 +295,25 @@ class JournalPDFBuilder:
         if cancellation_check is not None:
             cancellation_check()
 
-        self.pdf_service.generate_journal_pdf(
-            output_path=output_path,
-            title=document.title,
-            description=document.description,
-            entries=entries,
-            date_range=self._format_date_range(first_date, last_date),
-            exported_on=self.exported_on,
-            kind="entry" if document.journal_id else "moment",
-            base_url=EntryPDFService._get_base_url(),
-            media_sources=self._media_sources,
-        )
+        with self._media_sources.immich_loop():
+            self.pdf_service.generate_journal_pdf(
+                output_path=output_path,
+                title=document.title,
+                description=document.description,
+                entries=entries,
+                date_range=self._format_date_range(first_date, last_date),
+                exported_on=self.exported_on,
+                kind="entry" if document.journal_id else "moment",
+                base_url=EntryPDFService._get_base_url(),
+                media_sources=self._media_sources,
+            )
         log_info(
             f"Rendered PDF for '{document.title}' ({len(entries)} entries)",
             user_id=str(self.user_id),
         )
         del entries
         self._media_sources = PDFMediaSources()
+        shutil.rmtree(images_dir, ignore_errors=True)
         gc.collect()  # the document's HTML tree is the memory peak; release it before the next one
 
         return RenderedPDF(
@@ -312,12 +329,11 @@ class JournalPDFBuilder:
                 select(Moment)
                 .where(*self._entryless_filter())
                 .order_by(col(Moment.logged_at_utc), col(Moment.id))
+                .options(selectinload(Moment.tags))  # type: ignore[arg-type]
+                .limit(ENTRY_CHUNK_SIZE)
+                .offset(offset)
             )
-            moments = list(
-                self.db.execute(
-                    query.options(selectinload(Moment.tags))  # type: ignore[arg-type].limit(ENTRY_CHUNK_SIZE).offset(offset)
-                ).scalars()
-            )
+            moments = list(self.db.execute(query).scalars())
             pairs = [(None, moment) for moment in moments]
         else:
             query = (
@@ -448,19 +464,35 @@ class JournalPDFBuilder:
 
     @staticmethod
     def _filename_stem(title: str) -> str:
-        """A journal title as a filename: keep slashes as word breaks, not path parts."""
-        stem = sanitize_filename_stem(title.replace("/", "-").replace("\\", "-"), "journal")
-        return re.sub(r"-{2,}", "-", stem)
+        """
+        A journal title as a filename. Letters of any script are kept, since
+        zip entries and the download header both carry UTF-8 names; slashes
+        become word breaks, not path parts.
+        """
+        name = unicodedata.normalize("NFC", title)
+        name = re.sub(r"[\x00-\x1f\x7f]+", "", name).replace("..", "_")
+        name = re.sub(r"[^\w.-]+", "-", name)
+        name = re.sub(r"-{2,}", "-", name)
+        return name[:100].strip(" .-_") or "journal"
 
     @staticmethod
     def _with_unique_stems(rendered: List[RenderedPDF]) -> List[RenderedPDF]:
-        """Two journals may share a title; give each PDF a distinct filename."""
-        seen: Dict[str, int] = {}
+        """
+        Two journals may share a title; give each PDF a distinct filename,
+        never one that another journal's title already takes ("Travel",
+        "Travel", "Travel-2").
+        """
+        taken = {pdf.filename_stem.lower() for pdf in rendered}
+        used: set = set()
         unique: List[RenderedPDF] = []
         for pdf in rendered:
-            key = pdf.filename_stem.lower()
-            seen[key] = seen.get(key, 0) + 1
-            stem = pdf.filename_stem if seen[key] == 1 else f"{pdf.filename_stem}-{seen[key]}"
+            stem = pdf.filename_stem
+            if stem.lower() in used:
+                suffix = 2
+                while f"{stem}-{suffix}".lower() in taken | used:
+                    suffix += 1
+                stem = f"{stem}-{suffix}"
+            used.add(stem.lower())
             unique.append(
                 RenderedPDF(pdf.title, pdf.path, stem, pdf.entry_count)
                 if stem != pdf.filename_stem

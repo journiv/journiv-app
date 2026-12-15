@@ -411,3 +411,93 @@ def test_svg_image_cannot_read_other_files(weasyprint, root: Path):
     )
 
     assert b"/Subtype /Image" not in _render(sources, url)
+
+
+def test_loads_immich_assets_without_an_event_loop(root, monkeypatch):
+    # A background export renders outside any event loop.
+    async def fetch(**kwargs):
+        return _immich_response()
+
+    closed = []
+
+    async def close():
+        closed.append(True)
+
+    monkeypatch.setattr(pdf_media, "fetch_proxy_asset", fetch)
+    monkeypatch.setattr(pdf_media, "close_proxy_client", close)
+    sources = PDFMediaSources(root, OWNER)
+    sources.add_immich_asset(IMMICH_URL, "a", "original")
+
+    with pytest.raises(RuntimeError):
+        sources.load(IMMICH_URL)  # outside a loop, a fetch has nowhere to run
+    with sources.immich_loop():
+        assert sources.load(IMMICH_URL) == (b"from immich", "image/jpeg")
+    assert closed == [True, True]
+
+
+# --- Photos for journal PDFs --------------------------------------------------
+
+
+def _encoded(size, fmt: str, mode: str = "RGB", color="red") -> bytes:
+    buffer = io.BytesIO()
+    Image.new(mode, size, color).save(buffer, fmt)
+    return buffer.getvalue()
+
+
+def _opened(body: bytes):
+    return Image.open(io.BytesIO(body))
+
+
+def test_a_small_jpeg_is_passed_through_unchanged():
+    body = _encoded((800, 600), "JPEG")
+    assert pdf_media._printable(body, "image/jpeg") == (body, "image/jpeg")
+
+
+@pytest.mark.parametrize("fmt, content_type", [("PNG", "image/png"), ("WEBP", "image/webp")])
+def test_other_formats_become_a_jpeg(fmt, content_type):
+    body, out_type = pdf_media._printable(_encoded((800, 600), fmt), content_type)
+    assert out_type == "image/jpeg"
+    assert _opened(body).format == "JPEG"
+    assert _opened(body).size == (800, 600)
+
+
+def test_a_large_photo_is_scaled_to_the_printable_size():
+    body, _ = pdf_media._printable(_encoded((6000, 3000), "JPEG"), "image/jpeg")
+    assert _opened(body).size == (pdf_media.PRINTABLE_MAX_EDGE, pdf_media.PRINTABLE_MAX_EDGE // 2)
+
+
+def test_transparency_is_laid_on_white():
+    body, _ = pdf_media._printable(_encoded((40, 40), "PNG", "RGBA", (0, 0, 0, 0)), "image/png")
+    assert _opened(body).convert("RGB").getpixel((20, 20)) > (250, 250, 250)
+
+
+@pytest.mark.parametrize(
+    "body, content_type",
+    [(b"not an image", "image/png"), (pdf_media.UNAVAILABLE_IMAGE_SVG, "image/svg+xml")],
+)
+def test_what_cannot_be_converted_is_left_alone(body, content_type):
+    assert pdf_media._printable(body, content_type) == (body, content_type)
+
+
+def test_converted_photos_are_served_from_a_file(root: Path, tmp_path: Path):
+    # WeasyPrint reads a JPEG from the file the response names.
+    png = _encoded((50, 50), "PNG")
+    path = _write(root / str(OWNER) / "images" / "a.png", png)
+    printable_dir = tmp_path / "printable"
+    plain = PDFMediaSources(root, OWNER)
+    printable = PDFMediaSources(root, OWNER, printable_dir=printable_dir)
+
+    assert plain.fetch(plain.add_file(path)).read() == png
+    response = printable.fetch(printable.add_file(path))
+    assert response.path is not None
+    assert Path(response.path).parent == printable_dir
+    assert _opened(Path(response.path).read_bytes()).format == "JPEG"
+
+
+def test_a_small_jpeg_is_served_from_its_own_file(root: Path, tmp_path: Path):
+    jpeg = _encoded((50, 50), "JPEG")
+    path = _write(root / str(OWNER) / "images" / "a.jpg", jpeg)
+    sources = PDFMediaSources(root, OWNER, printable_dir=tmp_path / "printable")
+    url = sources.add_file(path)
+    assert sources.fetch(url).url == url
+    assert not (tmp_path / "printable").exists()

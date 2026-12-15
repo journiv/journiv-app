@@ -236,6 +236,9 @@ def process_export_job(job_id: str):
             # Mark as failed
             user_id = None
             try:
+                # A failed commit leaves the session unusable until rolled back,
+                # and the job would then stay "running" forever.
+                db.rollback()
                 job = db.get(ExportJob, job_uuid)
                 if job:
                     user_id = str(job.user_id)
