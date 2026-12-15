@@ -88,7 +88,9 @@ Contract notes the frontend relies on:
   coordinate-only) are included; there is no blanket Entry/draft exclusion.
 - **Named-place identity** is `name` + normalized `street` + a ~150 m coordinate
   disambiguator when there is no street, so same-named POIs in one locality do
-  not collapse. Keys are opaque and versioned: `p1_<hash>` (named),
+  not collapse. A place on a cell edge is not split by GPS jitter: each cell
+  joins the busiest touching cell of the same name, without chaining a row of
+  cells into one place. Unnamed buckets (~1.1 km) are joined the same way. Keys are opaque and versioned: `p1_<hash>` (named),
   `u1_<hash>` (unnamed bucket). Treat them as opaque.
 - **Names are shortened server-side.** The geocoder stores a full address as the
   name ("Eiffel Tower, 5, Avenue Anatole France, …, France"). When a name ends in
