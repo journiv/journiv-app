@@ -44,7 +44,7 @@ Media/<full moment id>/IMG_1234.jpg
   `LPT1`-`LPT9`), trailing dots and trailing spaces are avoided. The
   filename stays within 120 characters.
 - The date prefix and month folder follow the moment's date, and the slug
-  follows the entry's current title, so retitling an entry changes its
+  follows the entry's current title, so retitling an entry can change its
   filename in the next export. A later folder sync will keep a note's slug
   fixed once written.
 

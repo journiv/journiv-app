@@ -22,6 +22,7 @@ from app.services.markdown_vault.naming import (
 # wikilink, where "photo #3.jpg" would be read as a heading reference.
 _ILLEGAL_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*#^\[\]\x00-\x1f]')
 _COLLISION_SUFFIX_LENGTH = 6
+_MAX_EXTENSION_BYTES = 16
 
 # A small explicit map for the media types Journiv actually stores, so the
 # extension is stable across platforms rather than depending on the host's
@@ -68,6 +69,10 @@ def sanitize_media_basename(name: str) -> str:
     stem = _ILLEGAL_FILENAME_CHARS.sub("", stem)
     stem = re.sub(r"\s+", " ", stem).strip().rstrip(" .")
     ext = _ILLEGAL_FILENAME_CHARS.sub("", ext).strip()
+    if len(ext.encode("utf-8")) > _MAX_EXTENSION_BYTES:
+        # Not a real extension; keep it as part of the name so it is cut
+        # to fit like the rest.
+        stem, ext = f"{stem}.{ext}", ""
     stem = fit_stem(stem or "file", f".{ext}" if ext else "")
     # "CON.jpg" can't be created on Windows; guard it like a note name.
     stem = _guard_reserved_and_trailing(stem) or "file"

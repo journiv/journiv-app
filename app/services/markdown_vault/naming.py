@@ -5,7 +5,7 @@ Note filename:
     {YYYY-MM-DD}T{HHMM}--{slug}--{short}.md     when the Entry has a title
     {YYYY-MM-DD}T{HHMM}--{short}.md             otherwise
 
-`slug` comes from the Entry's current title, so a retitled Entry gets a new
+`slug` comes from the Entry's current title, so a retitled Entry can get a new
 filename in the next export. (A later folder sync will keep a note's slug
 fixed; `rebase_moment_basename` exists for that.) `short` is the
 first 12 hex characters of the Moment UUID, extended to the full UUID only to

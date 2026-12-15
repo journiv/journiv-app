@@ -141,3 +141,9 @@ def test_suffixed_media_name_never_takes_another_files_name():
 def test_windows_device_names_and_long_names_are_guarded():
     assert sanitize_media_basename("CON.jpg") == "_CON.jpg"
     assert len(sanitize_media_basename("日" * 200 + ".jpg").encode("utf-8")) <= 255
+
+
+def test_an_overlong_extension_is_cut_with_the_name():
+    name = sanitize_media_basename("a." + "x" * 253)
+    assert len(name.encode("utf-8")) <= 255
+    assert name.startswith("a.x")

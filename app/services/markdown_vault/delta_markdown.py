@@ -48,10 +48,15 @@ _LEADING_BLOCK_CHARS = set("#-+>=")
 _LEADING_ORDERED_RE = re.compile(r"^(\d+)([.)])")
 
 
+# "&copy;" or "&#169;" would be read as a character reference.
+_CHARACTER_REFERENCE_RE = re.compile(r"&(?=#?[A-Za-z0-9]+;)")
+
+
 def _escape_markdown_text(text: str) -> str:
     if not text:
         return ""
-    return "".join(f"\\{ch}" if ch in _INLINE_ESCAPE_CHARS else ch for ch in text)
+    escaped = "".join(f"\\{ch}" if ch in _INLINE_ESCAPE_CHARS else ch for ch in text)
+    return _CHARACTER_REFERENCE_RE.sub(r"\\&", escaped)
 
 
 def _escape_leading_block_marker(line: str) -> str:
@@ -131,7 +136,11 @@ def _wrap_code_span(text: str) -> str:
     # A code span ends at the first backtick run of its own delimiter's
     # length, so the delimiter must be longer than any run inside it.
     fence = "`" * (_longest_backtick_run(text) + 1)
-    pad = " " if "`" in text and (text.startswith("`") or text.endswith("`")) else ""
+    # CommonMark strips one space from each end when both ends have one, so
+    # pad to keep " a " intact; padding also separates a boundary backtick.
+    keeps_spaces = text.startswith(" ") and text.endswith(" ") and text.strip(" ") != ""
+    touches_backtick = text.startswith("`") or text.endswith("`")
+    pad = " " if keeps_spaces or touches_backtick else ""
     return f"{fence}{pad}{text}{pad}{fence}"
 
 

@@ -416,3 +416,13 @@ def test_lines_before_a_list_item_are_escaped():
         {"insert": "\n", "attributes": {"list": "bullet"}},
     ])
     assert md == "intro  \n\\- dash\n\n- item"
+
+
+def test_character_references_stay_literal():
+    md = _md([{"insert": "A &copy; B & C &#169;"}, {"insert": "\n"}])
+    assert md == "A \\&copy; B & C \\&#169;"
+
+
+def test_inline_code_keeps_its_boundary_spaces():
+    md = _md([{"insert": " a ", "attributes": {"code": True}}, {"insert": "\n"}])
+    assert md == "`  a  `"
