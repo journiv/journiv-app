@@ -54,7 +54,7 @@ jobs:
       # Reuse main's cache, except for the stage that installs Debian updates.
       # Otherwise a pull request could fail for an update it can't pick up.
       - name: Build the image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
