@@ -68,7 +68,7 @@ jobs:
           echo "Testing \`$NEW_INPUT\`, upgrading from \`$old\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install mise
-        uses: jdx/mise-action@146a28175021df8ca24f8ee1828cc2a60f980bd5 # v3
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v3
 
       - name: Install test dependencies
         run: mise run ci:install:test
