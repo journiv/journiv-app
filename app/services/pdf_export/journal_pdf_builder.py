@@ -1,0 +1,469 @@
+"""
+Journal PDF builder.
+
+Turns each in-scope journal into one PDF: a cover page, then every entry
+oldest-first, each rendered through the same per-entry path the Reader's
+single-entry PDF uses. WeasyPrint holds a document's whole HTML tree in memory
+before writing, so a journal is built and written in one call and a journal
+over `pdf_export_max_entries_per_journal` is skipped rather than risking the
+worker.
+"""
+import gc
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+from uuid import UUID
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session, selectinload
+from sqlmodel import col, select
+
+from app.core.config import settings
+from app.core.logging_config import log_info
+from app.core.time_utils import utc_now
+from app.models.entry import Entry
+from app.models.enums import ExportType
+from app.models.journal import Journal
+from app.models.moment import Moment, MomentMedia
+from app.models.mood import Mood
+from app.services.pdf_media import PDFMediaSources
+from app.services.pdf_service import (
+    EntryPDFService,
+    PDFService,
+    sanitize_filename_stem,
+)
+
+# Entries fetched and rendered per round trip. The progress callback commits
+# (and so expires) the session between chunks, never inside one.
+ENTRY_CHUNK_SIZE = 100
+
+ENTRYLESS_TITLE = "Moments without an entry"
+ENTRYLESS_DESCRIPTION = "Moments you logged without writing an entry."
+
+
+class PDFExportError(Exception):
+    """Nothing could be exported. The message is shown to the user."""
+
+
+@dataclass(frozen=True)
+class RenderedPDF:
+    """One finished PDF on disk, and the name it should carry in a download."""
+    title: str
+    path: Path
+    filename_stem: str
+    entry_count: int
+
+
+@dataclass(frozen=True)
+class _Document:
+    """What one PDF will contain. `journal_id=None` is the entry-less Moments PDF."""
+    journal_id: Optional[UUID]
+    title: str
+    description: Optional[str]
+    entry_count: int
+
+
+@dataclass
+class _Chunk:
+    """Pre-rendered entries for one round trip, plus the dates they span."""
+    entries: List[Dict[str, Any]] = field(default_factory=list)
+    first_date: Optional[date] = None
+    last_date: Optional[date] = None
+
+
+class JournalPDFBuilder:
+    """Builds one PDF per in-scope journal (plus, optionally, one for entry-less Moments)."""
+
+    def __init__(
+        self,
+        db: Session,
+        user_id: UUID,
+        *,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        include_entryless: bool = False,
+        max_entries_per_journal: Optional[int] = None,
+    ):
+        self.db = db
+        self.user_id = user_id
+        self.export_type = export_type
+        self.journal_ids = [UUID(str(jid)) for jid in journal_ids] if journal_ids else None
+        self.include_media = include_media
+        # Entry-less Moments belong to no journal, so only an everything-scope
+        # export has somewhere to put them.
+        self.include_entryless = include_entryless and export_type == ExportType.FULL
+        self.max_entries = (
+            max_entries_per_journal
+            if max_entries_per_journal is not None
+            else settings.pdf_export_max_entries_per_journal
+        )
+        self.pdf_service = PDFService()
+        self._entry_pdf: Optional[EntryPDFService] = None
+        # The media the PDF being rendered may load; one per PDF.
+        self._media_sources = PDFMediaSources()
+        self.exported_on = utc_now().strftime("%B %d, %Y")
+
+        self.warnings: List[str] = []
+        self.stats: Dict[str, Any] = {
+            "journal_count": 0,
+            "entry_count": 0,
+            "moment_count": 0,
+            "empty_journal_count": 0,
+            "skipped_journal_count": 0,
+        }
+
+    @property
+    def entry_pdf(self) -> EntryPDFService:
+        """Media/attachment helpers, built on first use: it prepares the media root."""
+        if self._entry_pdf is None:
+            self._entry_pdf = EntryPDFService(self.db)  # type: ignore[arg-type]
+        return self._entry_pdf
+
+    # -- planning ------------------------------------------------------------
+
+    def _resolve_journals(self) -> List[Journal]:
+        query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+            query = query.where(col(Journal.id).in_(self.journal_ids))
+        query = query.order_by(col(Journal.title), col(Journal.id))
+        return list(self.db.execute(query).scalars().all())
+
+    def _count_journal_entries(self, journal_id: UUID) -> int:
+        return int(
+            self.db.execute(
+                select(func.count(Entry.id)).where(col(Entry.journal_id) == journal_id)
+            ).scalar_one()
+            or 0
+        )
+
+    def _entryless_filter(self):
+        """Moments of this user that no Entry hangs off."""
+        return (
+            col(Moment.user_id) == self.user_id,
+            ~select(Entry.id).where(col(Entry.moment_id) == col(Moment.id)).exists(),
+        )
+
+    def _count_entryless_moments(self) -> int:
+        return int(
+            self.db.execute(
+                select(func.count(Moment.id)).where(*self._entryless_filter())
+            ).scalar_one()
+            or 0
+        )
+
+    def _plan(self) -> tuple[List[_Document], List[str]]:
+        """
+        Decide what gets rendered, before rendering anything. Returns the
+        documents to build and, for the over-cap ones, why nothing was built
+        (kept separate from `self.warnings` so a total failure can say more).
+        """
+        documents: List[_Document] = []
+        over_cap: List[str] = []
+
+        for journal in self._resolve_journals():
+            count = self._count_journal_entries(journal.id)
+            if count == 0:
+                # A cover page and nothing else is noise, not a document.
+                self.stats["empty_journal_count"] += 1
+                continue
+            if count > self.max_entries:
+                over_cap.append(self._over_cap_message(journal.title, count))
+                continue
+            documents.append(_Document(journal.id, journal.title, journal.description, count))
+
+        if self.include_entryless:
+            count = self._count_entryless_moments()
+            if count > self.max_entries:
+                over_cap.append(self._over_cap_message(ENTRYLESS_TITLE, count))
+            elif count:
+                documents.append(_Document(None, ENTRYLESS_TITLE, ENTRYLESS_DESCRIPTION, count))
+
+        self.stats["skipped_journal_count"] = len(over_cap)
+        return documents, over_cap
+
+    def _over_cap_message(self, title: str, count: int) -> str:
+        return (
+            f"Skipped '{title}': {count} entries exceeds the "
+            f"{self.max_entries}-entry PDF export limit"
+        )
+
+    def _nothing_to_export(self, over_cap: List[str]) -> PDFExportError:
+        if not over_cap:
+            return PDFExportError("There are no entries to export as PDF.")
+        detail = "; ".join(message.removeprefix("Skipped ") for message in over_cap)
+        return PDFExportError(
+            f"Nothing was exported. {detail}. "
+            "Export fewer entries at a time, or raise PDF_EXPORT_MAX_ENTRIES_PER_JOURNAL."
+        )
+
+    # -- rendering -----------------------------------------------------------
+
+    def build(
+        self,
+        work_dir: Path,
+        *,
+        cancellation_check: Optional[Callable[[], None]] = None,
+        progress_callback: Optional[Callable[[int, int], None]] = None,
+    ) -> List[RenderedPDF]:
+        """
+        Render every in-scope document into `work_dir`.
+
+        Raises PDFExportError when no document could be produced. When some
+        were skipped for size but others rendered, the skips are recorded in
+        `self.warnings` and the caller ends the job as partial.
+        """
+        documents, over_cap = self._plan()
+        self.warnings.extend(over_cap)
+        if not documents:
+            raise self._nothing_to_export(over_cap)
+
+        total = sum(document.entry_count for document in documents)
+        processed = 0
+        if progress_callback is not None:
+            progress_callback(0, total)
+
+        rendered: List[RenderedPDF] = []
+        for index, document in enumerate(documents):
+            if cancellation_check is not None:
+                cancellation_check()
+
+            def on_progress(done_in_document: int, base: int = processed) -> None:
+                if progress_callback is not None:
+                    progress_callback(base + done_in_document, total)
+
+            pdf = self._render_document(
+                document,
+                output_path=work_dir / f"{index:04d}.pdf",
+                cancellation_check=cancellation_check,
+                on_progress=on_progress,
+            )
+            rendered.append(pdf)
+            processed += document.entry_count
+            if document.journal_id is None:
+                self.stats["moment_count"] += document.entry_count
+            else:
+                self.stats["journal_count"] += 1
+                self.stats["entry_count"] += document.entry_count
+
+        return self._with_unique_stems(rendered)
+
+    def _render_document(
+        self,
+        document: _Document,
+        *,
+        output_path: Path,
+        cancellation_check: Optional[Callable[[], None]],
+        on_progress: Callable[[int], None],
+    ) -> RenderedPDF:
+        entries: List[Dict[str, Any]] = []
+        self._media_sources = PDFMediaSources(self.entry_pdf.media_service.media_root, self.user_id)
+        first_date: Optional[date] = None
+        last_date: Optional[date] = None
+
+        offset = 0
+        while offset < document.entry_count:
+            if cancellation_check is not None:
+                cancellation_check()
+            chunk = self._render_chunk(document, offset)
+            if not chunk.entries:
+                break  # rows removed while the job ran; render what exists
+            entries.extend(chunk.entries)
+            offset += ENTRY_CHUNK_SIZE
+            first_date = min(filter(None, (first_date, chunk.first_date)), default=None)
+            last_date = max(filter(None, (last_date, chunk.last_date)), default=None)
+            # The callback commits the session, so it only runs between chunks.
+            on_progress(min(offset, document.entry_count))
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        self.pdf_service.generate_journal_pdf(
+            output_path=output_path,
+            title=document.title,
+            description=document.description,
+            entries=entries,
+            date_range=self._format_date_range(first_date, last_date),
+            exported_on=self.exported_on,
+            kind="entry" if document.journal_id else "moment",
+            base_url=EntryPDFService._get_base_url(),
+            media_sources=self._media_sources,
+        )
+        log_info(
+            f"Rendered PDF for '{document.title}' ({len(entries)} entries)",
+            user_id=str(self.user_id),
+        )
+        del entries
+        self._media_sources = PDFMediaSources()
+        gc.collect()  # the document's HTML tree is the memory peak; release it before the next one
+
+        return RenderedPDF(
+            title=document.title,
+            path=output_path,
+            filename_stem=self._filename_stem(document.title),
+            entry_count=document.entry_count,
+        )
+
+    def _render_chunk(self, document: _Document, offset: int) -> _Chunk:
+        if document.journal_id is None:
+            query = (
+                select(Moment)
+                .where(*self._entryless_filter())
+                .order_by(col(Moment.logged_at_utc), col(Moment.id))
+            )
+            moments = list(
+                self.db.execute(
+                    query.options(selectinload(Moment.tags))  # type: ignore[arg-type].limit(ENTRY_CHUNK_SIZE).offset(offset)
+                ).scalars()
+            )
+            pairs = [(None, moment) for moment in moments]
+        else:
+            query = (
+                select(Entry, Moment)
+                .join(Moment, col(Moment.id) == col(Entry.moment_id))
+                .where(col(Entry.journal_id) == document.journal_id)
+                .order_by(col(Moment.logged_at_utc), col(Entry.id))
+                .options(selectinload(Moment.tags))  # type: ignore[arg-type]
+                .limit(ENTRY_CHUNK_SIZE)
+                .offset(offset)
+            )
+            pairs = [(entry, moment) for entry, moment in self.db.execute(query).all()]
+
+        media_by_moment = self._load_media([moment.id for _, moment in pairs])
+        mood_names = (
+            self._load_mood_names([moment.primary_mood_id for _, moment in pairs])
+            if document.journal_id is None
+            else {}
+        )
+
+        chunk = _Chunk()
+        for entry, moment in pairs:
+            chunk.entries.append(
+                self._render_entry(
+                    entry,
+                    moment,
+                    media_by_moment.get(moment.id, []),
+                    mood_names.get(moment.primary_mood_id) if moment.primary_mood_id else None,
+                )
+            )
+            logged = moment.logged_date_tz
+            if logged is not None:
+                chunk.first_date = logged if chunk.first_date is None else min(chunk.first_date, logged)
+                chunk.last_date = logged if chunk.last_date is None else max(chunk.last_date, logged)
+        return chunk
+
+    def _load_media(self, moment_ids: List[UUID]) -> Dict[UUID, List[MomentMedia]]:
+        if not self.include_media or not moment_ids:
+            return {}
+        rows = self.db.execute(
+            select(MomentMedia)
+            .where(col(MomentMedia.moment_id).in_(moment_ids))
+            .order_by(col(MomentMedia.created_at), col(MomentMedia.id))
+        ).scalars()
+        grouped: Dict[UUID, List[MomentMedia]] = {}
+        for media in rows:
+            grouped.setdefault(media.moment_id, []).append(media)
+        return grouped
+
+    def _load_mood_names(self, mood_ids: List[Optional[UUID]]) -> Dict[UUID, str]:
+        wanted = [mood_id for mood_id in mood_ids if mood_id]
+        if not wanted:
+            return {}
+        return {
+            mood_id: name
+            for mood_id, name in self.db.execute(
+                select(Mood.id, Mood.name).where(col(Mood.id).in_(wanted))
+            ).all()
+        }
+
+    def _render_entry(
+        self,
+        entry: Optional[Entry],
+        moment: Moment,
+        media_items: List[MomentMedia],
+        mood_name: Optional[str],
+    ) -> Dict[str, Any]:
+        date_str, tags_str, location_str = EntryPDFService._extract_moment_metadata(moment)
+        delta = (entry.content_delta if entry else None) or {"ops": []}
+
+        media_url_resolver: Optional[Callable[[str, str], str]] = None
+        media_preview_resolver: Optional[Callable[[str, str], Optional[str]]] = None
+        attachment_items: List[Dict[str, Any]] = []
+        # Audio can't play on paper; the single-entry PDF drops it too.
+        suppress = {"audio"} if self.include_media else {"image", "video", "audio"}
+
+        if media_items:
+            media_url_resolver = self.entry_pdf._build_media_url_resolver(
+                media_items=media_items,
+                user_id=self.user_id,
+                sources=self._media_sources,
+            )
+            thumbnail_resolver = self.entry_pdf._build_media_url_resolver(
+                media_items=media_items,
+                user_id=self.user_id,
+                variant="thumbnail",
+                sources=self._media_sources,
+            )
+            media_preview_resolver = thumbnail_resolver
+            attachment_items = self.entry_pdf._collect_attachment_items(
+                delta_payload=delta,
+                media_items=media_items,
+                media_url_resolver=media_url_resolver,
+                thumbnail_url_resolver=thumbnail_resolver,
+            )
+
+        content_html = (
+            self.pdf_service.render_content_html(
+                delta,
+                media_url_resolver=media_url_resolver,
+                suppress_media_types=suppress,
+                media_preview_resolver=media_preview_resolver,
+            )
+            if entry is not None
+            else ""
+        )
+
+        return {
+            "title": entry.title if entry else None,
+            "date": date_str,
+            "location": location_str,
+            "tags": tags_str,
+            "mood": mood_name,
+            # An entry's Moment note is its own field; only a card has no body to show it in.
+            "note": moment.note if entry is None else None,
+            "content_html": content_html,
+            "attachment_items": attachment_items,
+        }
+
+    # -- output naming ---------------------------------------------------------
+
+    @staticmethod
+    def _format_date_range(first: Optional[date], last: Optional[date]) -> Optional[str]:
+        if first is None or last is None:
+            return None
+        start, end = first.strftime("%B %Y"), last.strftime("%B %Y")
+        return start if start == end else f"{start} – {end}"
+
+    @staticmethod
+    def _filename_stem(title: str) -> str:
+        """A journal title as a filename: keep slashes as word breaks, not path parts."""
+        stem = sanitize_filename_stem(title.replace("/", "-").replace("\\", "-"), "journal")
+        return re.sub(r"-{2,}", "-", stem)
+
+    @staticmethod
+    def _with_unique_stems(rendered: List[RenderedPDF]) -> List[RenderedPDF]:
+        """Two journals may share a title; give each PDF a distinct filename."""
+        seen: Dict[str, int] = {}
+        unique: List[RenderedPDF] = []
+        for pdf in rendered:
+            key = pdf.filename_stem.lower()
+            seen[key] = seen.get(key, 0) + 1
+            stem = pdf.filename_stem if seen[key] == 1 else f"{pdf.filename_stem}-{seen[key]}"
+            unique.append(
+                RenderedPDF(pdf.title, pdf.path, stem, pdf.entry_count)
+                if stem != pdf.filename_stem
+                else pdf
+            )
+        return unique

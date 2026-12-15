@@ -35,6 +35,7 @@ import {
 import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsSection } from "../SettingsSection";
 import { ExportDetailsDialog } from "./ExportDetailsDialog";
+import { exportDownloadLabel } from "./exportLabels";
 import { ImportDetailsDialog } from "./ImportDetailsDialog";
 
 type AnyJob = ExportJobStatusResponse | ImportJobStatusResponse;
@@ -259,7 +260,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                     </IconButton>
                     {canDownload ? (
                       <IconButton
-                        label="Download archive"
+                        label={exportDownloadLabel(exportJob)}
                         size="sm"
                         disabled={downloadingId === job.id}
                         onClick={() => download.mutate(job.id)}

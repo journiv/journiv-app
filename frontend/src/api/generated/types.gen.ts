@@ -1107,7 +1107,7 @@ export type EntryUpdate = {
  *
  * Output format of an export, orthogonal to its scope (ExportType).
  */
-export type ExportFormat = 'journiv' | 'markdown_vault';
+export type ExportFormat = 'journiv' | 'markdown_vault' | 'pdf';
 
 /**
  * ExportJobCreateRequest
@@ -1122,7 +1122,7 @@ export type ExportJobCreateRequest = {
      */
     export_type: ExportType;
     /**
-     * Output format: journiv (data.json archive) or markdown_vault
+     * Output format: journiv (data.json archive), markdown_vault, or pdf
      */
     export_format?: ExportFormat;
     /**
@@ -1137,6 +1137,12 @@ export type ExportJobCreateRequest = {
      * Whether to include media files
      */
     include_media?: boolean;
+    /**
+     * Include Entryless
+     *
+     * PDF only: also export Moments without an entry as their own PDF. Applies to full-scope exports; entry-less Moments belong to no journal.
+     */
+    include_entryless?: boolean;
 };
 
 /**
@@ -1236,7 +1242,7 @@ export type ExportJobStatusResponse = {
      */
     export_type: ExportType;
     /**
-     * Output format: journiv (data.json archive) or markdown_vault
+     * Output format: journiv (data.json archive), markdown_vault, or pdf
      */
     export_format?: ExportFormat;
     /**
@@ -1245,6 +1251,12 @@ export type ExportJobStatusResponse = {
      * Whether media is included
      */
     include_media: boolean;
+    /**
+     * Include Entryless
+     *
+     * PDF only: whether Moments without an entry are included
+     */
+    include_entryless?: boolean;
     /**
      * File Path
      *

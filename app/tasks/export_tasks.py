@@ -80,7 +80,7 @@ def process_export_job(job_id: str):
                 job.set_progress(ProgressStages.EXPORT_CREATING_ZIP)
                 db.commit()
 
-                zip_path, file_size, stats = export_service.create_markdown_vault_zip(
+                output_path, file_size, stats = export_service.create_markdown_vault_zip(
                     user_id=job.user_id,
                     export_type=job.export_type,
                     journal_ids=job.journal_ids,
@@ -88,6 +88,41 @@ def process_export_job(job_id: str):
                     cancellation_check=check_cancelled,
                 )
                 # Kept on the job only, not again in result_data.
+                for warning in stats.pop("warnings", []):
+                    job.add_warning(warning)
+            elif job.export_format == ExportFormat.PDF:
+                job.total_items = export_service.count_entries(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                )
+                job.processed_items = 0
+                job.set_progress(ProgressStages.EXPORT_BUILDING_DATA)
+                db.commit()
+
+                # Rendering is the whole job (there is no separate zip stage
+                # to speak of), so it spans the range up to finalizing. The
+                # builder reports the renderable total, which drops any
+                # journals it skipped for size.
+                handle_progress = create_throttled_progress_callback(
+                    job=job,
+                    db=db,
+                    start_progress=ProgressStages.EXPORT_BUILDING_DATA,
+                    end_progress=ProgressStages.EXPORT_FINALIZING,
+                    commit_interval=10,
+                    percentage_threshold=5,
+                    cancellation_check=check_cancelled,
+                )
+
+                output_path, file_size, stats = export_service.create_pdf_export(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                    include_media=job.include_media,
+                    include_entryless=job.include_entryless,
+                    cancellation_check=check_cancelled,
+                    progress_callback=handle_progress,
+                )
                 for warning in stats.pop("warnings", []):
                     job.add_warning(warning)
             else:
@@ -133,7 +168,7 @@ def process_export_job(job_id: str):
 
                 # Create ZIP archive. The media copy is the long pole of a real
                 # export, so the archiver checks for cancellation between files.
-                zip_path, file_size, stats = export_service.create_export_zip(
+                output_path, file_size, stats = export_service.create_export_zip(
                     export_data=export_data,
                     user_id=job.user_id,
                     include_media=job.include_media,
@@ -153,9 +188,12 @@ def process_export_job(job_id: str):
             job.total_items = job.total_items or stats.get("entry_count", 0)
             job.processed_items = job.total_items
             job.mark_completed(
-                file_path=str(zip_path),
+                file_path=str(output_path),
                 file_size=file_size,
                 result_data=stats,
+                # A PDF export that skipped an oversized journal still has a
+                # file to download; the skip is what the warnings explain.
+                partial=bool(stats.get("skipped_journal_count")),
             )
             db.commit()
 
@@ -170,22 +208,22 @@ def process_export_job(job_id: str):
 
             return {
                 "status": "completed",
-                "file_path": str(zip_path),
+                "file_path": str(output_path),
                 "file_size": file_size,
                 "stats": stats,
             }
 
         except JobCancelledError:
             db.rollback()
-            # Drop a finished archive that the cancellation raced past, so a
+            # Drop a finished export file that the cancellation raced past, so a
             # cancelled job never leaves a downloadable file behind.
-            orphan_zip = locals().get("zip_path")
-            if orphan_zip is not None:
+            orphan_output = locals().get("output_path")
+            if orphan_output is not None:
                 try:
-                    Path(orphan_zip).unlink(missing_ok=True)
+                    Path(orphan_output).unlink(missing_ok=True)
                 except OSError as cleanup_error:
                     log_warning(
-                        f"Could not remove cancelled export archive: {cleanup_error}",
+                        f"Could not remove cancelled export file: {cleanup_error}",
                         job_id=job_id,
                     )
             job = db.get(ExportJob, job_uuid)

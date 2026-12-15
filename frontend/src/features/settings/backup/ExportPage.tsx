@@ -34,6 +34,8 @@ import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
 import { groupJournals } from "../../../lib/journalOrder";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
+import { ExportDetailsDialog } from "./ExportDetailsDialog";
+import { exportDownloadLabel } from "./exportLabels";
 import { JobProgress } from "./JobProgress";
 import { RecentJobsTable } from "./RecentJobsTable";
 import "./backup.css";
@@ -49,7 +51,9 @@ export function ExportPage() {
   const [scope, setScope] = useState<ExportType>("full");
   const [journalIds, setJournalIds] = useState<Set<string>>(new Set());
   const [includeMedia, setIncludeMedia] = useState(true);
+  const [includeEntryless, setIncludeEntryless] = useState(false);
   const [jobId, setJobId] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   const journals = useQuery(journalsQuery());
@@ -85,6 +89,9 @@ export function ExportPage() {
   );
 
   const valid = scope === "full" || journalIds.size > 0;
+  // Moments without an entry belong to no journal, so a PDF export has
+  // somewhere to put them only when the scope is everything.
+  const offersEntryless = format === "pdf" && scope === "full";
 
   const create = useMutation({
     mutationFn: () =>
@@ -93,6 +100,9 @@ export function ExportPage() {
         export_format: format,
         include_media: includeMedia,
         ...(scope === "journal" ? { journal_ids: [...journalIds] } : {}),
+        ...(offersEntryless && includeEntryless
+          ? { include_entryless: true }
+          : {}),
       }),
     onSuccess: async (job) => {
       setJobId(job.id);
@@ -131,6 +141,8 @@ export function ExportPage() {
   const momentCount = num(stats?.moment_count);
   const stubCount = num(stats?.stub_count);
   const missingMedia = num(stats?.missing_media_count);
+  // A partial job still has a file; its warnings say what was left out.
+  const resultWarnings = [...new Set(tracked.data?.warnings ?? [])];
 
   function toggleJournal(id: string, on: boolean) {
     setJournalIds((prev) => {
@@ -196,6 +208,20 @@ export function ExportPage() {
                     <FieldDescription>
                       One Markdown file per Moment with media. Open it as an
                       Obsidian vault.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
+              <FieldLabel htmlFor="export-format-pdf">
+                <Field orientation="horizontal">
+                  <RadioGroupItem id="export-format-pdf" value="pdf" />
+                  <FieldContent>
+                    <FieldTitle>PDF</FieldTitle>
+                    <FieldDescription>
+                      A readable, printable document with a cover and every
+                      entry, one PDF per journal. Several journals download as a
+                      .zip. Very large journals may be skipped, and the export
+                      will tell you which.
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -280,7 +306,11 @@ export function ExportPage() {
         <SettingsRow
           label="Include media"
           htmlFor="export-media"
-          description="Adds original photos and files to the archive."
+          description={
+            format === "pdf"
+              ? "Embeds photos in the PDF. Turn off for a smaller, text-only document."
+              : "Adds original photos and files to the archive."
+          }
           inline
         >
           <Switch
@@ -290,6 +320,24 @@ export function ExportPage() {
             disabled={create.isPending || busy}
           />
         </SettingsRow>
+
+        {offersEntryless ? (
+          <SettingsRow
+            label="Include Moments without an entry"
+            htmlFor="export-entryless"
+            description="Adds a separate PDF of Moments you logged without writing an entry."
+            inline
+          >
+            <Switch
+              id="export-entryless"
+              checked={includeEntryless}
+              onCheckedChange={(checked) =>
+                setIncludeEntryless(checked === true)
+              }
+              disabled={Boolean(jobId) || busy}
+            />
+          </SettingsRow>
+        ) : null}
       </SettingsSection>
 
       {create.isError ? (
@@ -384,13 +432,25 @@ export function ExportPage() {
               </li>
             ) : null}
           </ul>
+          {resultWarnings.length > 0 ? (
+            <ul
+              className="jv-backup-result__notes"
+              aria-label="Export warnings"
+            >
+              {resultWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          ) : null}
           {link.data?.signed_url ? (
             <Button
               variant="default"
               nativeButton={false}
               render={<a href={link.data.signed_url} />}
             >
-              Download archive
+              {tracked.data
+                ? exportDownloadLabel(tracked.data)
+                : "Download archive"}
             </Button>
           ) : link.isError ? (
             <p className="jv-settings__alert" role="alert">
@@ -412,6 +472,13 @@ export function ExportPage() {
       {jobId && failed ? (
         <p className="jv-settings__alert" role="alert">
           The export couldn’t be completed.{" "}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDetailsOpen(true)}
+          >
+            View details
+          </Button>{" "}
           <Button variant="ghost" size="sm" onClick={() => setJobId("")}>
             Create a new export
           </Button>
@@ -432,6 +499,11 @@ export function ExportPage() {
           An export is already running. It will appear below when it finishes.
         </p>
       ) : null}
+
+      <ExportDetailsDialog
+        job={detailsOpen ? (tracked.data ?? null) : null}
+        onClose={() => setDetailsOpen(false)}
+      />
 
       <RecentJobsTable kind="export" />
     </div>
