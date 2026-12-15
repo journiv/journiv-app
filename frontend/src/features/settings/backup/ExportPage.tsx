@@ -5,8 +5,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import type { ExportType } from "../../../api/generated/types.gen";
 import { api } from "../../../api/client/api";
+import type {
+  ExportFormat,
+  ExportType,
+} from "../../../api/generated/types.gen";
 import { queryKeys } from "../../../api/query/keys";
 import {
   exportDownloadQuery,
@@ -14,6 +17,7 @@ import {
   exportJobsQuery,
   journalsQuery,
 } from "../../../api/query/options";
+import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { Button } from "../../../components/ui/button";
 import { Checkbox } from "../../../components/ui/checkbox";
 import {
@@ -27,9 +31,8 @@ import {
 import { RadioGroup, RadioGroupItem } from "../../../components/ui/radio-group";
 import { Spinner } from "../../../components/ui/spinner";
 import { Switch } from "../../../components/ui/switch";
-import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
-import { groupJournals } from "../../../lib/journalOrder";
 import { formatBytes } from "../../../lib/formatBytes";
+import { groupJournals } from "../../../lib/journalOrder";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { JobProgress } from "./JobProgress";
 import { RecentJobsTable } from "./RecentJobsTable";
@@ -42,6 +45,7 @@ function num(value: unknown): number | null {
 
 export function ExportPage() {
   const queryClient = useQueryClient();
+  const [format, setFormat] = useState<ExportFormat>("journiv");
   const [scope, setScope] = useState<ExportType>("full");
   const [journalIds, setJournalIds] = useState<Set<string>>(new Set());
   const [includeMedia, setIncludeMedia] = useState(true);
@@ -86,6 +90,7 @@ export function ExportPage() {
     mutationFn: () =>
       api.createExport({
         export_type: scope,
+        export_format: format,
         include_media: includeMedia,
         ...(scope === "journal" ? { journal_ids: [...journalIds] } : {}),
       }),
@@ -158,6 +163,44 @@ export function ExportPage() {
           )
         }
       >
+        <SettingsRow label="Format">
+          <FieldSet>
+            <RadioGroup
+              name="export-format"
+              value={format}
+              onValueChange={(next) => setFormat(next as ExportFormat)}
+              disabled={Boolean(jobId) || busy}
+            >
+              <FieldLabel htmlFor="export-format-journiv">
+                <Field orientation="horizontal">
+                  <RadioGroupItem id="export-format-journiv" value="journiv" />
+                  <FieldContent>
+                    <FieldTitle>Journiv archive (.zip)</FieldTitle>
+                    <FieldDescription>
+                      Complete data.json plus media. Re-importable into Journiv.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
+              <FieldLabel htmlFor="export-format-markdown">
+                <Field orientation="horizontal">
+                  <RadioGroupItem
+                    id="export-format-markdown"
+                    value="markdown_vault"
+                  />
+                  <FieldContent>
+                    <FieldTitle>Markdown vault (.zip)</FieldTitle>
+                    <FieldDescription>
+                      One Markdown file per Moment with media. Open it as an
+                      Obsidian vault.
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
+            </RadioGroup>
+          </FieldSet>
+        </SettingsRow>
+
         <SettingsRow label="Scope">
           <FieldSet>
             <RadioGroup

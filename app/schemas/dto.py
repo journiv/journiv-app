@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.enums import (
+    ExportFormat,
     ExportType,
     GoalFrequency,
     GoalLogSource,
@@ -569,6 +570,10 @@ class ExportJobCreateRequest(BaseModel):
     Maps to: ExportJob model (app/models/export_job.py)
     """
     export_type: ExportType = Field(..., description="Export type: full, journal")
+    export_format: ExportFormat = Field(
+        ExportFormat.JOURNIV,
+        description="Output format: journiv (data.json archive) or markdown_vault",
+    )
     journal_ids: Optional[List[str]] = Field(None, description="Specific journal IDs for selective export")
     include_media: bool = Field(True, description="Whether to include media files")
 
@@ -598,6 +603,10 @@ class ExportJobStatusResponse(JobStatusResponse):
     Maps to: ExportJob model (app/models/export_job.py)
     """
     export_type: ExportType = Field(..., description="Export type: full, journal")
+    export_format: ExportFormat = Field(
+        ExportFormat.JOURNIV,
+        description="Output format: journiv (data.json archive) or markdown_vault",
+    )
     include_media: bool = Field(..., description="Whether media is included")
     file_path: Optional[str] = Field(None, description="Path to export file (internal use)")
     file_size: Optional[int] = Field(None, description="Export file size in bytes")

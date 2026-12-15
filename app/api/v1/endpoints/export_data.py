@@ -91,6 +91,7 @@ async def create_export(
             export_type=export_type,
             journal_ids=[uuid.UUID(jid) for jid in export_request.journal_ids] if export_request.journal_ids else None,
             include_media=export_request.include_media,
+            export_format=export_request.export_format,
         )
 
         # Queue Celery task
@@ -120,6 +121,7 @@ async def create_export(
             errors=job.errors,
             warnings=job.warnings,
             export_type=job.export_type.value,
+            export_format=job.export_format.value,
             include_media=job.include_media,
             file_path=None,  # Don't expose internal path
             file_size=job.file_size,
@@ -181,6 +183,7 @@ async def get_export_status(
             errors=job.errors,
             warnings=job.warnings,
             export_type=job.export_type.value,
+            export_format=job.export_format.value,
             include_media=job.include_media,
             file_path=None,  # Don't expose internal path
             file_size=job.file_size,
@@ -463,6 +466,7 @@ async def list_exports(
                 errors=job.errors,
                 warnings=job.warnings,
                 export_type=job.export_type.value,
+                export_format=job.export_format.value,
                 include_media=job.include_media,
                 file_path=None,
                 file_size=job.file_size,
@@ -623,6 +627,7 @@ async def cancel_export_job(
         errors=job.errors,
         warnings=job.warnings,
         export_type=job.export_type.value,
+        export_format=job.export_format.value,
         include_media=job.include_media,
         file_path=None,
         file_size=job.file_size,

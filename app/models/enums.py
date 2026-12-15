@@ -155,3 +155,9 @@ class ExportType(str, Enum):
     """Types of exports."""
     FULL = "full"  # Full user export
     JOURNAL = "journal"  # Single journal export
+
+
+class ExportFormat(str, Enum):
+    """Output format of an export, orthogonal to its scope (ExportType)."""
+    JOURNIV = "journiv"  # data.json archive; the default, re-importable into Journiv
+    MARKDOWN_VAULT = "markdown_vault"  # Markdown vault, openable in Obsidian

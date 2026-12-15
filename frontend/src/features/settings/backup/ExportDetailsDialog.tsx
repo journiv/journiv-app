@@ -21,6 +21,14 @@ type ExportStat = {
 const CONTENT_STATS: readonly ExportStat[] = [
   { key: "journal_count", label: "Journals", one: "journal", many: "journals" },
   { key: "entry_count", label: "Entries", one: "entry", many: "entries" },
+  // A Markdown vault has one note per moment, including moments without an entry.
+  { key: "moment_count", label: "Moments", one: "moment", many: "moments" },
+  {
+    key: "stub_count",
+    label: "Linked notes",
+    one: "linked note",
+    many: "linked notes",
+  },
   {
     key: "media_count",
     label: "Media files",
@@ -169,6 +177,11 @@ export function ExportDetailsDialog({
                 {job.export_type === "journal"
                   ? "Selected journals"
                   : "Everything"}
+              </Fact>
+              <Fact label="Format">
+                {job.export_format === "markdown_vault"
+                  ? "Markdown vault"
+                  : "Journiv archive"}
               </Fact>
               <Fact label="Created">{dateTime(job.created_at)}</Fact>
               <Fact label="Finished">{dateTime(job.completed_at)}</Fact>

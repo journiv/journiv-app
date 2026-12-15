@@ -12,7 +12,7 @@ from sqlmodel import Column as SQLModelColumn
 
 from app.core.time_utils import utc_now
 from app.models.base import BaseModel
-from app.models.enums import ExportType, JobStatus
+from app.models.enums import ExportFormat, ExportType, JobStatus
 
 
 class ExportJob(BaseModel, table=True):
@@ -57,6 +57,15 @@ class ExportJob(BaseModel, table=True):
         description="Specific journal IDs to export (for selective export)"
     )
     include_media: bool = Field(default=True, description="Whether to include media files")
+    export_format: ExportFormat = Field(
+        default=ExportFormat.JOURNIV,
+        sa_column=Column(
+            SAEnum(ExportFormat, name="export_format_enum", values_callable=lambda x: [e.value for e in x]),
+            nullable=False,
+            server_default=ExportFormat.JOURNIV.value,
+        ),
+        description="Output format: journiv (data.json archive) or markdown_vault"
+    )
 
     # Progress tracking
     total_items: int = Field(default=0, description="Total number of items to export")

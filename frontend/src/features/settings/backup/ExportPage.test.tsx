@@ -113,8 +113,33 @@ describe("Settings · Export", () => {
     await waitFor(() =>
       expect(api.createExport).toHaveBeenCalledWith({
         export_type: "journal",
+        export_format: "journiv",
         include_media: true,
         journal_ids: ["j1"],
+      }),
+    );
+  });
+
+  it("defaults to the Journiv archive format and posts the Markdown vault format when chosen", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    expect(
+      screen.getByRole("radio", { name: /Journiv archive/ }).ariaChecked,
+    ).toBe("true");
+
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "markdown_vault",
+        include_media: true,
       }),
     );
   });
@@ -254,9 +279,10 @@ describe("Settings · Export", () => {
             total_items: 9,
             completed_at: "2026-09-06T09:01:00Z",
             file_size: 7168,
+            export_format: "markdown_vault",
             result_data: {
-              journal_count: 5,
-              entry_count: 9,
+              moment_count: 9,
+              stub_count: 3,
               media_count: 4,
               missing_media_count: 1,
             },
@@ -273,8 +299,9 @@ describe("Settings · Export", () => {
       const details = await screen.findByRole("dialog", {
         name: "Export details",
       });
-      expect(within(details).getByText("5 journals")).toBeTruthy();
-      expect(within(details).getByText("9 entries")).toBeTruthy();
+      expect(within(details).getByText("9 moments")).toBeTruthy();
+      expect(within(details).getByText("3 linked notes")).toBeTruthy();
+      expect(within(details).getByText("Markdown vault")).toBeTruthy();
       expect(within(details).getByText("4 media files")).toBeTruthy();
       expect(within(details).getByText("1 media file missing")).toBeTruthy();
       expect(within(details).getByText("7 KB")).toBeTruthy();

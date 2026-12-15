@@ -9,7 +9,7 @@ from sqlmodel import Session
 from app.core.celery_app import celery_app
 from app.core.database import engine
 from app.core.logging_config import log_error, log_info, log_warning
-from app.models.enums import JobStatus
+from app.models.enums import ExportFormat, JobStatus
 from app.models.export_job import ExportJob
 from app.services.export_service import ExportService
 from app.utils.import_export.cancellation import JobCancelledError, raise_if_cancelled
@@ -60,54 +60,84 @@ def process_export_job(job_id: str):
 
             # Create export service
             export_service = ExportService(db)
-            total_entries = export_service.count_entries(
-                user_id=job.user_id,
-                export_type=job.export_type,
-                journal_ids=job.journal_ids,
-            )
-            job.total_items = total_entries
-            job.processed_items = 0
-            db.commit()
 
-            # Update progress: Building export data (set minimum)
-            job.set_progress(ProgressStages.EXPORT_BUILDING_DATA)
-            db.commit()
+            if job.export_format == ExportFormat.MARKDOWN_VAULT:
+                total_moments = export_service.count_moments(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                )
+                job.total_items = total_moments
+                job.processed_items = 0
+                job.set_progress(ProgressStages.EXPORT_BUILDING_DATA)
+                db.commit()
 
-            # Create throttled progress callback for data building stage
-            # Progress range: 10% (BUILDING_DATA) to 50% (CREATING_ZIP)
-            handle_progress = create_throttled_progress_callback(
-                job=job,
-                db=db,
-                start_progress=ProgressStages.EXPORT_BUILDING_DATA,
-                end_progress=ProgressStages.EXPORT_CREATING_ZIP,
-                commit_interval=10,
-                percentage_threshold=5,
-                cancellation_check=check_cancelled,
-            )
+                # The vault builder streams the whole vault chunk-by-chunk
+                # rather than building an in-memory DTO first, so there is no
+                # separate "build" stage to report granular progress for —
+                # move straight to the zip stage, which does check
+                # cancellation as it consumes the builder's entries.
+                job.set_progress(ProgressStages.EXPORT_CREATING_ZIP)
+                db.commit()
 
-            # Build export data
-            export_data = export_service.build_export_data(
-                user_id=job.user_id,
-                export_type=job.export_type,
-                journal_ids=job.journal_ids,
-                include_media=job.include_media,
-                total_entries=total_entries,
-                progress_callback=handle_progress,
-            )
+                zip_path, file_size, stats = export_service.create_markdown_vault_zip(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                    include_media=job.include_media,
+                    cancellation_check=check_cancelled,
+                )
+                for warning in stats.get("warnings", []):
+                    job.add_warning(warning)
+            else:
+                total_entries = export_service.count_entries(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                )
+                job.total_items = total_entries
+                job.processed_items = 0
+                db.commit()
 
-            # Update progress: Creating ZIP (ensure minimum, but don't regress)
-            current_progress = job.progress or ProgressStages.EXPORT_CREATING_ZIP
-            job.set_progress(max(current_progress, ProgressStages.EXPORT_CREATING_ZIP))
-            db.commit()
+                # Update progress: Building export data (set minimum)
+                job.set_progress(ProgressStages.EXPORT_BUILDING_DATA)
+                db.commit()
 
-            # Create ZIP archive. The media copy is the long pole of a real
-            # export, so the archiver checks for cancellation between files.
-            zip_path, file_size, stats = export_service.create_export_zip(
-                export_data=export_data,
-                user_id=job.user_id,
-                include_media=job.include_media,
-                cancellation_check=check_cancelled,
-            )
+                # Create throttled progress callback for data building stage
+                # Progress range: 10% (BUILDING_DATA) to 50% (CREATING_ZIP)
+                handle_progress = create_throttled_progress_callback(
+                    job=job,
+                    db=db,
+                    start_progress=ProgressStages.EXPORT_BUILDING_DATA,
+                    end_progress=ProgressStages.EXPORT_CREATING_ZIP,
+                    commit_interval=10,
+                    percentage_threshold=5,
+                    cancellation_check=check_cancelled,
+                )
+
+                # Build export data
+                export_data = export_service.build_export_data(
+                    user_id=job.user_id,
+                    export_type=job.export_type,
+                    journal_ids=job.journal_ids,
+                    include_media=job.include_media,
+                    total_entries=total_entries,
+                    progress_callback=handle_progress,
+                )
+
+                # Update progress: Creating ZIP (ensure minimum, but don't regress)
+                current_progress = job.progress or ProgressStages.EXPORT_CREATING_ZIP
+                job.set_progress(max(current_progress, ProgressStages.EXPORT_CREATING_ZIP))
+                db.commit()
+
+                # Create ZIP archive. The media copy is the long pole of a real
+                # export, so the archiver checks for cancellation between files.
+                zip_path, file_size, stats = export_service.create_export_zip(
+                    export_data=export_data,
+                    user_id=job.user_id,
+                    include_media=job.include_media,
+                    cancellation_check=check_cancelled,
+                )
 
             # Update progress: Finalizing (ensure minimum, but don't regress)
             current_progress = job.progress or ProgressStages.EXPORT_FINALIZING
@@ -133,7 +163,7 @@ def process_export_job(job_id: str):
                 job_id=job_id,
                 user_id=str(job.user_id),
                 file_size=file_size,
-                entry_count=stats.get("entry_count", 0),
+                entry_count=stats.get("entry_count", stats.get("moment_count", 0)),
                 media_count=stats.get("media_count", 0)
             )
 

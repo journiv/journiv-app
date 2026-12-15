@@ -8,7 +8,7 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -33,13 +33,15 @@ from app.models import (
     Person,
     PersonGroup,
     PersonGroupLink,
+    Tag,
     User,
 )
-from app.models.enums import ExportType
+from app.models.enums import ExportFormat, ExportType
 from app.models.export_job import ExportJob
 from app.models.goal import GoalManualLog
 from app.models.moment import Moment, MomentMoodActivity
 from app.models.moment_person_link import MomentPersonLink
+from app.models.moment_tag_link import MomentTagLink
 from app.schemas.dto import (
     ActivityDTO,
     ActivityGroupDTO,
@@ -62,6 +64,7 @@ from app.schemas.dto import (
     PersonGroupDTO,
     UserSettingsDTO,
 )
+from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.utils.import_export import MediaHandler, ZipHandler, validate_export_data
 from app.utils.import_export.constants import ExportConfig
 
@@ -89,6 +92,7 @@ class ExportService:
         export_type: ExportType,
         journal_ids: Optional[List[UUID]] = None,
         include_media: bool = True,
+        export_format: ExportFormat = ExportFormat.JOURNIV,
     ) -> ExportJob:
         """
         Create a new export job.
@@ -98,6 +102,7 @@ class ExportService:
             export_type: Type of export (FULL, JOURNAL)
             journal_ids: Specific journal IDs to export (for JOURNAL type)
             include_media: Whether to include media files
+            export_format: Output format (JOURNIV archive or MARKDOWN_VAULT)
 
         Returns:
             Created ExportJob
@@ -119,6 +124,7 @@ class ExportService:
             export_type=export_type,
             journal_ids=[str(jid) for jid in journal_ids] if journal_ids else None,
             include_media=include_media,
+            export_format=export_format,
         )
 
         self.db.add(export_job)
@@ -424,6 +430,89 @@ class ExportService:
 
         return int(self.db.execute(query).scalar_one() or 0)
 
+    def count_moments(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+    ) -> int:
+        """
+        Count the Moments a Markdown vault export will include: every
+        Moment, not just those with an Entry.
+        """
+        query = select(func.count(Moment.id)).where(col(Moment.user_id) == user_id)
+
+        if export_type == ExportType.JOURNAL and journal_ids:
+            journal_uuids = [UUID(jid) for jid in journal_ids]
+            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+                col(Entry.journal_id).in_(journal_uuids)
+            )
+
+        return int(self.db.execute(query).scalar_one() or 0)
+
+    def create_markdown_vault_zip(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        cancellation_check: Optional[Callable[[], None]] = None,
+    ) -> tuple[Path, int, Dict[str, Any]]:
+        """
+        Build and zip a Markdown vault. Shares `export_dir`,
+        the cooperative-cancellation contract and the archive-naming pattern
+        with `create_export_zip`; the vault content itself comes from
+        `MarkdownVaultBuilder`.
+
+        Returns:
+            Tuple of (zip_path, file_size, stats)
+        """
+        user = self.db.execute(
+            select(User).where(col(User.id) == user_id)
+        ).unique().scalar_one_or_none()
+        if not user:
+            raise ValueError(f"User not found: {user_id}")
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        export_dir = Path(settings.export_dir)
+        export_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = utc_now().strftime("%Y%m%d_%H%M%S")
+        # Two exports can start in the same second; neither may overwrite the other.
+        zip_path = export_dir / f"journiv_markdown_vault_{user_id}_{timestamp}_{uuid4().hex[:8]}.zip"
+
+        builder = MarkdownVaultBuilder(
+            self,
+            user_id,
+            export_type=export_type,
+            journal_ids=journal_ids,
+            include_media=include_media,
+        )
+
+        file_size = self.zip_handler.create_vault_zip(
+            output_path=zip_path,
+            entries=builder.build(cancellation_check=cancellation_check),
+            cancellation_check=cancellation_check,
+        )
+
+        stats = {
+            # One note per Moment, including Moments without an entry.
+            "moment_count": builder.stats["note_count"],
+            "stub_count": builder.stats["stub_count"],
+            "media_count": builder.stats["media_count"],
+            "file_size": file_size,
+            "warnings": builder.warnings,
+        }
+
+        log_info(
+            f"Created markdown vault ZIP: {zip_path} ({file_size} bytes)",
+            user_id=str(user_id),
+            file_size=file_size,
+            note_count=builder.stats["note_count"],
+        )
+        return zip_path, file_size, stats
+
     def _convert_journal_to_dto(self, journal: Journal) -> JournalDTO:
         """
         Convert Journal model to JournalDTO.
@@ -579,6 +668,48 @@ class ExportService:
             "media_map": media_map,
             "entry_map": entry_map,
             "people_links_by_moment": people_links_by_moment,
+        }
+
+    def _build_tags_and_goals_prefetch(self, moment_ids: List[UUID]) -> dict:
+        """
+        Parallel prefetch for tags and goal logs, the two participating
+        tables `_build_moment_prefetch` does not cover — used by the
+        Markdown vault builder, which needs both per Moment. A fixed
+        number of narrow queries per chunk, never one per Moment.
+        """
+        if not moment_ids:
+            return {"tags_by_moment": {}, "goal_logs_by_moment": {}}
+
+        tag_links = (
+            self.db.execute(
+                select(MomentTagLink, Tag)
+                .join(Tag, col(Tag.id) == col(MomentTagLink.tag_id))
+                .where(col(MomentTagLink.moment_id).in_(moment_ids))
+            )
+            .all()
+        )
+        tags_by_moment: dict[UUID, list[Tag]] = {moment_id: [] for moment_id in moment_ids}
+        for link, tag in tag_links:
+            tags_by_moment[link.moment_id].append(tag)
+
+        goal_log_rows = (
+            self.db.execute(
+                select(GoalLog, Goal)
+                .join(Goal, col(Goal.id) == col(GoalLog.goal_id))
+                .where(col(GoalLog.moment_id).in_(moment_ids))
+            )
+            .all()
+        )
+        goal_logs_by_moment: dict[UUID, list[tuple[GoalLog, Goal]]] = {
+            moment_id: [] for moment_id in moment_ids
+        }
+        for goal_log, goal in goal_log_rows:
+            if goal_log.moment_id is not None:
+                goal_logs_by_moment[goal_log.moment_id].append((goal_log, goal))
+
+        return {
+            "tags_by_moment": tags_by_moment,
+            "goal_logs_by_moment": goal_logs_by_moment,
         }
 
     def _convert_moment_to_dto(

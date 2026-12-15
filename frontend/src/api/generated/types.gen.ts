@@ -1103,6 +1103,13 @@ export type EntryUpdate = {
 };
 
 /**
+ * ExportFormat
+ *
+ * Output format of an export, orthogonal to its scope (ExportType).
+ */
+export type ExportFormat = 'journiv' | 'markdown_vault';
+
+/**
  * ExportJobCreateRequest
  *
  * Request to create an export job.
@@ -1114,6 +1121,10 @@ export type ExportJobCreateRequest = {
      * Export type: full, journal
      */
     export_type: ExportType;
+    /**
+     * Output format: journiv (data.json archive) or markdown_vault
+     */
+    export_format?: ExportFormat;
     /**
      * Journal Ids
      *
@@ -1224,6 +1235,10 @@ export type ExportJobStatusResponse = {
      * Export type: full, journal
      */
     export_type: ExportType;
+    /**
+     * Output format: journiv (data.json archive) or markdown_vault
+     */
+    export_format?: ExportFormat;
     /**
      * Include Media
      *
