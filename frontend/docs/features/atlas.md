@@ -182,13 +182,16 @@ Contract notes the frontend relies on:
   - selected → a `--brand` border and outline.
 - **Interactions.**
   - cluster tap → `getClusterExpansionZoom` → `easeTo` (`jumpTo` under
-    `prefers-reduced-motion`). A cluster that only splits past zoom 17 is one
-    spot → open the **peek list** with all its moments, newest first, 50 rows at
-    a time (`sel` stays empty).
+    `prefers-reduced-motion`), decided by `clusterClick`. Clusters are built per
+    whole zoom level, so the split can be a fraction of a level away; the map
+    then still zooms, by at least one level. A cluster that only splits past
+    zoom 17 is one spot → open the **peek list** with all its moments, newest
+    first, 50 rows at a time (`sel` stays empty).
   - lone pin tap → straight to the **reading panel**; pushes `sel=<momentId>`.
-  - a **user-driven** `moveend` (drag/zoom — `event.originalEvent` set) → writes
-    `c=lat,lng,zoom` (`replace`). Programmatic moves (`fitBounds`, cluster
-    `easeTo`) are ignored, so they don't race the first-load fit.
+  - a **user-driven** `moveend` → writes `c=lat,lng,zoom` (`replace`): a
+    gesture (`event.originalEvent` set) or a cluster tap's zoom (event data
+    `USER_MOVE`). The map's own moves (`fitBounds`) are ignored, so they don't
+    race the first-load fit.
   - browser **Back / Forward** → the map jumps to the URL's `c`, and is not
     fitted even if the filters changed too. Other changes of
     `c` are the map's own writes and are not applied.

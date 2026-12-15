@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
 import { useMapGL } from "../../components/ui/map";
 import { formatDayMedium } from "../../lib/datetime";
+import { clusterClick, USER_MOVE } from "./clusterClick";
 import {
   type AtlasPointProperties,
   boundsOfPoints,
@@ -21,9 +22,6 @@ const ANCHOR_LAYER_ID = "atlas-points-anchor";
  *  exactly the same spot never separate, and past the last clustered zoom they
  *  would pile up as pins of which only the top one can be clicked. */
 export const ATLAS_MAX_ZOOM = 19;
-/** A cluster that only splits beyond this zoom is one spot (a home, a cafe), so
- *  clicking it lists its moments instead of zooming further and further in. */
-const SAME_SPOT_ZOOM = 17;
 
 function featureToPoint(
   props: AtlasPointProperties,
@@ -233,7 +231,8 @@ export function AtlasMarkers({
                 );
               })
               .catch(() => undefined);
-          if (zoom > SAME_SPOT_ZOOM || zoom - current < 0.5) {
+          const target = clusterClick(zoom, current, ATLAS_MAX_ZOOM);
+          if (target === "list") {
             void leaves();
             return;
           }
@@ -242,11 +241,11 @@ export function AtlasMarkers({
             return el?.getLngLat();
           })();
           const camera = {
-            zoom,
+            zoom: target,
             ...(center ? { center } : {}),
           };
-          if (motionRef.current) map.jumpTo(camera);
-          else map.easeTo({ ...camera, duration: 500 });
+          if (motionRef.current) map.jumpTo(camera, USER_MOVE);
+          else map.easeTo({ ...camera, duration: 500 }, USER_MOVE);
         })
         .catch(() => undefined);
     };

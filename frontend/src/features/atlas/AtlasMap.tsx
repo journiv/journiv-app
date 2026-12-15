@@ -23,6 +23,7 @@ import {
   serializeCamera,
   validateAtlasSearch,
 } from "./atlasSearch";
+import { isUserMove } from "./clusterClick";
 import { useAtlasBasemap } from "./mapStyle";
 import { useSignedThumbnails } from "./useSignedThumbnails";
 
@@ -141,14 +142,11 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
     }
   };
 
-  const writeCamera = (
-    map: MapLibreMap,
-    event: { originalEvent?: unknown },
-  ) => {
-    // Only persist a camera the user actually set. Programmatic moves — the
-    // first-load `fitBounds`, cluster-expand `easeTo` — have no `originalEvent`;
-    // writing them would race the fit and pin the map to its default view.
-    if (!event?.originalEvent) return;
+  const writeCamera = (map: MapLibreMap, event: unknown) => {
+    // Only persist a camera the user set: a gesture, or a cluster click's zoom
+    // (`USER_MOVE`). Programmatic moves such as the first-load `fitBounds` are
+    // not written; that would race the fit and pin the map to its default view.
+    if (!isUserMove(event)) return;
     navigate({
       search: (prev) => ({
         ...prev,
