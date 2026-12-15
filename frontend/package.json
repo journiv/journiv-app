@@ -54,7 +54,7 @@
     "yet-another-react-lightbox": "3.33.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.5.10",
     "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
