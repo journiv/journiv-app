@@ -747,17 +747,19 @@ def test_a_journal_that_grows_past_the_cap_mid_export_is_skipped(session, env, r
     _journal(session, user, "Other", entries=1)
     added = False
 
-    def add_an_entry_before_rendering() -> None:
+    def add_entries_before_rendering() -> None:
         nonlocal added
         if not added:
             added = True
-            _entry(session, user, journal, 10)
+            for index in range(10, 13):
+                _entry(session, user, journal, index)
 
     builder = _builder(session, user, max_entries_per_journal=3)
-    pdfs = builder.build(tmp_path, cancellation_check=add_an_entry_before_rendering)
+    pdfs = builder.build(tmp_path, cancellation_check=add_entries_before_rendering)
 
     assert [pdf.title for pdf in pdfs] == ["Other"]
-    assert builder.warnings == ["Skipped 'Edge': 4 entries exceeds the 3-entry PDF export limit"]
+    # The exact count, not the limit + 1 ids read to detect growth.
+    assert builder.warnings == ["Skipped 'Edge': 6 entries exceeds the 3-entry PDF export limit"]
     assert builder.stats["skipped_journal_count"] == 1
 
 

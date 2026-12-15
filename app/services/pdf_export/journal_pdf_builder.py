@@ -289,7 +289,13 @@ class JournalPDFBuilder:
         # row after a deletion, and a growing journal could pass the limit.
         row_ids = self._document_row_ids(document)
         if len(row_ids) > self.max_entries:
-            message = self._over_cap_message(document.title, len(row_ids))
+            # The id list stops at limit + 1; count exactly for the warning.
+            count = (
+                self._count_entryless_moments()
+                if document.journal_id is None
+                else self._count_journal_entries(document.journal_id)
+            )
+            message = self._over_cap_message(document.title, count)
             self.warnings.append(message)
             self._grown_past_cap.append(message)
             self.stats["skipped_journal_count"] += 1
