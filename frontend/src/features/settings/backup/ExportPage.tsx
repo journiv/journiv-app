@@ -334,7 +334,7 @@ export function ExportPage() {
               onCheckedChange={(checked) =>
                 setIncludeEntryless(checked === true)
               }
-              disabled={Boolean(jobId) || busy}
+              disabled={create.isPending || busy}
             />
           </SettingsRow>
         ) : null}
