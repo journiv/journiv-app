@@ -691,3 +691,109 @@ def test_entryless_pdf_over_several_chunks_lists_each_moment_once(session, env, 
     notes = [card["note"] for card in rendered[-1]["entries"]]
     assert notes == [f"Moment {day}" for day in range(5)]
 
+
+
+def _journal_entries(db: Session, journal: Journal) -> List[Entry]:
+    from sqlmodel import select
+
+    return list(db.exec(select(Entry).where(Entry.journal_id == journal.id)))
+
+
+def test_deleting_a_rendered_entry_mid_export_skips_no_other(session, env, rendered, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.pdf_export.journal_pdf_builder.ENTRY_CHUNK_SIZE", 2)
+    user = _user(session)
+    journal = _journal(session, user, "Diary", entries=5)
+    first = min(_journal_entries(session, journal), key=lambda entry: entry.title)
+    calls = 0
+
+    def delete_first_after_one_chunk() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 3:  # before the second chunk
+            session.delete(first)
+            session.commit()
+
+    builder = _builder(session, user)
+    builder.build(tmp_path, cancellation_check=delete_first_after_one_chunk)
+
+    assert [card["title"] for card in rendered[-1]["entries"]] == [f"Entry {i}" for i in range(5)]
+
+
+def test_counts_report_the_entries_actually_rendered(session, env, rendered, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.pdf_export.journal_pdf_builder.ENTRY_CHUNK_SIZE", 2)
+    user = _user(session)
+    journal = _journal(session, user, "Diary", entries=5)
+    last = max(_journal_entries(session, journal), key=lambda entry: entry.title)
+    calls = 0
+
+    def delete_last_after_one_chunk() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            session.delete(last)
+            session.commit()
+
+    builder = _builder(session, user)
+    pdfs = builder.build(tmp_path, cancellation_check=delete_last_after_one_chunk)
+
+    assert len(rendered[-1]["entries"]) == 4
+    assert pdfs[0].entry_count == 4
+    assert builder.stats["entry_count"] == 4
+
+
+def test_a_journal_that_grows_past_the_cap_mid_export_is_skipped(session, env, rendered, tmp_path):
+    user = _user(session)
+    journal = _journal(session, user, "Edge", entries=3)
+    _journal(session, user, "Other", entries=1)
+    added = False
+
+    def add_an_entry_before_rendering() -> None:
+        nonlocal added
+        if not added:
+            added = True
+            _entry(session, user, journal, 10)
+
+    builder = _builder(session, user, max_entries_per_journal=3)
+    pdfs = builder.build(tmp_path, cancellation_check=add_an_entry_before_rendering)
+
+    assert [pdf.title for pdf in pdfs] == ["Other"]
+    assert builder.warnings == ["Skipped 'Edge': 4 entries exceeds the 3-entry PDF export limit"]
+    assert builder.stats["skipped_journal_count"] == 1
+
+
+def test_long_titles_fit_the_filesystem_byte_limit(session, env, rendered, tmp_path):
+    user = _user(session)
+    _journal(session, user, "記" * 100, entries=1)
+    pdfs = _builder(session, user).build(tmp_path)
+    assert len(f"{pdfs[0].filename_stem}-99.pdf".encode("utf-8")) <= 255
+
+
+def test_two_exports_in_the_same_second_get_their_own_files(session, env, rendered):
+    user = _user(session)
+    journal = _journal(session, user, "Diary", entries=1)
+    service = ExportService(session)
+
+    first, _, _ = service.create_pdf_export(user.id, ExportType.JOURNAL, journal_ids=[str(journal.id)])
+    second, _, _ = service.create_pdf_export(user.id, ExportType.JOURNAL, journal_ids=[str(journal.id)])
+
+    assert first != second
+    assert first.exists() and second.exists()
+
+
+def test_a_failed_pdf_zip_is_removed(tmp_path):
+    from app.utils.import_export.zip_handler import ZipHandler
+
+    output = tmp_path / "out.zip"
+    present = tmp_path / "a.pdf"
+    present.write_bytes(b"%PDF")
+    with pytest.raises(IOError):
+        ZipHandler.create_files_zip(output, [("a.pdf", present), ("b.pdf", tmp_path / "missing.pdf")])
+    assert not output.exists()
+
+
+def test_an_imported_draft_with_null_ops_is_counted_as_empty():
+    from app.services.pdf_service import _ops_count
+
+    assert _ops_count({"ops": None}) == 0
+    assert _ops_count({"ops": [{"insert": "a\n"}]}) == 1
+    assert _ops_count(None) == 0

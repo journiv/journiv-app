@@ -12,9 +12,12 @@ from app.core.logging_config import log_error, log_info, log_warning
 from app.models.enums import ExportFormat, JobStatus
 from app.models.export_job import ExportJob
 from app.services.export_service import ExportService
+from app.services.pdf_export import PDFExportError
 from app.utils.import_export.cancellation import JobCancelledError, raise_if_cancelled
 from app.utils.import_export.constants import ProgressStages
 from app.utils.import_export.progress_utils import create_throttled_progress_callback
+
+EXPORT_FAILED_MESSAGE = "The export failed. The server log has the details."
 
 
 @celery_app.task(name="app.tasks.export.process_export_job")
@@ -242,7 +245,11 @@ def process_export_job(job_id: str):
                 job = db.get(ExportJob, job_uuid)
                 if job:
                     user_id = str(job.user_id)
-                    job.mark_failed(str(e))
+                    # Other exceptions can name server paths; they go to the
+                    # log below, and the user sees a plain message.
+                    job.mark_failed(
+                        str(e) if isinstance(e, PDFExportError) else EXPORT_FAILED_MESSAGE
+                    )
                     db.commit()
             except Exception as cleanup_error:
                 # Log secondary failure but still return main error

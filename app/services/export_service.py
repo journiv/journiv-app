@@ -584,7 +584,8 @@ class ExportService:
         export_dir = Path(settings.export_dir)
         export_dir.mkdir(parents=True, exist_ok=True)
         timestamp = utc_now().strftime("%Y%m%d_%H%M%S")
-        base_name = f"journiv_pdf_export_{user_id}_{timestamp}"
+        # Two exports can start in the same second; neither may overwrite the other.
+        base_name = f"journiv_pdf_export_{user_id}_{timestamp}_{uuid4().hex[:8]}"
 
         builder = JournalPDFBuilder(
             self.db,

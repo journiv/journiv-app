@@ -280,3 +280,18 @@ async def test_failed_job_is_still_not_downloadable(engine, env, monkeypatch):
         with pytest.raises(HTTPException) as exc_info:
             await download_export(uuid.UUID(job_id), user, db)
     assert exc_info.value.status_code == 404
+
+
+def test_an_unexpected_failure_stores_a_plain_message(engine, env, monkeypatch):
+    def fail(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError("disk full at /srv/journiv/exports/secret")
+
+    monkeypatch.setattr(PDFService, "generate_journal_pdf", fail)
+    with Session(engine) as db:
+        user, journals = _seed(db, {"Diary": 1})
+        job_id = _job(db, user, export_type=ExportType.JOURNAL, journal_ids=[str(journals["Diary"].id)])
+
+    assert process_export_job.run(job_id)["status"] == "failed"
+    with Session(engine) as db:
+        job = db.get(ExportJob, uuid.UUID(job_id))
+        assert job.errors == ["The export failed. The server log has the details."]

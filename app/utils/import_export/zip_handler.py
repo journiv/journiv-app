@@ -353,6 +353,10 @@ class ZipHandler:
             raise
         except Exception as e:
             log_error(e, output_path=str(output_path))
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
             raise IOError(f"ZIP creation failed: {e}") from e
 
     @staticmethod

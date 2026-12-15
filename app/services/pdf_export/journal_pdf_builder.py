@@ -46,6 +46,10 @@ ENTRYLESS_TITLE = "Moments without an entry"
 ENTRYLESS_DESCRIPTION = "Moments you logged without writing an entry."
 
 
+# Bytes for a PDF's filename stem, leaving room for "-N" and ".pdf".
+FILENAME_STEM_MAX_BYTES = 200
+
+
 class PDFExportError(Exception):
     """Nothing could be exported. The message is shown to the user."""
 
@@ -110,6 +114,8 @@ class JournalPDFBuilder:
         self.exported_on = to_local(utc_now(), self._user_timezone()).strftime("%B %d, %Y")
 
         self.warnings: List[str] = []
+        # Documents that passed the size limit after planning.
+        self._grown_past_cap: List[str] = []
         self.stats: Dict[str, Any] = {
             "journal_count": 0,
             "entry_count": 0,
@@ -252,14 +258,19 @@ class JournalPDFBuilder:
                 cancellation_check=cancellation_check,
                 on_progress=on_progress,
             )
-            rendered.append(pdf)
             processed += document.entry_count
+            if pdf is None:
+                continue
+            rendered.append(pdf)
+            # Count what was rendered: rows can be deleted while the job runs.
             if document.journal_id is None:
-                self.stats["moment_count"] += document.entry_count
+                self.stats["moment_count"] += pdf.entry_count
             else:
                 self.stats["journal_count"] += 1
-                self.stats["entry_count"] += document.entry_count
+                self.stats["entry_count"] += pdf.entry_count
 
+        if not rendered:
+            raise self._nothing_to_export(over_cap + self._grown_past_cap)
         return self._with_unique_stems(rendered)
 
     def _render_document(
@@ -269,7 +280,23 @@ class JournalPDFBuilder:
         output_path: Path,
         cancellation_check: Optional[Callable[[], None]],
         on_progress: Callable[[int], None],
-    ) -> RenderedPDF:
+    ) -> Optional[RenderedPDF]:
+        """
+        Render one document from the rows it holds now, or return None when
+        it has none left or has grown past the size limit since planning.
+        """
+        # A fixed list of ids, taken once: paging with OFFSET would skip a
+        # row after a deletion, and a growing journal could pass the limit.
+        row_ids = self._document_row_ids(document)
+        if len(row_ids) > self.max_entries:
+            message = self._over_cap_message(document.title, len(row_ids))
+            self.warnings.append(message)
+            self._grown_past_cap.append(message)
+            self.stats["skipped_journal_count"] += 1
+            return None
+        if not row_ids:
+            return None
+
         entries: List[Dict[str, Any]] = []
         images_dir = output_path.with_name(f"{output_path.stem}-images")
         self._media_sources = PDFMediaSources(
@@ -278,19 +305,22 @@ class JournalPDFBuilder:
         first_date: Optional[date] = None
         last_date: Optional[date] = None
 
-        offset = 0
-        while offset < document.entry_count:
+        for start in range(0, len(row_ids), ENTRY_CHUNK_SIZE):
             if cancellation_check is not None:
                 cancellation_check()
-            chunk = self._render_chunk(document, offset)
-            if not chunk.entries:
-                break  # rows removed while the job ran; render what exists
+            chunk = self._render_chunk(document, row_ids[start:start + ENTRY_CHUNK_SIZE])
             entries.extend(chunk.entries)
-            offset += ENTRY_CHUNK_SIZE
             first_date = min(filter(None, (first_date, chunk.first_date)), default=None)
             last_date = max(filter(None, (last_date, chunk.last_date)), default=None)
             # The callback commits the session, so it only runs between chunks.
-            on_progress(min(offset, document.entry_count))
+            on_progress(min(start + ENTRY_CHUNK_SIZE, document.entry_count))
+
+        if not entries:
+            # Every row was deleted after the ids were read.
+            self._media_sources = PDFMediaSources()
+            shutil.rmtree(images_dir, ignore_errors=True)
+            return None
+        rendered_count = len(entries)
 
         if cancellation_check is not None:
             cancellation_check()
@@ -308,7 +338,7 @@ class JournalPDFBuilder:
                 media_sources=self._media_sources,
             )
         log_info(
-            f"Rendered PDF for '{document.title}' ({len(entries)} entries)",
+            f"Rendered PDF for '{document.title}' ({rendered_count} entries)",
             user_id=str(self.user_id),
         )
         del entries
@@ -320,18 +350,34 @@ class JournalPDFBuilder:
             title=document.title,
             path=output_path,
             filename_stem=self._filename_stem(document.title),
-            entry_count=document.entry_count,
+            entry_count=rendered_count,
         )
 
-    def _render_chunk(self, document: _Document, offset: int) -> _Chunk:
+    def _document_row_ids(self, document: _Document) -> List[UUID]:
+        """The document's Entry ids (Moment ids for the entry-less PDF), in order."""
+        if document.journal_id is None:
+            query = (
+                select(Moment.id)
+                .where(*self._entryless_filter())
+                .order_by(col(Moment.logged_at_utc), col(Moment.id))
+            )
+        else:
+            query = (
+                select(Entry.id)
+                .join(Moment, col(Moment.id) == col(Entry.moment_id))
+                .where(col(Entry.journal_id) == document.journal_id)
+                .order_by(col(Moment.logged_at_utc), col(Entry.id))
+            )
+        # One more than the limit is enough to know it was passed.
+        return list(self.db.execute(query.limit(self.max_entries + 1)).scalars())
+
+    def _render_chunk(self, document: _Document, row_ids: List[UUID]) -> _Chunk:
         if document.journal_id is None:
             query = (
                 select(Moment)
-                .where(*self._entryless_filter())
+                .where(*self._entryless_filter(), col(Moment.id).in_(row_ids))
                 .order_by(col(Moment.logged_at_utc), col(Moment.id))
                 .options(selectinload(Moment.tags))  # type: ignore[arg-type]
-                .limit(ENTRY_CHUNK_SIZE)
-                .offset(offset)
             )
             moments = list(self.db.execute(query).scalars())
             pairs = [(None, moment) for moment in moments]
@@ -339,11 +385,9 @@ class JournalPDFBuilder:
             query = (
                 select(Entry, Moment)
                 .join(Moment, col(Moment.id) == col(Entry.moment_id))
-                .where(col(Entry.journal_id) == document.journal_id)
+                .where(col(Entry.journal_id) == document.journal_id, col(Entry.id).in_(row_ids))
                 .order_by(col(Moment.logged_at_utc), col(Entry.id))
                 .options(selectinload(Moment.tags))  # type: ignore[arg-type]
-                .limit(ENTRY_CHUNK_SIZE)
-                .offset(offset)
             )
             pairs = [(entry, moment) for entry, moment in self.db.execute(query).all()]
 
@@ -473,7 +517,10 @@ class JournalPDFBuilder:
         name = re.sub(r"[\x00-\x1f\x7f]+", "", name).replace("..", "_")
         name = re.sub(r"[^\w.-]+", "-", name)
         name = re.sub(r"-{2,}", "-", name)
-        return name[:100].strip(" .-_") or "journal"
+        # Most filesystems cap a name at 255 bytes; leave room for a "-N"
+        # suffix and ".pdf". Cut on a character boundary.
+        name = name.encode("utf-8")[:FILENAME_STEM_MAX_BYTES].decode("utf-8", errors="ignore")
+        return name.strip(" .-_") or "journal"
 
     @staticmethod
     def _with_unique_stems(rendered: List[RenderedPDF]) -> List[RenderedPDF]:

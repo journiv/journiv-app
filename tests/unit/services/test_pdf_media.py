@@ -479,7 +479,7 @@ def test_what_cannot_be_converted_is_left_alone(body, content_type):
     assert pdf_media._printable(body, content_type) == (body, content_type)
 
 
-def test_converted_photos_are_served_from_a_file(root: Path, tmp_path: Path):
+def test_converted_photos_are_served_from_a_file(root: Path, tmp_path: Path, weasyprint):
     # WeasyPrint reads a JPEG from the file the response names.
     png = _encoded((50, 50), "PNG")
     path = _write(root / str(OWNER) / "images" / "a.png", png)
@@ -494,7 +494,7 @@ def test_converted_photos_are_served_from_a_file(root: Path, tmp_path: Path):
     assert _opened(Path(response.path).read_bytes()).format == "JPEG"
 
 
-def test_a_small_jpeg_is_served_from_its_own_file(root: Path, tmp_path: Path):
+def test_a_small_jpeg_is_served_from_its_own_file(root: Path, tmp_path: Path, weasyprint):
     jpeg = _encoded((50, 50), "JPEG")
     path = _write(root / str(OWNER) / "images" / "a.jpg", jpeg)
     sources = PDFMediaSources(root, OWNER, printable_dir=tmp_path / "printable")

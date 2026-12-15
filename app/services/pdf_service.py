@@ -394,7 +394,7 @@ class PDFService:
             logger.info(
                 "Generating PDF (title_length=%s, delta_ops=%s)",
                 len(title or ""),
-                len(delta_content.get("ops", [])) if isinstance(delta_content, dict) else 0,
+                _ops_count(delta_content),
             )
             pdf_bytes = HTML(
                 string=html_content,
@@ -870,3 +870,9 @@ class EntryPDFService:
             media_sources=media_sources,
         )
         return pdf_stream, self._build_filename(entry, include_public_id=True)
+
+
+def _ops_count(delta: Any) -> int:
+    """Delta ops for logging; imported drafts can store `{"ops": null}`."""
+    ops = delta.get("ops") if isinstance(delta, dict) else None
+    return len(ops) if isinstance(ops, list) else 0
