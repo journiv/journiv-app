@@ -426,3 +426,23 @@ def test_character_references_stay_literal():
 def test_inline_code_keeps_its_boundary_spaces():
     md = _md([{"insert": " a ", "attributes": {"code": True}}, {"insert": "\n"}])
     assert md == "`  a  `"
+
+
+def test_character_reference_split_across_ops_stays_literal():
+    # An attribute the renderer drops leaves no marker between the ops.
+    for first, second in [("A &", "copy; B"), ("A &co", "py; B"), ("A &copy", "; B")]:
+        md = _md([
+            {"insert": first},
+            {"insert": second, "attributes": {"color": "#ff0000"}},
+            {"insert": "\n"},
+        ])
+        assert md == "A \\&copy; B", (first, second)
+
+
+def test_ampersand_in_ordinary_text_is_left_alone():
+    assert _md([{"insert": "Tom & Jerry, R&D lab"}, {"insert": "\n"}]) == "Tom & Jerry, R&D lab"
+
+
+def test_ampersand_that_could_start_a_reference_at_the_end_is_escaped():
+    # "\&" displays as "&", so escaping one that ends up harmless is safe.
+    assert _md([{"insert": "R&D"}, {"insert": "\n"}]) == "R\\&D"
