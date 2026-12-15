@@ -58,7 +58,7 @@ dev = [
     "types-redis>=4.6.0",
     "fakeredis>=2.32,<3",
     "ruff>=0.14.14",
-    "ty>=0.0.1a26",
+    "ty==0.0.15",
     { include-group = "test" },
 ]
 test = [

@@ -1394,7 +1394,7 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8.0,<4.0.0" },
     { name = "requests", specifier = "==2.34.2" },
     { name = "ruff", specifier = ">=0.14.14" },
-    { name = "ty", specifier = ">=0.0.1a26" },
+    { name = "ty", specifier = "==0.0.15" },
     { name = "types-redis", specifier = ">=4.6.0" },
 ]
 test = [
