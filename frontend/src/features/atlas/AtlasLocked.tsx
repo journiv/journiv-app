@@ -55,7 +55,7 @@ export function AtlasLocked({ plus }: { plus: PlusCapabilityState }) {
               }
               description={
                 plus.available
-                  ? "See every located moment on a clustered map, and revisit the places you keep coming back to. A Supporter or Believer license unlocks it."
+                  ? "See every located moment on a clustered map, and revisit the places you keep coming back to. A Journiv Plus license unlocks it."
                   : "This Journiv instance was built without the Plus features module."
               }
               action={
