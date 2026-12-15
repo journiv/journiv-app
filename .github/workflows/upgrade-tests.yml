@@ -28,10 +28,10 @@ on:
       old_version:
         description: "Old version to upgrade from (Docker tag)"
         required: false
-        default: "0.1.0-beta.28"
+        default: "0.1.0-beta.29"
 
 env:
-  OLD_VERSION: ${{ github.event.inputs.old_version || '0.1.0-beta.28' }}
+  OLD_VERSION: ${{ github.event.inputs.old_version || '0.1.0-beta.29' }}
   NEW_VERSION: ci-latest
 
 jobs:
