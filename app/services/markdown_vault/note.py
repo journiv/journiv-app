@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import FrozenSet, List, Tuple
 
-from app.services.markdown_vault.delta_markdown import escape_markdown_text
+from app.services.markdown_vault.delta_markdown import (
+    escape_heading_text,
+    escape_list_item_text,
+)
 from app.services.markdown_vault.frontmatter import (
     MomentFrontmatterInput,
     build_moment_frontmatter,
@@ -57,8 +60,8 @@ def build_moment_note(note_input: MomentNoteInput) -> str:
     frontmatter_block = build_moment_frontmatter(note_input.frontmatter)
 
     heading = (
-        escape_markdown_text(note_input.title)
-        if note_input.title
+        escape_heading_text(note_input.title)
+        if note_input.title and note_input.title.strip()
         else format_untitled_heading(note_input.occurred_at)
     )
 
@@ -68,7 +71,7 @@ def build_moment_note(note_input: MomentNoteInput) -> str:
         blocks.append(note_input.body_markdown)
 
     trailing_lines = [
-        f"![[{entry.vault_path}]]" if entry.vault_path else f"- {entry.unavailable_label}"
+        f"![[{entry.vault_path}]]" if entry.vault_path else f"- {escape_list_item_text(entry.unavailable_label or '')}"
         for entry in note_input.all_media
         if entry.media_id not in note_input.embedded_media_ids
     ]

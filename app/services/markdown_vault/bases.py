@@ -32,7 +32,6 @@ views:
       - journal
       - mood
       - location
-    image: media_count
 """
 
 

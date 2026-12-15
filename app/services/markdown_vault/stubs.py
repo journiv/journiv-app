@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Optional
 from uuid import UUID
 
+from app.services.markdown_vault.delta_markdown import escape_heading_text
 from app.services.markdown_vault.frontmatter import (
     JOURNIV_SCHEMA_VERSION,
     render_frontmatter,
@@ -46,7 +47,7 @@ def build_person_stub(p: PersonStubInput) -> str:
         ("name", p.name),
         ("nickname", p.nickname),
     ])
-    return f"{frontmatter}\n# {p.name}\n\n{MANAGED_FILE_COMMENT}\n"
+    return f"{frontmatter}\n# {escape_heading_text(p.name)}\n\n{MANAGED_FILE_COMMENT}\n"
 
 
 def build_tag_stub(t: TagStubInput) -> str:
@@ -57,7 +58,7 @@ def build_tag_stub(t: TagStubInput) -> str:
         ("type", "tag"),
         ("name", t.name),
     ])
-    return f"{frontmatter}\n# {t.name}\n\n{MANAGED_FILE_COMMENT}\n"
+    return f"{frontmatter}\n# {escape_heading_text(t.name)}\n\n{MANAGED_FILE_COMMENT}\n"
 
 
 def build_journal_stub(j: JournalStubInput) -> str:
@@ -68,4 +69,4 @@ def build_journal_stub(j: JournalStubInput) -> str:
         ("type", "journal"),
         ("title", j.title),
     ])
-    return f"{frontmatter}\n# {j.title}\n\n{MANAGED_FILE_COMMENT}\n"
+    return f"{frontmatter}\n# {escape_heading_text(j.title)}\n\n{MANAGED_FILE_COMMENT}\n"

@@ -43,9 +43,10 @@ Media/<full moment id>/IMG_1234.jpg
 - Windows reserved names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`,
   `LPT1`-`LPT9`), trailing dots and trailing spaces are avoided. The
   filename stays within 120 characters.
-- The date prefix and month folder follow the moment's date. The slug is
-  fixed when the note is first written; a new title changes `title` and
-  `aliases`, not the filename.
+- The date prefix and month folder follow the moment's date, and the slug
+  follows the entry's current title, so retitling an entry changes its
+  filename in the next export. A later folder sync will keep a note's slug
+  fixed once written.
 
 ## 3. Frontmatter
 
@@ -78,7 +79,7 @@ Every file Journiv writes has `journiv_managed: true`.
 | `blockquote` | `> ` |
 | `list: bullet`, `ordered` | `- `, `1. ` |
 | `list: unchecked`, `checked` | `- [ ] `, `- [x] ` |
-| `indent: 1..5` | two spaces per level, list lines only |
+| `indent: 1..5` | indented to the parent item's text (2 spaces under `-` or a task, 3 under `1.`); an item nests at most one level below the one before it |
 | `code`, `code-block` (imported content) | `` `code` ``, a fenced block |
 | `{image\|video\|audio: <media id>}` | `![[Media/<moment id>/<filename>]]` |
 
@@ -91,8 +92,10 @@ text kept.
 1. The cleaned `original_filename`, or `{media id}.{extension from the MIME
    type}` when there is none. Cleaning drops characters that are illegal in
    a filename and `#`, `^`, `[` and `]`, which would break an embed.
-2. When two files of one moment would share a name, `--{first 6 of the media
-   id}` is added.
+2. When two files of one moment would share a name, ignoring case, every
+   one of them gets `--{first 6 of the media id}`. If that name is already
+   taken, the full media id is used instead. Names are cut to fit 255 bytes,
+   and Windows reserved names get a leading `_`.
 3. Always the original file, never a thumbnail or display copy.
 4. An embed whose media no longer exists is left out and reported as a job
    warning, rather than written as a broken link.
@@ -103,11 +106,13 @@ text kept.
 `type` and name, and no list of moments: Obsidian's backlinks are the list.
 The filename is the name, cleaned like a slug but keeping case and spaces.
 `#`, `^`, `[` and `]` are dropped, since they break a link, and a name left
-empty becomes `Untitled`.
+empty becomes `Untitled`. The heading inside shows the name exactly, on one
+line.
 
-When two of the same kind would get the same filename, every one of them gets
-`--{first 12 of the id}`, so the result never depends on which came first. A
-name used once is never suffixed. Adding a second "Alice" therefore renames
+When two of the same kind would get the same filename, ignoring case, every
+one of them gets `--{first 12 of the id}`, so the result never depends on
+which came first. If that name is already taken, the full id is used instead.
+A name used once is never suffixed, and names are cut to fit 255 bytes. Adding a second "Alice" therefore renames
 the first Alice's note too, and every link to her changes with it.
 
 ## 8. `Journiv.base`

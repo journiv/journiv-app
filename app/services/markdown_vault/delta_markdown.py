@@ -81,6 +81,20 @@ def escape_markdown_text(text: str) -> str:
     return _escape_markdown_text(text)
 
 
+def escape_heading_text(text: str) -> str:
+    """
+    A stored name or title as literal text on one heading line: line breaks
+    and runs of whitespace become one space, inline Markdown is escaped, and
+    so is "#", which would otherwise end the heading as a closing sequence.
+    """
+    return _escape_markdown_text(" ".join(text.split())).replace("#", "\\#")
+
+
+def escape_list_item_text(text: str) -> str:
+    """Literal text for one bullet line, with line breaks joined by spaces."""
+    return _escape_leading_block_marker(_escape_markdown_text(" ".join(text.split())))
+
+
 def render_plain_text_as_markdown(text: str) -> str:
     """
     Render a raw (non-Delta) text field — e.g. `Moment.note` — as literal
@@ -109,9 +123,15 @@ def _wrap_marker(text: str, marker: str) -> str:
     return f"{leading_ws}{marker}{stripped}{marker}{trailing_ws}"
 
 
+def _longest_backtick_run(text: str) -> int:
+    return max((len(run) for run in re.findall(r"`+", text)), default=0)
+
+
 def _wrap_code_span(text: str) -> str:
-    fence = "``" if "`" in text else "`"
-    pad = " " if fence == "``" and (text.startswith("`") or text.endswith("`")) else ""
+    # A code span ends at the first backtick run of its own delimiter's
+    # length, so the delimiter must be longer than any run inside it.
+    fence = "`" * (_longest_backtick_run(text) + 1)
+    pad = " " if "`" in text and (text.startswith("`") or text.endswith("`")) else ""
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
@@ -212,6 +232,9 @@ def render_delta_to_markdown(
     current_block: List[str] = []
     current_block_type: Optional[str] = None  # 'p', 'h1'..'h6', 'blockquote'
     list_lines: List[str] = []
+    # Content column of the open list item at each nesting depth: a child
+    # must start at its parent's content column ("1. " is 3 wide, "- " 2).
+    list_columns: List[int] = []
     code_block_lines: List[str] = []
     # The unformatted text of the open paragraph's last line. Quill stores a
     # code line as its text followed by a separate "\n" op carrying
@@ -222,7 +245,7 @@ def render_delta_to_markdown(
         nonlocal code_block_lines
         if code_block_lines:
             content = "\n".join(code_block_lines)
-            fence = "````" if "```" in content else "```"
+            fence = "`" * max(3, _longest_backtick_run(content) + 1)
             blocks.append(f"{fence}\n{content}\n{fence}")
             code_block_lines = []
 
@@ -231,6 +254,7 @@ def render_delta_to_markdown(
         if list_lines:
             blocks.append("\n".join(list_lines))
             list_lines = []
+        list_columns.clear()
 
     def flush_block() -> None:
         nonlocal current_block, current_block_type
@@ -334,12 +358,20 @@ def render_delta_to_markdown(
                         carried_content or _apply_inline_markdown(line, attributes)
                     )
                     if formatted_line:
-                        prefix = "  " * indent
+                        # An item can nest at most one level below the item
+                        # before it; deeper (orphan) indents are pulled up.
+                        indent = min(indent, len(list_columns))
+                        width = list_columns[indent - 1] if indent else 0
                         if checked is None:
                             marker = "1." if list_attr == "ordered" else "-"
                         else:
                             marker = f"- [{'x' if checked else ' '}]"
-                        list_lines.append(f"{prefix}{marker} {formatted_line}")
+                        list_lines.append(f"{' ' * width}{marker} {formatted_line}")
+                        # A task item's content column is after "- ", not
+                        # after its checkbox.
+                        content_column = width + (2 if checked is not None else len(marker) + 1)
+                        del list_columns[indent:]
+                        list_columns.append(content_column)
 
                     if is_newline:
                         continue

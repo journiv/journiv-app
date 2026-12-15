@@ -54,3 +54,12 @@ def test_stub_frontmatter_is_well_formed():
     lines = content.split("\n")
     assert lines[0] == "---"
     assert "---" in lines[1:]
+
+
+def test_stub_headings_are_literal_names():
+    person = build_person_stub(PersonStubInput(person_id=UUID(int=1), name="A *B* [x](y)"))
+    tag = build_tag_stub(TagStubInput(tag_id=UUID(int=2), name="two\nlines"))
+    journal = build_journal_stub(JournalStubInput(journal_id=UUID(int=3), title="Trip #2"))
+    assert "\n# A \\*B\\* \\[x\\](y)\n" in person
+    assert "\n# two lines\n" in tag
+    assert "\n# Trip \\#2\n" in journal

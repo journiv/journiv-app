@@ -261,3 +261,43 @@ def test_sanitize_stub_name_drops_wikilink_breaking_characters():
 def test_sanitize_stub_name_of_only_dots_is_untitled():
     assert sanitize_stub_name("...") == "Untitled"
     assert sanitize_stub_name(" . ") == "Untitled"
+
+
+def test_stub_names_differing_only_by_case_both_get_suffixes():
+    from app.services.markdown_vault.naming import StubNamingInput, resolve_stub_paths
+
+    a, b = UUID("1" * 32), UUID("2" * 32)
+    paths = resolve_stub_paths(
+        [StubNamingInput(a, "Alice"), StubNamingInput(b, "alice")], folder="People"
+    )
+    assert paths == {a: "People/Alice--111111111111.md", b: "People/alice--222222222222.md"}
+
+
+def test_suffixed_stub_name_never_takes_a_name_already_in_use():
+    from app.services.markdown_vault.naming import StubNamingInput, resolve_stub_paths
+
+    first = UUID("7fd82a914c1e" + "0" * 20)
+    second, third = UUID("1" * 32), UUID("2" * 32)
+    paths = resolve_stub_paths(
+        [
+            StubNamingInput(first, "José"),
+            StubNamingInput(second, "Jose"),
+            StubNamingInput(third, "Jose--7fd82a914c1e"),
+        ],
+        folder="People",
+    )
+    assert len(set(paths.values())) == 3
+    assert paths[third] == "People/Jose--7fd82a914c1e.md"
+    assert paths[first] == f"People/Jose--{first.hex}.md"
+
+
+def test_long_stub_names_fit_the_filesystem_byte_limit():
+    from app.services.markdown_vault.naming import StubNamingInput, resolve_stub_paths
+
+    ids = [UUID("1" * 32), UUID("2" * 32)]
+    paths = resolve_stub_paths(
+        [StubNamingInput(entity_id, "記" * 100) for entity_id in ids], folder="Journals"
+    )
+    for path in paths.values():
+        assert len(path.rsplit("/", 1)[1].encode("utf-8")) <= 255
+    assert len(set(paths.values())) == 2

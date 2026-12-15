@@ -227,3 +227,12 @@ def test_body_hash_omitted_in_tier_1():
 def test_body_hash_included_when_present():
     fm = build_moment_frontmatter(_base_input(body_hash="sha256:abcd"))
     assert "journiv_body_hash: sha256:abcd" in fm
+
+
+def test_line_breaks_and_control_characters_round_trip_through_yaml():
+    import yaml
+
+    for value in ["First\nSecond", "a\n---\nb", "tab\there", "bell\x07", "sep\u2028x"]:
+        block = render_frontmatter([("title", value)])
+        body = block.strip().strip("-").strip()
+        assert yaml.safe_load(body) == {"title": value}

@@ -37,7 +37,7 @@ def wikilink(stub_path: str) -> ForcedQuote:
 def _needs_quoting(value: str) -> bool:
     if value != value.strip() or value == "":
         return True
-    if "\n" in value:
+    if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F or ch in "\u2028\u2029" for ch in value):
         return True
     if value.lower() in _YAML_RESERVED_WORDS:
         return True
@@ -52,9 +52,23 @@ def _needs_quoting(value: str) -> bool:
     return False
 
 
+_YAML_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def _escape_yaml_char(ch: str) -> str:
+    if ch in _YAML_ESCAPES:
+        return _YAML_ESCAPES[ch]
+    code = ord(ch)
+    # Other C0 controls, DEL, C1 controls and the Unicode line separators
+    # would fold or break a double-quoted scalar.
+    if code < 0x20 or 0x7F <= code <= 0x9F or ch in "\u2028\u2029":
+        return f"\\u{code:04x}"
+    return ch
+
+
 def _format_string_scalar(value: str, *, force_quote: bool = False) -> str:
     if force_quote or _needs_quoting(value):
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        escaped = "".join(_escape_yaml_char(ch) for ch in value)
         return f'"{escaped}"'
     return value
 

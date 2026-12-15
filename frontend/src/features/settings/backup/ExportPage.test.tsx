@@ -178,6 +178,35 @@ describe("Settings · Export", () => {
     expect(link.getAttribute("href")).toBe("https://example.test/download");
   });
 
+  it("shows vault counts and lets the format change once a vault export completes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "completed",
+        progress: 100,
+        export_format: "markdown_vault",
+        result_data: { moment_count: 9, stub_count: 1, media_count: 2 },
+      }),
+    );
+    vi.mocked(api.signExportUrl).mockResolvedValue({
+      signed_url: "https://example.test/download",
+      expires_at: 0,
+    });
+
+    renderPage(<ExportPage />);
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    expect(await screen.findByText("9 moments")).toBeTruthy();
+    expect(screen.getByText("1 linked note")).toBeTruthy();
+    const archive = screen.getByRole("radio", { name: /Journiv archive/ });
+    expect(archive.hasAttribute("disabled")).toBe(false);
+    expect(archive.getAttribute("aria-disabled")).not.toBe("true");
+  });
+
   it("blocks a new export while one is still running", async () => {
     vi.mocked(api.listExports).mockResolvedValue(
       page([job({ id: "e9", status: "running", progress: 40 })]),

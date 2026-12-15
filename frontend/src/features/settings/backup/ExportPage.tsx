@@ -127,6 +127,9 @@ export function ExportPage() {
   const entryCount = num(stats?.entry_count);
   const mediaCount = num(stats?.media_count);
   const journalCount = num(stats?.journal_count);
+  // A Markdown vault records moments and linked notes instead of entries.
+  const momentCount = num(stats?.moment_count);
+  const stubCount = num(stats?.stub_count);
   const missingMedia = num(stats?.missing_media_count);
 
   function toggleJournal(id: string, on: boolean) {
@@ -169,7 +172,7 @@ export function ExportPage() {
               name="export-format"
               value={format}
               onValueChange={(next) => setFormat(next as ExportFormat)}
-              disabled={Boolean(jobId) || busy}
+              disabled={create.isPending || busy}
             >
               <FieldLabel htmlFor="export-format-journiv">
                 <Field orientation="horizontal">
@@ -207,7 +210,7 @@ export function ExportPage() {
               name="export-scope"
               value={scope}
               onValueChange={(next) => setScope(next as ExportType)}
-              disabled={Boolean(jobId) || busy}
+              disabled={create.isPending || busy}
             >
               <FieldLabel htmlFor="export-scope-full">
                 <Field orientation="horizontal">
@@ -250,7 +253,7 @@ export function ExportPage() {
                       <Checkbox
                         id={`export-journal-${journal.id}`}
                         checked={journalIds.has(journal.id)}
-                        disabled={Boolean(jobId) || busy}
+                        disabled={create.isPending || busy}
                         onCheckedChange={(on) =>
                           toggleJournal(journal.id, on === true)
                         }
@@ -284,7 +287,7 @@ export function ExportPage() {
             id="export-media"
             checked={includeMedia}
             onCheckedChange={(checked) => setIncludeMedia(checked === true)}
-            disabled={Boolean(jobId) || busy}
+            disabled={create.isPending || busy}
           />
         </SettingsRow>
       </SettingsSection>
@@ -354,7 +357,19 @@ export function ExportPage() {
                 {entryCount === 1 ? "entry" : "entries"}
               </li>
             ) : null}
-            {includeMedia && mediaCount != null ? (
+            {momentCount != null ? (
+              <li>
+                {momentCount.toLocaleString()}{" "}
+                {momentCount === 1 ? "moment" : "moments"}
+              </li>
+            ) : null}
+            {stubCount != null ? (
+              <li>
+                {stubCount.toLocaleString()}{" "}
+                {stubCount === 1 ? "linked note" : "linked notes"}
+              </li>
+            ) : null}
+            {tracked.data?.include_media && mediaCount != null ? (
               <li>
                 {mediaCount.toLocaleString()}{" "}
                 {mediaCount === 1 ? "media file" : "media files"}

@@ -115,3 +115,29 @@ def test_media_name_drops_wikilink_breaking_characters():
 
 def test_media_name_with_an_empty_stem_gets_a_name():
     assert sanitize_media_basename("###.jpg") == "file.jpg"
+
+
+def test_media_names_differing_only_by_case_both_get_suffixes():
+    a, b = UUID("a" * 32), UUID("b" * 32)
+    resolved = resolve_media_filenames([
+        MediaNamingInput(a, "photo.jpg", "image/jpeg"),
+        MediaNamingInput(b, "PHOTO.jpg", "image/jpeg"),
+    ])
+    assert resolved == {a: "photo--aaaaaa.jpg", b: "PHOTO--bbbbbb.jpg"}
+
+
+def test_suffixed_media_name_never_takes_another_files_name():
+    first = UUID("aaaaaa" + "1" * 26)
+    second, third = UUID("b" * 32), UUID("c" * 32)
+    resolved = resolve_media_filenames([
+        MediaNamingInput(first, "a.jpg", "image/jpeg"),
+        MediaNamingInput(second, "a.jpg", "image/jpeg"),
+        MediaNamingInput(third, "a--aaaaaa.jpg", "image/jpeg"),
+    ])
+    assert len(set(resolved.values())) == 3
+    assert resolved[third] == "a--aaaaaa.jpg"
+
+
+def test_windows_device_names_and_long_names_are_guarded():
+    assert sanitize_media_basename("CON.jpg") == "_CON.jpg"
+    assert len(sanitize_media_basename("日" * 200 + ".jpg").encode("utf-8")) <= 255

@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 from uuid import UUID
 
-from app.services.markdown_vault.naming import short_id, strip_diacritics
+from app.services.markdown_vault.naming import (
+    _guard_reserved_and_trailing,
+    allocate_unique_names,
+    fit_stem,
+    strip_diacritics,
+)
 
 # Illegal on some filesystem, or (# ^ [ ]) meaningful inside an Obsidian
 # wikilink, where "photo #3.jpg" would be read as a heading reference.
@@ -63,7 +68,9 @@ def sanitize_media_basename(name: str) -> str:
     stem = _ILLEGAL_FILENAME_CHARS.sub("", stem)
     stem = re.sub(r"\s+", " ", stem).strip().rstrip(" .")
     ext = _ILLEGAL_FILENAME_CHARS.sub("", ext).strip()
-    stem = stem or "file"
+    stem = fit_stem(stem or "file", f".{ext}" if ext else "")
+    # "CON.jpg" can't be created on Windows; guard it like a note name.
+    stem = _guard_reserved_and_trailing(stem) or "file"
     return f"{stem}.{ext}" if ext else stem
 
 
@@ -91,27 +98,18 @@ def resolve_media_filenames(media_items: List[MediaNamingInput]) -> Dict[UUID, s
     """
     Resolve vault filenames for every media row within one Moment folder,
     applying the collision rule (FORMAT.md §6, step 2): on a same-folder
-    filename collision, every colliding row is suffixed with the first 6 hex
+    filename collision, ignoring case, every colliding row is suffixed with the first 6 hex
     characters of its own media id, so the result does not depend on
     processing order — the same rule the vault format uses for stub notes.
     """
-    provisional = {m.media_id: media_basename(m) for m in media_items}
-
-    by_basename: Dict[str, List[UUID]] = {}
-    for media_id, basename in provisional.items():
-        by_basename.setdefault(basename, []).append(media_id)
-
-    resolved: Dict[UUID, str] = {}
-    for basename, ids in by_basename.items():
-        if len(ids) == 1:
-            resolved[ids[0]] = basename
-            continue
-        stem, _, ext = basename.rpartition(".")
-        for media_id in ids:
-            suffix = short_id(media_id)[:_COLLISION_SUFFIX_LENGTH]
-            resolved[media_id] = f"{stem}--{suffix}.{ext}" if ext else f"{basename}--{suffix}"
-
-    return resolved
+    candidates = []
+    for media in media_items:
+        basename = media_basename(media)
+        stem, dot, ext = basename.rpartition(".")
+        if not dot or not stem:
+            stem, ext = basename, ""
+        candidates.append((media.media_id, stem, f".{ext}" if ext else ""))
+    return allocate_unique_names(candidates, short_length=_COLLISION_SUFFIX_LENGTH)
 
 
 def media_vault_path(moment_id: UUID, filename: str) -> str:

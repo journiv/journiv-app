@@ -97,7 +97,13 @@ def resolve_entity_refs(
         for person_id in people_ids_for_moment
         if person_id in person_by_id
     ]
-    tag_refs = [WikilinkRef(tag.id, tag.name, tag_paths[tag.id]) for tag in tags_for_moment]
+    # A tag created after the export started has no note; leave it out like
+    # a person who is not in `person_by_id`.
+    tag_refs = [
+        WikilinkRef(tag.id, tag.name, tag_paths[tag.id])
+        for tag in tags_for_moment
+        if tag.id in tag_paths
+    ]
 
     moods: List[WikilinkRef] = []
     activities: List[WikilinkRef] = []
@@ -287,6 +293,11 @@ class MarkdownVaultBuilder:
         if folder_user_id is not None and folder_user_id != self.user_id:
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} belongs to another user and was left out."
+            )
+            return None
+        if not resolved.is_file():
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} is missing from disk and was left out."
             )
             return None
         return resolved

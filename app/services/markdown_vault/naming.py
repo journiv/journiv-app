@@ -5,7 +5,9 @@ Note filename:
     {YYYY-MM-DD}T{HHMM}--{slug}--{short}.md     when the Entry has a title
     {YYYY-MM-DD}T{HHMM}--{short}.md             otherwise
 
-`slug` is frozen at first write and never tracks a retitle. `short` is the
+`slug` comes from the Entry's current title, so a retitled Entry gets a new
+filename in the next export. (A later folder sync will keep a note's slug
+fixed; `rebase_moment_basename` exists for that.) `short` is the
 first 12 hex characters of the Moment UUID, extended to the full UUID only to
 break a same-basename collision, for the lexicographically later Moment id.
 """
@@ -13,7 +15,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, time
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from uuid import UUID
 
 MAX_SLUG_LENGTH = 60
@@ -240,6 +242,68 @@ def resolve_moment_paths(moments: List[MomentNamingInput]) -> Dict[UUID, str]:
     return resolved
 
 
+# Most filesystems cap one path component at 255 bytes. Stems are cut to
+# leave room for an extension and the longest collision suffix
+# ("--" + 32 hex + "-" + a counter).
+MAX_COMPONENT_BYTES = 255
+_SUFFIX_RESERVE_BYTES = 40
+
+
+def truncate_utf8(value: str, max_bytes: int) -> str:
+    """Cut `value` to at most `max_bytes` of UTF-8, on a character boundary."""
+    encoded = value.encode("utf-8")
+    if len(encoded) <= max_bytes:
+        return value
+    return encoded[:max_bytes].decode("utf-8", errors="ignore")
+
+
+def fit_stem(stem: str, extension: str) -> str:
+    """Shorten `stem` so stem + any collision suffix + extension fits."""
+    budget = MAX_COMPONENT_BYTES - _SUFFIX_RESERVE_BYTES - len(extension.encode("utf-8"))
+    return truncate_utf8(stem, budget).rstrip(" .") or "file"
+
+
+def allocate_unique_names(
+    candidates: List[Tuple[UUID, str, str]], *, short_length: int
+) -> Dict[UUID, str]:
+    """
+    Give every `(id, stem, extension)` a filename unique within one folder.
+
+    Names are compared case-insensitively, since macOS and Windows volumes
+    are. A name used once keeps its stem. When several would share a name,
+    every one of them gets `--{first short_length hex of its id}`, so the
+    result never depends on input order. A suffixed name that still matches
+    a name already given out falls back to the full id, then to a counter.
+    """
+    groups: Dict[str, List[Tuple[UUID, str, str]]] = {}
+    for entity_id, stem, extension in candidates:
+        groups.setdefault(f"{stem}{extension}".casefold(), []).append(
+            (entity_id, stem, extension)
+        )
+
+    resolved: Dict[UUID, str] = {}
+    taken: set = set()
+    for key, group in groups.items():
+        if len(group) == 1:
+            entity_id, stem, extension = group[0]
+            resolved[entity_id] = f"{stem}{extension}"
+            taken.add(key)
+
+    for key in sorted(k for k, g in groups.items() if len(g) > 1):
+        for entity_id, stem, extension in sorted(groups[key], key=lambda c: str(c[0])):
+            hex_id = entity_id.hex
+            name = f"{stem}--{hex_id[:short_length]}{extension}"
+            if name.casefold() in taken:
+                name = f"{stem}--{hex_id}{extension}"
+            counter = 2
+            while name.casefold() in taken:
+                name = f"{stem}--{hex_id}-{counter}{extension}"
+                counter += 1
+            resolved[entity_id] = name
+            taken.add(name.casefold())
+    return resolved
+
+
 def sanitize_stub_name(name: str) -> str:
     """
     Stub filename base (FORMAT.md §7): sanitised like a slug but preserving
@@ -266,22 +330,13 @@ def resolve_stub_paths(entities: List[StubNamingInput], *, folder: str) -> Dict[
     """
     Resolve stub note paths for one entity kind (People, Tags, or Journals),
     applying the order-independent collision rule (FORMAT.md §7): when two or
-    more entities sanitise to the same filename, EVERY member of that
-    colliding set takes the suffixed `Name--{12 hex of id}.md` form. A set of
-    one is never suffixed.
+    more entities sanitise to the same filename, ignoring case, EVERY member
+    of that set takes the suffixed `Name--{12 hex of id}.md` form. A name
+    used once is never suffixed.
     """
-    by_name: Dict[str, List[StubNamingInput]] = {}
-    for entity in entities:
-        sanitized = sanitize_stub_name(entity.name)
-        by_name.setdefault(sanitized, []).append(entity)
-
-    resolved: Dict[UUID, str] = {}
-    for sanitized, group in by_name.items():
-        if len(group) == 1:
-            resolved[group[0].entity_id] = f"{folder}/{sanitized}.md"
-            continue
-        for entity in group:
-            suffix = short_id(entity.entity_id)
-            resolved[entity.entity_id] = f"{folder}/{sanitized}--{suffix}.md"
-
-    return resolved
+    candidates = [
+        (entity.entity_id, fit_stem(sanitize_stub_name(entity.name), ".md"), ".md")
+        for entity in entities
+    ]
+    names = allocate_unique_names(candidates, short_length=SHORT_ID_LENGTH)
+    return {entity_id: f"{folder}/{name}" for entity_id, name in names.items()}

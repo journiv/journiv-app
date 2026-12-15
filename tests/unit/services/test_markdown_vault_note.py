@@ -145,3 +145,27 @@ def test_note_ends_with_single_trailing_newline():
     )
     assert note.endswith("-->\n")
     assert not note.endswith("-->\n\n")
+
+
+def test_multi_line_title_is_one_literal_heading():
+    note = build_moment_note(
+        MomentNoteInput(
+            frontmatter=_frontmatter_input(title="first\n# second #"),
+            title="first\n# second #",
+            occurred_at=OCCURRED,
+        )
+    )
+    assert "\n# first \\# second \\#\n" in note
+    assert "\n# second" not in note
+
+
+def test_unavailable_media_label_is_literal_text():
+    note = build_moment_note(
+        MomentNoteInput(
+            frontmatter=_frontmatter_input(),
+            title=None,
+            occurred_at=OCCURRED,
+            all_media=(TrailingMediaEntry("media-1", unavailable_label="_photo_.jpg\nsecond"),),
+        )
+    )
+    assert "- \\_photo\\_.jpg second" in note

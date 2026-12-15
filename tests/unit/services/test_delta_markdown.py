@@ -155,20 +155,69 @@ def test_checked_and_unchecked_tasks():
     assert md == "- [x] done\n- [ ] todo"
 
 
-def test_list_nesting_to_max_indent_5():
+def test_list_nesting_follows_the_parent_marker_width():
+    md = _md([
+        {"insert": "a"},
+        {"insert": "\n", "attributes": {"list": "bullet"}},
+        {"insert": "b"},
+        {"insert": "\n", "attributes": {"list": "bullet", "indent": 1}},
+        {"insert": "c"},
+        {"insert": "\n", "attributes": {"list": "ordered", "indent": 2}},
+        {"insert": "d"},
+        {"insert": "\n", "attributes": {"list": "bullet", "indent": 3}},
+    ])
+    assert md == "- a\n  - b\n    1. c\n       - d"
+
+
+def test_child_of_an_ordered_item_reaches_its_content_column():
+    md = _md([
+        {"insert": "parent"},
+        {"insert": "\n", "attributes": {"list": "ordered"}},
+        {"insert": "child"},
+        {"insert": "\n", "attributes": {"list": "bullet", "indent": 1}},
+    ])
+    assert md == "1. parent\n   - child"
+
+
+def test_child_of_a_task_item_indents_past_the_dash():
+    md = _md([
+        {"insert": "task"},
+        {"insert": "\n", "attributes": {"list": "unchecked"}},
+        {"insert": "child"},
+        {"insert": "\n", "attributes": {"list": "bullet", "indent": 1}},
+    ])
+    assert md == "- [ ] task\n  - child"
+
+
+def test_orphan_list_indent_is_pulled_up_to_one_level_below_its_parent():
+    md = _md([
+        {"insert": "top"},
+        {"insert": "\n", "attributes": {"list": "bullet"}},
+        {"insert": "deep"},
+        {"insert": "\n", "attributes": {"list": "bullet", "indent": 99}},
+    ])
+    assert md == "- top\n  - deep"
+
+
+def test_first_list_item_with_an_indent_is_not_an_indented_code_block():
     md = _md([
         {"insert": "deep"},
         {"insert": "\n", "attributes": {"list": "bullet", "indent": 5}},
     ])
-    assert md == "          - deep"  # 5 levels * 2 spaces
+    assert md == "- deep"
 
 
-def test_list_indent_beyond_max_is_clamped():
+def test_code_block_fence_is_longer_than_any_backtick_run_inside():
     md = _md([
-        {"insert": "deep"},
-        {"insert": "\n", "attributes": {"list": "bullet", "indent": 99}},
+        {"insert": "````"},
+        {"insert": "\n", "attributes": {"code-block": True}},
     ])
-    assert md == "          - deep"
+    assert md == "`````\n````\n`````"
+
+
+def test_inline_code_delimiter_is_longer_than_any_backtick_run_inside():
+    md = _md([{"insert": "a``b", "attributes": {"code": True}}, {"insert": "\n"}])
+    assert md == "```a``b```"
 
 
 # --- code / code-block (defensive, not in the stored profile) -------------

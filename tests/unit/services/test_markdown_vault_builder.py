@@ -1,10 +1,13 @@
 import uuid
 from datetime import date, datetime, timezone
+from pathlib import Path
 
+import pytest
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, create_engine
 
 from app import models as _models  # noqa: F401
+from app.core.config import settings
 from app.models.activity import Activity
 from app.models.base import BaseModel
 from app.models.entry import Entry
@@ -30,6 +33,18 @@ from app.models.tag import Tag
 from app.models.user import User
 from app.services.export_service import ExportService
 from app.services.markdown_vault.builder import MarkdownVaultBuilder
+
+
+@pytest.fixture(autouse=True)
+def _media_root(tmp_path, monkeypatch):
+    """A media folder of its own; fixture media files are written into it."""
+    monkeypatch.setattr(settings, "media_root", str(tmp_path / "media"))
+
+
+def _write_media_file(relative_path: str) -> None:
+    path = Path(settings.media_root) / relative_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\xff\xd8 test image")
 
 
 def _make_engine():
@@ -119,6 +134,8 @@ def _build_fixture(session: Session):
     )
     session.add_all([media_embedded, media_trailing, media_immich])
     session.commit()
+    _write_media_file(f"{user.id}/images/embedded.jpg")
+    _write_media_file(f"{user.id}/images/trailing.jpg")
     for m in (media_embedded, media_trailing, media_immich):
         session.refresh(m)
 
@@ -388,6 +405,7 @@ def test_media_paths_outside_the_owners_folder_are_left_out():
             "escape.jpg": "../../etc/escape.jpg",
             "theirs.jpg": f"{other_user.id}/images/theirs.jpg",
             "nofile.jpg": None,
+            "gone.jpg": f"{fixture['user'].id}/images/gone.jpg",
         }
         for name, path in bad_paths.items():
             session.add(MomentMedia(
@@ -413,7 +431,8 @@ def test_media_paths_outside_the_owners_folder_are_left_out():
     media_paths = [p for p in by_path if p.startswith(f"Media/{moment.id}/")]
     assert media_paths == []
     left_out = [w for w in builder.warnings if str(moment.id) in w]
-    assert len(left_out) == 3
+    assert len(left_out) == 4
     assert any("outside the media folder" in w for w in left_out)
     assert any("another user" in w for w in left_out)
     assert any("has no file" in w for w in left_out)
+    assert any("missing from disk" in w for w in left_out)
