@@ -11,6 +11,7 @@ import { BookOpenText, Compass, Library } from "lucide-react";
 import { Suspense } from "react";
 import { sessionStore } from "../../api/auth/session";
 import { getBootMode } from "../offline/offlineMode";
+import { crossFadePageChanges } from "./pageTransition";
 import { StatusView } from "../../components/journiv/StatusView";
 import {
   DetailPaneFallback,
@@ -800,11 +801,13 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     defaultPreload: "intent",
     ...(history ? { history } : {}),
   });
+  crossFadePageChanges(router);
+  return router;
 }
 
 export const router = createAppRouter();

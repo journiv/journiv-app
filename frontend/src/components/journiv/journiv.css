@@ -499,36 +499,31 @@
   padding: var(--space-4);
 }
 
-/* ---- pane enter motion (DESIGN.md "Icons, motion, and accessibility") ---
-   One restrained fade-and-lift, applied at the pane/workspace root only —
-   never per card, row, skeleton, or nested pane — so navigating to a screen
-   (or, below 860px, toggling from list to page) reads as a single settled
-   motion rather than a cascade. `.jv-shell__list` / `.jv-shell__page` are
-   shell.css's list/detail pane roots; `.jv-library` and `.jv-atlas`
-   are the span-two workspace roots (Tags, People, Insights, …; Map and place
-   detail) — declared here, not
-   duplicated in either stylesheet, so a rule in either can safely change
-   without touching this one. `.jv-route-fallback` is excluded because a
-   route fallback is transient geometry, not a screen to animate onto
-   (DESIGN.md "Navigation loading") — and `ListPaneFallback` reuses
-   `.jv-shell__list` itself, so without the exclusion the same screen would
-   fade in twice: once as the placeholder, once as the real pane replacing
-   it. The global `prefers-reduced-motion` reset (base.css) already
-   neutralises this animation; nothing extra is needed here. */
-@keyframes jv-pane-enter {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* ---- page change motion (DESIGN.md "Icons, motion, and accessibility") ---
+   A page change cross-fades the whole document with the View Transitions API
+   (`app/router/pageTransition.ts`): the old screen stays on screen while the
+   new one fades in, so there is never a blank frame between them. Panes do
+   not animate themselves on mount: a fade from opacity 0 on every pane root
+   showed an empty content area for a frame on each navigation. Browsers
+   without the API, and reduced motion, swap at once. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease);
 }
 
-.jv-shell__list:not(.jv-route-fallback),
-.jv-shell__page:not(.jv-route-fallback),
-.jv-library,
-.jv-atlas {
-  animation: jv-pane-enter var(--duration-enter) var(--ease);
+/* ---- skeleton reveal (DESIGN.md "Navigation loading") --------------------
+   A skeleton appears only when loading takes long enough to notice. Most
+   data on a home server arrives within a few frames; showing a skeleton for
+   those frames reads as a flash between two screens. `@starting-style`
+   holds it invisible for the delay, then it fades in. The transition only
+   applies while it runs, so `animate-pulse` takes over afterwards. */
+[data-slot="skeleton"] {
+  transition: opacity var(--duration-enter) var(--ease) var(--delay-skeleton);
+}
+
+@starting-style {
+  [data-slot="skeleton"] {
+    opacity: 0;
+  }
 }

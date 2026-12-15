@@ -315,6 +315,39 @@ describe("AtlasPage — supporter", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
+  it("keeps the map when switching to Places and back", async () => {
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    const router = await view();
+    const map = await screen.findByTestId("map-gl");
+
+    await router.navigate({ to: "/atlas", search: { tab: "places" } });
+    expect(await screen.findByText("No places yet")).toBeTruthy();
+    expect(map.isConnected).toBe(true);
+    expect(map.closest("[hidden]")).not.toBeNull();
+
+    await router.navigate({ to: "/atlas", search: { tab: "map" } });
+    await waitFor(() => expect(map.closest("[hidden]")).toBeNull());
+    expect(screen.getByTestId("map-gl")).toBe(map);
+    expect(api.atlasMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("a hidden tab does not follow filter changes", async () => {
+    const router = await view("/atlas?tab=places");
+    await waitFor(() => expect(api.atlasPlaces).toHaveBeenCalledTimes(1));
+    await router.navigate({ to: "/atlas", search: { tab: "map" } });
+    await waitFor(() => expect(api.atlasMap).toHaveBeenCalledTimes(1));
+    await router.navigate({
+      to: "/atlas",
+      search: { tab: "map", from: "2026-01-01", to: "2026-01-31" },
+    });
+    await waitFor(() => expect(api.atlasMap).toHaveBeenCalledTimes(2));
+    expect(api.atlasPlaces).toHaveBeenCalledTimes(1);
+  });
+
   it("Places tab fetches places, not map points", async () => {
     vi.mocked(api.instanceConfig).mockResolvedValue(config(SUPPORTER));
     await view("/atlas?tab=places");

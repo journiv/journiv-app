@@ -154,6 +154,17 @@ Contract notes the frontend relies on:
   `load`, so a slow tile server does not hold back the markers. If the style
   itself cannot load, the map carries on with a blank background
   (`onStyleError` shows a notice); without WebGL it renders `unsupported`.
+- **A new map fades in once, finished.** Its canvas is hidden over the muted
+  surface (`data-revealed="false"`, atlas.css) until the first `idle` after the
+  first `style.load`, or `REVEAL_WAIT_MS` (600 ms) at most, then fades in.
+  Without this a dark-mode map showed the light style for a few frames before
+  `darkenBasemap` and the tiles caught up. Markers are not on the canvas and
+  show as soon as they mount.
+- **Map and Places stay mounted.** `AtlasPage` keeps each tab mounted once it
+  has been opened and hides the other (`.jv-atlas__view[hidden]`), so switching
+  tabs does not build a new map. A hidden tab keeps the search it last showed,
+  so it neither refetches nor fits its markers while out of sight; it catches
+  up when it is shown again. Leaving `/atlas` unmounts both.
 - **Three non-obvious requirements**:
   - `MapGL` sets `position: absolute; inset: 0` on the map container **inline**,
     not via a class. maplibre-gl.css adds `.maplibregl-map { position: relative }`
@@ -380,7 +391,8 @@ any maplibre-gl major upgrade.
   routes (so `<Link>` hover preloads them) whose Suspense fallback is
   `WorkspacePaneFallback` — geometry only, per DESIGN.md "Navigation loading".
   `.jv-atlas` names `grid-row: 2` (the shell's offline/update bars own rows 1
-  and 3) and joins the shared pane-enter animation in `journiv.css`.
+  and 3). Arriving on it cross-fades like any page change
+  (`app/router/pageTransition.ts`).
   Atlas queries never retain previous filters' data (`placeholderData` is
   unset), so a filter change shows the skeleton rather than another scope's
   points. Atlas needs the network and is outside the offline-restricted
