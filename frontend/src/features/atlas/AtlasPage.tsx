@@ -95,7 +95,7 @@ export function AtlasPage() {
                 </div>
               }
             >
-              <AtlasMap search={kept.map ?? search} />
+              <AtlasMap search={kept.map ?? search} active={tab === "map"} />
             </Suspense>
           </div>
         )}

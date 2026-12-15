@@ -165,7 +165,17 @@ img {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override */
+    transition-duration: 0.01ms !important;
+  }
+
+  /* A separate rule: a browser without view transitions drops a selector
+     list it cannot parse, and must still apply the reset above. */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
