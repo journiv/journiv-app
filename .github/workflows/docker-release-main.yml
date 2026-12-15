@@ -102,7 +102,7 @@ jobs:
           fi
 
       - name: Build and Push (main tag)
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.BACKEND_DIR }}
           file: ${{ env.BACKEND_DIR }}/Dockerfile
