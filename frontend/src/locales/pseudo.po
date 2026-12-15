@@ -2114,6 +2114,38 @@ msgstr ""
 msgid "Delete activity…"
 msgstr ""
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "Delete audio clip"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({altText})?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({altText})…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({clock})?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({clock})…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n}?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n}…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip…"
+msgstr ""
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete draft"
 msgstr ""
@@ -2196,6 +2228,10 @@ msgstr ""
 msgid "Delete the Markdown copy"
 msgstr ""
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete this audio clip?"
+msgstr ""
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete this draft?"
 msgstr ""
@@ -2237,6 +2273,7 @@ msgstr ""
 #: src/features/library/PeoplePage.tsx
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
+#: src/features/reader/DeleteAudioDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
@@ -2568,10 +2605,6 @@ msgstr ""
 
 #: src/features/timeline/momentScope.tsx
 msgid "Entries you write in this journal will appear here."
-msgstr ""
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Entry actions"
 msgstr ""
 
 #: src/features/editor/QuillSurface.tsx
@@ -3395,6 +3428,10 @@ msgstr ""
 msgid "Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault."
 msgstr ""
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "Keep audio clip"
+msgstr ""
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Keep editing"
 msgstr ""
@@ -4069,6 +4106,10 @@ msgstr ""
 
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Mode"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment actions"
 msgstr ""
 
 #: src/features/shell/Workspace.tsx
@@ -6327,6 +6368,10 @@ msgstr ""
 msgid "The archive file and this job record are removed. Your journal data is untouched."
 msgstr ""
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "The audio clip couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
 #: src/features/editor/DictationBar.tsx
 msgid "The audio you have recorded so far will be deleted. This can’t be undone."
 msgstr ""
@@ -6544,6 +6589,10 @@ msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "The rebuild couldn’t be started. Try again."
+msgstr ""
+
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "The recording is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
 msgstr ""
 
 #. placeholder {0}: retryDuration(cooldown.seconds)

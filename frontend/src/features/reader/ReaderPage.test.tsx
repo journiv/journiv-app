@@ -178,7 +178,7 @@ describe("ReaderPage entry deletion", () => {
     await renderReader(true);
 
     const actionsTrigger = await screen.findByRole("button", {
-      name: "Entry actions",
+      name: "Moment actions",
     });
     await person.click(actionsTrigger);
 
@@ -199,7 +199,7 @@ describe("ReaderPage entry deletion", () => {
     await renderReader();
 
     const actionsTrigger = await screen.findByRole("button", {
-      name: "Entry actions",
+      name: "Moment actions",
     });
     await person.click(actionsTrigger);
 
@@ -234,7 +234,7 @@ describe("ReaderPage entry deletion", () => {
     await renderReader(true);
 
     const actionsTrigger = await screen.findByRole("button", {
-      name: "Entry actions",
+      name: "Moment actions",
     });
     await person.click(actionsTrigger);
 
@@ -255,7 +255,7 @@ describe("ReaderPage entry deletion", () => {
     await renderReader();
 
     const actionsTrigger = await screen.findByRole("button", {
-      name: "Entry actions",
+      name: "Moment actions",
     });
     await person.click(actionsTrigger);
 

@@ -194,7 +194,6 @@ export function AtlasReaderPanel({
             {prompt.data && <PromptBanner text={prompt.data.text} readOnly />}
 
             <MomentMediaGallery
-              moment={data}
               media={media}
               excludePaths={inlinePaths}
               onOpenItem={setViewerId}
