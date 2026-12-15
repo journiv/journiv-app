@@ -425,6 +425,9 @@ function LicenseManagement() {
   const user = useQuery(currentUserQuery());
   const license = useQuery(licenseInfoQuery());
   const noLicense = license.isError && isNotFound(license.error);
+  // 502: a license is installed, but the Plus license server couldn't be asked.
+  const licenseServerUnreachable =
+    license.error instanceof ApiError && license.error.status === 502;
 
   async function refreshLicense() {
     await Promise.all([
@@ -456,8 +459,9 @@ function LicenseManagement() {
       >
         <Alert variant="destructive">
           <AlertDescription>
-            License details couldn’t be loaded. Check the connection and try
-            again.
+            {licenseServerUnreachable
+              ? "The Journiv Plus license server couldn’t be reached. Your license is unchanged. Try again in a little while."
+              : "License details couldn’t be loaded. Check the connection and try again."}
           </AlertDescription>
         </Alert>
       </SettingsSection>

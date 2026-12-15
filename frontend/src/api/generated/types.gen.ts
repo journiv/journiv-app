@@ -12439,6 +12439,10 @@ export type GetLicenseInfoApiV1InstanceLicenseInfoGetErrors = {
      */
     501: unknown;
     /**
+     * License installed, but the license server couldn't be reached
+     */
+    502: unknown;
+    /**
      * Plus features module missing public key
      */
     503: unknown;
