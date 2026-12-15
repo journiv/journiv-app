@@ -314,6 +314,52 @@ class ZipHandler:
             raise IOError(f"Vault ZIP creation failed: {e}") from e
 
     @staticmethod
+    def create_files_zip(
+        output_path: Path,
+        files: Iterable[tuple[str, Path]],
+        cancellation_check: Optional[Callable[[], None]] = None,
+    ) -> int:
+        """
+        Zip files that already exist on disk under flat archive names.
+
+        Simpler than `create_vault_zip`: the caller has already produced every
+        file (e.g. one finished PDF per journal), so this only stores them.
+
+        Args:
+            output_path: Path for the output ZIP file
+            files: (archive_name, source_path) pairs; names must be unique
+            cancellation_check: Optional callable invoked before each file. A
+                partially written archive is deleted first on cancellation.
+
+        Returns:
+            Total size of the created ZIP file in bytes
+        """
+        from app.utils.import_export.cancellation import JobCancelledError
+
+        try:
+            with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+                for archive_name, source_path in files:
+                    if cancellation_check is not None:
+                        cancellation_check()
+                    zipf.write(source_path, archive_name)
+
+            return output_path.stat().st_size
+
+        except JobCancelledError:
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+        except Exception as e:
+            log_error(e, output_path=str(output_path))
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise IOError(f"ZIP creation failed: {e}") from e
+
+    @staticmethod
     def extract_zip(
         zip_path: Path,
         extract_to: Path,

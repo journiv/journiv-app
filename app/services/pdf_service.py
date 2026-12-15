@@ -76,6 +76,15 @@ def build_content_disposition(filename: str) -> str:
     return f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{utf8_encoded}"
 
 
+def sanitize_filename_stem(raw_name: str, fallback: str, *, max_length: int = 100) -> str:
+    """Reduce arbitrary text (a slug, a journal title) to a safe filename stem."""
+    name = Path(str(raw_name)).name.replace("\\", "_").replace("/", "_")
+    name = re.sub(r"[\x00-\x1f\x7f]+", "", name)
+    name = name.replace("..", "_")
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(" .-_")
+    return name[:max_length].strip(" .-_") or fallback
+
+
 class PDFService:
     """
     Service for generating PDFs from journal entries.
@@ -237,6 +246,92 @@ class PDFService:
         delta["ops"] = sanitized_ops
         return delta
 
+    def render_content_html(
+        self,
+        delta_content: dict,
+        *,
+        media_url_resolver: Optional[Callable[[str, str], str]] = None,
+        suppress_media_types: Optional[set[str]] = None,
+        media_preview_resolver: Optional[Callable[[str, str], Optional[str]]] = None,
+    ) -> str:
+        """
+        Render an entry's Delta into the sanitized, print-tuned HTML fragment
+        both the single-entry and the journal templates embed with `|safe`.
+        """
+        sanitized_delta = self._sanitize_delta_media_references_for_pdf(
+            delta_content,
+            media_url_resolver=media_url_resolver,
+        )
+        content_html = render_delta_to_html(
+            sanitized_delta,
+            media_url_resolver=media_url_resolver,
+            print_mode=True,
+            suppress_media_types=suppress_media_types,
+            media_preview_resolver=media_preview_resolver,
+        )
+        return self._sanitize_html_for_template(content_html)
+
+    def generate_journal_pdf(
+        self,
+        *,
+        output_path: Path,
+        title: str,
+        description: Optional[str],
+        entries: list[dict[str, Any]],
+        date_range: Optional[str],
+        exported_on: str,
+        kind: str = "entry",
+        base_url: Optional[str] = None,
+        media_sources: Optional[PDFMediaSources] = None,
+    ) -> int:
+        """
+        Write one PDF holding a cover page and every entry, and return its size.
+
+        `entries` are pre-rendered dicts (`title`, `date`, `location`, `tags`,
+        `content_html`, `attachment_items`, `mood`, `note`) so the caller can
+        drop the ORM rows as it goes. `kind` is "moment" for the PDF of Moments
+        without an entry, which changes only how the cover counts its pages. WeasyPrint builds the whole document in
+        memory before writing, so the caller bounds `entries`; this writes
+        straight to `output_path` rather than holding the PDF bytes as well.
+        """
+        try:
+            from weasyprint import HTML
+
+            template = self.jinja_env.get_template("journal_pdf_export.html")
+            html_content = template.render(
+                title=title,
+                description=description,
+                entries=entries,
+                entry_count=len(entries),
+                date_range=date_range,
+                exported_on=exported_on,
+                kind=kind,
+            )
+            logger.info(
+                "Generating journal PDF (title_length=%s, entries=%s)",
+                len(title or ""),
+                len(entries),
+            )
+            HTML(
+                string=html_content,
+                base_url=base_url,
+                url_fetcher=(media_sources or PDFMediaSources()).fetch,
+            ).write_pdf(target=str(output_path))
+            # Free the document's fonts and tree now, as `generate_pdf` does.
+            gc.collect()
+            size = output_path.stat().st_size
+            logger.info("Journal PDF generated successfully, size: %s bytes", size)
+            return size
+        except ImportError as e:
+            logger.error(f"WeasyPrint not installed: {e}")
+            raise RuntimeError(
+                "PDF generation requires WeasyPrint. "
+                "Install with: pip install weasyprint"
+            ) from e
+        except Exception as e:
+            logger.error(f"Journal PDF generation failed: {e}", exc_info=True)
+            raise
+
     def generate_pdf(
         self,
         *,
@@ -275,20 +370,12 @@ class PDFService:
             # Import WeasyPrint here to avoid import errors if not installed
             from weasyprint import HTML
 
-            sanitized_delta = self._sanitize_delta_media_references_for_pdf(
+            content_html = self.render_content_html(
                 delta_content,
                 media_url_resolver=media_url_resolver,
-            )
-
-            # Render Delta to HTML fragment
-            content_html = render_delta_to_html(
-                sanitized_delta,
-                media_url_resolver=media_url_resolver,
-                print_mode=True,
                 suppress_media_types=suppress_media_types,
                 media_preview_resolver=media_preview_resolver,
             )
-            content_html = self._sanitize_html_for_template(content_html)
 
             # Load template
             template = self.jinja_env.get_template("pdf_export.html")
@@ -307,7 +394,7 @@ class PDFService:
             logger.info(
                 "Generating PDF (title_length=%s, delta_ops=%s)",
                 len(title or ""),
-                len(sanitized_delta.get("ops", [])) if isinstance(sanitized_delta, dict) else 0,
+                _ops_count(delta_content),
             )
             pdf_bytes = HTML(
                 string=html_content,
@@ -426,14 +513,7 @@ class EntryPDFService:
             or (entry.public_id if include_public_id else None)
             or str(entry.id)[:8]
         )
-        name = Path(str(raw_name)).name.replace("\\", "_").replace("/", "_")
-        name = re.sub(r"[\x00-\x1f\x7f]+", "", name)
-        name = name.replace("..", "_")
-        name = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(" .-_")
-        if not name:
-            name = str(entry.id)[:8]
-        name = name[:100]
-        return f"{name}.pdf"
+        return f"{sanitize_filename_stem(raw_name, str(entry.id)[:8])}.pdf"
 
     @staticmethod
     def _extract_media_id(source: str, media_items: list[MomentMedia]) -> Optional[str]:
@@ -790,3 +870,9 @@ class EntryPDFService:
             media_sources=media_sources,
         )
         return pdf_stream, self._build_filename(entry, include_public_id=True)
+
+
+def _ops_count(delta: Any) -> int:
+    """Delta ops for logging; imported drafts can store `{"ops": null}`."""
+    ops = delta.get("ops") if isinstance(delta, dict) else None
+    return len(ops) if isinstance(ops, list) else 0

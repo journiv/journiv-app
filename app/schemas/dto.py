@@ -572,10 +572,17 @@ class ExportJobCreateRequest(BaseModel):
     export_type: ExportType = Field(..., description="Export type: full, journal")
     export_format: ExportFormat = Field(
         ExportFormat.JOURNIV,
-        description="Output format: journiv (data.json archive) or markdown_vault",
+        description="Output format: journiv (data.json archive), markdown_vault, or pdf",
     )
     journal_ids: Optional[List[str]] = Field(None, description="Specific journal IDs for selective export")
     include_media: bool = Field(True, description="Whether to include media files")
+    include_entryless: bool = Field(
+        False,
+        description=(
+            "PDF only: also export Moments without an entry as their own PDF. "
+            "Applies to full-scope exports; entry-less Moments belong to no journal."
+        ),
+    )
 
 
 class JobStatusResponse(BaseModel):
@@ -605,9 +612,10 @@ class ExportJobStatusResponse(JobStatusResponse):
     export_type: ExportType = Field(..., description="Export type: full, journal")
     export_format: ExportFormat = Field(
         ExportFormat.JOURNIV,
-        description="Output format: journiv (data.json archive) or markdown_vault",
+        description="Output format: journiv (data.json archive), markdown_vault, or pdf",
     )
     include_media: bool = Field(..., description="Whether media is included")
+    include_entryless: bool = Field(False, description="PDF only: whether Moments without an entry are included")
     file_path: Optional[str] = Field(None, description="Path to export file (internal use)")
     file_size: Optional[int] = Field(None, description="Export file size in bytes")
     download_url: Optional[str] = Field(None, description="URL to download export file")

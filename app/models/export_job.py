@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import Column, ForeignKey
+from sqlalchemy import Boolean, Column, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import JSON, Field
 from sqlmodel import Column as SQLModelColumn
@@ -64,7 +64,15 @@ class ExportJob(BaseModel, table=True):
             nullable=False,
             server_default=ExportFormat.JOURNIV.value,
         ),
-        description="Output format: journiv (data.json archive) or markdown_vault"
+        description="Output format: journiv (data.json archive), markdown_vault, or pdf"
+    )
+    include_entryless: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, nullable=False, server_default="false"),
+        description=(
+            "PDF only: add a 'Moments without an entry' PDF to a full-scope export. "
+            "Entry-less Moments belong to no journal, so they never join a journal's PDF."
+        ),
     )
 
     # Progress tracking
@@ -114,13 +122,25 @@ class ExportJob(BaseModel, table=True):
         """Set progress without touching processed/total counters."""
         self.progress = max(0, min(100, percent))
 
-    def mark_completed(self, file_path: str, file_size: int, result_data: Dict[str, Any]):
-        """Mark job as completed with results."""
+    def mark_completed(
+        self,
+        file_path: str,
+        file_size: int,
+        result_data: Dict[str, Any],
+        *,
+        partial: bool = False,
+    ):
+        """
+        Mark job as completed with results.
+
+        `partial=True` records that a file was produced but part of the scope
+        was skipped (see `warnings`); the file is still downloadable.
+        """
         # A cancellation that landed while the worker was finishing wins: never
         # let a late success flip a cancelled job back to completed.
         if self.status == JobStatus.CANCELLED:
             return
-        self.status = JobStatus.COMPLETED
+        self.status = JobStatus.PARTIAL if partial else JobStatus.COMPLETED
         self.progress = 100
         self.file_path = file_path
         self.file_size = file_size

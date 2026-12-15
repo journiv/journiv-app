@@ -87,9 +87,20 @@ confirmation.
   stops at its next progress checkpoint and the job moves to `cancelled`, which
   reads as a neutral end state, not a failure. Export has an output format
   (`export_format`): a re-importable Journiv archive (`.zip` with `data.json`
-  plus media, the default) or a Markdown vault (`.zip` with one Markdown file
-  per Moment, openable as an Obsidian vault) — orthogonal to scope, and shown
-  on the finished job's details overlay. Export scope is full or a chosen
+  plus media, the default), a Markdown vault (`.zip` with one Markdown file
+  per Moment, openable as an Obsidian vault), or a PDF — orthogonal to scope,
+  and shown on the finished job's details overlay. A PDF export makes one PDF
+  per journal: a single journal downloads as a bare `.pdf`, several as a `.zip`
+  (the download action says which, from the job's `result_data.pdf_count`). It
+  adds one option, "Include Moments without an entry" (`include_entryless`, off
+  by default), offered only under the Everything scope because such Moments
+  belong to no journal and become a separate "Moments without an entry" PDF. A
+  journal over the server's entry limit (`PDF_EXPORT_MAX_ENTRIES_PER_JOURNAL`)
+  is skipped rather than truncated: the job ends `partial` with the skipped
+  journal named in `warnings` — which the completed panel lists and the details
+  overlay lists alongside any recorded `errors` — or `failed` when nothing was
+  left to export (a single oversized journal), where "View details" on the
+  failure notice shows the recorded reason. Export scope is full or a chosen
   set of journals (archived included, marked). The completed panel reads the
   job's `result_data` — export item/size/missing-media counts, import
   created-vs-skipped totals with the warning list behind a disclosure. The

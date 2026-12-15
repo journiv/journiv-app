@@ -126,6 +126,10 @@ class Settings(BaseSettings):
     export_cleanup_days: int = 7  # Days to keep export files before cleanup
     import_temp_dir: str = "/data/imports/temp"
     export_dir: str = "/data/exports"
+    # PDF export builds each journal's whole document in memory before writing
+    # (WeasyPrint has no streaming mode), so one PDF is capped per journal.
+    # About 0.5 MB per typical entry: 500 entries peak near 380 MB.
+    pdf_export_max_entries_per_journal: int = Field(default=500, ge=1)
 
     # Integrations Configuration
     # Base URLs for family-shared self-hosted services (optional defaults)

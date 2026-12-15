@@ -4,6 +4,8 @@ Export service for creating Journiv data exports.
 Handles the business logic for exporting user data to ZIP archives.
 """
 import json
+import os
+import shutil
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -65,6 +67,7 @@ from app.schemas.dto import (
     UserSettingsDTO,
 )
 from app.services.markdown_vault.builder import MarkdownVaultBuilder
+from app.services.pdf_export import JournalPDFBuilder
 from app.utils.import_export import MediaHandler, ZipHandler, validate_export_data
 from app.utils.import_export.constants import ExportConfig
 
@@ -82,11 +85,15 @@ def cap_warnings(warnings: List[str], limit: int = MAX_EXPORT_WARNINGS) -> List[
 class ExportService:
     """Service for creating data exports."""
 
-    # Files `cleanup_old_exports` expires.
+    # Files `cleanup_old_exports` expires. PDF exports leave a bare .pdf (one
+    # journal) or a .zip (several).
     EXPORT_FILE_PATTERNS = (
         "journiv_export_*.zip",
         "journiv_markdown_vault_*.zip",
+        "journiv_pdf_export_*.zip",
+        "journiv_pdf_export_*.pdf",
     )
+    PDF_WORK_DIR_PREFIX = "journiv_pdf_work_"
 
     def __init__(self, db: Session):
         """
@@ -109,6 +116,7 @@ class ExportService:
         journal_ids: Optional[List[UUID]] = None,
         include_media: bool = True,
         export_format: ExportFormat = ExportFormat.JOURNIV,
+        include_entryless: bool = False,
     ) -> ExportJob:
         """
         Create a new export job.
@@ -118,7 +126,8 @@ class ExportService:
             export_type: Type of export (FULL, JOURNAL)
             journal_ids: Specific journal IDs to export (for JOURNAL type)
             include_media: Whether to include media files
-            export_format: Output format (JOURNIV archive or MARKDOWN_VAULT)
+            export_format: Output format (JOURNIV archive, MARKDOWN_VAULT or PDF)
+            include_entryless: PDF only; add a PDF of Moments without an entry
 
         Returns:
             Created ExportJob
@@ -141,6 +150,7 @@ class ExportService:
             journal_ids=[str(jid) for jid in journal_ids] if journal_ids else None,
             include_media=include_media,
             export_format=export_format,
+            include_entryless=include_entryless,
         )
 
         self.db.add(export_job)
@@ -424,6 +434,16 @@ class ExportService:
                 except Exception as exc:  # best-effort cleanup
                     log_warning(f"Failed to delete export {file_path}: {exc}", file_path=str(file_path))
 
+        # A PDF render killed mid-flight (e.g. out of memory) never reaches its
+        # own cleanup and leaves its scratch directory behind.
+        for work_dir in export_dir.glob(f"{self.PDF_WORK_DIR_PREFIX}*"):
+            try:
+                if work_dir.is_dir() and work_dir.stat().st_mtime < cutoff_ts:
+                    shutil.rmtree(work_dir, ignore_errors=True)
+                    removed += 1
+            except Exception as exc:  # best-effort cleanup
+                log_warning(f"Failed to delete PDF work dir {work_dir}: {exc}", file_path=str(work_dir))
+
         if removed:
             log_info(f"Cleaned up {removed} expired export archives", removed=removed)
         return removed
@@ -529,6 +549,93 @@ class ExportService:
             note_count=builder.stats["note_count"],
         )
         return zip_path, file_size, stats
+
+    def create_pdf_export(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        include_entryless: bool = False,
+        cancellation_check: Optional[Callable[[], None]] = None,
+        progress_callback: Optional[Callable[[int, int], None]] = None,
+    ) -> tuple[Path, int, Dict[str, Any]]:
+        """
+        Build one PDF per in-scope journal.
+
+        A single PDF is the job's file as-is; more than one is zipped. Raises
+        `PDFExportError` when nothing could be exported (every journal empty
+        or over the entry cap). When only some journals were skipped, the file
+        is still produced and `stats["skipped_journal_count"]` is non-zero so
+        the caller can end the job as partial.
+
+        Returns:
+            Tuple of (output_path, file_size, stats)
+        """
+        user = self.db.execute(
+            select(User).where(col(User.id) == user_id)
+        ).unique().scalar_one_or_none()
+        if not user:
+            raise ValueError(f"User not found: {user_id}")
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        export_dir = Path(settings.export_dir)
+        export_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = utc_now().strftime("%Y%m%d_%H%M%S")
+        # Two exports can start in the same second; neither may overwrite the other.
+        base_name = f"journiv_pdf_export_{user_id}_{timestamp}_{uuid4().hex[:8]}"
+
+        builder = JournalPDFBuilder(
+            self.db,
+            user_id,
+            export_type=export_type,
+            journal_ids=journal_ids,
+            include_media=include_media,
+            include_entryless=include_entryless,
+        )
+
+        # Scratch space lives beside the output so the final rename never
+        # crosses a filesystem, and is removed on success, failure or cancel.
+        with tempfile.TemporaryDirectory(dir=export_dir, prefix=self.PDF_WORK_DIR_PREFIX) as work:
+            pdfs = builder.build(
+                Path(work),
+                cancellation_check=cancellation_check,
+                progress_callback=progress_callback,
+            )
+
+            download_filename: Optional[str] = None
+            if len(pdfs) == 1:
+                output_path = export_dir / f"{base_name}.pdf"
+                os.replace(pdfs[0].path, output_path)
+                file_size = output_path.stat().st_size
+                # On disk the name is unique per job; the download carries the journal's.
+                download_filename = f"{pdfs[0].filename_stem}.pdf"
+            else:
+                output_path = export_dir / f"{base_name}.zip"
+                file_size = self.zip_handler.create_files_zip(
+                    output_path=output_path,
+                    files=[(f"{pdf.filename_stem}.pdf", pdf.path) for pdf in pdfs],
+                    cancellation_check=cancellation_check,
+                )
+
+        stats: Dict[str, Any] = {
+            **builder.stats,
+            "pdf_count": len(pdfs),
+            "file_size": file_size,
+            "warnings": cap_warnings(builder.warnings),
+        }
+        if download_filename:
+            stats["download_filename"] = download_filename
+
+        log_info(
+            f"Created PDF export: {output_path} ({file_size} bytes)",
+            user_id=str(user_id),
+            file_size=file_size,
+            pdf_count=len(pdfs),
+        )
+        return output_path, file_size, stats
 
     def _convert_journal_to_dto(self, journal: Journal) -> JournalDTO:
         """

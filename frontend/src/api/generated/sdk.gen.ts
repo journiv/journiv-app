@@ -1625,6 +1625,13 @@ export const listExportsApiV1ExportGet = <ThrowOnError extends boolean = false>(
  * **Export Types:**
  * - `full`: Export all user data (journals, entries, media, settings)
  * - `journal`: Export specific journals (requires journal_ids)
+ *
+ * **Export Formats:**
+ * - `journiv`: re-importable archive (`.zip`)
+ * - `markdown_vault`: Obsidian-compatible notes (`.zip`)
+ * - `pdf`: one PDF per journal. A single journal downloads as a `.pdf`; more
+ * than one are delivered in a `.zip`. A journal over the entry limit is
+ * skipped and the job finishes as `partial` with a warning saying which.
  */
 export const createExportApiV1ExportPost = <ThrowOnError extends boolean = false>(options: Options<CreateExportApiV1ExportPostData, ThrowOnError>): RequestResult<CreateExportApiV1ExportPostResponses, CreateExportApiV1ExportPostErrors, ThrowOnError> => (options.client ?? client).post<CreateExportApiV1ExportPostResponses, CreateExportApiV1ExportPostErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -1669,8 +1676,9 @@ export const getExportStatusApiV1ExportJobIdGet = <ThrowOnError extends boolean 
  *
  * Download completed export file.
  *
- * Returns the ZIP archive containing the exported data and media files.
- * The file will be named `journiv_export_{timestamp}.zip`.
+ * Returns the ZIP archive containing the exported data and media files, or,
+ * for a PDF export of a single journal, that journal's PDF. A partial job
+ * (some journals skipped) is downloadable too.
  */
 export const downloadExportApiV1ExportJobIdDownloadGet = <ThrowOnError extends boolean = false>(options: Options<DownloadExportApiV1ExportJobIdDownloadGetData, ThrowOnError>): RequestResult<DownloadExportApiV1ExportJobIdDownloadGetResponses, DownloadExportApiV1ExportJobIdDownloadGetErrors, ThrowOnError> => (options.client ?? client).get<DownloadExportApiV1ExportJobIdDownloadGetResponses, DownloadExportApiV1ExportJobIdDownloadGetErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

@@ -161,3 +161,4 @@ class ExportFormat(str, Enum):
     """Output format of an export, orthogonal to its scope (ExportType)."""
     JOURNIV = "journiv"  # data.json archive; the default, re-importable into Journiv
     MARKDOWN_VAULT = "markdown_vault"  # Markdown vault, openable in Obsidian
+    PDF = "pdf"  # one PDF per journal; zipped when more than one

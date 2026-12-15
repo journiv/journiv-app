@@ -1,0 +1,125 @@
+{% from "_pdf_attachments.html" import render_attachments -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    {# Same print stylesheet as the single-entry PDF, so an entry looks identical in both. #}
+    {% include "_pdf_base_styles.html" %}
+    <style>
+        /* The cover carries no page number; entries start counting from page 2. */
+        @page :first {
+            @bottom-right {
+                content: none;
+            }
+        }
+
+        .cover {
+            padding-top: 7cm;
+        }
+
+        .cover h1 {
+            font-size: 32pt;
+            line-height: 1.2;
+            margin-bottom: 0.4em;
+            padding-bottom: 0.4em;
+        }
+
+        .cover-description {
+            font-size: 13pt;
+            color: #444;
+            margin-bottom: 2em;
+        }
+
+        .cover-meta {
+            font-size: 11pt;
+            color: #666;
+        }
+
+        .cover-meta div {
+            margin-bottom: 0.3em;
+        }
+
+        /* One entry per page-run: each starts on a fresh page, cover included. */
+        .entry {
+            page-break-before: always;
+        }
+
+        /* A card with nothing but a date heading needs no divider under it. */
+        .metadata-bare {
+            border-bottom: 0;
+            padding-bottom: 0;
+            margin-bottom: 1em;
+        }
+
+        .entry-note {
+            margin-top: 1em;
+        }
+    </style>
+</head>
+<body>
+    <section class="cover">
+        <h1>{{ title }}</h1>
+        {% if description %}
+        <p class="cover-description">{{ description }}</p>
+        {% endif %}
+        <div class="cover-meta">
+            {% if kind == "moment" %}
+            <div>{{ entry_count }} {{ "moment" if entry_count == 1 else "moments" }}</div>
+            {% else %}
+            <div>{{ entry_count }} {{ "entry" if entry_count == 1 else "entries" }}</div>
+            {% endif %}
+            {% if date_range %}
+            <div>{{ date_range }}</div>
+            {% endif %}
+            <div>Exported from Journiv on {{ exported_on }}</div>
+        </div>
+    </section>
+
+    {% for entry in entries %}
+    <article class="entry">
+        {# An untitled entry is headed by its date, so the date row would repeat it. #}
+        {% set has_details = (entry.title and entry.date) or entry.mood or entry.location or entry.tags %}
+        <div class="metadata{{ '' if has_details else ' metadata-bare' }}">
+            <h1>{{ entry.title or entry.date or "Untitled" }}</h1>
+            {% if entry.title and entry.date %}
+            <div class="metadata-item">
+                <span class="metadata-label">Date:</span>
+                <span>{{ entry.date }}</span>
+            </div>
+            {% endif %}
+            {% if entry.mood %}
+            <div class="metadata-item">
+                <span class="metadata-label">Mood:</span>
+                <span>{{ entry.mood }}</span>
+            </div>
+            {% endif %}
+            {% if entry.location %}
+            <div class="metadata-item">
+                <span class="metadata-label">Location:</span>
+                <span>{{ entry.location }}</span>
+            </div>
+            {% endif %}
+            {% if entry.tags %}
+            <div class="metadata-item">
+                <span class="metadata-label">Tags:</span>
+                <span>{{ entry.tags }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {{ render_attachments(entry.attachment_items) }}
+
+        {% if entry.note %}
+        <p class="entry-note">{{ entry.note }}</p>
+        {% endif %}
+        {% if entry.content_html %}
+        <div class="content">
+            {{ entry.content_html|safe }}
+        </div>
+        {% endif %}
+    </article>
+    {% endfor %}
+</body>
+</html>
