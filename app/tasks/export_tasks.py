@@ -87,7 +87,8 @@ def process_export_job(job_id: str):
                     include_media=job.include_media,
                     cancellation_check=check_cancelled,
                 )
-                for warning in stats.get("warnings", []):
+                # Kept on the job only, not again in result_data.
+                for warning in stats.pop("warnings", []):
                     job.add_warning(warning)
             else:
                 total_entries = export_service.count_entries(

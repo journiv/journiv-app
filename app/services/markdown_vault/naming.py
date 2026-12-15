@@ -28,6 +28,9 @@ _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {
 _NON_ALNUM_RUN = re.compile(r"[^a-z0-9]+")
 # Characters that cannot appear in a filename on the platforms Journiv targets.
 _ILLEGAL_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Characters that end or redirect an Obsidian wikilink target: "[[Trip #2]]"
+# links to heading "2" of note "Trip ", and "^" starts a block reference.
+_WIKILINK_BREAKING_CHARS = re.compile(r"[#^\[\]]")
 
 
 def strip_diacritics(value: str) -> str:
@@ -246,10 +249,11 @@ def sanitize_stub_name(name: str) -> str:
     """
     stripped = strip_diacritics(name).strip()
     cleaned = _ILLEGAL_FILENAME_CHARS.sub("", stripped)
+    cleaned = _WIKILINK_BREAKING_CHARS.sub("", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    if not cleaned:
-        cleaned = "Untitled"
-    return _guard_reserved_and_trailing(cleaned)
+    # Guard first: a name of only dots would otherwise become ".md".
+    cleaned = _guard_reserved_and_trailing(cleaned)
+    return cleaned or "Untitled"
 
 
 @dataclass(frozen=True)

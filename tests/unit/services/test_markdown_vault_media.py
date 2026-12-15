@@ -107,3 +107,11 @@ def test_is_immich_link_only_false_when_local_file_present():
 
 def test_is_immich_link_only_false_for_non_immich_provider():
     assert is_immich_link_only(external_provider=None, file_path=None) is False
+
+
+def test_media_name_drops_wikilink_breaking_characters():
+    assert sanitize_media_basename("photo #3 [b]^.jpg") == "photo 3 b.jpg"
+
+
+def test_media_name_with_an_empty_stem_gets_a_name():
+    assert sanitize_media_basename("###.jpg") == "file.jpg"

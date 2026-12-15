@@ -18,6 +18,8 @@ from app.models.entry import Entry
 from app.models.enums import ExportType
 from app.models.journal import Journal
 from app.models.moment import Moment
+from app.models.moment_person_link import MomentPersonLink
+from app.models.moment_tag_link import MomentTagLink
 from app.models.person import Person
 from app.models.tag import Tag
 from app.services.markdown_vault import naming, stubs
@@ -224,59 +226,94 @@ class MarkdownVaultBuilder:
     # -- scope and entity loading ------------------------------------------
 
     def _scoped_moment_query(self):
-        query = select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone).where(
+        """The in-scope Moments' id, time and timezone, and their Entry's title."""
+        query = select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title).where(
             col(Moment.user_id) == self.user_id
         )
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+            return query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
                 col(Entry.journal_id).in_(self.journal_ids)
             )
-        return query
+        return query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
 
     def _resolve_moment_paths(self) -> Dict[UUID, str]:
         """
         One narrow pass over every in-scope Moment (id, occurred timestamp,
-        timezone) plus titled Entries, so the basename collision rule
+        timezone, and its Entry's title), so the basename collision rule
         (FORMAT.md §2) can be applied across the whole scope before any chunk
         is rendered — never one chunk deciding a path that a later chunk
-        could collide with unnoticed.
+        could collide with unnoticed. The title comes from the same query,
+        not an IN list of every id, which databases cap at tens of thousands.
         """
         rows = self.db.execute(self._scoped_moment_query()).all()
         if not rows:
             return {}
-        moment_ids = [row[0] for row in rows]
-
-        titles: Dict[UUID, str] = {}
-        title_rows = self.db.execute(
-            select(Entry.moment_id, Entry.title).where(
-                col(Entry.moment_id).in_(moment_ids),
-                col(Entry.title).is_not(None),
-            )
-        ).all()
-        for moment_id, title in title_rows:
-            if title:
-                titles[moment_id] = title
 
         naming_inputs = []
-        for moment_id, logged_at_utc, logged_timezone in rows:
+        for moment_id, logged_at_utc, logged_timezone, title in rows:
             local_dt = to_local(logged_at_utc, logged_timezone)
             naming_inputs.append(
                 naming.MomentNamingInput(
                     moment_id=moment_id,
                     occurred_date=local_dt.date(),
                     occurred_time=local_dt.time(),
-                    title=titles.get(moment_id),
+                    title=title or None,
                 )
             )
         return naming.resolve_moment_paths(naming_inputs)
 
+    def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
+        """
+        The media file to copy into the vault, or None with a warning when the
+        stored path is missing, leaves the media folder, or sits in another
+        user's folder. Stored paths come from imports too, so they are checked.
+        """
+        if not media.file_path:
+            self.warnings.append(f"Moment {moment_id}: media {media.id} has no file and was left out.")
+            return None
+        media_root = Path(settings.media_root).resolve()
+        resolved = (media_root / media.file_path).resolve()
+        if not resolved.is_relative_to(media_root):
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} is outside the media folder and was left out."
+            )
+            return None
+        # Media lives in {user_id}/..., except in old installs' shared folders.
+        top_folder = resolved.relative_to(media_root).parts[:1]
+        try:
+            folder_user_id = UUID(top_folder[0]) if top_folder else None
+        except ValueError:
+            folder_user_id = None
+        if folder_user_id is not None and folder_user_id != self.user_id:
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} belongs to another user and was left out."
+            )
+            return None
+        return resolved
+
     def _load_entities(self):
-        people = list(
-            self.db.execute(select(Person).where(col(Person.user_id) == self.user_id)).scalars().all()
-        )
-        tags = list(
-            self.db.execute(select(Tag).where(col(Tag.user_id) == self.user_id)).scalars().all()
-        )
+        people_query = select(Person).where(col(Person.user_id) == self.user_id)
+        tags_query = select(Tag).where(col(Tag.user_id) == self.user_id)
+        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+            # A journal's vault names only the people and tags its Moments
+            # use, so sharing it doesn't reveal the rest of the user's list.
+            scoped_ids = (
+                select(Moment.id)
+                .join(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(col(Moment.user_id) == self.user_id, col(Entry.journal_id).in_(self.journal_ids))
+            )
+            people_query = people_query.where(
+                col(Person.id).in_(
+                    select(MomentPersonLink.person_id).where(col(MomentPersonLink.moment_id).in_(scoped_ids))
+                )
+            )
+            tags_query = tags_query.where(
+                col(Tag.id).in_(
+                    select(MomentTagLink.tag_id).where(col(MomentTagLink.moment_id).in_(scoped_ids))
+                )
+            )
+        people = list(self.db.execute(people_query).scalars().all())
+        tags = list(self.db.execute(tags_query).scalars().all())
         journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
             journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
@@ -430,15 +467,13 @@ class MarkdownVaultBuilder:
                 filename = resolved_names.get(media.id)
                 if filename is None:
                     continue
+                source_path = self._local_media_path(moment.id, media)
+                if source_path is None:
+                    continue
                 filenames_by_id[str(media.id)] = filename
                 vault_path = media_vault_path(moment.id, filename)
                 all_media_entries.append(TrailingMediaEntry(str(media.id), vault_path=vault_path))
-                media_zip_entries.append(
-                    VaultZipEntry(
-                        path=vault_path,
-                        source_path=Path(settings.media_root) / media.file_path,
-                    )
-                )
+                media_zip_entries.append(VaultZipEntry(path=vault_path, source_path=source_path))
 
         # -- body: Delta prose, or plain note text, or nothing --
         embedded_media_ids: frozenset = frozenset()

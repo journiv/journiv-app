@@ -13,7 +13,9 @@ from uuid import UUID
 
 from app.services.markdown_vault.naming import short_id, strip_diacritics
 
-_ILLEGAL_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Illegal on some filesystem, or (# ^ [ ]) meaningful inside an Obsidian
+# wikilink, where "photo #3.jpg" would be read as a heading reference.
+_ILLEGAL_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*#^\[\]\x00-\x1f]')
 _COLLISION_SUFFIX_LENGTH = 6
 
 # A small explicit map for the media types Journiv actually stores, so the
@@ -61,7 +63,8 @@ def sanitize_media_basename(name: str) -> str:
     stem = _ILLEGAL_FILENAME_CHARS.sub("", stem)
     stem = re.sub(r"\s+", " ", stem).strip().rstrip(" .")
     ext = _ILLEGAL_FILENAME_CHARS.sub("", ext).strip()
-    return f"{stem}.{ext}" if ext else (stem or "file")
+    stem = stem or "file"
+    return f"{stem}.{ext}" if ext else stem
 
 
 @dataclass(frozen=True)

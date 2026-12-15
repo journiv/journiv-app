@@ -93,7 +93,7 @@ def _build_fixture(session: Session):
     media_embedded = MomentMedia(
         moment_id=moment_a.id,
         media_type=MediaType.IMAGE,
-        file_path=f"{moment_a.id}/embedded.jpg",
+        file_path=f"{user.id}/images/embedded.jpg",
         file_size=1000,
         original_filename="embedded.jpg",
         mime_type="image/jpeg",
@@ -102,7 +102,7 @@ def _build_fixture(session: Session):
     media_trailing = MomentMedia(
         moment_id=moment_a.id,
         media_type=MediaType.IMAGE,
-        file_path=f"{moment_a.id}/trailing.jpg",
+        file_path=f"{user.id}/images/trailing.jpg",
         file_size=1000,
         original_filename="trailing.jpg",
         mime_type="image/jpeg",
@@ -351,3 +351,69 @@ def test_disabling_stubs_and_extras_omits_them():
     assert "Journiv.base" not in by_path
     assert "People/Alice.md" not in by_path
     assert any(p.startswith("Moments/") for p in by_path)
+
+
+def test_journal_scope_names_only_the_people_and_tags_it_uses():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        session.add_all([
+            Person(user_id=user_id, name="Bob", normalized_name="bob"),
+            Tag(user_id=user_id, name="work"),
+        ])
+        session.commit()
+        service = ExportService(session)
+        journal_vault = _entries_by_path(MarkdownVaultBuilder(
+            service, user_id, export_type=ExportType.JOURNAL, journal_ids=[str(fixture["journal"].id)],
+        ).build())
+        full_vault = _entries_by_path(
+            MarkdownVaultBuilder(service, user_id, export_type=ExportType.FULL).build()
+        )
+
+    assert "People/Alice.md" in journal_vault and "Tags/family.md" in journal_vault
+    assert "People/Bob.md" not in journal_vault and "Tags/work.md" not in journal_vault
+    assert "People/Bob.md" in full_vault and "Tags/work.md" in full_vault
+
+
+def test_media_paths_outside_the_owners_folder_are_left_out():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        moment = fixture["moment_b"]
+        other_user = _create_user(session)
+        bad_paths = {
+            "escape.jpg": "../../etc/escape.jpg",
+            "theirs.jpg": f"{other_user.id}/images/theirs.jpg",
+            "nofile.jpg": None,
+        }
+        for name, path in bad_paths.items():
+            session.add(MomentMedia(
+                moment_id=moment.id,
+                media_type=MediaType.IMAGE,
+                file_path=path,
+                file_size=10,
+                # Only an external link may have no file, and only a
+                # non-Immich one reaches the local-file branch.
+                external_provider=None if path else "other",
+                external_asset_id=None if path else "asset-x",
+                original_filename=name,
+                mime_type="image/jpeg",
+                upload_status=UploadStatus.COMPLETED,
+            ))
+        session.commit()
+        service = ExportService(session)
+        builder = MarkdownVaultBuilder(
+            service, fixture["user"].id, export_type=ExportType.FULL, include_media=True
+        )
+        by_path = _entries_by_path(builder.build())
+
+    media_paths = [p for p in by_path if p.startswith(f"Media/{moment.id}/")]
+    assert media_paths == []
+    left_out = [w for w in builder.warnings if str(moment.id) in w]
+    assert len(left_out) == 3
+    assert any("outside the media folder" in w for w in left_out)
+    assert any("another user" in w for w in left_out)
+    assert any("has no file" in w for w in left_out)

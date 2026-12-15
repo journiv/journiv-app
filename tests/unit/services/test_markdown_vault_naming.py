@@ -252,3 +252,12 @@ def test_rebase_moment_path_same_date_keeps_the_same_path_entirely():
     old_path = "Moments/2026/09/2026-09-11T2042--dinner-with-family--7fd82a914c1e.md"
     new_path = rebase_moment_path(old_path, new_occurred_date=date(2026, 9, 11), new_occurred_time=time(20, 42))
     assert new_path == old_path
+
+
+def test_sanitize_stub_name_drops_wikilink_breaking_characters():
+    assert sanitize_stub_name("Trip #2 [draft]^") == "Trip 2 draft"
+
+
+def test_sanitize_stub_name_of_only_dots_is_untitled():
+    assert sanitize_stub_name("...") == "Untitled"
+    assert sanitize_stub_name(" . ") == "Untitled"

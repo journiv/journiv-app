@@ -89,7 +89,8 @@ text kept.
 ## 6. Media filenames
 
 1. The cleaned `original_filename`, or `{media id}.{extension from the MIME
-   type}` when there is none.
+   type}` when there is none. Cleaning drops characters that are illegal in
+   a filename and `#`, `^`, `[` and `]`, which would break an embed.
 2. When two files of one moment would share a name, `--{first 6 of the media
    id}` is added.
 3. Always the original file, never a thumbnail or display copy.
@@ -101,6 +102,8 @@ text kept.
 `People/<name>.md`, `Tags/<name>.md` and `Journals/<title>.md` hold the id,
 `type` and name, and no list of moments: Obsidian's backlinks are the list.
 The filename is the name, cleaned like a slug but keeping case and spaces.
+`#`, `^`, `[` and `]` are dropped, since they break a link, and a name left
+empty becomes `Untitled`.
 
 When two of the same kind would get the same filename, every one of them gets
 `--{first 12 of the id}`, so the result never depends on which came first. A

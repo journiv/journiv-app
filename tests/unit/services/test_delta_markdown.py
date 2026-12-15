@@ -338,3 +338,32 @@ def test_new_block_type_flushes_the_previous_paragraph_separately():
         {"insert": "\n", "attributes": {"header": 1}},
     ])
     assert md == "first\n\n# Heading"
+
+
+def test_leading_number_period_escapes_the_delimiter_not_the_digit():
+    # "\2026." would show the backslash: CommonMark only escapes punctuation.
+    md = _md([{"insert": "2026. A year"}, {"insert": "\n"}])
+    assert md == "2026\\. A year"
+
+
+def test_every_line_of_a_paragraph_is_escaped():
+    md = _md([{"insert": "Shopping\n- milk\n# 3 goals\n---\n===\n 1) one\n"}])
+    assert md == "Shopping  \n\\- milk  \n\\# 3 goals  \n\\---  \n\\===  \n 1\\) one"
+
+
+def test_every_line_of_a_blockquote_is_escaped():
+    md = _md([
+        {"insert": "said"},
+        {"insert": "\n", "attributes": {"blockquote": True}},
+        {"insert": "- not a list"},
+        {"insert": "\n", "attributes": {"blockquote": True}},
+    ])
+    assert md == "> said\n\n> \\- not a list"
+
+
+def test_lines_before_a_list_item_are_escaped():
+    md = _md([
+        {"insert": "intro\n- dash\nitem"},
+        {"insert": "\n", "attributes": {"list": "bullet"}},
+    ])
+    assert md == "intro  \n\\- dash\n\n- item"

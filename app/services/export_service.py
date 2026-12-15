@@ -68,9 +68,25 @@ from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.utils.import_export import MediaHandler, ZipHandler, validate_export_data
 from app.utils.import_export.constants import ExportConfig
 
+MAX_EXPORT_WARNINGS = 50
+
+
+def cap_warnings(warnings: List[str], limit: int = MAX_EXPORT_WARNINGS) -> List[str]:
+    """The first `limit` warnings, plus a count of the rest, so a library with
+    thousands of unfetched Immich photos doesn't store thousands of lines."""
+    if len(warnings) <= limit:
+        return list(warnings)
+    return [*warnings[:limit], f"…and {len(warnings) - limit} more warnings like these."]
+
 
 class ExportService:
     """Service for creating data exports."""
+
+    # Files `cleanup_old_exports` expires.
+    EXPORT_FILE_PATTERNS = (
+        "journiv_export_*.zip",
+        "journiv_markdown_vault_*.zip",
+    )
 
     def __init__(self, db: Session):
         """
@@ -399,13 +415,14 @@ class ExportService:
         cutoff_ts = (utc_now() - timedelta(days=retention_days)).timestamp()
         removed = 0
 
-        for file_path in export_dir.glob("journiv_export_*.zip"):
-            try:
-                if file_path.stat().st_mtime < cutoff_ts:
-                    file_path.unlink(missing_ok=True)
-                    removed += 1
-            except Exception as exc:  # best-effort cleanup
-                log_warning(f"Failed to delete export {file_path}: {exc}", file_path=str(file_path))
+        for pattern in self.EXPORT_FILE_PATTERNS:
+            for file_path in export_dir.glob(pattern):
+                try:
+                    if file_path.stat().st_mtime < cutoff_ts:
+                        file_path.unlink(missing_ok=True)
+                        removed += 1
+                except Exception as exc:  # best-effort cleanup
+                    log_warning(f"Failed to delete export {file_path}: {exc}", file_path=str(file_path))
 
         if removed:
             log_info(f"Cleaned up {removed} expired export archives", removed=removed)
@@ -502,7 +519,7 @@ class ExportService:
             "stub_count": builder.stats["stub_count"],
             "media_count": builder.stats["media_count"],
             "file_size": file_size,
-            "warnings": builder.warnings,
+            "warnings": cap_warnings(builder.warnings),
         }
 
         log_info(

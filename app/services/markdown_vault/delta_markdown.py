@@ -44,8 +44,8 @@ _INLINE_ESCAPE_CHARS = set("\\`*_~[]<>")
 # Characters that only need escaping when they are the very first character of
 # a rendered paragraph/blockquote line, where CommonMark would otherwise read
 # them as a block marker (heading, list item, blockquote).
-_LEADING_BLOCK_CHARS = set("#-+>")
-_LEADING_ORDERED_RE = re.compile(r"^\d+[.)]")
+_LEADING_BLOCK_CHARS = set("#-+>=")
+_LEADING_ORDERED_RE = re.compile(r"^(\d+)([.)])")
 
 
 def _escape_markdown_text(text: str) -> str:
@@ -56,14 +56,24 @@ def _escape_markdown_text(text: str) -> str:
 
 def _escape_leading_block_marker(line: str) -> str:
     """Escape a leading char/sequence that would otherwise start a block."""
-    if not line:
+    # Up to three leading spaces still start a block in CommonMark.
+    body = line.lstrip(" ")
+    indent = line[: len(line) - len(body)]
+    if not body or len(indent) > 3:
         return line
-    if line[0] in _LEADING_BLOCK_CHARS:
-        return f"\\{line}"
-    match = _LEADING_ORDERED_RE.match(line)
+    if body[0] in _LEADING_BLOCK_CHARS:
+        return f"{indent}\\{body}"
+    match = _LEADING_ORDERED_RE.match(body)
     if match:
-        return f"\\{line}"
+        # CommonMark only escapes ASCII punctuation, so "\\2026." would show
+        # the backslash; escaping the delimiter ("2026\\.") does not.
+        return f"{indent}{match.group(1)}\\{match.group(2)}{body[match.end():]}"
     return line
+
+
+def _escape_block_lines(lines: List[str]) -> List[str]:
+    """Escape a leading block marker on every line of a multi-line block."""
+    return [_escape_leading_block_marker(line) for line in lines]
 
 
 def escape_markdown_text(text: str) -> str:
@@ -234,11 +244,10 @@ def render_delta_to_markdown(
                 level = int(current_block_type[1:])
                 blocks.append(f"{'#' * level} {_escape_leading_block_marker(text)}")
             elif current_block_type == "blockquote":
-                lines = content.split(_BREAK_MARKER)
+                lines = _escape_block_lines(content.split(_BREAK_MARKER))
                 blocks.append("\n".join(f"> {line}" for line in lines))
             else:
-                lines = content.split(_BREAK_MARKER)
-                lines = [_escape_leading_block_marker(lines[0])] + lines[1:]
+                lines = _escape_block_lines(content.split(_BREAK_MARKER))
                 blocks.append("  \n".join(lines))
         current_block = []
         current_block_type = None
@@ -255,12 +264,13 @@ def render_delta_to_markdown(
             return content
         previous_content, _, current_line = content.rpartition(_BREAK_MARKER)
         if previous_content.strip():
+            previous_lines = _escape_block_lines(previous_content.strip().split(_BREAK_MARKER))
             if current_block_type and current_block_type.startswith("h"):
-                blocks.append(f"{'#' * int(current_block_type[1:])} {previous_content.replace(_BREAK_MARKER, ' ')}")
+                blocks.append(f"{'#' * int(current_block_type[1:])} {' '.join(previous_lines)}")
             elif current_block_type == "blockquote":
-                blocks.append("\n".join(f"> {line}" for line in previous_content.split(_BREAK_MARKER)))
+                blocks.append("\n".join(f"> {line}" for line in previous_lines))
             else:
-                blocks.append("  \n".join(previous_content.split(_BREAK_MARKER)))
+                blocks.append("  \n".join(previous_lines))
         current_block = []
         current_block_type = None
         return current_line
