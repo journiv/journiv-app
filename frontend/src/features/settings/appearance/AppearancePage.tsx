@@ -17,19 +17,29 @@ export function AppearancePage() {
     canSave: form.dirty && !form.mutation.isPending,
     onSave: () => form.mutation.mutate(),
   });
+  // The language is stored on this device, not the account, so its section
+  // stays usable while the account's appearance settings load or fail.
   if (form.query.isLoading)
-    return <Skeleton className="jv-settings__skeleton" />;
+    return (
+      <div className="jv-settings__body">
+        <Skeleton className="jv-settings__skeleton" />
+        <LanguageSection />
+      </div>
+    );
   if (form.query.isError)
     return (
-      <StatusView
-        title="Appearance couldn’t be loaded"
-        description="Check your connection and try again."
-        action={
-          <Button variant="secondary" onClick={() => form.query.refetch()}>
-            Try again
-          </Button>
-        }
-      />
+      <div className="jv-settings__body">
+        <StatusView
+          title="Appearance couldn’t be loaded"
+          description="Check your connection and try again."
+          action={
+            <Button variant="secondary" onClick={() => form.query.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+        <LanguageSection />
+      </div>
     );
   return (
     <div className="jv-settings__body">

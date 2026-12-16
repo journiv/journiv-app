@@ -1,5 +1,10 @@
 import { i18n, type Messages } from "@lingui/core";
-import { useLingui } from "@lingui/react";
+// English is bundled with the app, compiled like any other catalog. It's
+// active from the start, so the interface can always render, and a missing
+// or failed catalog falls back to it with placeholders and plurals intact.
+// Production builds have no runtime message compiler, so the English text
+// kept in the code alone would show raw ICU syntax.
+import { messages as englishMessages } from "../../locales/en.po";
 import {
   availableLanguages,
   matchLanguage,
@@ -13,16 +18,40 @@ import {
  */
 const storageKey = "journiv.language";
 
-// Vite turns each catalog into its own chunk, so only the active language is
-// downloaded. The Lingui plugin compiles the .po file on import.
-const catalogs = import.meta.glob<{ messages: Messages }>("../../locales/*.po");
+// Every other language is its own chunk, downloaded when chosen. The
+// development-only pseudo catalog isn't part of production builds.
+const catalogs: Record<string, () => Promise<{ messages: Messages }>> =
+  import.meta.env.DEV
+    ? import.meta.glob<{ messages: Messages }>([
+        "../../locales/*.po",
+        "!../../locales/en.po",
+      ])
+    : import.meta.glob<{ messages: Messages }>([
+        "../../locales/*.po",
+        "!../../locales/en.po",
+        "!../../locales/pseudo.po",
+      ]);
 
-function catalogLoader(code: string) {
-  return catalogs[`../../locales/${code}.po`];
+/** Codes with a catalog in this build, English included. */
+export function catalogCodes(): string[] {
+  const codes = Object.keys(catalogs).map((path) =>
+    path.replace(/^.*\/(.+)\.po$/, "$1"),
+  );
+  return [SOURCE_LANGUAGE, ...codes];
 }
 
 function storage(): Partial<Storage> {
   return window.localStorage as Partial<Storage>;
+}
+
+function applyLanguage(code: string, messages: Messages) {
+  i18n.loadAndActivate({ locale: code, messages });
+  document.documentElement.lang = code === "pseudo" ? SOURCE_LANGUAGE : code;
+}
+
+/** Makes English active at once. Call before first render. */
+export function activateEnglish(): void {
+  applyLanguage(SOURCE_LANGUAGE, englishMessages);
 }
 
 /** The stored choice, or "" when the browser's languages decide. */
@@ -45,31 +74,43 @@ export function resolveLanguage(choice: string = readLanguageChoice()): string {
   return matchLanguage(preferred);
 }
 
-/** Loads a language's catalog and switches the interface to it. */
-export async function activateLanguage(code: string): Promise<void> {
-  const load = catalogLoader(code) ?? catalogLoader(SOURCE_LANGUAGE);
+// Each switch takes a ticket. A slower, older load that finishes after a
+// newer one must not replace it.
+let latestRequest = 0;
+
+/**
+ * Loads a language's catalog and switches the interface to it. Resolves to
+ * false when a newer switch replaced this one before it finished. Rejects
+ * when the catalog can't be loaded; the active language then stays as it was.
+ */
+export async function activateLanguage(code: string): Promise<boolean> {
+  const request = ++latestRequest;
+  if (code === SOURCE_LANGUAGE) {
+    activateEnglish();
+    return true;
+  }
+  const load = catalogs[`../../locales/${code}.po`];
   if (!load) throw new Error(`No catalog for ${code}`);
   const { messages } = await load();
-  i18n.loadAndActivate({ locale: code, messages });
-  document.documentElement.lang = code === "pseudo" ? SOURCE_LANGUAGE : code;
+  if (request !== latestRequest) return false;
+  applyLanguage(code, messages);
+  return true;
 }
 
 /**
- * Stores the choice ("" goes back to the browser's languages) and switches
- * to it. Components re-render through I18nProvider; no reload is needed.
+ * Switches to a choice ("" goes back to the browser's languages) and, once
+ * that worked, stores it. A failed switch stores nothing and rejects.
+ * Components re-render through I18nProvider; no reload is needed.
  */
-export async function setLanguageChoice(choice: string): Promise<void> {
+export async function setLanguageChoice(choice: string): Promise<boolean> {
+  const applied = await activateLanguage(resolveLanguage(choice));
+  if (!applied) return false;
   const store = storage();
   if (!choice && typeof store.removeItem === "function")
     store.removeItem(storageKey);
   else if (choice && typeof store.setItem === "function")
     store.setItem(storageKey, choice);
-  await activateLanguage(resolveLanguage(choice));
-}
-
-/** The active language code, re-rendering when it changes. */
-export function useActiveLanguage(): string {
-  return useLingui().i18n.locale;
+  return true;
 }
 
 export { i18n };

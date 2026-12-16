@@ -1,11 +1,11 @@
 import "fake-indexeddb/auto";
-import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { cleanup, configure } from "@testing-library/react";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
 import { closeDraftDb } from "../features/editor/draftRepository";
 import { closeRecordingDb } from "../features/editor/recordingRepository";
+import { activateEnglish, i18n } from "../app/i18n/i18n";
 import { installMatchMediaStub, resetTestViewportWidth } from "./viewport";
 
 /**
@@ -15,11 +15,11 @@ import { installMatchMediaStub, resetTestViewportWidth } from "./viewport";
  */
 const realSetTimeout = globalThis.setTimeout;
 
-// Translated components need an I18nProvider, as in main.tsx. English with an
-// empty catalog renders each message's own English text, so tests assert on
-// the same words people see. Every Testing Library render and renderHook gets
-// the provider, around any wrapper the test passes itself.
-i18n.loadAndActivate({ locale: "en", messages: {} });
+// Translated components need an I18nProvider, as in main.tsx, with the real
+// English catalog, so tests assert on the same words people see. Every
+// Testing Library render and renderHook gets the provider, around any wrapper
+// the test passes itself.
+activateEnglish();
 vi.mock("@testing-library/react", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@testing-library/react")>();

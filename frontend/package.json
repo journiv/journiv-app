@@ -28,7 +28,7 @@
     "api:generate": "openapi-ts",
     "api:check": "node scripts/check-generated.mjs",
     "i18n:extract": "lingui extract --clean",
-    "i18n:check": "lingui check sync --clean",
+    "i18n:check": "lingui check sync --clean --verbose",
     "pwa:assets": "pwa-assets-generator && pwa-assets-generator -c pwa-assets.maskable.config.ts"
   },
   "dependencies": {

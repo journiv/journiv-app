@@ -24,7 +24,9 @@ describe("LanguageSection", () => {
     await waitFor(() => expect(i18n.locale).toBe("pseudo"));
     expect(window.localStorage.getItem("journiv.language")).toBe("pseudo");
     // The section itself re-renders in the new language.
-    expect(screen.getByLabelText(/Ĩńţēŕƒàćē ĺàńĝũàĝē/)).toBeTruthy();
+    const label = document.querySelector('label[for="interface-language"]');
+    expect(label?.textContent).toMatch(/^\[.+\]$/);
+    expect(label?.textContent).not.toContain("Interface language");
     expect(document.documentElement.lang).toBe("en");
   });
 

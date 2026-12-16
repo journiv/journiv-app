@@ -8,10 +8,11 @@ import { formatter } from "@lingui/format-po";
 // src/app/i18n/languages.ts, then run `npm run i18n:extract`.
 export default defineConfig({
   sourceLocale: "en",
-  // "pseudo" is a development-only locale that wraps and lengthens every
-  // string, so text that was never marked for translation stands out.
+  // "pseudo" is a development-only locale that accents, brackets and
+  // lengthens every marked string, so text that was never marked stands out
+  // and layouts get tested with longer words.
   locales: ["en", "pseudo"],
-  pseudoLocale: { locale: "pseudo" },
+  pseudoLocale: { locale: "pseudo", prepend: "[", append: "]", extend: 0.3 },
   // A string a language hasn't translated yet shows in English.
   fallbackLocales: { default: "en" },
   catalogs: [
@@ -21,7 +22,6 @@ export default defineConfig({
       exclude: ["**/node_modules/**", "**/*.test.ts", "**/*.test.tsx"],
     },
   ],
-  // descriptorFields is set on the Vite plugin (vite.config.ts), not here.
   // Line numbers would change every catalog on any unrelated edit. The
   // formatter would otherwise stamp each new catalog with the local time and
   // time zone of whoever ran the extract; a fixed UTC date keeps it neutral.

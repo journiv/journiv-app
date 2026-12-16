@@ -8,9 +8,9 @@ const srcDir = fileURLToPath(new URL("./src", import.meta.url));
 export default defineConfig({
   plugins: [
     react(),
-    // As in vite.config.ts. Tests run with an empty English catalog
-    // (src/test/setup.ts), so the English text must stay in the code.
-    lingui({ macroTransform: { macro: { descriptorFields: "message" } } }),
+    // As in vite.config.ts. src/test/setup.ts activates the real English
+    // catalog, so tests see the same text people do.
+    lingui({ macroTransform: true, failOnCompileError: true }),
   ],
   resolve: {
     alias: {

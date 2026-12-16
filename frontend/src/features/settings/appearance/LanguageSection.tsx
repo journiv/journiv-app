@@ -27,10 +27,16 @@ export function LanguageSection() {
           id="interface-language"
           value={choice}
           onChange={(event) => {
+            const previous = choice;
             const next = event.target.value;
             setChoice(next);
             setFailed(false);
-            setLanguageChoice(next).catch(() => setFailed(true));
+            // On failure the interface stays as it was, so the select goes
+            // back too, and picking the language again retries it.
+            setLanguageChoice(next).catch(() => {
+              setChoice(previous);
+              setFailed(true);
+            });
           }}
         >
           <option value="">{t`Same as this browser`}</option>

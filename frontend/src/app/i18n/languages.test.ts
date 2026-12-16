@@ -20,6 +20,19 @@ describe("matchLanguage", () => {
     expect(matchLanguage(["pt-br"], offered)).toBe("pt-BR");
   });
 
+  it("drops subtags until a catalog matches", () => {
+    const chinese: Language[] = [
+      { code: "en", name: "English" },
+      { code: "zh-Hans", name: "简体中文" },
+    ];
+    expect(matchLanguage(["zh-Hans-CN"], chinese)).toBe("zh-Hans");
+  });
+
+  it("uses a regional catalog of the same language", () => {
+    expect(matchLanguage(["pt"], offered)).toBe("pt-BR");
+    expect(matchLanguage(["pt-PT"], offered)).toBe("pt-BR");
+  });
+
   it("falls back to English", () => {
     expect(matchLanguage(["ja", "ko"], offered)).toBe("en");
     expect(matchLanguage([], offered)).toBe("en");

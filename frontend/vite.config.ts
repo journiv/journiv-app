@@ -26,11 +26,10 @@ export default defineConfig(({ mode }) => {
     base: "/",
     plugins: [
       react(),
-      // Compiles Lingui macros and imported .po catalogs (docs/architecture/i18n.md).
-      // `descriptorFields: "message"` keeps the English text next to each id,
-      // so a catalog that fails to load shows English, not ids. It must be set
-      // here: the native transform ignores lingui.config.ts for this option.
-      lingui({ macroTransform: { macro: { descriptorFields: "message" } } }),
+      // Compiles Lingui macros and imported .po catalogs
+      // (docs/architecture/i18n.md). A translation with broken syntax fails
+      // the build instead of quietly showing English.
+      lingui({ macroTransform: true, failOnCompileError: true }),
       tailwindcss(),
       VitePWA({
         // We register the worker explicitly in src/app/pwa/registerServiceWorker.ts,

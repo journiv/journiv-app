@@ -28,21 +28,28 @@ export function availableLanguages(
 
 /**
  * The closest offered language for a list of BCP 47 tags in preference order
- * (`navigator.languages`): an exact match first, then the same base language
- * ("fr-CA" → "fr"), else English.
+ * (`navigator.languages`). For each tag in turn: an exact match, then the tag
+ * with subtags dropped from the end ("zh-Hans-CN" → "zh-Hans" → "zh"), then
+ * any regional catalog of the same language ("pt" → "pt-BR"). Else English.
  */
 export function matchLanguage(
   preferred: readonly string[],
   offered: readonly Language[] = availableLanguages(),
 ): string {
   const codes = offered.map((language) => language.code);
-  for (const tag of preferred) {
-    const lower = tag.toLowerCase();
-    const exact = codes.find((code) => code.toLowerCase() === lower);
-    if (exact) return exact;
-    const base = lower.split("-")[0];
-    const sameBase = codes.find((code) => code.toLowerCase() === base);
-    if (sameBase) return sameBase;
+  const find = (tag: string) =>
+    codes.find((code) => code.toLowerCase() === tag);
+  for (const raw of preferred) {
+    const parts = raw.toLowerCase().split("-");
+    for (let length = parts.length; length > 0; length -= 1) {
+      const found = find(parts.slice(0, length).join("-"));
+      if (found) return found;
+    }
+    const base = parts[0];
+    const regional = codes.find((code) =>
+      code.toLowerCase().startsWith(`${base}-`),
+    );
+    if (regional) return regional;
   }
   return SOURCE_LANGUAGE;
 }

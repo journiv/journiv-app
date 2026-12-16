@@ -29,7 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
-      # Fails when text was added or changed without `npm run i18n:extract`.
+      # Fails when text was added or changed, or a catalog was edited, without
+      # running `npm run i18n:extract` afterwards. It names the file.
       - run: npm run i18n:check
       - run: npm run typecheck
       - run: npm run test

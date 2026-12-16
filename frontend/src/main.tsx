@@ -33,12 +33,19 @@ import {
   sessionStore,
 } from "./api/auth/session";
 import { Toaster } from "./components/ui/toast";
-import { activateLanguage, i18n, resolveLanguage } from "./app/i18n/i18n";
+import {
+  activateEnglish,
+  activateLanguage,
+  i18n,
+  resolveLanguage,
+} from "./app/i18n/i18n";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing application root");
 const root = createRoot(rootElement);
 const queryClient = createAppQueryClient();
+// English is bundled and active from the start (docs/architecture/i18n.md).
+activateEnglish();
 applyTheme(readTheme());
 // Personalization layer (colour / font / text size) — a <style> we render from
 // the stored structured theme. Applied after applyTheme so there is no flash.
@@ -76,9 +83,10 @@ async function boot() {
   const [restoreResult] = await Promise.all([
     sessionStore.restore(),
     hydrateOfflineCache(queryClient, hint?.userId),
-    // The interface language's catalog must be loaded before first render,
-    // or the first frame would show message ids (docs/architecture/i18n.md).
-    activateLanguage(resolveLanguage()),
+    // Load the chosen language before first render, so the first frame is
+    // already in it. A catalog that can't load (offline, or a deploy changed
+    // its chunk) must never stop the app starting: it stays in English.
+    activateLanguage(resolveLanguage()).catch(() => undefined),
   ]);
   initBootMode(restoreResult);
   // An authenticated boot must use IndexedDB as stale-while-revalidate, not

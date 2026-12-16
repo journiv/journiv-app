@@ -689,8 +689,10 @@ English text (`msgid`) and its translation (`msgstr`). Anything left empty shows
 in English.
 
 **To improve a language that exists:** edit its `.po` file, fill in or correct
-the `msgstr` lines, and open a pull request. Keep placeholders such as `{count}`
-exactly as they are.
+the `msgstr` lines, and keep placeholders such as `{count}` exactly as they
+are. Then run `npm run i18n:extract` in `frontend/`: it puts the file back in
+the project's layout (some editors wrap long lines, which the CI check
+rejects). Open a pull request with the result.
 
 **To add a language:** open an issue or a pull request that adds its code to
 `locales` in `frontend/lingui.config.ts` and to `LANGUAGES` in
