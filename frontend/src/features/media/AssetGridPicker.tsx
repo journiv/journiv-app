@@ -1,10 +1,11 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, ImageOff, Play } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
-import { cx } from "../../lib/cx";
+import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Spinner } from "../../components/ui/spinner";
-import { StatusView } from "../../components/journiv/StatusView";
+import { cx } from "../../lib/cx";
 import type { AssetGridItem, AssetGridSource } from "./assetGrid.types";
 import { useVirtualGrid, type VirtualGridOptions } from "./useVirtualGrid";
 import "./assetGrid.css";
@@ -52,6 +53,7 @@ export function AssetGridPicker({
   scrollRef: externalScrollRef,
   hideFooter = false,
 }: AssetGridPickerProps) {
+  const { t } = useLingui();
   const {
     items,
     isLoading,
@@ -96,7 +98,7 @@ export function AssetGridPicker({
         className="jv-asset-picker__scroll"
         ref={externalScrollRef ? undefined : internalScrollRef}
         tabIndex={-1}
-        aria-label="Media library"
+        aria-label={t`Media library`}
       >
         {isError ? (
           <StatusView
@@ -105,7 +107,7 @@ export function AssetGridPicker({
             description={source.error.description}
             action={
               <Button variant="secondary" onClick={() => refetch()}>
-                {source.error.retryLabel ?? "Try again"}
+                {source.error.retryLabel ?? t`Try again`}
               </Button>
             }
           />
@@ -160,7 +162,7 @@ export function AssetGridPicker({
         )}
         {isFetchingNextPage && (
           <p className="jv-asset-picker__more" role="status">
-            <Spinner /> Loading more…
+            <Spinner /> <Trans>Loading more…</Trans>
           </p>
         )}
       </section>
@@ -177,8 +179,10 @@ export function AssetGridPicker({
 
       {capHit && (
         <p className="jv-asset-picker__cap" role="alert">
-          You can add up to {maxSelection} at a time. Deselect one to choose
-          another.
+          <Trans>
+            You can add up to {maxSelection} at a time. Deselect one to choose
+            another.
+          </Trans>
         </p>
       )}
     </div>
@@ -198,6 +202,7 @@ export function AssetGridPickerFooter({
   onClear: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useLingui();
   const atCap = selectedCount >= maxSelection;
   return (
     <div className="jv-asset-picker__footer">
@@ -205,15 +210,18 @@ export function AssetGridPickerFooter({
         {selectedCount > 0 ? (
           <>
             <span>
-              {selectedCount} selected
-              {atCap ? ` (max ${maxSelection})` : ""}
+              {atCap
+                ? t`${selectedCount} selected (max ${maxSelection})`
+                : t`${selectedCount} selected`}
             </span>
             <Button variant="ghost" size="sm" onClick={onClear}>
-              Clear
+              <Trans>Clear</Trans>
             </Button>
           </>
         ) : (
-          <span className="jv-caption">Select photos and videos to add</span>
+          <span className="jv-caption">
+            <Trans>Select photos and videos to add</Trans>
+          </span>
         )}
       </div>
       <Button

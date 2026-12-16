@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
 import {
@@ -62,6 +63,7 @@ export function QuillReader({
    */
   onImageActivate?: (src: string) => void;
 }) {
+  const { t } = useLingui();
   const plan = planReaderContent(content);
   const hostRef = useRef<HTMLDivElement>(null);
   const reported = useRef(false);
@@ -102,7 +104,7 @@ export function QuillReader({
         if (!img.hasAttribute("aria-label")) {
           img.setAttribute(
             "aria-label",
-            img.alt ? `View image: ${img.alt}` : "View image",
+            img.alt ? t`View image: ${img.alt}` : t`View image`,
           );
         }
       }
@@ -134,16 +136,22 @@ export function QuillReader({
       host.removeEventListener("click", onClick);
       host.removeEventListener("keydown", onKeyDown);
     };
-  }, [onImageActivate]);
+  }, [onImageActivate, t]);
 
   if (!plan.renderable) {
     return (
       <div className="jv-reader-content-warning" role="note">
-        <p>Some formatting or media in this entry cannot be displayed yet.</p>
+        <p>
+          <Trans>
+            Some formatting or media in this entry cannot be displayed yet.
+          </Trans>
+        </p>
         {plainText ? (
           <p className="jv-reader-plain-text">{plainText}</p>
         ) : (
-          <p>No plain-text preview is available.</p>
+          <p>
+            <Trans>No plain-text preview is available.</Trans>
+          </p>
         )}
       </div>
     );

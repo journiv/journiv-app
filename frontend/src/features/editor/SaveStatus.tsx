@@ -1,6 +1,7 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Check, PencilLine, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { Spinner } from "../../components/ui/spinner";
 import {
   Popover,
   PopoverContent,
@@ -8,6 +9,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "../../components/ui/popover";
+import { Spinner } from "../../components/ui/spinner";
 import { localDraftFailureMessage } from "./DraftRecovery";
 import type { DraftStatus } from "./useLocalDraft";
 
@@ -46,7 +48,7 @@ function describe({
     return {
       tone: "saving",
       label: "Saving…",
-      detail: "Saving this entry to your journal.",
+      detail: i18n._(msg`Saving this entry to your journal.`),
       icon: <Spinner aria-hidden="true" className="size-3.5" />,
     };
   }
@@ -55,7 +57,7 @@ function describe({
   if (failure) {
     return {
       tone: "danger",
-      label: "Not saved",
+      label: i18n._(msg`Not saved`),
       detail: failure,
       icon: <TriangleAlert aria-hidden="true" size={14} />,
     };
@@ -64,13 +66,19 @@ function describe({
   if (dirty) {
     const detail =
       localStatus === "saved"
-        ? "Saved on this device, not in your journal yet. Press Done to save it."
+        ? i18n._(
+            msg`Saved on this device, not in your journal yet. Press Done to save it.`,
+          )
         : localStatus === "saving"
-          ? "Keeping a copy on this device… Press Done to save it to your journal."
-          : "Saved on this device as you write. Press Done to save it to your journal.";
+          ? i18n._(
+              msg`Keeping a copy on this device… Press Done to save it to your journal.`,
+            )
+          : i18n._(
+              msg`Saved on this device as you write. Press Done to save it to your journal.`,
+            );
     return {
       tone: "unsaved",
-      label: "Unsaved",
+      label: i18n._(msg`Unsaved`),
       detail,
       icon: <PencilLine aria-hidden="true" size={14} />,
     };
@@ -79,8 +87,10 @@ function describe({
   if (isDraft) {
     return {
       tone: "idle",
-      label: "Draft",
-      detail: "This is a draft. Press Done to add it to your journal.",
+      label: i18n._(msg`Draft`),
+      detail: i18n._(
+        msg`This is a draft. Press Done to add it to your journal.`,
+      ),
       icon: <PencilLine aria-hidden="true" size={14} />,
     };
   }
@@ -88,17 +98,18 @@ function describe({
   if (hasMoment) {
     return {
       tone: "saved",
-      label: "Saved",
-      detail: "Every change here is saved to your journal.",
+      label: i18n._(msg`Saved`),
+      detail: i18n._(msg`Every change here is saved to your journal.`),
       icon: <Check aria-hidden="true" size={14} />,
     };
   }
 
   return {
     tone: "idle",
-    label: "No changes",
-    detail:
-      "Nothing to save yet. Press Done to add this entry to your journal.",
+    label: i18n._(msg`No changes`),
+    detail: i18n._(
+      msg`Nothing to save yet. Press Done to add this entry to your journal.`,
+    ),
     icon: <Check aria-hidden="true" size={14} />,
   };
 }

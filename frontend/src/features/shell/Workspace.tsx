@@ -1,5 +1,6 @@
+import { useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { ListPaneFallback } from "../../components/journiv/RouteFallback";
 import { TimelinePage } from "../timeline/TimelinePage";
 import { loadCalendarPane, loadMediaPane } from "./listPanes";
@@ -21,23 +22,24 @@ const MediaPane = lazy(async () => ({
  * mode mounted.
  */
 export function Workspace({ children }: { children: ReactNode }) {
+  const { t } = useLingui();
   const { view } = useSearch({ strict: false }) as {
     view?: "calendar" | "media";
   };
   return (
     <>
       {view === "calendar" ? (
-        <Suspense fallback={<ListPaneFallback label="Loading calendar…" />}>
+        <Suspense fallback={<ListPaneFallback label={t`Loading calendar…`} />}>
           <CalendarPane />
         </Suspense>
       ) : view === "media" ? (
-        <Suspense fallback={<ListPaneFallback label="Loading media…" />}>
+        <Suspense fallback={<ListPaneFallback label={t`Loading media…`} />}>
           <MediaPane />
         </Suspense>
       ) : (
         <TimelinePage />
       )}
-      <section className="jv-shell__page" aria-label="Moment detail">
+      <section className="jv-shell__page" aria-label={t`Moment detail`}>
         {children}
       </section>
     </>

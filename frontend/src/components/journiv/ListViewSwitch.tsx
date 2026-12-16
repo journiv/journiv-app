@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Link, useSearch } from "@tanstack/react-router";
 import { CalendarDays, Images, List } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,20 +14,24 @@ type ListViewSearch = Record<string, unknown> & {
   view?: "calendar" | "media";
 };
 
-const OPTIONS: Array<{ mode: ViewMode; label: string; icon: ReactNode }> = [
+const OPTIONS: Array<{
+  mode: ViewMode;
+  label: MessageDescriptor;
+  icon: ReactNode;
+}> = [
   {
     mode: "list",
-    label: "List view",
+    label: msg`List view`,
     icon: <List aria-hidden="true" />,
   },
   {
     mode: "calendar",
-    label: "Calendar view",
+    label: msg`Calendar view`,
     icon: <CalendarDays aria-hidden="true" />,
   },
   {
     mode: "media",
-    label: "Media view",
+    label: msg`Media view`,
     icon: <Images aria-hidden="true" />,
   },
 ];
@@ -48,6 +55,7 @@ const OPTIONS: Array<{ mode: ViewMode; label: string; icon: ReactNode }> = [
  * (DESIGN.md).
  */
 export function ListViewSwitch({ className }: { className?: string }) {
+  const { t } = useLingui();
   const { view } = useSearch({ strict: false }) as {
     view?: "calendar" | "media";
   };
@@ -55,7 +63,7 @@ export function ListViewSwitch({ className }: { className?: string }) {
   return (
     <ButtonGroup
       className={cx("jv-view-switch", className)}
-      aria-label="List view"
+      aria-label={t`List view`}
     >
       {OPTIONS.map((option) => {
         const selected = option.mode === current;
@@ -65,8 +73,8 @@ export function ListViewSwitch({ className }: { className?: string }) {
             data-slot="button"
             className={buttonVariants({ variant: "outline", size: "icon-sm" })}
             aria-current={selected ? "page" : undefined}
-            aria-label={option.label}
-            title={option.label}
+            aria-label={t(option.label)}
+            title={t(option.label)}
             to="."
             search={(prev: ListViewSearch) => ({
               ...prev,

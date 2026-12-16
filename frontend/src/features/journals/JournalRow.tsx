@@ -1,30 +1,32 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import {
+  Archive as ArchiveIcon,
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
-  Archive as ArchiveIcon,
   Palette,
   Pencil,
   Star,
   Trash2,
 } from "lucide-react";
 import type { JournalResponse } from "../../api/generated/types.gen";
-import { JournalDot } from "../../components/journiv/JournalBadge";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { JournalDot } from "../../components/journiv/JournalBadge";
 import { IconButton } from "../../components/ui/icon-button";
 import { formatDateMedium } from "../../lib/datetime";
 
-const nf = new Intl.NumberFormat();
-
 function countsLine(journal: JournalResponse): string {
-  if (journal.entry_count <= 0) return "No entries yet";
+  if (journal.entry_count <= 0) return i18n._(msg`No entries yet`);
+  // `#` is the count, formatted for the interface language.
   return [
-    `${nf.format(journal.entry_count)} ${journal.entry_count === 1 ? "entry" : "entries"}`,
-    `${nf.format(journal.total_words)} words`,
+    plural(journal.entry_count, { one: "# entry", other: "# entries" }),
+    plural(journal.total_words, { one: "# word", other: "# words" }),
   ].join(" · ");
 }
 
@@ -51,19 +53,20 @@ export function JournalRow({
   onSetArchived: (id: string, archived: boolean) => void;
   onMove: (id: string, direction: "up" | "down") => void;
 }) {
+  const { t } = useLingui();
   const archived = journal.is_archived;
   const menuActions: AppMenuAction[] = [
     {
       kind: "command",
       id: "rename",
-      label: "Rename",
+      label: t`Rename`,
       icon: Pencil,
       onSelect: () => onRename(journal),
     },
     {
       kind: "command",
       id: "appearance",
-      label: "Edit appearance",
+      label: t`Edit appearance`,
       icon: Palette,
       onSelect: () => onEditAppearance(journal),
     },
@@ -74,7 +77,7 @@ export function JournalRow({
           {
             kind: "command",
             id: "move-up",
-            label: "Move up",
+            label: t`Move up`,
             icon: ArrowUp,
             disabled: !canMoveUp,
             onSelect: () => onMove(journal.id, "up"),
@@ -82,7 +85,7 @@ export function JournalRow({
           {
             kind: "command",
             id: "move-down",
-            label: "Move down",
+            label: t`Move down`,
             icon: ArrowDown,
             disabled: !canMoveDown,
             onSelect: () => onMove(journal.id, "down"),
@@ -90,7 +93,7 @@ export function JournalRow({
           {
             kind: "command",
             id: "archive",
-            label: "Archive",
+            label: t`Archive`,
             icon: ArchiveIcon,
             onSelect: () => onSetArchived(journal.id, true),
           },
@@ -126,7 +129,9 @@ export function JournalRow({
             <span className="jv-truncate">{countsLine(journal)}</span>
             {journal.last_entry_at && (
               <span className="jv-jrow__last jv-truncate">
-                Last entry {formatDateMedium(journal.last_entry_at)}
+                <Trans>
+                  Last entry {formatDateMedium(journal.last_entry_at)}
+                </Trans>
               </span>
             )}
           </span>
@@ -136,7 +141,7 @@ export function JournalRow({
       <div className="jv-jrow__actions">
         {archived ? (
           <IconButton
-            label={`Unarchive ${journal.title}`}
+            label={t`Unarchive ${journal.title}`}
             onClick={() => onSetArchived(journal.id, false)}
           >
             <ArchiveRestore aria-hidden="true" size={16} />
@@ -145,8 +150,8 @@ export function JournalRow({
           <IconButton
             label={
               journal.is_favorite
-                ? `Remove ${journal.title} from favourites`
-                : `Add ${journal.title} to favourites`
+                ? t`Remove ${journal.title} from favourites`
+                : t`Add ${journal.title} to favourites`
             }
             aria-pressed={journal.is_favorite}
             className={journal.is_favorite ? "is-active" : undefined}
@@ -161,7 +166,7 @@ export function JournalRow({
         )}
 
         <AppAdaptiveMenu
-          label={`${journal.title} actions`}
+          label={t`${journal.title} actions`}
           align="end"
           actions={menuActions}
         />

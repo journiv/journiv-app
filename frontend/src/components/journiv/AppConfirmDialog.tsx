@@ -1,4 +1,6 @@
+import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { useCompactViewport } from "../../lib/useCompactViewport";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +19,6 @@ import {
   DrawerTitle,
 } from "../ui/drawer";
 import { Spinner } from "../ui/spinner";
-import { useCompactViewport } from "../../lib/useCompactViewport";
 import { guardDismissal } from "./overlayDismissal";
 
 export interface AppConfirmDialogProps {
@@ -70,11 +71,12 @@ export function AppConfirmDialog({
   description,
   children,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   destructive = false,
   pending = false,
   onConfirm,
 }: AppConfirmDialogProps) {
+  const { t } = useLingui();
   const compact = useCompactViewport();
 
   // A confirmation must not be dismissible while its mutation is in flight —
@@ -139,7 +141,7 @@ export function AppConfirmDialog({
               disabled={pending}
               onClick={() => onOpenChange(false)}
             >
-              {cancelLabel}
+              {cancelLabel ?? t`Cancel`}
             </Button>
           </div>
         </DrawerContent>
@@ -159,7 +161,7 @@ export function AppConfirmDialog({
         {body}
         <div className="jv-overlay__footer">
           <AlertDialogCancel variant="ghost" disabled={pending}>
-            {cancelLabel}
+            {cancelLabel ?? t`Cancel`}
           </AlertDialogCancel>
           <AlertDialogAction
             variant={confirmVariant}

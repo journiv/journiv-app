@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { api } from "../../api/client/api";
 
 /** How long to keep asking whether the worker has finished a file. */
@@ -10,11 +12,9 @@ export const PROCESS_POLL_INTERVAL_MS = 1500;
 export const PROCESS_POLL_TIMEOUT_MS = 180_000;
 
 /** The server reported it could not process the file. */
-export const PROCESSING_FAILED_MESSAGE =
-  "This file couldn’t be processed. Retry, or remove it from the entry.";
+export const PROCESSING_FAILED_MESSAGE = msg`This file couldn’t be processed. Retry, or remove it from the entry.`;
 /** Upload landed, but processing never finished within the poll window. */
-export const PROCESSING_STALLED_MESSAGE =
-  "This file is still being processed. Keep writing — reload the entry later to check, or retry now.";
+export const PROCESSING_STALLED_MESSAGE = msg`This file is still being processed. Keep writing — reload the entry later to check, or retry now.`;
 
 export type ProcessingOutcome =
   | { state: "done"; signedUrl?: string }
@@ -88,7 +88,7 @@ export function pollMediaProcessing({
       if (media?.upload_status === "failed") {
         onOutcome({
           state: "failed",
-          message: PROCESSING_FAILED_MESSAGE,
+          message: i18n._(PROCESSING_FAILED_MESSAGE),
           reason: "server",
         });
         return;
@@ -99,7 +99,7 @@ export function pollMediaProcessing({
     if (now() - startedAt > PROCESS_POLL_TIMEOUT_MS) {
       onOutcome({
         state: "failed",
-        message: PROCESSING_STALLED_MESSAGE,
+        message: i18n._(PROCESSING_STALLED_MESSAGE),
         reason: "stalled",
       });
       return;

@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LOW_TIME_WARNING_MS,
@@ -32,19 +34,17 @@ export type DictationErrorKind =
 
 export type DictationError = { kind: DictationErrorKind; message: string };
 
-const MESSAGES: Record<DictationErrorKind, string> = {
-  "insecure-context":
-    "Voice notes need a secure connection. Open Journiv over HTTPS (or on localhost) to record.",
-  unsupported: "This browser can’t record audio here.",
-  "permission-denied":
-    "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.",
-  "no-microphone": "No microphone was found on this device.",
-  failed: "Recording couldn’t start. Try again.",
+const MESSAGES: Record<DictationErrorKind, MessageDescriptor> = {
+  "insecure-context": msg`Voice notes need a secure connection. Open Journiv over HTTPS (or on localhost) to record.`,
+  unsupported: msg`This browser can’t record audio here.`,
+  "permission-denied": msg`Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.`,
+  "no-microphone": msg`No microphone was found on this device.`,
+  failed: msg`Recording couldn’t start. Try again.`,
 };
 
 const dictationError = (kind: DictationErrorKind): DictationError => ({
   kind,
-  message: MESSAGES[kind],
+  message: i18n._(MESSAGES[kind]),
 });
 
 export type DictationAvailability =
@@ -67,7 +67,7 @@ export function dictationAvailability(): DictationAvailability {
     return {
       state: "unavailable",
       reason: "insecure-context",
-      message: MESSAGES["insecure-context"],
+      message: i18n._(MESSAGES["insecure-context"]),
     };
   }
   const supported =
@@ -80,7 +80,7 @@ export function dictationAvailability(): DictationAvailability {
     : {
         state: "unavailable",
         reason: "unsupported",
-        message: MESSAGES.unsupported,
+        message: i18n._(MESSAGES.unsupported),
       };
 }
 

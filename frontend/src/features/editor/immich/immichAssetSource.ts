@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { IntegrationAssetResponse } from "../../../api/generated/types.gen";
@@ -12,7 +14,7 @@ function toGridItem(asset: IntegrationAssetResponse): AssetGridItem {
   return {
     id: asset.id,
     thumbUrl: asset.thumb_url,
-    label: asset.title ?? "Immich item",
+    label: asset.title ?? i18n._(msg`Immich item`),
     badge: asset.type === "VIDEO" ? "video" : null,
     // Duration isn't in the normalized asset yet (gap G2). A video badge with
     // no time is still a useful "this is a clip" marker.
@@ -66,14 +68,16 @@ export function useImmichAssetSource(enabled = true): {
         },
       }),
       empty: {
-        title: "Nothing in your Immich library yet",
-        description: "Add photos or videos in Immich and they’ll show up here.",
+        title: i18n._(msg`Nothing in your Immich library yet`),
+        description: i18n._(
+          msg`Add photos or videos in Immich and they’ll show up here.`,
+        ),
       },
       error: {
-        title: "Can’t reach Immich",
+        title: i18n._(msg`Can’t reach Immich`),
         description:
           "The connection may need reconnecting in Settings → Integrations.",
-        retryLabel: "Retry",
+        retryLabel: i18n._(msg`Retry`),
       },
     }),
     [

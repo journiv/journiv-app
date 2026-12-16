@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CloudOff, FileClock, TriangleAlert } from "lucide-react";
-import { Button } from "../../components/ui/button";
 import { StatusView } from "../../components/journiv/StatusView";
+import { Button } from "../../components/ui/button";
 import { formatDateMedium, formatTimeOfDay } from "../../lib/datetime";
 import { draftPlainText } from "./draftCanonical";
 import type { EditorDraftV1 } from "./draftRepository";
@@ -54,6 +57,7 @@ export function DraftRecoveryPrompt({
   onRecover: () => void;
   onDiscard: () => void;
 }) {
+  const { t } = useLingui();
   const when = writtenWhen(draft);
   const omittedUploads = draft.omittedTransientUploads ?? 0;
   return (
@@ -62,36 +66,42 @@ export function DraftRecoveryPrompt({
         icon={<FileClock size={22} />}
         title={
           isNewEntry
-            ? "You have writing that was never saved"
-            : "You have unsaved changes to this entry"
+            ? t`You have writing that was never saved`
+            : t`You have unsaved changes to this entry`
         }
         description={
           <>
             {when
-              ? `Kept on this device on ${when}, and never saved to your journal.`
-              : "Kept on this device, and never saved to your journal."}
+              ? t`Kept on this device on ${when}, and never saved to your journal.`
+              : t`Kept on this device, and never saved to your journal.`}
             {serverChanged && (
               <span className="jv-draft-warning" role="alert">
                 <TriangleAlert aria-hidden="true" size={15} />
-                This entry has also changed somewhere else since then.
-                Recovering replaces that newer version — the two are not
-                combined.
+                <Trans>
+                  This entry has also changed somewhere else since then.
+                  Recovering replaces that newer version — the two are not
+                  combined.
+                </Trans>
               </span>
             )}
             {unresolvedMediaCount > 0 && (
               <span className="jv-draft-warning" role="alert">
                 <TriangleAlert aria-hidden="true" size={15} />
-                {unresolvedMediaCount === 1
-                  ? "One attachment is no longer available and will not come back."
-                  : `${unresolvedMediaCount} attachments are no longer available and will not come back.`}
+                {plural(unresolvedMediaCount, {
+                  one: "One attachment is no longer available and will not come back.",
+                  other:
+                    "# attachments are no longer available and will not come back.",
+                })}
               </span>
             )}
             {omittedUploads > 0 && (
               <span className="jv-draft-warning" role="alert">
                 <TriangleAlert aria-hidden="true" size={15} />
-                {omittedUploads === 1
-                  ? "A file was still uploading and is not part of this draft. Attach it again after recovering."
-                  : `${omittedUploads} files were still uploading and are not part of this draft. Attach them again after recovering.`}
+                {plural(omittedUploads, {
+                  one: "A file was still uploading and is not part of this draft. Attach it again after recovering.",
+                  other:
+                    "# files were still uploading and are not part of this draft. Attach them again after recovering.",
+                })}
               </span>
             )}
           </>
@@ -99,7 +109,7 @@ export function DraftRecoveryPrompt({
         action={
           <>
             <Button variant="default" onClick={onRecover}>
-              Recover
+              <Trans>Recover</Trans>
             </Button>
             <Button
               variant="ghost"
@@ -107,7 +117,7 @@ export function DraftRecoveryPrompt({
                 if (confirmDiscard()) onDiscard();
               }}
             >
-              Discard draft
+              <Trans>Discard draft</Trans>
             </Button>
           </>
         }
@@ -134,12 +144,13 @@ export function DraftMediaUnreachable({
   onRetry: () => void;
   onDiscard: () => void;
 }) {
+  const { t } = useLingui();
   const text = draftPlainText(draft.contentDelta);
   return (
     <div className="jv-pane-status">
       <StatusView
         icon={<CloudOff size={22} />}
-        title="Your draft is safe, but its attachments need a connection"
+        title={t`Your draft is safe, but its attachments need a connection`}
         description={
           <>
             The writing below is stored on this device, shown here as it was
@@ -152,7 +163,7 @@ export function DraftMediaUnreachable({
         action={
           <>
             <Button variant="default" onClick={onRetry}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
             <Button
               variant="ghost"
@@ -160,7 +171,7 @@ export function DraftMediaUnreachable({
                 if (confirmDiscard()) onDiscard();
               }}
             >
-              Discard draft
+              <Trans>Discard draft</Trans>
             </Button>
           </>
         }
@@ -169,7 +180,7 @@ export function DraftMediaUnreachable({
           of the status rather than part of its description, because a scrollable
           region has to be a real landmark and cannot live inside a <p>. */}
       {text && (
-        <section className="jv-draft-excerpt" aria-label="Your stored draft">
+        <section className="jv-draft-excerpt" aria-label={t`Your stored draft`}>
           <p className="jv-draft-excerpt__text">{text}</p>
         </section>
       )}
@@ -187,9 +198,13 @@ export function DraftMediaUnreachable({
 export function localDraftFailureMessage(status: DraftStatus): string | null {
   switch (status) {
     case "failed":
-      return "Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page.";
+      return i18n._(
+        msg`Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page.`,
+      );
     case "unavailable":
-      return "This browser won’t keep a local copy. Press Done before leaving this page.";
+      return i18n._(
+        msg`This browser won’t keep a local copy. Press Done before leaving this page.`,
+      );
     case "unsupported":
       // Nothing was stored, and the line must not imply otherwise. This entry
       // holds something a draft cannot represent, and a partial copy would lose
@@ -226,9 +241,11 @@ export function LocalDraftStatus({
       )}
       {status === "saved" && omittedTransientUploads > 0 && (
         <p className="jv-editor__error" role="alert">
-          {omittedTransientUploads === 1
-            ? "A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again."
-            : `${omittedTransientUploads} files are still uploading and are not in the local copy. If you reload before they finish, attach them again.`}
+          {plural(omittedTransientUploads, {
+            one: "A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.",
+            other:
+              "# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.",
+          })}
         </p>
       )}
     </>

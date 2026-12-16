@@ -688,6 +688,9 @@ language is one file, `frontend/src/locales/<code>.po`: every entry is the
 English text (`msgid`) and its translation (`msgstr`). Anything left empty shows
 in English.
 
+**German** (`de.po`) is in progress and not offered yet. Its first draft
+uses the informal "du"; corrections from native speakers are very welcome.
+
 **To improve a language that exists:** edit its `.po` file, fill in or correct
 the `msgstr` lines, and keep placeholders such as `{count}` exactly as they
 are. Then run `npm run i18n:extract` in `frontend/`: it puts the file back in

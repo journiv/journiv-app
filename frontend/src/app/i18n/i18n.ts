@@ -20,7 +20,7 @@ import {
 const storageKey = "journiv.language";
 
 // Every other language is its own chunk, downloaded when chosen. The
-// development-only pseudo catalog isn't part of production builds.
+// development-only catalogs aren't part of production builds.
 const catalogs: Record<string, () => Promise<{ messages: Messages }>> =
   import.meta.env.DEV
     ? import.meta.glob<{ messages: Messages }>([
@@ -31,6 +31,9 @@ const catalogs: Record<string, () => Promise<{ messages: Messages }>> =
         "../../locales/*.po",
         "!../../locales/en.po",
         "!../../locales/pseudo.po",
+        // Development only until every screen is marked (languages.ts).
+        // Remove this line when German is offered.
+        "!../../locales/de.po",
       ]);
 
 /** Codes with a catalog in this build, English included. */
@@ -48,6 +51,16 @@ function storage(): Partial<Storage> {
 function applyLanguage(code: string, messages: Messages) {
   i18n.loadAndActivate({ locale: code, messages });
   document.documentElement.lang = code === "pseudo" ? SOURCE_LANGUAGE : code;
+}
+
+/**
+ * The locale for dates and numbers (`Intl`, `toLocaleString`). In English it
+ * is the browser's own (undefined), so an en-GB browser keeps its day-month
+ * order; in any other language it is that language, matching the text.
+ */
+export function formatLocale(): string | undefined {
+  const active = i18n.locale;
+  return active === SOURCE_LANGUAGE || active === "pseudo" ? undefined : active;
 }
 
 /** Makes English active at once. Call before first render. */

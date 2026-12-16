@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { OidcAction } from "./oidc";
 import "./auth.css";
 
 export function LoginPage() {
+  const { t } = useLingui();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -47,7 +49,7 @@ export function LoginPage() {
       });
       await navigate({ href: returnTo });
     } catch {
-      setError("Sign in failed. Check your email and password.");
+      setError(t`Sign in failed. Check your email and password.`);
     } finally {
       submitting.current = false;
       setPending(false);
@@ -57,12 +59,12 @@ export function LoginPage() {
   if (instanceConfig.isLoading) {
     return (
       <AuthCard
-        heading="Checking sign-in options"
+        heading={t`Checking sign-in options`}
         busy
         lede={
           <p className="jv-auth__lede jv-auth__status" role="status">
             <Spinner aria-hidden />
-            Checking how this Journiv instance accepts sign-ins…
+            <Trans>Checking how this Journiv instance accepts sign-ins…</Trans>
           </p>
         }
       />
@@ -72,11 +74,11 @@ export function LoginPage() {
   if (!instanceConfig.data) {
     return (
       <AuthCard
-        heading="Sign in unavailable"
-        lede="Journiv couldn’t check the sign-in methods available on this instance."
+        heading={t`Sign in unavailable`}
+        lede={t`Journiv couldn’t check the sign-in methods available on this instance.`}
       >
         <Button variant="default" onClick={() => void instanceConfig.refetch()}>
-          Try again
+          <Trans>Try again</Trans>
         </Button>
       </AuthCard>
     );
@@ -87,8 +89,8 @@ export function LoginPage() {
   if (oidc_only) {
     return (
       <AuthCard
-        heading="Welcome back"
-        lede="This Journiv instance uses single sign-on. Continue with your identity provider to access your journal."
+        heading={t`Welcome back`}
+        lede={t`This Journiv instance uses single sign-on. Continue with your identity provider to access your journal.`}
       >
         <OidcAction returnTo={returnTo} primary />
       </AuthCard>
@@ -97,13 +99,15 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      heading="Welcome back"
-      lede="Sign in to continue to your journal."
+      heading={t`Welcome back`}
+      lede={t`Sign in to continue to your journal.`}
     >
       <form className="jv-auth__form" action={submit}>
         <FieldGroup className="jv-auth__fields">
           <Field>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <FieldLabel htmlFor="email">
+              <Trans>Email</Trans>
+            </FieldLabel>
             <Input
               id="email"
               required
@@ -116,7 +120,9 @@ export function LoginPage() {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <FieldLabel htmlFor="password">
+              <Trans>Password</Trans>
+            </FieldLabel>
             <Input
               id="password"
               required
@@ -135,7 +141,7 @@ export function LoginPage() {
         )}
         <Button type="submit" variant="default" disabled={pending}>
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? t`Signing in…` : t`Sign in`}
         </Button>
       </form>
 
@@ -143,7 +149,9 @@ export function LoginPage() {
         <>
           <div className="jv-auth__divider">
             <Separator aria-hidden="true" />
-            <span className="jv-caption">or</span>
+            <span className="jv-caption">
+              <Trans>or</Trans>
+            </span>
             <Separator aria-hidden="true" />
           </div>
           <OidcAction returnTo={returnTo} />
@@ -152,10 +160,12 @@ export function LoginPage() {
 
       {!disable_signup && (
         <p className="jv-auth__alternate jv-caption">
-          New to Journiv?{" "}
-          <Link to="/signup" search={{ returnTo }}>
-            Create an account
-          </Link>
+          <Trans>
+            New to Journiv?{" "}
+            <Link to="/signup" search={{ returnTo }}>
+              Create an account
+            </Link>
+          </Trans>
         </p>
       )}
     </AuthCard>

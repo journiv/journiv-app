@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "../../components/ui/button";
@@ -36,16 +37,24 @@ export function NewEntryPlaceholder() {
       <div className="reader-copy">
         <Button variant="secondary" className="back-button" onClick={cancel}>
           <ArrowLeft aria-hidden="true" size={17} />
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
-        <p className="eyebrow">Prototype route</p>
-        <h1>New entry</h1>
+        <p className="eyebrow">
+          <Trans>Prototype route</Trans>
+        </p>
+        <h1>
+          <Trans>New entry</Trans>
+        </h1>
         <p className="muted">
-          The editor arrives in Phase C. This first-class route validates the
-          browser and mobile navigation state without creating server data.
+          <Trans>
+            The editor arrives in Phase C. This first-class route validates the
+            browser and mobile navigation state without creating server data.
+          </Trans>
         </p>
         {journalId && (
-          <p className="muted">The selected journal context is preserved.</p>
+          <p className="muted">
+            <Trans>The selected journal context is preserved.</Trans>
+          </p>
         )}
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -17,15 +19,15 @@ import { momentCalendarQuery, momentsQuery } from "../../api/query/options";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { moodColor } from "../../components/journiv/MomentMeta";
 import { PageBar } from "../../components/journiv/PageBar";
+import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { StatusView } from "../../components/journiv/StatusView";
 import { cx } from "../../lib/cx";
 import { todayInTimezone } from "../../lib/datetime";
 import { useJournalLookup } from "../../lib/useJournalLookup";
-import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useMoodLookup } from "../../lib/useMoodLookup";
+import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
 import { MomentListItem } from "../timeline/MomentListItem";
 import {
@@ -39,7 +41,7 @@ import {
   monthLabel,
   monthParts,
   shiftMonth,
-  WEEKDAY_LABELS,
+  weekdayLabels,
   yearOptions,
 } from "./calendarGrid";
 import "./calendar.css";
@@ -49,6 +51,7 @@ const viewerTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 export function CalendarPane() {
+  const { t } = useLingui();
   const params = useParams({ strict: false }) as {
     journalId?: string;
     momentId?: string;
@@ -100,17 +103,17 @@ export function CalendarPane() {
     });
 
   return (
-    <section className="jv-shell__list" aria-label="Calendar">
+    <section className="jv-shell__list" aria-label={t`Calendar`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
         title={
           <span className="jv-label jv-truncate">
-            {scopeJournal?.title ?? "All journals"}
+            {scopeJournal?.title ?? t`All journals`}
           </span>
         }
       />
@@ -118,13 +121,15 @@ export function CalendarPane() {
       <header className="jv-list-header">
         <div className="jv-list-header__row">
           <h1 className="jv-display jv-list-header__title">
-            <span className="jv-truncate">Calendar</span>
+            <span className="jv-truncate">
+              <Trans>Calendar</Trans>
+            </span>
           </h1>
           <ListViewSwitch className="jv-list-header__switch" />
         </div>
         <div className="jv-calendar__nav">
           <IconButton
-            label="Previous month"
+            label={t`Previous month`}
             variant="ghost"
             onClick={() => goToMonth(shiftMonth(month, -1))}
           >
@@ -132,7 +137,7 @@ export function CalendarPane() {
           </IconButton>
           <div className="jv-calendar__picker">
             <label className="sr-only" htmlFor="jv-calendar-month">
-              Month
+              <Trans>Month</Trans>
             </label>
             <NativeSelect
               id="jv-calendar-month"
@@ -149,7 +154,7 @@ export function CalendarPane() {
               ))}
             </NativeSelect>
             <label className="sr-only" htmlFor="jv-calendar-year">
-              Year
+              <Trans>Year</Trans>
             </label>
             <NativeSelect
               id="jv-calendar-year"
@@ -170,7 +175,7 @@ export function CalendarPane() {
             {monthLabel(month)}
           </span>
           <IconButton
-            label="Next month"
+            label={t`Next month`}
             variant="ghost"
             onClick={() => goToMonth(shiftMonth(month, 1))}
           >
@@ -194,7 +199,7 @@ export function CalendarPane() {
               />
             }
           >
-            Today
+            <Trans>Today</Trans>
           </Button>
         </div>
       </header>
@@ -205,18 +210,18 @@ export function CalendarPane() {
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="The calendar could not be loaded"
-            description="Check your connection and try again."
+            title={t`The calendar could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => calendar.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
         ) : (
           <>
             <div className="jv-calendar__grid">
-              {WEEKDAY_LABELS.map((label) => (
+              {weekdayLabels().map((label) => (
                 <div key={label} className="jv-calendar__weekday">
                   {label}
                 </div>
@@ -247,8 +252,6 @@ export function CalendarPane() {
                         </div>
                       );
                     }
-                    const countWord =
-                      item.moment_count === 1 ? "moment" : "moments";
                     return (
                       <Link
                         key={cell.iso}
@@ -256,7 +259,10 @@ export function CalendarPane() {
                         params={listParams}
                         search={{ ...baseSearch, date: cell.iso }}
                         replace
-                        aria-label={`${formatDayHeading(cell.iso)}, ${item.moment_count} ${countWord}`}
+                        aria-label={`${formatDayHeading(cell.iso)}, ${plural(
+                          item.moment_count ?? 0,
+                          { one: "# moment", other: "# moments" },
+                        )}`}
                         aria-current={isSelected ? "date" : undefined}
                         className={cx(
                           "jv-calendar__cell",
@@ -324,6 +330,7 @@ function SelectedDay({
   q: string;
   journals: ReturnType<typeof useJournalLookup>;
 }) {
+  const { t } = useLingui();
   const data = useInfiniteQuery(
     momentsQuery({ journal_id: journalId, start_date: date, end_date: date }),
   );
@@ -348,10 +355,10 @@ function SelectedDay({
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="That day's moments could not be loaded"
+          title={t`That day's moments could not be loaded`}
           action={
             <Button variant="secondary" onClick={() => data.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -359,7 +366,7 @@ function SelectedDay({
       {!data.isLoading && !data.isError && !moments.length && (
         <StatusView
           icon={<CalendarRange size={20} />}
-          title="Nothing written this day"
+          title={t`Nothing written this day`}
         />
       )}
       {moments.map((moment) => (

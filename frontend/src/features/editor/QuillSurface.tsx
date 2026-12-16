@@ -1,3 +1,6 @@
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import { useLingui } from "@lingui/react/macro";
 import Quill, { Delta, type Range } from "quill";
 import "quill/dist/quill.core.css";
 import {
@@ -12,6 +15,7 @@ import { mediaPath } from "../../lib/mediaUrl";
 import {
   cloneDelta,
   INLINE_MEDIA_KINDS,
+  type InlineMediaKind,
   inlineMediaPaths,
   isQuillDocumentDelta,
   isReaderDocumentDelta,
@@ -19,7 +23,6 @@ import {
   MAX_LIST_INDENT,
   stripOrphanIndent,
   stripUploadPlaceholders,
-  type InlineMediaKind,
 } from "./deltaProfile";
 import { durableMediaId } from "./draftCanonical";
 import { installMarkdownShortcuts } from "./markdownShortcuts";
@@ -312,6 +315,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
     },
     forwardedRef,
   ) {
+    const { t } = useLingui();
     const hostRef = useRef<HTMLDivElement>(null);
     const quillRef = useRef<Quill | null>(null);
     const lastRangeRef = useRef<Range | null>(null);
@@ -763,8 +767,12 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
       quill.root.dataset.editorIdentity = editorId;
       quill.root.setAttribute(
         "aria-label",
+        // Not `t`: this effect builds the editor, and must not re-run when the
+        // language changes. The effect below keeps the label current.
         ariaLabelRef.current ??
-          (readOnlyRef.current ? "Entry content" : "Entry body"),
+          (readOnlyRef.current
+            ? i18n._(msg`Entry content`)
+            : i18n._(msg`Entry body`)),
       );
       quill.root.setAttribute(
         "spellcheck",
@@ -1084,7 +1092,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
       root.setAttribute("aria-readonly", String(readOnly));
       root.setAttribute(
         "aria-label",
-        ariaLabel ?? (readOnly ? "Entry content" : "Entry body"),
+        ariaLabel ?? (readOnly ? t`Entry content` : t`Entry body`),
       );
       root.setAttribute("spellcheck", readOnly ? "false" : "true");
       if (readOnly) {
@@ -1096,7 +1104,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         root.setAttribute("role", "textbox");
         root.setAttribute("aria-multiline", "true");
       }
-    }, [ariaLabel, readOnly]);
+    }, [ariaLabel, readOnly, t]);
 
     return (
       <div

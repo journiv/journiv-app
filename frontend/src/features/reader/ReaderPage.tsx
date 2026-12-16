@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useNavigate,
@@ -5,7 +6,6 @@ import {
   useRouter,
   useSearch,
 } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -15,32 +15,33 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client/api";
-import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { queryKeys } from "../../api/query/keys";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
+import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
 import { MomentChips } from "../../components/journiv/MomentChips";
-import { PageBar } from "../../components/journiv/PageBar";
-import { Button } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
-import { Skeleton } from "../../components/ui/skeleton";
-import { toast } from "../../components/ui/toast";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import {
   MediaViewer,
   momentMediaToViewerItems,
 } from "../../components/journiv/media/MediaViewer";
 import { shouldClearMediaParam } from "../../components/journiv/media/mediaViewerNav";
+import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { useMomentMedia } from "../../components/journiv/useMomentMedia";
-import { useJournalLookup } from "../../lib/useJournalLookup";
+import { Button } from "../../components/ui/button";
+import { IconButton } from "../../components/ui/icon-button";
+import { Skeleton } from "../../components/ui/skeleton";
+import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
+import { useJournalLookup } from "../../lib/useJournalLookup";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
@@ -54,6 +55,7 @@ import "./reader.css";
 const PDF_TOAST_ID = "reader-entry-pdf";
 
 export function ReaderPage() {
+  const { t } = useLingui();
   const { momentId, journalId } = useParams({ strict: false }) as {
     momentId: string;
     journalId?: string;
@@ -287,7 +289,7 @@ export function ReaderPage() {
       toast.add({
         id: PDF_TOAST_ID,
         type: "loading",
-        description: "Preparing your PDF…",
+        description: t`Preparing your PDF…`,
         timeout: 0,
       });
     },
@@ -302,9 +304,9 @@ export function ReaderPage() {
       toast.add({
         type: "error",
         priority: "high",
-        description: "Couldn’t download PDF. Try again.",
+        description: t`Couldn’t download PDF. Try again.`,
         actionProps: {
-          children: "Retry",
+          children: t`Retry`,
           onClick: () => {
             if (isPdfRetryInFlight.current) return;
             isPdfRetryInFlight.current = true;
@@ -323,15 +325,15 @@ export function ReaderPage() {
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="Moment not found"
-          description="It may have been deleted, or the link may be out of date."
+          title={t`Moment not found`}
+          description={t`It may have been deleted, or the link may be out of date.`}
           action={
             <>
               <Button variant="secondary" onClick={goBack}>
-                Back to timeline
+                <Trans>Back to timeline</Trans>
               </Button>
               <Button variant="ghost" onClick={() => moment.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             </>
           }
@@ -352,7 +354,7 @@ export function ReaderPage() {
         {
           kind: "command",
           id: "download-pdf",
-          label: download.isPending ? "Downloading PDF…" : "Download PDF",
+          label: download.isPending ? t`Downloading PDF…` : t`Download PDF`,
           icon: Download,
           disabled: download.isPending,
           onSelect: () => download.mutate(entryId),
@@ -360,7 +362,7 @@ export function ReaderPage() {
         {
           kind: "command",
           id: "delete-entry",
-          label: "Delete entry…",
+          label: t`Delete entry…`,
           icon: Trash2,
           destructive: true,
           separatorBefore: true,
@@ -380,7 +382,7 @@ export function ReaderPage() {
     <article className="jv-reader">
       <PageBar
         leading={
-          <IconButton label="Back" onClick={goBack}>
+          <IconButton label={t`Back`} onClick={goBack}>
             <ArrowLeft aria-hidden="true" size={19} />
           </IconButton>
         }
@@ -404,7 +406,10 @@ export function ReaderPage() {
               )}
             </Button>
             {entryId && (
-              <AppAdaptiveMenu label="Entry actions" actions={entryActions} />
+              <AppAdaptiveMenu
+                label={t`Entry actions`}
+                actions={entryActions}
+              />
             )}
           </>
         }
@@ -449,10 +454,10 @@ export function ReaderPage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="Entry content could not be loaded"
+              title={t`Entry content could not be loaded`}
               action={
                 <Button variant="secondary" onClick={() => entry.refetch()}>
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -487,15 +492,15 @@ export function ReaderPage() {
                 }
                 title={
                   kind === "note-only"
-                    ? "This moment is a note"
+                    ? t`This moment is a note`
                     : kind === "media-only"
-                      ? "This moment has photos but no writing"
-                      : "Nothing written yet"
+                      ? t`This moment has photos but no writing`
+                      : t`Nothing written yet`
                 }
-                description="Add an entry whenever you are ready."
+                description={t`Add an entry whenever you are ready.`}
                 action={
                   <Button variant="default" onClick={edit}>
-                    Write about this moment
+                    <Trans>Write about this moment</Trans>
                   </Button>
                 }
               />
@@ -520,8 +525,9 @@ export function ReaderPage() {
 }
 
 function ReaderSkeleton() {
+  const { t } = useLingui();
   return (
-    <div className="jv-reader" role="status" aria-label="Loading moment">
+    <div className="jv-reader" role="status" aria-label={t`Loading moment`}>
       <PageBar title={<Skeleton height="0.9rem" width="6rem" />} />
       <div className="jv-reader__scroll">
         <div className="jv-reader__column">

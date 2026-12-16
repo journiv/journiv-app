@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, RotateCw, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -266,6 +267,7 @@ type SectionProps = {
 /* ---- mood ------------------------------------------------------------- */
 
 function MoodSection({ moment, disabled, runWithMoment }: SectionProps) {
+  const { t } = useLingui();
   const moods = useQuery(moodsQuery());
   const mutation = useMutation({
     mutationFn: (moodId: string | null) =>
@@ -276,33 +278,35 @@ function MoodSection({ moment, disabled, runWithMoment }: SectionProps) {
   const error = sectionError(
     mutation.isError,
     mutation.error,
-    "Mood couldn't be saved. Try again.",
+    t`Mood couldn't be saved. Try again.`,
   );
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">Mood</p>
+      <p className="jv-label">
+        <Trans>Mood</Trans>
+      </p>
       {moods.isLoading && <Skeleton height="1.75rem" />}
       {moods.isError && (
         <StatusView
           role="alert"
           tone="danger"
-          title="Moods didn't load"
+          title={t`Moods didn't load`}
           action={
             <Button
               size="sm"
               variant="secondary"
               onClick={() => moods.refetch()}
             >
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
       )}
       {moods.data?.length === 0 && (
         <StatusView
-          title="No moods yet"
-          description="Moods are managed in the mobile app's settings."
+          title={t`No moods yet`}
+          description={t`Moods are managed in the mobile app's settings.`}
         />
       )}
       {moods.data && moods.data.length > 0 && (
@@ -314,7 +318,7 @@ function MoodSection({ moment, disabled, runWithMoment }: SectionProps) {
             disabled={busy}
             onClick={() => mutation.mutate(null)}
           >
-            None
+            <Trans>None</Trans>
           </button>
           {moods.data.map((mood) => (
             <button
@@ -362,6 +366,7 @@ function MoodSection({ moment, disabled, runWithMoment }: SectionProps) {
  * already-earned completion from a previous save is never re-announced.
  */
 function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
+  const { t } = useLingui();
   const [filter, setFilter] = useState("");
   const queryClient = useQueryClient();
   const activities = useQuery(activitiesQuery());
@@ -405,7 +410,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
         type: "success",
         description:
           newlyCompleted.length === 1
-            ? `Goal completed — ${newlyCompleted[0].title}`
+            ? t`Goal completed — ${newlyCompleted[0].title}`
             : `${newlyCompleted.length} goals completed: ${newlyCompleted
                 .map((goal) => goal.title)
                 .join(", ")}`,
@@ -417,7 +422,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
   const error = sectionError(
     mutation.isError,
     mutation.error,
-    "Activities couldn't be saved. Try again.",
+    t`Activities couldn't be saved. Try again.`,
   );
 
   const toggle = (activityId: string, checked: boolean) => {
@@ -461,36 +466,38 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">Activities</p>
+      <p className="jv-label">
+        <Trans>Activities</Trans>
+      </p>
       {activities.isLoading && <Skeleton height="1.75rem" />}
       {activities.isError && (
         <StatusView
           role="alert"
           tone="danger"
-          title="Activities didn't load"
+          title={t`Activities didn't load`}
           action={
             <Button
               size="sm"
               variant="secondary"
               onClick={() => activities.refetch()}
             >
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
       )}
       {activities.data?.length === 0 && (
         <StatusView
-          title="No activities yet"
-          description="Add activities in Library to track them here."
+          title={t`No activities yet`}
+          description={t`Add activities in Library to track them here.`}
         />
       )}
       {(activities.data?.length ?? 0) > 0 && (
         <>
           {activities.data && activities.data.length > 6 && (
             <Input
-              aria-label="Filter activities"
-              placeholder="Filter activities"
+              aria-label={t`Filter activities`}
+              placeholder={t`Filter activities`}
               value={filter}
               disabled={busy}
               onChange={(event) => setFilter(event.target.value)}
@@ -516,7 +523,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
             ))}
             {shown.length === 0 && (
               <p className="jv-caption">
-                No activities matched "{filter.trim()}".
+                <Trans>No activities matched “{filter.trim()}”.</Trans>
               </p>
             )}
           </div>
@@ -548,6 +555,7 @@ function LocationSection({
   loggedTimezone,
   runWithMoment,
 }: SectionProps & { loggedAtUtc: string; loggedTimezone: string }) {
+  const { t } = useLingui();
   const [query, setQuery] = useState("");
   const search = useMutation({
     mutationFn: (value: string) => api.searchLocation(value),
@@ -604,8 +612,7 @@ function LocationSection({
         // The location write already succeeded. Keep that mutation successful
         // and report the independent weather failure accurately.
         return {
-          weatherError:
-            "Location saved, but weather couldn't be fetched. Try again.",
+          weatherError: t`Location saved, but weather couldn't be fetched. Try again.`,
         };
       }
     },
@@ -618,7 +625,7 @@ function LocationSection({
   const saveError = sectionError(
     save.isError,
     save.error,
-    "Location couldn't be saved. Try again.",
+    t`Location couldn't be saved. Try again.`,
   );
   const detectError = !detect.isError
     ? null
@@ -627,12 +634,14 @@ function LocationSection({
       : sectionError(
           true,
           detect.error,
-          "Your location couldn't be saved. Try again.",
+          t`Your location couldn't be saved. Try again.`,
         );
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">Location</p>
+      <p className="jv-label">
+        <Trans>Location</Trans>
+      </p>
       {current && (
         <p className="jv-details__current">
           <span className="jv-truncate">{current}</span>
@@ -642,7 +651,7 @@ function LocationSection({
             disabled={busy}
             onClick={() => save.mutate(null)}
           >
-            Remove
+            <Trans>Remove</Trans>
           </Button>
         </p>
       )}
@@ -653,7 +662,7 @@ function LocationSection({
         onClick={() => detect.mutate()}
       >
         <LocateFixed aria-hidden="true" size={15} />
-        {detect.isPending ? "Detecting…" : "Use current location"}
+        {detect.isPending ? t`Detecting…` : t`Use current location`}
       </Button>
       {detectError && (
         <p className="jv-details__error" role="alert">
@@ -662,7 +671,7 @@ function LocationSection({
       )}
       {detect.data?.disabledMessage && (
         <p className="jv-caption">
-          Location saved. {detect.data.disabledMessage}
+          <Trans>Location saved.</Trans> {detect.data.disabledMessage}
         </p>
       )}
       {detect.data?.weatherError && (
@@ -678,8 +687,8 @@ function LocationSection({
         }}
       >
         <Input
-          aria-label="Search for a place"
-          placeholder="Search for a place"
+          aria-label={t`Search for a place`}
+          placeholder={t`Search for a place`}
           value={query}
           disabled={busy}
           onChange={(event) => setQuery(event.target.value)}
@@ -692,16 +701,18 @@ function LocationSection({
           variant="secondary"
           disabled={busy || search.isPending || !query.trim()}
         >
-          {search.isPending ? "Searching…" : "Search"}
+          {search.isPending ? t`Searching…` : t`Search`}
         </Button>
       </form>
       {search.isError && (
         <p className="jv-details__error" role="alert">
-          Couldn't search for that place. Try again.
+          <Trans>Couldn't search for that place. Try again.</Trans>
         </p>
       )}
       {search.isSuccess && results.length === 0 && (
-        <p className="jv-caption">No places matched "{query.trim()}".</p>
+        <p className="jv-caption">
+          <Trans>No places matched “{query.trim()}”.</Trans>
+        </p>
       )}
       {results.length > 0 && (
         <div className="jv-details__results">
@@ -736,6 +747,7 @@ function WeatherSection({
   loggedTimezone,
   runWithMoment,
 }: SectionProps & { loggedAtUtc: string; loggedTimezone: string }) {
+  const { t } = useLingui();
   const [manual, setManual] = useState("");
   const [disabledMessage, setDisabledMessage] = useState<string | null>(null);
   const hasCoords =
@@ -770,17 +782,19 @@ function WeatherSection({
   const fetchError = sectionError(
     fetchWeather.isError,
     fetchWeather.error,
-    "Weather couldn't be fetched. Try again.",
+    t`Weather couldn't be fetched. Try again.`,
   );
   const manualError = sectionError(
     saveManual.isError,
     saveManual.error,
-    "Weather couldn't be saved. Try again.",
+    t`Weather couldn't be saved. Try again.`,
   );
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">Weather</p>
+      <p className="jv-label">
+        <Trans>Weather</Trans>
+      </p>
       {current && (
         <p className="jv-details__current">
           <span className="jv-truncate">{current}</span>
@@ -790,7 +804,7 @@ function WeatherSection({
             disabled={busy}
             onClick={() => saveManual.mutate("")}
           >
-            Remove
+            <Trans>Remove</Trans>
           </Button>
         </p>
       )}
@@ -801,11 +815,11 @@ function WeatherSection({
           disabled={busy}
           onClick={() => fetchWeather.mutate()}
         >
-          {fetchWeather.isPending ? "Fetching…" : "Fetch for this location"}
+          {fetchWeather.isPending ? t`Fetching…` : t`Fetch for this location`}
         </Button>
       ) : (
         <p className="jv-caption">
-          Add a location to fetch weather automatically.
+          <Trans>Add a location to fetch weather automatically.</Trans>
         </p>
       )}
       <form
@@ -818,8 +832,8 @@ function WeatherSection({
         }}
       >
         <Input
-          aria-label="Weather summary"
-          placeholder="Or type it, e.g. Clear 14°C"
+          aria-label={t`Weather summary`}
+          placeholder={t`Or type it, e.g. Clear 14°C`}
           value={manual}
           disabled={busy}
           onChange={(event) => setManual(event.target.value)}
@@ -830,7 +844,7 @@ function WeatherSection({
           variant="secondary"
           disabled={busy || !manual.trim()}
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </form>
       {disabledMessage && <p className="jv-caption">{disabledMessage}</p>}
@@ -858,6 +872,7 @@ function PeopleSection({
 }: SectionProps & {
   renderSuggestions?: (context: PeopleSuggestionsContext) => ReactNode;
 }) {
+  const { t } = useLingui();
   const [filter, setFilter] = useState("");
   const queryClient = useQueryClient();
   const people = useQuery(peopleQuery());
@@ -882,7 +897,7 @@ function PeopleSection({
   const error = sectionError(
     mutation.isError,
     mutation.error,
-    "People couldn't be saved. Try again.",
+    t`People couldn't be saved. Try again.`,
   );
 
   const active = (people.data ?? []).filter((person) => !person.archived_at);
@@ -902,7 +917,9 @@ function PeopleSection({
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">People</p>
+      <p className="jv-label">
+        <Trans>People</Trans>
+      </p>
       {renderSuggestions?.({
         momentId: moment?.id,
         selectedIds: selected,
@@ -916,29 +933,29 @@ function PeopleSection({
         <StatusView
           role="alert"
           tone="danger"
-          title="People didn't load"
+          title={t`People didn't load`}
           action={
             <Button
               size="sm"
               variant="secondary"
               onClick={() => people.refetch()}
             >
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
       )}
       {people.data?.length === 0 && (
         <StatusView
-          title="No people yet"
-          description="Add people in the mobile app to tag them here."
+          title={t`No people yet`}
+          description={t`Add people in the mobile app to tag them here.`}
         />
       )}
       {active.length > 0 && (
         <>
           <Input
-            aria-label="Filter people"
-            placeholder="Filter people"
+            aria-label={t`Filter people`}
+            placeholder={t`Filter people`}
             value={filter}
             disabled={busy}
             onChange={(event) => setFilter(event.target.value)}
@@ -956,7 +973,9 @@ function PeopleSection({
               </label>
             ))}
             {shown.length === 0 && (
-              <p className="jv-caption">No people matched "{filter.trim()}".</p>
+              <p className="jv-caption">
+                <Trans>No people matched “{filter.trim()}”.</Trans>
+              </p>
             )}
           </div>
         </>
@@ -973,6 +992,7 @@ function PeopleSection({
 /* ---- tags ---------------------------------------------------------------- */
 
 function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
+  const { t } = useLingui();
   const [value, setValue] = useState("");
   const add = useMutation({
     mutationFn: (names: string[]) =>
@@ -1007,17 +1027,19 @@ function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
   const addError = sectionError(
     add.isError,
     add.error,
-    "Tag couldn't be added. Try again.",
+    t`Tag couldn't be added. Try again.`,
   );
   const removeError = sectionError(
     remove.isError,
     remove.error,
-    "Tag couldn't be removed. Try again.",
+    t`Tag couldn't be removed. Try again.`,
   );
 
   return (
     <section className="jv-details__section">
-      <p className="jv-label">Tags</p>
+      <p className="jv-label">
+        <Trans>Tags</Trans>
+      </p>
       {current.length > 0 && (
         <div className="jv-details__tags">
           {current.map((tag) => (
@@ -1025,7 +1047,7 @@ function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
               <span aria-hidden="true">#</span>
               {tag.name}
               <IconButton
-                label={`Remove ${tag.name}`}
+                label={t`Remove ${tag.name}`}
                 size="sm"
                 disabled={busy}
                 onClick={() => remove.mutate(tag.id)}
@@ -1044,8 +1066,8 @@ function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
         }}
       >
         <Input
-          aria-label="Add a tag"
-          placeholder="Add a tag"
+          aria-label={t`Add a tag`}
+          placeholder={t`Add a tag`}
           value={value}
           disabled={busy}
           autoCapitalize="none"
@@ -1064,7 +1086,7 @@ function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
           variant="secondary"
           disabled={busy || !term}
         >
-          {add.isPending ? "Adding…" : "Add"}
+          {add.isPending ? t`Adding…` : t`Add`}
         </Button>
       </form>
       {suggested.length > 0 && (
@@ -1084,7 +1106,8 @@ function TagsSection({ moment, disabled, runWithMoment }: SectionProps) {
       )}
       {suggestions.isError && (
         <p className="jv-caption">
-          <RotateCw aria-hidden="true" size={12} /> Suggestions unavailable.
+          <RotateCw aria-hidden="true" size={12} />{" "}
+          <Trans>Suggestions unavailable.</Trans>
         </p>
       )}
       {addError && (
