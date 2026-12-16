@@ -138,6 +138,8 @@ function resolveStatusPill(
   if (target.last_error) return { label: "Attention needed", tone: "warn" };
   if (!target.last_success_at)
     return { label: "Not yet synced", tone: "muted" };
+  if (target.settings_pending_sync)
+    return { label: "Settings changed", tone: "warn" };
   if (lastRun?.status === "partial")
     return { label: "Synced with warnings", tone: "warn" };
   return { label: "Synced", tone: "ok" };
@@ -736,6 +738,11 @@ export function MarkdownSyncPage() {
                 ? `Last synced ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(existingTarget.last_success_at))}`
                 : "Not yet synced"}
             </p>
+            {existingTarget.settings_pending_sync ? (
+              <p className="jv-caption m-0">
+                Your settings changed since then. They apply at the next sync.
+              </p>
+            ) : null}
             <p className="jv-sync-activity__meta jv-caption">
               <span>
                 {existingTarget.note_count.toLocaleString()}{" "}

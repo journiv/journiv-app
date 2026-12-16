@@ -730,3 +730,85 @@ async def test_the_vault_does_not_move_when_its_lock_cannot_be_checked(sync_env,
             )
         assert exc_info.value.status_code == 409
         assert session.get(SyncTarget, target_id).relative_path == "vault"
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_removes_only_what_its_sync_wrote(sync_env, monkeypatch):
+    from app.models.user import User
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        assert (vault / "README.md").exists()
+        (vault / "my own notes.md").write_text("kept")
+
+        UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+
+        assert session.get(User, user_id) is None
+        assert not (vault / "README.md").exists()
+        assert not (vault / ".journiv").exists()
+        assert list(vault.glob("Moments/**/*.md")) == []
+        assert (vault / "my own notes.md").read_text() == "kept"
+
+
+@pytest.mark.asyncio
+async def test_an_account_is_deleted_even_when_its_vault_cannot_be_cleaned(sync_env, monkeypatch):
+    from app.models.user import User
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        held = acquire_vault_lock(sync_env / "vault")  # a sync still writing
+        try:
+            UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+        finally:
+            release_vault_lock(held)
+        assert session.get(User, user_id) is None
+        assert (sync_env / "vault" / "README.md").exists()
+
+
+@pytest.mark.asyncio
+async def test_a_settings_change_shows_as_pending_until_the_next_sync(sync_env, monkeypatch):
+    from app.models.enums import SyncSchedule
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        never_synced = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(include_drafts=False), fixture["user"], session
+        )
+        assert never_synced.settings_pending_sync is False  # nothing synced yet to be out of date
+
+        await sync_now(target_id, fixture["user"], session)
+        session.expire_all()
+        schedule_only = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(schedule=SyncSchedule.DAILY), fixture["user"], session
+        )
+        assert schedule_only.settings_pending_sync is False
+
+        changed = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(include_drafts=True), fixture["user"], session
+        )
+        assert changed.settings_pending_sync is True
+
+        await sync_now(target_id, fixture["user"], session)
+        session.expire_all()
+        target = session.get(SyncTarget, target_id)
+        assert target.settings_pending_sync is False

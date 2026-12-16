@@ -351,6 +351,12 @@ class UserService:
 
         user_email = user.email
 
+        # Files on disk aren't covered by the cascade: remove what Markdown
+        # Sync wrote for this account (best effort, logged when it can't).
+        from app.services.markdown_vault.cleanup import remove_vaults_for_deleted_user
+
+        remove_vaults_for_deleted_user(self.session, user.id, settings.sync_root)
+
         # Delete the user - cascade deletion handles all related data
         self.session.delete(user)
 

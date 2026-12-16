@@ -69,6 +69,7 @@ class SyncTargetResponse(BaseModel):
     generate_base: bool
     generate_readme: bool
     config_generation: int
+    settings_pending_sync: bool = False
     last_full_verify_at: Optional[datetime] = None
     last_run_at: Optional[datetime] = None
     last_success_at: Optional[datetime] = None

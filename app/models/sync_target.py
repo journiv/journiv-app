@@ -78,6 +78,9 @@ class SyncTarget(BaseModel, table=True):
 
     # Bumped on any output-affecting config change; invalidates every fingerprint.
     config_generation: int = Field(default=0, nullable=False)
+    # The config_generation the last successful run applied; behind
+    # config_generation when settings changed since.
+    synced_config_generation: Optional[int] = Field(default=None)
 
     last_full_verify_at: Optional[datetime] = Field(default=None)
     last_run_at: Optional[datetime] = Field(default=None)
@@ -98,8 +101,20 @@ class SyncTarget(BaseModel, table=True):
     def mark_run_succeeded(self, *, at: datetime) -> None:
         self.last_run_at = at
         self.last_success_at = at
+        # Output-affecting settings can't change during a run, so this is
+        # the generation the run used.
+        self.synced_config_generation = self.config_generation
         self.last_error = None
         self.last_error_at = None
+
+    @property
+    def settings_pending_sync(self) -> bool:
+        """Synced before, but settings that change the output were changed since."""
+        return (
+            self.last_success_at is not None
+            and self.synced_config_generation is not None
+            and self.synced_config_generation != self.config_generation
+        )
 
     def mark_run_failed(self, *, at: datetime, error: str) -> None:
         self.last_run_at = at

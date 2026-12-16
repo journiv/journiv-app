@@ -2,9 +2,7 @@
 Markdown Sync target endpoints.
 """
 import os
-import shutil
-from pathlib import Path
-from typing import Annotated, List, Optional, Sequence
+from typing import Annotated, List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -32,13 +30,12 @@ from app.schemas.sync_target import (
     SyncTargetStatusResponse,
     SyncTargetUpdateRequest,
 )
+from app.services.markdown_vault.cleanup import VaultCleanupError, remove_vault_files
 from app.services.markdown_vault.path_security import (
     MANIFEST_DIRNAME,
     SyncPathError,
     VaultBusyError,
     acquire_vault_lock,
-    is_contained,
-    read_manifest,
     release_vault_lock,
     resolve_and_validate_target_path,
     validate_relative_subpath,
@@ -88,6 +85,7 @@ def _to_target_response(t: SyncTarget) -> SyncTargetResponse:
         generate_base=t.generate_base,
         generate_readme=t.generate_readme,
         config_generation=t.config_generation,
+        settings_pending_sync=t.settings_pending_sync,
         last_full_verify_at=t.last_full_verify_at,
         last_run_at=t.last_run_at,
         last_success_at=t.last_success_at,
@@ -347,6 +345,7 @@ async def update_sync_target(
             target.relative_path = updates.pop("relative_path")
             # The old folder's results say nothing about the new one.
             target.last_success_at = None
+            target.synced_config_generation = None
             target.last_full_verify_at = None
             target.last_error = None
             target.last_error_at = None
@@ -389,7 +388,12 @@ async def delete_sync_target(
 
     if delete_files:
         if settings.sync_root:
-            _delete_vault_files(session, target, settings.sync_root)
+            try:
+                remove_vault_files(session, target, settings.sync_root)
+            except VaultCleanupError as exc:
+                # Keep the target and its list of files, so the delete can be tried again.
+                session.rollback()
+                raise HTTPException(status_code=409, detail=str(exc)) from None
         elif session.execute(
             select(SyncTargetFile.id).where(col(SyncTargetFile.sync_target_id) == target.id).limit(1)
         ).first() is not None:
@@ -408,64 +412,6 @@ async def delete_sync_target(
     session.commit()
     log_user_action(current_user.email, f"deleted sync target {target.id}", request_id=None)
     return None
-
-
-def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) -> None:
-    """
-    Remove the files this target wrote. Only from a folder whose manifest
-    names this target, so another vault's files and metadata are never
-    touched. When something can't be removed the target is kept, with its
-    list of files, so the delete can be tried again.
-    """
-    tracked = session.execute(
-        select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
-    ).scalars().all()
-    keep_target = HTTPException(
-        status_code=409,
-        detail=(
-            "The vault's files could not all be removed, so the sync was kept. "
-            "Check the folder and try again, or delete the sync and keep its files."
-        ),
-    )
-    try:
-        target_dir = resolve_and_validate_target_path(sync_root, target.relative_path)
-    except SyncPathError as exc:
-        log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
-        if tracked:
-            session.rollback()
-            raise keep_target from None
-        return
-    if not target_dir.is_dir():
-        if tracked:
-            session.rollback()
-            raise keep_target
-        return
-    manifest = read_manifest(target_dir)
-    if manifest is None or manifest.target_id != str(target.id):
-        if not tracked:
-            return  # never synced here: nothing of Journiv's to remove
-        session.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                "The folder isn't marked as this sync's vault, so its files were left alone. "
-                "Delete the sync and keep its files instead."
-            ),
-        )
-
-    try:
-        vault_lock = acquire_vault_lock(target_dir)
-    except VaultBusyError as exc:
-        session.rollback()
-        raise HTTPException(status_code=409, detail=str(exc)) from None
-    except (SyncPathError, OSError) as exc:
-        log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
-        session.rollback()
-        raise keep_target from None
-    try:
-        _remove_tracked_files(session, target, target_dir, tracked, keep_target)
-    finally:
-        release_vault_lock(vault_lock)
 
 
 def _lock_old_vault(session: Session, sync_root: str, target: SyncTarget) -> Optional[int]:
@@ -491,40 +437,6 @@ def _lock_old_vault(session: Session, sync_root: str, target: SyncTarget) -> Opt
             detail="The current vault folder can't be checked for a sync still writing to it. "
             "Check its permissions and try again.",
         ) from None
-
-
-def _remove_tracked_files(
-    session: Session,
-    target: SyncTarget,
-    target_dir: Path,
-    tracked: Sequence[SyncTargetFile],
-    keep_target: HTTPException,
-) -> None:
-    failed = False
-    for row in tracked:
-        # Only files still inside the vault: a folder swapped for a
-        # symlink must not send the delete elsewhere.
-        if not is_contained(target_dir, row.relative_path):
-            # A folder on the way now leads out of the vault: refuse, and
-            # keep the list so the delete works once it is put back.
-            failed = True
-            continue
-        try:
-            (target_dir / row.relative_path).unlink(missing_ok=True)
-        except OSError as exc:
-            log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
-            failed = True
-    if failed:
-        session.rollback()
-        raise keep_target
-    manifest_dir = target_dir / MANIFEST_DIRNAME
-    if manifest_dir.is_dir() and not manifest_dir.is_symlink():
-        try:
-            shutil.rmtree(manifest_dir)
-        except OSError as exc:
-            log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
-            session.rollback()
-            raise keep_target from None
 
 
 @router.post("/{target_id}/sync", response_model=SyncRunResponse, status_code=status.HTTP_202_ACCEPTED)
