@@ -707,3 +707,26 @@ async def test_the_vault_cannot_move_while_an_earlier_writer_still_holds_it(sync
         assert moved.relative_path == "elsewhere"
         rows = session.execute(select(SyncTargetFile).where(SyncTargetFile.sync_target_id == target_id)).all()
         assert rows == []
+
+
+@pytest.mark.asyncio
+async def test_the_vault_does_not_move_when_its_lock_cannot_be_checked(sync_env, monkeypatch):
+    from app.api.v1.endpoints import sync_targets as endpoints
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+
+        def unreadable(_target_dir):
+            raise PermissionError(13, "Permission denied")
+
+        monkeypatch.setattr(endpoints, "acquire_vault_lock", unreadable)
+        with pytest.raises(HTTPException) as exc_info:
+            await update_sync_target(
+                target_id, SyncTargetUpdateRequest(relative_path="elsewhere"), fixture["user"], session
+            )
+        assert exc_info.value.status_code == 409
+        assert session.get(SyncTarget, target_id).relative_path == "vault"

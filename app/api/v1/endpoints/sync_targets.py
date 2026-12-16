@@ -481,8 +481,16 @@ def _lock_old_vault(session: Session, sync_root: str, target: SyncTarget) -> Opt
     except VaultBusyError as exc:
         session.commit()  # nothing applied yet; keeps any stale run released
         raise HTTPException(status_code=409, detail=str(exc)) from None
-    except (SyncPathError, OSError):
-        return None
+    except (SyncPathError, OSError) as exc:
+        # It is a vault, but whether a writer is still in it can't be told:
+        # refuse rather than move from under one.
+        log_error(exc, target_id=str(target.id), context="sync_target_move")
+        session.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="The current vault folder can't be checked for a sync still writing to it. "
+            "Check its permissions and try again.",
+        ) from None
 
 
 def _remove_tracked_files(
