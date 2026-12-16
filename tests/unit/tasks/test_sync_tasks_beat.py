@@ -335,3 +335,47 @@ def test_tick_fails_a_run_it_could_not_hand_to_a_worker(sync_env, monkeypatch: p
     with Session(engine) as session:
         run = session.execute(select(SyncRun)).scalars().one()
         assert run.status == JobStatus.FAILED
+
+
+def test_tick_rechecks_the_schedule_with_the_target_locked(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    monkeypatch.setattr(sync_tasks, "engine", engine)
+    monkeypatch.setattr(sync_tasks.process_sync_run, "delay", lambda run_id: None)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        session.add(_make_target(fixture, schedule=SyncSchedule.EVERY_5_MIN))
+        session.commit()
+
+    real_lock = sync_tasks.lock_target
+
+    def switched_to_manual_meanwhile(db, target):
+        with Session(engine) as other:
+            fresh = other.get(SyncTarget, target.id)
+            fresh.schedule = SyncSchedule.MANUAL
+            other.add(fresh)
+            other.commit()
+        real_lock(db, target)
+
+    monkeypatch.setattr(sync_tasks, "lock_target", switched_to_manual_meanwhile)
+    assert sync_tasks.tick_scheduled_targets() == {"enqueued": 0}
+
+
+def test_an_undelivered_scheduled_run_shows_on_the_target(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    monkeypatch.setattr(sync_tasks, "engine", engine)
+
+    def unreachable(run_id):
+        raise ConnectionError("broker down")
+
+    monkeypatch.setattr(sync_tasks.process_sync_run, "delay", unreachable)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        session.add(_make_target(fixture, schedule=SyncSchedule.EVERY_5_MIN))
+        session.commit()
+
+    sync_tasks.tick_scheduled_targets()
+    with Session(engine) as session:
+        target = session.execute(select(SyncTarget)).scalars().one()
+        assert target.last_error is not None

@@ -18,7 +18,11 @@ from app.models.enums import JobStatus, SyncRunMode, SyncRunTrigger, SyncSchedul
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.services.markdown_vault.reconcile import SyncConflictError, SyncEngine
-from app.services.markdown_vault.run_control import fail_undelivered_run, lock_target
+from app.services.markdown_vault.run_control import (
+    fail_undelivered_run,
+    lock_target,
+    reap_stale_runs_in,
+)
 from app.utils.import_export.cancellation import JobCancelledError
 
 _ACTIVE_STATUSES = (JobStatus.PENDING, JobStatus.RUNNING)
@@ -117,58 +121,19 @@ def reap_stale_runs():
     finishes or heartbeats meanwhile is left alone. A run that was only slow
     sees it is no longer running at its next check, and stops.
     """
-    now = utc_now()
-    cutoff = now - timedelta(minutes=settings.sync_stale_run_minutes)
-    # A queued run can wait behind other long jobs (an import, say) on a busy
-    # worker; give it longer before deciding its message was lost.
-    pending_cutoff = now - max(timedelta(minutes=settings.sync_stale_run_minutes * 4), timedelta(hours=1))
-    reaped = 0
     with Session(engine) as db:
-        never_started = db.execute(
-            select(SyncRun.id).where(
-                col(SyncRun.status) == JobStatus.PENDING,
-                col(SyncRun.created_at) < pending_cutoff,
-            )
-        ).scalars().all()
-        for run_id in never_started:
-            result = db.execute(
-                update(SyncRun)
-                .where(col(SyncRun.id) == run_id, col(SyncRun.status) == JobStatus.PENDING)
-                .values(status=JobStatus.FAILED, errors=["The sync never started. Try again."], completed_at=now)
-                .execution_options(synchronize_session=False)
-            )
-            if getattr(result, "rowcount", 0) == 1:
-                reaped += 1
-                log_info(f"Reaped never-started sync run {run_id}", run_id=str(run_id))
-
-        stale = db.execute(
-            select(SyncRun.id, SyncRun.sync_target_id).where(
-                col(SyncRun.status) == JobStatus.RUNNING,
-                col(SyncRun.heartbeat_at) < cutoff,
-            )
-        ).all()
-        message = "The worker stopped responding; the run was abandoned."
-        for run_id, target_id in stale:
-            result = db.execute(
-                update(SyncRun)
-                .where(
-                    col(SyncRun.id) == run_id,
-                    col(SyncRun.status) == JobStatus.RUNNING,
-                    col(SyncRun.heartbeat_at) < cutoff,
-                )
-                .values(status=JobStatus.FAILED, errors=[message], completed_at=now)
-                .execution_options(synchronize_session=False)
-            )
-            if getattr(result, "rowcount", 0) != 1:
-                continue
-            reaped += 1
-            target = db.get(SyncTarget, target_id)
-            if target is not None:
-                target.mark_run_failed(at=now, error=message)
-                db.add(target)
-            log_info(f"Reaped stale sync run {run_id}", run_id=str(run_id))
+        reaped = reap_stale_runs_in(db)
         db.commit()
         return {"reaped": reaped}
+
+
+def _is_due(target: SyncTarget, now) -> bool:
+    if not target.enabled or target.schedule == SyncSchedule.MANUAL:
+        return False
+    interval = _SCHEDULE_INTERVALS.get(target.schedule)
+    if interval is None:
+        return False
+    return target.last_run_at is None or now - ensure_utc(target.last_run_at) >= interval
 
 
 @celery_app.task(name="app.tasks.markdown_sync.tick_scheduled_targets")
@@ -191,10 +156,13 @@ def tick_scheduled_targets():
         ).scalars().all()
 
         for target in targets:
-            interval = _SCHEDULE_INTERVALS.get(target.schedule)
-            if interval is None:
+            if not _is_due(target, now):
                 continue
-            if target.last_run_at is not None and now - ensure_utc(target.last_run_at) < interval:
+            # Check again with the row locked and freshly read: the user may
+            # have changed the schedule, or a run finished, since the list.
+            lock_target(db, target)
+            if not _is_due(target, now):
+                db.rollback()
                 continue
 
             active = db.execute(
@@ -204,6 +172,7 @@ def tick_scheduled_targets():
                 )
             ).scalars().first()
             if active is not None:
+                db.rollback()
                 continue
 
             run = SyncRun(

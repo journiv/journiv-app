@@ -272,8 +272,13 @@ class SyncEngine:
                 result_data=counts,
                 warnings=warnings or None,
                 completed_at=now,
-                **counts,
+                only_if_not_cancelled=True,
+                values=counts,
             )
+            if not finished:
+                # Cancelled after the last check: it ends as cancelled, with
+                # what it wrote still tracked.
+                self._finish(status=JobStatus.CANCELLED, completed_at=now, values=counts)
             if finished:
                 self.target.mark_run_succeeded(at=now)
                 if self.run.mode in (SyncRunMode.FULL, SyncRunMode.VERIFY):
@@ -314,15 +319,21 @@ class SyncEngine:
             self.db.refresh(self.run)
             raise
 
-    def _finish(self, **values: Any) -> bool:
+    def _finish(
+        self, *, only_if_not_cancelled: bool = False, values: Optional[Dict[str, Any]] = None, **fields: Any
+    ) -> bool:
         """
         Move the run out of RUNNING, unless something else already has (a
         cancel, or the reaper). Conditional, so neither overwrites the other.
+        `only_if_not_cancelled` also leaves a run whose cancel was requested.
         """
+        conditions = [col(SyncRun.id) == self.run.id, col(SyncRun.status) == JobStatus.RUNNING]
+        if only_if_not_cancelled:
+            conditions.append(col(SyncRun.cancel_requested_at).is_(None))
         result = self.db.execute(
             update(SyncRun)
-            .where(col(SyncRun.id) == self.run.id, col(SyncRun.status) == JobStatus.RUNNING)
-            .values(**values)
+            .where(*conditions)
+            .values(**fields, **(values or {}))
             .execution_options(synchronize_session=False)
         )
         return getattr(result, "rowcount", 0) == 1
@@ -549,16 +560,13 @@ class SyncEngine:
         assert self.target_dir is not None
         abs_path = self.target_dir / row.relative_path
         if not is_contained(self.target_dir, row.relative_path):
+            # Refused, but still Journiv's to remove once the folder is put back.
             self.stats.warnings.append(f"{row.relative_path} is no longer inside the vault folder; left as it is.")
-            self.db.delete(row)
-            self.db.flush()
             return False
         try:
             if self.target.deletion_mode == SyncDeletionMode.ARCHIVE:
                 if abs_path.exists() or abs_path.is_symlink():
-                    archive_path = self._free_archive_path(row.relative_path)
-                    ensure_directory_tree(self.target_dir, archive_path.parent)
-                    os.replace(abs_path, archive_path)
+                    self._archive(abs_path, row.relative_path)
             else:
                 abs_path.unlink(missing_ok=True)
         except (OSError, SyncPathError) as exc:
@@ -569,16 +577,31 @@ class SyncEngine:
         self.db.flush()
         return True
 
-    def _free_archive_path(self, relative_path: str) -> Path:
-        """`Deleted/<path>`, or `Deleted/<stem> 2<ext>`... when an earlier copy is there."""
+    def _archive(self, abs_path: Path, relative_path: str) -> None:
+        """
+        Move a file to `Deleted/<path>`, or `Deleted/<stem> 2<ext>`... when an
+        earlier copy is there. A hard link is created first, which fails
+        rather than replace anything, so even a file appearing meanwhile is
+        never overwritten.
+        """
         assert self.target_dir is not None
         archive = self.target_dir / "Deleted" / relative_path
-        number = 2
-        candidate = archive
-        while candidate.exists() or candidate.is_symlink():
-            candidate = archive.with_name(f"{archive.stem} {number}{archive.suffix}")
-            number += 1
-        return candidate
+        ensure_directory_tree(self.target_dir, archive.parent)
+        for number in range(1, 10_000):
+            candidate = archive if number == 1 else archive.with_name(f"{archive.stem} {number}{archive.suffix}")
+            try:
+                os.link(abs_path, candidate, follow_symlinks=False)
+            except FileExistsError:
+                continue
+            except OSError:
+                # No hard links here: check, then move.
+                if candidate.exists() or candidate.is_symlink():
+                    continue
+                os.replace(abs_path, candidate)
+                return
+            abs_path.unlink()
+            return
+        raise OSError(f"no free archive name for {relative_path}")
 
     def _move_tracked_file(
         self, row: SyncTargetFile, new_relative_path: str, *, identity: Optional[Identity] = None
@@ -639,12 +662,12 @@ class SyncEngine:
 
     def _is_unchanged(self, row: Optional[SyncTargetFile], relative_path: str, data: bytes) -> bool:
         """The tracked file already holds exactly `data` and nobody edited it."""
-        return (
-            row is not None
-            and row.relative_path == relative_path
-            and row.content_hash == _content_hash(data)
-            and not self._has_drifted(row)
-        )
+        if row is None or row.relative_path != relative_path or row.content_hash != _content_hash(data):
+            return False
+        # Verify reads the file itself: a same-size edit can keep its mtime.
+        if self.run.mode == SyncRunMode.VERIFY:
+            return not self._has_content_drifted(row)
+        return not self._has_drifted(row)
 
     # -- stubs ---------------------------------------------------------------
 
@@ -722,13 +745,16 @@ class SyncEngine:
         assert self.target_dir is not None
         destinations = {new_path for _kind, _id, new_path, _content in specs}
         new_path_by_entity = {(kind, entity_id): new_path for kind, entity_id, new_path, _content in specs}
-        rows = self.db.execute(
-            select(SyncTargetFile).where(
-                col(SyncTargetFile.sync_target_id) == self.target.id,
-                col(SyncTargetFile.kind) == SyncFileKind.STUB,
-                col(SyncTargetFile.relative_path).in_(destinations),
-            )
-        ).scalars().all()
+        rows: List[SyncTargetFile] = []
+        ordered = sorted(destinations)
+        for start in range(0, len(ordered), 500):  # well under any bound-parameter limit
+            rows.extend(self.db.execute(
+                select(SyncTargetFile).where(
+                    col(SyncTargetFile.sync_target_id) == self.target.id,
+                    col(SyncTargetFile.kind) == SyncFileKind.STUB,
+                    col(SyncTargetFile.relative_path).in_(ordered[start:start + 500]),
+                )
+            ).scalars().all())
         for row in rows:
             going_to = new_path_by_entity.get((row.entity_kind, row.entity_id))
             if going_to is None or going_to == row.relative_path:
@@ -786,8 +812,9 @@ class SyncEngine:
         # Re-check scope now: a Moment listed at the start may have become a
         # draft, or its journal archived, since.
         still_in_scope = self.builder.moment_ids_still_in_scope(chunk_ids)
-        for moment in [m for m in moments if m.id not in still_in_scope]:
-            self._remove_moment_files(moment.id)
+        # Includes Moments deleted since the run listed them.
+        for moment_id in [i for i in chunk_ids if i not in still_in_scope]:
+            self._remove_moment_files(moment_id)
         moments = [m for m in moments if m.id in still_in_scope]
         prefetch = self.export_service._build_moment_prefetch(moments, include_media=True)
         extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids)
@@ -922,7 +949,8 @@ class SyncEngine:
         for media_entry in media_entries:
             if not self._write_media_entry(moment_id=moment.id, media_entry=media_entry):
                 all_media_written = False
-        self._remove_stale_media(moment.id, keep={m.path for m in media_entries})
+        if not self._remove_stale_media(moment.id, keep={m.path for m in media_entries}):
+            all_media_written = False
         if not all_media_written:
             # Leave the note due, so the next run tries the media again
             # even though nothing about the Moment changes.
@@ -968,7 +996,11 @@ class SyncEngine:
                     return False
             except OSError:
                 return False
-        drifted = self._has_content_drifted(row) if self.run.mode == SyncRunMode.VERIFY else self._has_drifted(row)
+        drifted = (
+            self._has_content_drifted(row)
+            if self.run.mode in (SyncRunMode.VERIFY, SyncRunMode.FULL)
+            else self._has_drifted(row)
+        )
         if drifted:
             return False
         try:
@@ -1005,12 +1037,17 @@ class SyncEngine:
                     return True  # never re-copy unchanged media
                 # Journiv's own file, out of date: replace it below.
             elif dest.is_file() and _hash_file(dest)[0] == _hash_file(source)[0]:
-                # Journiv's own copy whose row was lost: track it again.
-                self._upsert_tracked_file(
-                    kind=SyncFileKind.MEDIA, entity_kind=SyncEntityKind.MEDIA, entity_id=moment_id,
-                    relative_path=media_entry.path, hashed=_hash_file(dest),
-                )
-                return True
+                if self.target.media_mode == SyncMediaMode.COPY and os.path.samefile(source, dest):
+                    # Journiv's own link from Link mode: same bytes, so
+                    # replace it below with an independent copy.
+                    pass
+                else:
+                    # Journiv's own copy whose row was lost: track it again.
+                    self._upsert_tracked_file(
+                        kind=SyncFileKind.MEDIA, entity_kind=SyncEntityKind.MEDIA, entity_id=moment_id,
+                        relative_path=media_entry.path, hashed=_hash_file(dest),
+                    )
+                    return True
             else:
                 self.stats.warnings.append(
                     f"{media_entry.path} already exists and is not tracked by Journiv; skipped."
@@ -1055,7 +1092,7 @@ class SyncEngine:
         self.stats.media_bytes += hashed[1]
         return True
 
-    def _remove_stale_media(self, moment_id: UUID, *, keep: Set[str]) -> None:
+    def _remove_stale_media(self, moment_id: UUID, *, keep: Set[str]) -> bool:
         """Media this Moment no longer has, or no longer includes."""
         rows = self.db.execute(
             select(SyncTargetFile).where(
@@ -1064,9 +1101,11 @@ class SyncEngine:
                 col(SyncTargetFile.entity_id) == moment_id,
             )
         ).scalars().all()
+        removed_all = True
         for row in rows:
-            if row.relative_path not in keep:
-                self._remove_tracked_file(row)
+            if row.relative_path not in keep and not self._remove_tracked_file(row):
+                removed_all = False
+        return removed_all
 
     # -- orphans -----------------------------------------------------------
 

@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
 from sqlmodel import Session, col, select
 
 from app.models.base import BaseModel
@@ -854,20 +855,59 @@ def test_verify_repairs_a_photo_edited_in_the_vault(tmp_path: Path):
         assert photo.read_bytes() == original
 
 
+def _can_hard_link(tmp_path: Path) -> bool:
+    from app.core.config import settings
+
+    probe = Path(settings.media_root) / ".link-probe"
+    probe.write_text("x")
+    try:
+        os.link(probe, tmp_path / ".link-probe")
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.unlink()
+        (tmp_path / ".link-probe").unlink(missing_ok=True)
+
+
 def test_switching_to_copy_replaces_linked_photos(tmp_path: Path):
+    if not _can_hard_link(tmp_path):
+        pytest.skip("the media and vault folders can't share hard links here")
     engine_db = _make_engine()
     BaseModel.metadata.create_all(engine_db)
     with Session(engine_db) as session:
         _fixture, target, sync_root, vault = _synced(
             tmp_path, session, media_mode=SyncMediaMode.LINK_OR_COPY
         )
-        photo = next(vault.glob("Media/**/*.jpg"))
-        if photo.stat().st_nlink < 2:
-            return  # media root and vault on different devices: nothing linked
+        photos = list(vault.glob("Media/**/*.jpg"))
+        assert photos and all(p.stat().st_nlink == 2 for p in photos)
+        before = {p: p.read_bytes() for p in photos}
+
         target.media_mode = SyncMediaMode.COPY
         target.bump_config_generation()
         _run_sync(session, target, sync_root)
+        for p in photos:
+            assert p.stat().st_nlink == 1
+            assert p.read_bytes() == before[p]
+
+
+def test_a_recovered_link_is_replaced_in_copy_mode(tmp_path: Path):
+    if not _can_hard_link(tmp_path):
+        pytest.skip("the media and vault folders can't share hard links here")
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(
+            tmp_path, session, media_mode=SyncMediaMode.LINK_OR_COPY
+        )
+        for row in _tracked(session, target, SyncFileKind.MEDIA):
+            session.delete(row)
+        session.commit()
+        target.media_mode = SyncMediaMode.COPY
+        target.bump_config_generation()
+        run = _run_sync(session, target, sync_root)
         assert all(p.stat().st_nlink == 1 for p in vault.glob("Media/**/*.jpg"))
+        assert not any("not tracked by Journiv" in w for w in run.warnings or [])
 
 
 def test_an_untracked_photo_of_the_same_size_is_not_taken_over(tmp_path: Path):
@@ -1052,3 +1092,88 @@ def test_a_moment_that_becomes_a_draft_mid_run_is_left_out(tmp_path: Path, monke
         notes = [p.read_text() for p in vault.glob("Moments/**/*.md")]
         assert len(notes) == 2
         assert not any("Dinner with family" in n for n in notes)
+
+
+def test_a_cancel_after_the_last_check_still_ends_cancelled(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        original = SyncEngine._update_target_totals
+
+        def cancelled_at_the_end(self):
+            original(self)
+            with Session(engine_db) as other:
+                run = other.get(SyncRun, self.run.id)
+                run.cancel_requested_at = datetime.now(timezone.utc)
+                other.add(run)
+                other.commit()
+
+        monkeypatch.setattr(SyncEngine, "_update_target_totals", cancelled_at_the_end)
+        run = _run_sync(session, target, sync_root)
+        assert run.status == JobStatus.CANCELLED
+        assert target.last_success_at is None
+
+
+def test_a_moment_deleted_mid_run_is_removed(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(tmp_path, session)
+        target.bump_config_generation()
+        doomed = fixture["moment_c"].id
+        original = MarkdownVaultBuilder.moment_ids_still_in_scope
+
+        def deleted_meanwhile(self, moment_ids):
+            moment = session.get(type(fixture["moment_c"]), doomed)
+            if moment is not None:
+                session.delete(moment)
+                session.flush()
+            return original(self, moment_ids)
+
+        monkeypatch.setattr(MarkdownVaultBuilder, "moment_ids_still_in_scope", deleted_meanwhile)
+        _run_sync(session, target, sync_root)
+        assert len(list(vault.glob("Moments/**/*.md"))) == 2
+
+
+def test_verify_repairs_a_stub_edited_without_changing_its_size_or_time(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        stub = next(p for p in vault.rglob("*.md") if "Tags" in p.parts)
+        original = stub.read_bytes()
+        before = stub.stat()
+        stub.write_bytes(original.replace(b"family", b"FAMILY"))
+        os.utime(stub, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+        _run_sync(session, target, sync_root, mode=SyncRunMode.VERIFY)
+        assert stub.read_bytes() == original
+
+
+def test_a_removed_photo_that_could_not_be_deleted_is_tried_again(tmp_path: Path, monkeypatch):
+    from app.models.moment import MomentMedia
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(tmp_path, session)
+        session.delete(session.get(MomentMedia, fixture["media_trailing"].id))
+        session.commit()
+        real_unlink = Path.unlink
+
+        def refuse(self, *args, **kwargs):
+            if self.suffix == ".jpg":
+                raise PermissionError(13, "Permission denied")
+            return real_unlink(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", refuse)
+        _run_sync(session, target, sync_root)
+        assert len(list(vault.glob("Media/**/*.jpg"))) == 2
+        monkeypatch.undo()
+
+        _run_sync(session, target, sync_root)
+        assert len(list(vault.glob("Media/**/*.jpg"))) == 1

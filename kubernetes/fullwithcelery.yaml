@@ -63,7 +63,9 @@ spec:
             # journal up to date in a folder. Mount the same "sync" volume here
             # and in celery-worker-deployment below, and set JOURNIV_SYNC_ROOT
             # on both. This example has no Celery beat, so syncs run only when
-            # started by hand; a schedule needs beat running too.
+            # started by hand; a schedule needs beat running too. Without beat, a
+            # run whose worker died is released by the next Sync, Cancel or
+            # settings change, once SYNC_STALE_RUN_MINUTES have passed.
             # - name: JOURNIV_SYNC_ROOT
             #   value: "/sync"
           volumeMounts:

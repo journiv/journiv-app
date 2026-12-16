@@ -163,9 +163,14 @@ export function MarkdownSyncPage() {
 
   // Re-seed only when the target's identity changes (none -> created, or a
   // fresh mount) — not on a background refetch that would otherwise discard
-  // a pending edit (ImmichConnectForm's precedent for the same problem).
+  // a pending edit (ImmichConnectForm's precedent for the same problem). A
+  // target this form just created was already taken in by the save, which
+  // kept any edit made while it was saving; don't seed over that.
+  const seededId = useRef<string | undefined>(existingTarget?.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on identity by design.
   useEffect(() => {
+    if (existingTarget?.id === seededId.current) return;
+    seededId.current = existingTarget?.id;
     setForm(seedFrom(existingTarget));
   }, [existingTarget?.id]);
 
@@ -250,6 +255,7 @@ export function MarkdownSyncPage() {
     onSuccess: (saved, _variables, context) => {
       // Take the saved values (a trimmed folder, say), unless the form was
       // edited again while saving.
+      seededId.current = saved.id;
       if (context && snapshotRef.current === context.submitted) {
         setForm(seedFrom(saved));
       }

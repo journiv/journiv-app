@@ -22,9 +22,10 @@ from app.core.config import settings
 MANIFEST_DIRNAME = ".journiv"
 MANIFEST_FILENAME = "manifest.json"
 TEMP_FILE_SUFFIX = ".journiv-tmp"
-# `.<name>.<16 hex>.journiv-tmp`: random, so a file of the user's never
-# matches, and created with O_EXCL, so Journiv never writes through one.
-TEMP_FILE_RE = re.compile(r"^\..+\.[0-9a-f]{16}" + re.escape(TEMP_FILE_SUFFIX) + "$")
+# `.jv-<16 hex>.journiv-tmp`: random, so a file of the user's never matches,
+# short whatever the final name's length (filesystems cap a name at 255
+# bytes), and created with O_EXCL, so Journiv never writes through one.
+TEMP_FILE_RE = re.compile(r"^\.jv-[0-9a-f]{16}" + re.escape(TEMP_FILE_SUFFIX) + "$")
 
 _VALID_SEGMENT_RE = re.compile(r"^[^\x00]+$")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -270,7 +271,7 @@ _TEMP_FLAGS = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0
 
 def temp_path_for(path: Path) -> Path:
     """A fresh random temp name beside `path`, which `is_journiv_temp_file` recognises."""
-    return path.with_name(f".{path.name}.{secrets.token_hex(8)}{TEMP_FILE_SUFFIX}")
+    return path.with_name(f".jv-{secrets.token_hex(8)}{TEMP_FILE_SUFFIX}")
 
 
 def is_journiv_temp_file(path: Path) -> bool:

@@ -56,6 +56,8 @@ spec:
             # at /sync below and set this to /sync. With no Celery in this
             # manifest, a sync runs only when started by hand, inside the
             # request. A schedule needs a Celery worker and beat.
+            # If the app stops mid-sync, the next Sync, Cancel or settings change
+            # releases that run once SYNC_STALE_RUN_MINUTES have passed.
             # - name: JOURNIV_SYNC_ROOT
             #   value: "/sync"
           volumeMounts:

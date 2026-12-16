@@ -218,7 +218,8 @@ def test_atomic_write_never_touches_a_file_that_only_looks_like_a_temp_file(tmp_
 
 
 def test_only_journivs_random_temp_names_count_as_leftovers():
-    assert is_journiv_temp_file(Path(".note.md.0123456789abcdef.journiv-tmp"))
+    assert is_journiv_temp_file(Path(".jv-0123456789abcdef.journiv-tmp"))
+    assert not is_journiv_temp_file(Path(".note.md.0123456789abcdef.journiv-tmp"))
     assert not is_journiv_temp_file(Path("note.md.journiv-tmp"))
     assert not is_journiv_temp_file(Path(".note.md.journiv-tmp"))
 
@@ -360,3 +361,11 @@ def test_atomic_copy_keeps_the_times_but_not_the_permissions(tmp_path: Path):
     assert dest.stat().st_mtime_ns == 2_000_000_000
     # Created as 0644 under a 022 umask, not copied from the 0400 source.
     assert dest.stat().st_mode & 0o777 == 0o644
+
+
+def test_a_long_name_still_writes(tmp_path: Path):
+    # 227 bytes: allowed as a name, too long once the old temp name added to it.
+    path = tmp_path / ("界" * 70 + "-collision-2.md")
+    assert len(path.name.encode()) > 220
+    atomic_write_bytes(path, b"ok")
+    assert path.read_bytes() == b"ok"

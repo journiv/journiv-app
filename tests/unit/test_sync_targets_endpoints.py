@@ -560,3 +560,63 @@ async def test_moving_the_vault_clears_the_old_folders_results(sync_env, monkeyp
         )
         assert moved.last_success_at is None
         assert moved.note_count == 0
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_needs_the_sync_folder(sync_env, monkeypatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        monkeypatch.setattr(settings, "sync_root", None)
+
+        with pytest.raises(HTTPException) as exc_info:
+            await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+        assert exc_info.value.status_code == 409
+        assert session.get(SyncTarget, target_id) is not None
+        await delete_sync_target(target_id, fixture["user"], session, delete_files=False)
+        assert session.get(SyncTarget, target_id) is None
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_keeps_the_sync_when_a_folder_now_leads_outside(sync_env, monkeypatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        outside = sync_env.parent / "outside-moments"
+        (vault / "Moments").rename(outside)
+        (vault / "Moments").symlink_to(outside, target_is_directory=True)
+
+        with pytest.raises(HTTPException) as exc_info:
+            await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+        assert exc_info.value.status_code == 409
+        assert any(outside.rglob("*.md"))
+        assert (vault / ".journiv").exists()
+
+
+@pytest.mark.asyncio
+async def test_a_dead_writer_is_released_without_beat(sync_env, monkeypatch):
+    from datetime import timedelta
+
+    from app.core.time_utils import utc_now
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        stale = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes + 5)
+        session.add(SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id, status=JobStatus.RUNNING,
+            trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL, heartbeat_at=stale,
+        ))
+        session.commit()
+
+        run = await sync_now(target_id, fixture["user"], session)
+        assert run.status in (JobStatus.COMPLETED, JobStatus.PARTIAL)

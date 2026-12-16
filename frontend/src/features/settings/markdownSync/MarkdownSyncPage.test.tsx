@@ -479,4 +479,33 @@ describe("Settings · Markdown sync", () => {
       ).toBeNull();
     }
   });
+
+  it("keeps an edit made while a new sync was being created", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([target({ relative_path: "First" })]);
+    vi.mocked(api.syncStatus).mockResolvedValue(status());
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+    let finishCreate: (value: SyncTargetResponse) => void = () => {};
+    vi.mocked(api.createSyncTarget).mockReturnValue(
+      new Promise((resolve) => {
+        finishCreate = resolve;
+      }),
+    );
+
+    const page = await view();
+    const pathInput = await page.findByPlaceholderText("ObsidianVault/Journiv");
+    await user.type(pathInput, "First");
+    await user.click(
+      page.getByRole("button", { name: "Turn on Markdown sync" }),
+    );
+    await user.clear(pathInput);
+    await user.type(pathInput, "Second");
+    finishCreate(target({ relative_path: "First" }));
+
+    await page.findByRole("button", { name: "Sync now" });
+    expect((pathInput as HTMLInputElement).value).toBe("Second");
+  });
 });

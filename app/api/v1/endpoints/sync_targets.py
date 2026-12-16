@@ -177,6 +177,8 @@ def _active_run(session: Session, target: SyncTarget) -> Optional[SyncRun]:
             col(SyncRun.sync_target_id) == target.id,
             col(SyncRun.status).in_(_ACTIVE_STATUSES),
         ).order_by(col(SyncRun.created_at).desc())
+        # Always the stored status, never a copy this session read earlier.
+        .execution_options(populate_existing=True)
     ).scalars().first()
 
 
@@ -372,8 +374,22 @@ async def delete_sync_target(
         session.rollback()
         raise HTTPException(status_code=409, detail="Cannot delete a target with a sync run in progress")
 
-    if delete_files and settings.sync_root:
-        _delete_vault_files(session, target, settings.sync_root)
+    if delete_files:
+        if settings.sync_root:
+            _delete_vault_files(session, target, settings.sync_root)
+        elif session.execute(
+            select(SyncTargetFile.id).where(col(SyncTargetFile.sync_target_id) == target.id).limit(1)
+        ).first() is not None:
+            # Without the sync folder the files can't be removed; keep the
+            # list of them so the delete can be tried again.
+            session.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Markdown sync isn't set up on this server any more, so the vault's files can't be "
+                    "removed. Delete the sync and keep its files, or ask the administrator to mount the folder."
+                ),
+            )
 
     session.delete(target)
     session.commit()
@@ -429,6 +445,9 @@ def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) ->
         # Only files still inside the vault: a folder swapped for a
         # symlink must not send the delete elsewhere.
         if not is_contained(target_dir, row.relative_path):
+            # A folder on the way now leads out of the vault: refuse, and
+            # keep the list so the delete works once it is put back.
+            failed = True
             continue
         try:
             (target_dir / row.relative_path).unlink(missing_ok=True)
@@ -440,7 +459,12 @@ def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) ->
         raise keep_target
     manifest_dir = target_dir / MANIFEST_DIRNAME
     if manifest_dir.is_dir() and not manifest_dir.is_symlink():
-        shutil.rmtree(manifest_dir, ignore_errors=True)
+        try:
+            shutil.rmtree(manifest_dir)
+        except OSError as exc:
+            log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
+            session.rollback()
+            raise keep_target from None
 
 
 @router.post("/{target_id}/sync", response_model=SyncRunResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -496,9 +520,13 @@ async def cancel_sync_run(
     session: Annotated[Session, Depends(get_session)],
 ):
     target = _get_owned_target(session, target_id, current_user)
+    # Same order as a worker's claim (target, then run), so the two never
+    # wait on each other, and the run's status read here is current.
+    lock_target(session, target)
     run = _active_run(session, target)
     not_running = HTTPException(status_code=409, detail="No sync run is currently in progress for this target")
     if run is None:
+        session.rollback()
         raise not_running
 
     # Conditional: a run that finished meanwhile keeps its real result. A
