@@ -10,6 +10,19 @@ spec:
       storage: 1Gi
   storageClassName: local-path
 ---
+# For Markdown sync: uncomment this claim with the `sync` volume and mount
+# below, and set JOURNIV_SYNC_ROOT=/sync.
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: journiv-sync-pvc
+# spec:
+#   accessModes:
+#     - ReadWriteOnce
+#   resources:
+#     requests:
+#       storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:

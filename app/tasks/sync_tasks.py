@@ -18,6 +18,7 @@ from app.models.enums import JobStatus, SyncRunMode, SyncRunTrigger, SyncSchedul
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.services.markdown_vault.reconcile import SyncConflictError, SyncEngine
+from app.services.markdown_vault.run_control import fail_undelivered_run, lock_target
 from app.utils.import_export.cancellation import JobCancelledError
 
 _ACTIVE_STATUSES = (JobStatus.PENDING, JobStatus.RUNNING)
@@ -59,6 +60,21 @@ def process_sync_run(run_id: str):
             db.add(run)
             db.commit()
             return {"status": "failed"}
+
+        # Wait for any settings change in progress, then read the settings
+        # this run will use. Held until the claim commits.
+        lock_target(db, target)
+        if not target.enabled:
+            # Turned off after it was queued.
+            db.execute(
+                update(SyncRun)
+                .where(col(SyncRun.id) == run.id, col(SyncRun.status) == JobStatus.PENDING)
+                .values(status=JobStatus.CANCELLED, completed_at=utc_now())
+                .execution_options(synchronize_session=False)
+            )
+            db.commit()
+            db.refresh(run)
+            return {"status": run.status.value}
 
         # Claim it: only the worker that moves it out of PENDING runs it, so a
         # redelivered message can't start a second writer.
@@ -205,7 +221,13 @@ def tick_scheduled_targets():
                 db.rollback()
                 continue
             db.refresh(run)
-            process_sync_run.delay(str(run.id))
+            try:
+                process_sync_run.delay(str(run.id))
+            except Exception as exc:
+                # Don't leave it queued for an hour, or stop the other targets.
+                log_error(exc, sync_run_id=str(run.id), context="sync_run_dispatch")
+                fail_undelivered_run(db, run.id)
+                continue
             enqueued += 1
 
         return {"enqueued": enqueued}

@@ -5081,6 +5081,10 @@ export type SyncRunResponse = {
      * Created At
      */
     created_at: string;
+    /**
+     * Cancel Requested
+     */
+    cancel_requested?: boolean;
 };
 
 /**
@@ -5130,10 +5134,6 @@ export type SyncTargetCreateRequest = {
      */
     include_entryless?: boolean;
     media_mode?: SyncMediaMode;
-    /**
-     * Include Immich Originals
-     */
-    include_immich_originals?: boolean;
     deletion_mode?: SyncDeletionMode;
     /**
      * Generate Stubs
@@ -5185,10 +5185,6 @@ export type SyncTargetResponse = {
      */
     include_entryless: boolean;
     media_mode: SyncMediaMode;
-    /**
-     * Include Immich Originals
-     */
-    include_immich_originals: boolean;
     deletion_mode: SyncDeletionMode;
     /**
      * Generate Stubs
@@ -5293,10 +5289,6 @@ export type SyncTargetUpdateRequest = {
      */
     include_entryless?: boolean | null;
     media_mode?: SyncMediaMode | null;
-    /**
-     * Include Immich Originals
-     */
-    include_immich_originals?: boolean | null;
     deletion_mode?: SyncDeletionMode | null;
     /**
      * Generate Stubs

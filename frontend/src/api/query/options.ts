@@ -281,7 +281,8 @@ export const syncStatusQuery = (targetId: string) =>
     queryFn: () => api.syncStatus(targetId),
     refetchInterval: (query) => {
       const status = query.state.data?.current_run?.status;
-      return status === "pending" || status === "running" ? 1500 : false;
+      // Slowly while idle too, so a scheduled run shows up on an open page.
+      return status === "pending" || status === "running" ? 1500 : 30_000;
     },
   });
 /** Recent runs for the Activity section's history table. Same polling rule as

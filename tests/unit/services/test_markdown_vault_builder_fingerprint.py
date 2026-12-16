@@ -93,3 +93,44 @@ def test_fingerprint_does_not_call_delta_renderer_or_touch_media_files(monkeypat
     with Session(engine) as session:
         fixture = _build_fixture(session)
         _fingerprint_for(session, fixture, "moment_a")  # must not raise
+
+
+def test_a_restored_photo_changes_the_fingerprint():
+    from pathlib import Path
+
+    from app.core.config import settings
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        photo = Path(settings.media_root) / fixture["media_trailing"].file_path
+        data = photo.read_bytes()
+        photo.unlink()
+        missing = _fingerprint_for(session, fixture, "moment_a")
+        photo.write_bytes(data)
+        restored = _fingerprint_for(session, fixture, "moment_a")
+        assert missing != restored
+
+
+def test_renaming_the_primary_mood_changes_the_fingerprint():
+    from app.models.enums import MoodCategory
+    from app.models.mood import Mood
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        mood = Mood(user_id=fixture["user"].id, name="Calm", category=MoodCategory.POSITIVE.value)
+        session.add(mood)
+        session.commit()
+        moment = fixture["moment_b"]
+        moment.primary_mood_id = mood.id
+        session.add(moment)
+        session.commit()
+        before = _fingerprint_for(session, fixture, "moment_b")
+
+        mood.name = "Serene"
+        session.add(mood)
+        session.commit()
+        assert _fingerprint_for(session, fixture, "moment_b") != before

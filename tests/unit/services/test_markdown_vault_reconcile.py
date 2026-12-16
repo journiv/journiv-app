@@ -791,3 +791,260 @@ def test_a_folder_swapped_for_a_symlink_is_never_written_through(tmp_path: Path)
     # The message names the folder inside the vault, never the server's sync root.
     assert run.errors and str(sync_root) not in run.errors[0]
     assert "Moments" in run.errors[0]
+
+
+# --- review follow-ups --------------------------------------------------------
+
+def _synced(tmp_path: Path, session: Session, **target_values):
+    fixture = _build_fixture(session)
+    target = _make_target(fixture)
+    for key, value in target_values.items():
+        setattr(target, key, value)
+    sync_root = tmp_path / "sync"
+    sync_root.mkdir()
+    _run_sync(session, target, sync_root)
+    return fixture, target, sync_root, sync_root / "vault"
+
+
+def test_a_failed_photo_copy_is_tried_again_by_the_next_sync(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        def unreadable(source, path, **_kwargs):
+            raise PermissionError(13, "Permission denied", str(source))
+
+        monkeypatch.setattr("app.services.markdown_vault.reconcile.atomic_copy_file", unreadable)
+        _run_sync(session, target, sync_root)
+        monkeypatch.undo()
+
+        again = _run_sync(session, target, sync_root)
+        assert len(list((sync_root / "vault").glob("Media/**/*.jpg"))) == 2
+        assert again.media_copied == 2
+
+
+def test_a_deleted_photo_in_the_vault_comes_back_on_the_next_sync(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        photo = next(vault.glob("Media/**/*.jpg"))
+        photo.unlink()
+        run = _run_sync(session, target, sync_root)
+        assert photo.exists()
+        assert run.media_copied == 1
+
+
+def test_verify_repairs_a_photo_edited_in_the_vault(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        photo = next(vault.glob("Media/**/*.jpg"))
+        original = photo.read_bytes()
+        before = photo.stat()
+        photo.write_bytes(bytes(len(original)))  # same size
+        os.utime(photo, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+        _run_sync(session, target, sync_root, mode=SyncRunMode.VERIFY)
+        assert photo.read_bytes() == original
+
+
+def test_switching_to_copy_replaces_linked_photos(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(
+            tmp_path, session, media_mode=SyncMediaMode.LINK_OR_COPY
+        )
+        photo = next(vault.glob("Media/**/*.jpg"))
+        if photo.stat().st_nlink < 2:
+            return  # media root and vault on different devices: nothing linked
+        target.media_mode = SyncMediaMode.COPY
+        target.bump_config_generation()
+        _run_sync(session, target, sync_root)
+        assert all(p.stat().st_nlink == 1 for p in vault.glob("Media/**/*.jpg"))
+
+
+def test_an_untracked_photo_of_the_same_size_is_not_taken_over(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        photo = next(vault.glob("Media/**/*.jpg"))
+        for row in _tracked(session, target, SyncFileKind.MEDIA):
+            if photo.as_posix().endswith(row.relative_path):
+                session.delete(row)
+        session.commit()
+        mine = bytes(photo.stat().st_size)
+        photo.write_bytes(mine)
+
+        target.bump_config_generation()
+        run = _run_sync(session, target, sync_root)
+        assert photo.read_bytes() == mine
+        assert any("not tracked by Journiv" in w for w in run.warnings or [])
+
+
+def test_a_failed_delete_is_tried_again(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(tmp_path, session)
+        session.delete(fixture["moment_c"])
+        session.commit()
+
+        real_unlink = Path.unlink
+
+        def refuse(self, *args, **kwargs):
+            if self.suffix == ".md" and "Moments" in self.parts:
+                raise PermissionError(13, "Permission denied")
+            return real_unlink(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", refuse)
+        run = _run_sync(session, target, sync_root)
+        assert run.notes_deleted == 0
+        assert any(w.startswith("Could not delete") for w in run.warnings or [])
+        monkeypatch.undo()
+
+        again = _run_sync(session, target, sync_root)
+        assert again.notes_deleted == 1
+        notes = list(vault.glob("Moments/**/*.md"))
+        assert len(notes) == 2
+
+
+def test_archiving_the_same_note_twice_keeps_both_copies(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(
+            tmp_path, session, deletion_mode=SyncDeletionMode.ARCHIVE
+        )
+        entry = session.execute(
+            select(Entry).where(col(Entry.moment_id) == fixture["moment_a"].id)
+        ).scalars().one()
+        for _ in range(2):
+            entry.is_draft = True
+            session.add(entry)
+            target.include_drafts = False
+            target.bump_config_generation()
+            _run_sync(session, target, sync_root)
+            entry.is_draft = False
+            session.add(entry)
+            target.include_drafts = True
+            target.bump_config_generation()
+            _run_sync(session, target, sync_root)
+        # Same note, same path both times: the second archive must not
+        # replace the first.
+        archived = list((vault / "Deleted").rglob("*.md"))
+        assert len(archived) == 2
+
+
+def test_tags_that_swap_names_both_move(tmp_path: Path):
+    from app.models.tag import Tag
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(tmp_path, session)
+        other = Tag(user_id=fixture["user"].id, name="friends")
+        session.add(other)
+        session.commit()
+        _run_sync(session, target, sync_root)
+        family = session.execute(select(Tag).where(col(Tag.name) == "family")).scalars().one()
+
+        family.name, other.name = "swap", "family"
+        session.add_all([family, other])
+        session.commit()
+        family.name = "friends"
+        session.add(family)
+        session.commit()
+
+        run = _run_sync(session, target, sync_root)
+        assert not any("Could not move" in w for w in run.warnings or [])
+        stubs = {p.name: p.read_text() for p in vault.rglob("*.md") if "Tags" in p.parts}
+        assert str(family.id) in stubs["friends.md"]
+        assert str(other.id) in stubs["family.md"]
+
+
+def test_a_users_file_that_looks_like_a_temp_file_is_kept(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        mine = vault / "draft.journiv-tmp"
+        mine.write_text("mine")
+        _run_sync(session, target, sync_root)
+        assert mine.read_text() == "mine"
+
+
+def test_a_readme_that_only_starts_like_journivs_is_kept(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        for row in _tracked(session, target, SyncFileKind.README):
+            session.delete(row)
+        session.commit()
+        readme = vault / "README.md"
+        mine = readme.read_text() + "\nMy own notes.\n"
+        readme.write_text(mine)
+        _run_sync(session, target, sync_root)
+        assert readme.read_text() == mine
+
+
+def test_a_cancel_request_stops_a_running_sync(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        original = SyncEngine._reconcile_moments
+
+        def cancelled_meanwhile(self):
+            with Session(engine_db) as other:
+                run = other.get(SyncRun, self.run.id)
+                run.cancel_requested_at = datetime.now(timezone.utc)
+                other.add(run)
+                other.commit()
+            self._save_progress()
+            original(self)
+
+        monkeypatch.setattr(SyncEngine, "_reconcile_moments", cancelled_meanwhile)
+        try:
+            _run_sync(session, target, sync_root)
+        except JobCancelledError:
+            pass
+        run = session.execute(select(SyncRun)).scalars().one()
+        session.refresh(run)
+        assert run.status == JobStatus.CANCELLED
+
+
+def test_a_moment_that_becomes_a_draft_mid_run_is_left_out(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture, target, sync_root, vault = _synced(tmp_path, session)
+        target.include_drafts = False
+        target.bump_config_generation()
+        original = MarkdownVaultBuilder.moment_ids_still_in_scope
+
+        def drafted_meanwhile(self, moment_ids):
+            entry = session.execute(
+                select(Entry).where(col(Entry.moment_id) == fixture["moment_a"].id)
+            ).scalars().one()
+            entry.is_draft = True
+            session.add(entry)
+            session.flush()
+            return original(self, moment_ids)
+
+        monkeypatch.setattr(MarkdownVaultBuilder, "moment_ids_still_in_scope", drafted_meanwhile)
+        _run_sync(session, target, sync_root)
+        notes = [p.read_text() for p in vault.glob("Moments/**/*.md")]
+        assert len(notes) == 2
+        assert not any("Dinner with family" in n for n in notes)

@@ -11,6 +11,7 @@ from app.services.markdown_vault.path_security import (
     atomic_write_bytes,
     check_folder_adoption,
     ensure_directory_tree,
+    is_journiv_temp_file,
     protected_directories,
     read_manifest,
     resolve_and_validate_target_path,
@@ -206,13 +207,56 @@ def test_atomic_write_overwrites_existing_file_atomically(tmp_path: Path):
     assert path.read_bytes() == b"new"
 
 
-def test_atomic_write_cleans_up_stale_temp_file(tmp_path: Path):
+def test_atomic_write_never_touches_a_file_that_only_looks_like_a_temp_file(tmp_path: Path):
     path = tmp_path / "note.md"
-    stale_tmp = tmp_path / f"note.md{'.journiv-tmp'}"
-    stale_tmp.write_text("stale partial write")
+    lookalike = tmp_path / "note.md.journiv-tmp"
+    lookalike.write_text("the user's own file")
     atomic_write_bytes(path, b"final content")
     assert path.read_bytes() == b"final content"
-    assert not stale_tmp.exists()
+    assert lookalike.read_text() == "the user's own file"
+    assert not any(is_journiv_temp_file(p) for p in tmp_path.iterdir())
+
+
+def test_only_journivs_random_temp_names_count_as_leftovers():
+    assert is_journiv_temp_file(Path(".note.md.0123456789abcdef.journiv-tmp"))
+    assert not is_journiv_temp_file(Path("note.md.journiv-tmp"))
+    assert not is_journiv_temp_file(Path(".note.md.journiv-tmp"))
+
+
+def test_resolving_refuses_a_symlink_on_the_way_to_the_vault(tmp_path: Path):
+    root = tmp_path / "sync"
+    (root / "elsewhere").mkdir(parents=True)
+    (root / "vault").symlink_to(root / "elsewhere", target_is_directory=True)
+    with pytest.raises(SyncPathError):
+        resolve_and_validate_target_path(str(root), "vault")
+
+
+def test_a_linked_manifest_does_not_prove_ownership(tmp_path: Path):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    write_manifest(_mkdir(elsewhere), target_id=TARGET_ID, schema_version=1, generated_at="x")
+    (vault / ".journiv").symlink_to(elsewhere / ".journiv", target_is_directory=True)
+    assert read_manifest(vault) is None
+    with pytest.raises(SyncPathError):
+        check_folder_adoption(vault, TARGET_ID)
+
+
+def test_a_failed_first_manifest_write_leaves_the_folder_adoptable(tmp_path: Path):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    with patch(
+        "app.services.markdown_vault.path_security.atomic_write_bytes", side_effect=OSError(28, "No space left")
+    ):
+        with pytest.raises(OSError):
+            write_manifest(vault, target_id=TARGET_ID, schema_version=1, generated_at="x")
+    assert list(vault.iterdir()) == []
+    check_folder_adoption(vault, TARGET_ID)
+
+
+def _mkdir(path: Path) -> Path:
+    path.mkdir()
+    return path
 
 
 # --- directory tree creation --------------------------------------------------
@@ -304,10 +348,15 @@ def test_write_manifest_refuses_a_symlinked_journiv_folder(tmp_path: Path):
 def test_atomic_copy_keeps_the_times_but_not_the_permissions(tmp_path: Path):
     source = tmp_path / "photo.jpg"
     source.write_bytes(b"jpeg")
-    source.chmod(0o600)
+    source.chmod(0o400)
     os.utime(source, ns=(1_000_000_000, 2_000_000_000))
     dest = tmp_path / "copy.jpg"
 
-    atomic_copy_file(source, dest)
+    previous = os.umask(0o022)
+    try:
+        atomic_copy_file(source, dest)
+    finally:
+        os.umask(previous)
     assert dest.stat().st_mtime_ns == 2_000_000_000
-    assert dest.stat().st_mode & 0o777 != 0o600
+    # Created as 0644 under a 022 umask, not copied from the 0400 source.
+    assert dest.stat().st_mode & 0o777 == 0o644

@@ -56,7 +56,6 @@ def upgrade() -> None:
             server_default="copy",
             nullable=False,
         ),
-        sa.Column("include_immich_originals", sa.Boolean(), nullable=False),
         sa.Column(
             "deletion_mode",
             sa.Enum("delete", "archive", name="sync_deletion_mode_enum"),
@@ -112,6 +111,7 @@ def upgrade() -> None:
         sa.Column("media_copied", sa.Integer(), nullable=False),
         sa.Column("media_bytes", sa.BigInteger(), nullable=False),
         sa.Column("heartbeat_at", sa.DateTime(), nullable=True),
+        sa.Column("cancel_requested_at", sa.DateTime(), nullable=True),
         sa.Column("result_data", sa.JSON(), nullable=True),
         sa.Column("warnings", sa.JSON(), nullable=True),
         sa.Column("errors", sa.JSON(), nullable=True),

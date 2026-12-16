@@ -63,6 +63,9 @@ class MediaFingerprintInput:
     external_asset_id: Optional[str]
     # Pre-resolved by resolve_media_content_identity; a JSON-serializable value.
     content_identity: Any
+    # Whether the local file is there to copy: a restored file must make the
+    # note (and its media) sync again, though its checksum is unchanged.
+    source_available: bool = True
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,9 @@ class MomentFingerprintInput:
     moods: Tuple[EntityFingerprintRef, ...] = ()
     activities: Tuple[EntityFingerprintRef, ...] = ()
     journal: Optional[EntityFingerprintRef] = None
+    # The note shows the primary mood by name, and it need not be among
+    # `moods` (those are only the linked ones).
+    primary_mood: Optional[EntityFingerprintRef] = None
     goal_logs: Tuple[GoalLogFingerprintInput, ...] = ()
     prompt_text: Optional[str] = None
 
@@ -161,6 +167,7 @@ def _media_dict(m: MediaFingerprintInput) -> Dict[str, Any]:
         "external_provider": m.external_provider,
         "external_asset_id": m.external_asset_id,
         "content_identity": m.content_identity,
+        "source_available": m.source_available,
     }
 
 
@@ -205,6 +212,7 @@ def build_fingerprint_document(m: MomentFingerprintInput) -> Dict[str, Any]:
         "moods": _sorted_entity_refs(m.moods),
         "activities": _sorted_entity_refs(m.activities),
         "journal": _entity_ref_dict(m.journal) if m.journal else None,
+        "primary_mood": _entity_ref_dict(m.primary_mood) if m.primary_mood else None,
         "goal_logs": [
             {
                 "id": str(g.goal_log_id),

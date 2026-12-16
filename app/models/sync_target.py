@@ -66,7 +66,6 @@ class SyncTarget(BaseModel, table=True):
         default=SyncMediaMode.COPY,
         sa_column=_enum_column(SyncMediaMode, name="sync_media_mode_enum", default=SyncMediaMode.COPY.value),
     )
-    include_immich_originals: bool = Field(default=True, nullable=False)
 
     deletion_mode: SyncDeletionMode = Field(
         default=SyncDeletionMode.DELETE,
@@ -120,7 +119,6 @@ class SyncTarget(BaseModel, table=True):
             "include_archived": self.include_archived,
             "include_entryless": self.include_entryless,
             "media_mode": self.media_mode.value,
-            "include_immich_originals": self.include_immich_originals,
             "generate_stubs": self.generate_stubs,
             "generate_base": self.generate_base,
             "generate_readme": self.generate_readme,

@@ -54,7 +54,7 @@ export function RootedPathField({
       </InputGroup>
       {invalid ? (
         <FieldError>{error}</FieldError>
-      ) : value.trim() ? (
+      ) : value.trim() && !error ? (
         <p className="jv-rooted-path-field__ok">
           <CheckIcon aria-hidden="true" size={14} />
           Inside the allowed folder

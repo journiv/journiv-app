@@ -439,3 +439,124 @@ async def test_delete_with_files_removes_only_journivs_files(sync_env, monkeypat
         assert not (vault / ".journiv").exists()
         assert not (vault / "README.md").exists()
         assert [p for p in vault.rglob("*") if p.is_file()] == [mine]
+
+
+@pytest.mark.asyncio
+async def test_cancelling_a_running_sync_waits_for_the_worker(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+        target_id = UUID(created.id)
+        session.add(SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id,
+            status=JobStatus.RUNNING, trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL,
+        ))
+        session.commit()
+
+        cancelled = await cancel_sync_run(target_id, fixture["user"], session)
+        # Still the folder's run until its worker stops: nothing else may start.
+        assert cancelled.status == JobStatus.RUNNING
+        assert cancelled.cancel_requested is True
+        with pytest.raises(HTTPException) as exc_info:
+            await sync_now(target_id, fixture["user"], session)
+        assert exc_info.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_leaves_a_folder_that_is_not_this_syncs_vault(sync_env, monkeypatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        manifest = sync_env / "vault" / ".journiv" / "manifest.json"
+        manifest.write_text(manifest.read_text().replace(str(target_id), "00000000-0000-0000-0000-000000000000"))
+
+        with pytest.raises(HTTPException) as exc_info:
+            await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+        assert exc_info.value.status_code == 409
+        assert (sync_env / "vault" / "README.md").exists()
+        assert manifest.exists()
+        assert session.get(SyncTarget, target_id) is not None
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_keeps_the_sync_when_a_file_cannot_be_removed(sync_env, monkeypatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+
+        def refuse(self, *args, **kwargs):
+            raise PermissionError(13, "Permission denied")
+
+        monkeypatch.setattr(Path, "unlink", refuse)
+        with pytest.raises(HTTPException) as exc_info:
+            await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+        monkeypatch.undo()
+        assert exc_info.value.status_code == 409
+        assert session.get(SyncTarget, target_id) is not None
+        assert (sync_env / "vault" / ".journiv").exists()
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_of_a_never_synced_folder_leaves_its_metadata(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        other_meta = sync_env / "vault" / ".journiv"
+        other_meta.mkdir(parents=True)
+        (other_meta / "manifest.json").write_text('{"journiv_schema": 1, "target_id": "someone-else"}')
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+
+        await delete_sync_target(UUID(created.id), fixture["user"], session, delete_files=True)
+        assert (other_meta / "manifest.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_a_sync_that_cannot_reach_a_worker_does_not_block_the_next(sync_env, monkeypatch):
+    from app.api.v1.endpoints import sync_targets as endpoints
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+        target_id = UUID(created.id)
+        monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+        monkeypatch.setattr(settings, "environment", "development")
+        monkeypatch.setattr(settings, "celery_broker_url", "redis://broker.example.com:6379/0")
+
+        def unreachable(*_args, **_kwargs):
+            raise ConnectionError("broker down")
+
+        monkeypatch.setattr(endpoints.process_sync_run, "delay", unreachable)
+        with pytest.raises(HTTPException) as exc_info:
+            await sync_now(target_id, fixture["user"], session)
+        assert exc_info.value.status_code == 503
+        run = session.execute(select(SyncRun)).scalars().one()
+        session.refresh(run)
+        assert run.status == JobStatus.FAILED
+
+
+@pytest.mark.asyncio
+async def test_moving_the_vault_clears_the_old_folders_results(sync_env, monkeypatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        assert session.get(SyncTarget, target_id).last_success_at is not None
+
+        moved = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(relative_path="elsewhere"), fixture["user"], session
+        )
+        assert moved.last_success_at is None
+        assert moved.note_count == 0

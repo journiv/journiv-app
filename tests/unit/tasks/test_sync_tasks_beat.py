@@ -302,3 +302,36 @@ def test_reaping_leaves_a_run_that_finished_meanwhile(sync_env, monkeypatch: pyt
 
     with Session(engine) as session:
         assert session.get(SyncRun, run_id).status == JobStatus.COMPLETED
+
+
+def test_a_run_queued_before_sync_was_turned_off_does_not_start(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine, target_id, user_id = _setup_target(monkeypatch)
+    run_id = _add_run(engine, target_id, user_id, JobStatus.PENDING)
+    with Session(engine) as session:
+        target = session.get(SyncTarget, target_id)
+        target.enabled = False
+        session.add(target)
+        session.commit()
+
+    assert sync_tasks.process_sync_run(str(run_id)) == {"status": "cancelled"}
+    assert not (sync_env / "vault").exists()
+
+
+def test_tick_fails_a_run_it_could_not_hand_to_a_worker(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    monkeypatch.setattr(sync_tasks, "engine", engine)
+
+    def unreachable(run_id):
+        raise ConnectionError("broker down")
+
+    monkeypatch.setattr(sync_tasks.process_sync_run, "delay", unreachable)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        session.add(_make_target(fixture, schedule=SyncSchedule.EVERY_5_MIN))
+        session.commit()
+
+    assert sync_tasks.tick_scheduled_targets() == {"enqueued": 0}
+    with Session(engine) as session:
+        run = session.execute(select(SyncRun)).scalars().one()
+        assert run.status == JobStatus.FAILED

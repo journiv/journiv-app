@@ -32,10 +32,17 @@ from app.schemas.sync_target import (
     SyncTargetUpdateRequest,
 )
 from app.services.markdown_vault.path_security import (
+    MANIFEST_DIRNAME,
     SyncPathError,
     is_contained,
+    read_manifest,
     resolve_and_validate_target_path,
     validate_relative_subpath,
+)
+from app.services.markdown_vault.run_control import (
+    NOT_DELIVERED_MESSAGE,
+    fail_undelivered_run,
+    lock_target,
 )
 from app.tasks.sync_tasks import process_sync_run
 
@@ -72,7 +79,6 @@ def _to_target_response(t: SyncTarget) -> SyncTargetResponse:
         include_archived=t.include_archived,
         include_entryless=t.include_entryless,
         media_mode=t.media_mode,
-        include_immich_originals=t.include_immich_originals,
         deletion_mode=t.deletion_mode,
         generate_stubs=t.generate_stubs,
         generate_base=t.generate_base,
@@ -113,6 +119,7 @@ def _to_run_response(r: SyncRun) -> SyncRunResponse:
         started_at=r.started_at,
         completed_at=r.completed_at,
         created_at=r.created_at,
+        cancel_requested=r.cancel_requested_at is not None,
     )
 
 
@@ -125,11 +132,16 @@ def _get_owned_target(session: Session, target_id: UUID, user: User) -> SyncTarg
     return target
 
 
-async def _enqueue_run(run: SyncRun) -> None:
+async def _enqueue_run(session: Session, run: SyncRun) -> None:
     if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
         process_sync_run(str(run.id))
     elif settings.celery_broker_url:
-        process_sync_run.delay(str(run.id))
+        try:
+            process_sync_run.delay(str(run.id))
+        except Exception as exc:
+            log_error(exc, sync_run_id=str(run.id), context="sync_run_dispatch")
+            fail_undelivered_run(session, run.id)
+            raise HTTPException(status_code=503, detail=NOT_DELIVERED_MESSAGE) from None
     else:
         # No worker: run it here, off the event loop so other requests go on.
         await run_in_threadpool(process_sync_run, str(run.id))
@@ -171,10 +183,13 @@ def _active_run(session: Session, target: SyncTarget) -> Optional[SyncRun]:
 def _create_run(
     session: Session, target: SyncTarget, *, trigger: SyncRunTrigger, mode: SyncRunMode
 ) -> SyncRun:
+    lock_target(session, target)
     if not target.enabled:
+        session.rollback()
         raise HTTPException(status_code=409, detail="Markdown sync is turned off. Turn it on to sync.")
     busy = HTTPException(status_code=409, detail="A sync run is already in progress for this target")
     if _active_run(session, target) is not None:
+        session.rollback()
         raise busy
 
     run = SyncRun(
@@ -233,7 +248,6 @@ async def create_sync_target(
         include_archived=payload.include_archived,
         include_entryless=payload.include_entryless,
         media_mode=payload.media_mode,
-        include_immich_originals=payload.include_immich_originals,
         deletion_mode=payload.deletion_mode,
         generate_stubs=payload.generate_stubs,
         generate_base=payload.generate_base,
@@ -292,8 +306,11 @@ async def update_sync_target(
     if "journal_ids" in updates:
         updates["journal_ids"] = _validated_journal_ids(session, current_user, updates["journal_ids"])
 
+    # Held until commit, so no run starts with the old settings meanwhile.
+    lock_target(session, target)
     changed = {key for key, value in updates.items() if getattr(target, key) != value}
     if changed - _SAFE_DURING_RUN and _active_run(session, target) is not None:
+        session.rollback()
         raise HTTPException(
             status_code=409,
             detail="Wait for the current sync to finish, or cancel it, before changing these settings.",
@@ -315,6 +332,13 @@ async def update_sync_target(
         for row in tracked:
             session.delete(row)
         target.relative_path = updates.pop("relative_path")
+        # The old folder's results say nothing about the new one.
+        target.last_success_at = None
+        target.last_full_verify_at = None
+        target.last_error = None
+        target.last_error_at = None
+        target.note_count = 0
+        target.media_bytes = 0
     updates.pop("relative_path", None)
 
     before = target.to_config_snapshot()
@@ -343,30 +367,80 @@ async def delete_sync_target(
 ):
     target = _get_owned_target(session, target_id, current_user)
 
+    lock_target(session, target)
     if _active_run(session, target) is not None:
+        session.rollback()
         raise HTTPException(status_code=409, detail="Cannot delete a target with a sync run in progress")
 
     if delete_files and settings.sync_root:
-        try:
-            target_dir = resolve_and_validate_target_path(settings.sync_root, target.relative_path)
-            tracked = session.execute(
-                select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
-            ).scalars().all()
-            for row in tracked:
-                # Only files still inside the vault: a folder swapped for a
-                # symlink must not send the delete elsewhere.
-                if is_contained(target_dir, row.relative_path):
-                    (target_dir / row.relative_path).unlink(missing_ok=True)
-            manifest_dir = target_dir / ".journiv"
-            if manifest_dir.is_dir():
-                shutil.rmtree(manifest_dir, ignore_errors=True)
-        except (SyncPathError, OSError) as exc:
-            log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
+        _delete_vault_files(session, target, settings.sync_root)
 
     session.delete(target)
     session.commit()
     log_user_action(current_user.email, f"deleted sync target {target.id}", request_id=None)
     return None
+
+
+def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) -> None:
+    """
+    Remove the files this target wrote. Only from a folder whose manifest
+    names this target, so another vault's files and metadata are never
+    touched. When something can't be removed the target is kept, with its
+    list of files, so the delete can be tried again.
+    """
+    tracked = session.execute(
+        select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
+    ).scalars().all()
+    keep_target = HTTPException(
+        status_code=409,
+        detail=(
+            "The vault's files could not all be removed, so the sync was kept. "
+            "Check the folder and try again, or delete the sync and keep its files."
+        ),
+    )
+    try:
+        target_dir = resolve_and_validate_target_path(sync_root, target.relative_path)
+    except SyncPathError as exc:
+        log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
+        if tracked:
+            session.rollback()
+            raise keep_target from None
+        return
+    if not target_dir.is_dir():
+        if tracked:
+            session.rollback()
+            raise keep_target
+        return
+    manifest = read_manifest(target_dir)
+    if manifest is None or manifest.target_id != str(target.id):
+        if not tracked:
+            return  # never synced here: nothing of Journiv's to remove
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "The folder isn't marked as this sync's vault, so its files were left alone. "
+                "Delete the sync and keep its files instead."
+            ),
+        )
+
+    failed = False
+    for row in tracked:
+        # Only files still inside the vault: a folder swapped for a
+        # symlink must not send the delete elsewhere.
+        if not is_contained(target_dir, row.relative_path):
+            continue
+        try:
+            (target_dir / row.relative_path).unlink(missing_ok=True)
+        except OSError as exc:
+            log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
+            failed = True
+    if failed:
+        session.rollback()
+        raise keep_target
+    manifest_dir = target_dir / MANIFEST_DIRNAME
+    if manifest_dir.is_dir() and not manifest_dir.is_symlink():
+        shutil.rmtree(manifest_dir, ignore_errors=True)
 
 
 @router.post("/{target_id}/sync", response_model=SyncRunResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -378,7 +452,7 @@ async def sync_now(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL)
-    await _enqueue_run(run)
+    await _enqueue_run(session, run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered sync for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -393,7 +467,7 @@ async def rebuild_vault(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.REBUILD, mode=SyncRunMode.FULL)
-    await _enqueue_run(run)
+    await _enqueue_run(session, run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered rebuild for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -409,7 +483,7 @@ async def verify_vault(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.VERIFY, mode=SyncRunMode.VERIFY)
-    await _enqueue_run(run)
+    await _enqueue_run(session, run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered verify for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -427,14 +501,24 @@ async def cancel_sync_run(
     if run is None:
         raise not_running
 
-    # Conditional: a run that finished meanwhile keeps its real result.
+    # Conditional: a run that finished meanwhile keeps its real result. A
+    # queued run is cancelled at once; a run already writing is asked to
+    # stop, and keeps the folder until its worker has.
     now = utc_now()
-    result = session.execute(
-        update(SyncRun)
-        .where(col(SyncRun.id) == run.id, col(SyncRun.status).in_(_ACTIVE_STATUSES))
-        .values(status=JobStatus.CANCELLED, completed_at=now)
-        .execution_options(synchronize_session=False)
-    )
+    if run.status == JobStatus.PENDING:
+        result = session.execute(
+            update(SyncRun)
+            .where(col(SyncRun.id) == run.id, col(SyncRun.status) == JobStatus.PENDING)
+            .values(status=JobStatus.CANCELLED, completed_at=now)
+            .execution_options(synchronize_session=False)
+        )
+    else:
+        result = session.execute(
+            update(SyncRun)
+            .where(col(SyncRun.id) == run.id, col(SyncRun.status) == JobStatus.RUNNING)
+            .values(cancel_requested_at=now)
+            .execution_options(synchronize_session=False)
+        )
     if getattr(result, "rowcount", 0) != 1:
         session.rollback()
         raise not_running

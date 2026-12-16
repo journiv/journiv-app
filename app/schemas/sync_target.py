@@ -29,7 +29,6 @@ class SyncTargetCreateRequest(BaseModel):
     include_archived: bool = True
     include_entryless: bool = True
     media_mode: SyncMediaMode = SyncMediaMode.COPY
-    include_immich_originals: bool = True
     deletion_mode: SyncDeletionMode = SyncDeletionMode.DELETE
     generate_stubs: bool = True
     generate_base: bool = True
@@ -47,7 +46,6 @@ class SyncTargetUpdateRequest(BaseModel):
     include_archived: Optional[bool] = None
     include_entryless: Optional[bool] = None
     media_mode: Optional[SyncMediaMode] = None
-    include_immich_originals: Optional[bool] = None
     deletion_mode: Optional[SyncDeletionMode] = None
     generate_stubs: Optional[bool] = None
     generate_base: Optional[bool] = None
@@ -66,7 +64,6 @@ class SyncTargetResponse(BaseModel):
     include_archived: bool
     include_entryless: bool
     media_mode: SyncMediaMode
-    include_immich_originals: bool
     deletion_mode: SyncDeletionMode
     generate_stubs: bool
     generate_base: bool
@@ -105,6 +102,8 @@ class SyncRunResponse(BaseModel):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     created_at: datetime
+    # Cancelled while writing; the run ends as cancelled once the worker stops.
+    cancel_requested: bool = False
 
 
 class SyncTargetStatusResponse(BaseModel):

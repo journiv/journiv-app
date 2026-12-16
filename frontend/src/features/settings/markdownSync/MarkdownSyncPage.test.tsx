@@ -65,7 +65,6 @@ function target(over: Partial<SyncTargetResponse> = {}): SyncTargetResponse {
     include_archived: true,
     include_entryless: true,
     media_mode: "copy",
-    include_immich_originals: true,
     deletion_mode: "delete",
     generate_stubs: true,
     generate_base: true,
@@ -384,5 +383,100 @@ describe("Settings · Markdown sync", () => {
     expect(await page.findByText("4 of 10 items")).toBeTruthy();
     await user.click(page.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(api.cancelSyncRun).toHaveBeenCalledWith("t1"));
+  });
+
+  it("shows Stopping… while a cancelled run's worker winds down", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([target()]);
+    const stoppingRun = run({ status: "running", cancel_requested: true });
+    vi.mocked(api.syncStatus).mockResolvedValue(
+      status({ current_run: stoppingRun }),
+    );
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([stoppingRun]));
+
+    const page = await view();
+
+    const button = await page.findByRole("button", { name: "Stopping…" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows only the latest action's failure", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([target()]);
+    vi.mocked(api.syncStatus).mockResolvedValue(status());
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+    vi.mocked(api.syncNow).mockRejectedValue(
+      new ApiError("A sync run is already in progress for this target", {
+        status: 409,
+        body: { detail: "A sync run is already in progress for this target" },
+      }),
+    );
+    vi.mocked(api.verifyVault).mockResolvedValue(
+      run({ trigger: "verify", mode: "verify" }),
+    );
+
+    const page = await view();
+
+    await user.click(await page.findByRole("button", { name: "Sync now" }));
+    expect(
+      await page.findByText(
+        "A sync run is already in progress for this target",
+      ),
+    ).toBeTruthy();
+    await user.click(page.getByRole("button", { name: "Verify vault" }));
+    await waitFor(() =>
+      expect(
+        page.queryByText("A sync run is already in progress for this target"),
+      ).toBeNull(),
+    );
+  });
+
+  it("offers a retry when the journals can't be loaded", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([target()]);
+    vi.mocked(api.syncStatus).mockResolvedValue(status());
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+    vi.mocked(api.journals).mockRejectedValue(new Error("offline"));
+
+    const page = await view();
+
+    await user.click(
+      await page.findByRole("radio", { name: /Choose journals/ }),
+    );
+    expect(
+      await page.findByText("Your journals couldn’t be loaded."),
+    ).toBeTruthy();
+    expect(page.queryByText("You have no journals to sync.")).toBeNull();
+  });
+
+  it("never marks an invalid folder as allowed", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([]);
+
+    const page = await view();
+
+    await user.type(
+      await page.findByPlaceholderText("ObsidianVault/Journiv"),
+      "../escape",
+    );
+    expect(page.queryByText("Inside the allowed folder")).toBeNull();
+  });
+
+  it("hides Markdown sync from the settings list when it isn't set up", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(false));
+    vi.mocked(api.syncTargets).mockResolvedValue([]);
+
+    const page = await view();
+
+    await page.findByText("Markdown sync isn’t enabled on this instance");
+    const nav = page.getAllByRole("navigation", { name: "Settings sections" });
+    for (const list of nav) {
+      expect(
+        within(list).queryByRole("link", { name: "Markdown sync" }),
+      ).toBeNull();
+    }
   });
 });

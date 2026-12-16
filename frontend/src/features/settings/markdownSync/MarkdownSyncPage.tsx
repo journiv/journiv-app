@@ -73,7 +73,6 @@ type FormState = {
   includeArchived: boolean;
   includeEntryless: boolean;
   mediaMode: SyncMediaMode;
-  includeImmichOriginals: boolean;
   deletionMode: SyncDeletionMode;
   generateStubs: boolean;
   generateBase: boolean;
@@ -91,7 +90,6 @@ function seedFrom(target: SyncTargetResponse | undefined): FormState {
     includeArchived: target?.include_archived ?? true,
     includeEntryless: target?.include_entryless ?? true,
     mediaMode: target?.media_mode ?? "copy",
-    includeImmichOriginals: target?.include_immich_originals ?? true,
     deletionMode: target?.deletion_mode ?? "delete",
     generateStubs: target?.generate_stubs ?? true,
     generateBase: target?.generate_base ?? true,
@@ -182,10 +180,14 @@ export function MarkdownSyncPage() {
 
   // A finished run changes the target too (last synced, counts, errors):
   // refresh it when the run stops, not only when an action starts one.
-  const statusRunActive = isActive(status.data?.current_run?.status);
-  const wasRunActive = useRef(statusRunActive);
+  // Keyed on the last finished run, so a run that started and ended between
+  // two polls (a scheduled one, or a quick one) still counts.
+  const lastRunKey = status.data?.last_run
+    ? `${status.data.last_run.id}:${status.data.last_run.status}`
+    : null;
+  const seenLastRun = useRef(lastRunKey);
   useEffect(() => {
-    if (wasRunActive.current && !statusRunActive) {
+    if (lastRunKey !== seenLastRun.current) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.syncTargets });
       if (existingTarget) {
         void queryClient.invalidateQueries({
@@ -193,9 +195,11 @@ export function MarkdownSyncPage() {
         });
       }
     }
-    wasRunActive.current = statusRunActive;
-  }, [statusRunActive, existingTarget, queryClient]);
+    seenLastRun.current = lastRunKey;
+  }, [lastRunKey, existingTarget, queryClient]);
 
+  const snapshotRef = useRef("");
+  snapshotRef.current = snapshot(form);
   const pathError = validateSyncRelativePath(form.relativePath);
   const journalGroups = useMemo(
     () => groupJournals(journals.data ?? []),
@@ -233,7 +237,6 @@ export function MarkdownSyncPage() {
         include_archived: form.includeArchived,
         include_entryless: form.includeEntryless,
         media_mode: form.mediaMode,
-        include_immich_originals: form.includeImmichOriginals,
         deletion_mode: form.deletionMode,
         generate_stubs: form.generateStubs,
         generate_base: form.generateBase,
@@ -243,7 +246,15 @@ export function MarkdownSyncPage() {
         ? api.updateSyncTarget(existingTarget.id, body)
         : api.createSyncTarget(body);
     },
-    onSuccess: () => invalidateTarget(),
+    onMutate: () => ({ submitted: snapshot(form) }),
+    onSuccess: (saved, _variables, context) => {
+      // Take the saved values (a trimmed folder, say), unless the form was
+      // edited again while saving.
+      if (context && snapshotRef.current === context.submitted) {
+        setForm(seedFrom(saved));
+      }
+      return invalidateTarget();
+    },
   });
 
   useSettingsForm({
@@ -254,12 +265,20 @@ export function MarkdownSyncPage() {
     label: existingTarget ? "Save changes" : "Turn on Markdown sync",
   });
 
+  // Only the latest action's failure is shown; starting another clears it.
+  const [actionError, setActionError] = useState<unknown>(null);
+  const actionHandlers = {
+    onMutate: () => setActionError(null),
+    onError: (error: unknown) => setActionError(error),
+  };
   const syncNow = useMutation({
     mutationFn: () => api.syncNow(existingTarget?.id ?? ""),
+    ...actionHandlers,
     onSuccess: () => invalidateTarget(),
   });
   const verifyVault = useMutation({
     mutationFn: () => api.verifyVault(existingTarget?.id ?? ""),
+    ...actionHandlers,
     onSuccess: () => invalidateTarget(),
   });
   const rebuildVault = useMutation({
@@ -272,6 +291,8 @@ export function MarkdownSyncPage() {
   const cancelRun = useMutation({
     mutationFn: () => api.cancelSyncRun(existingTarget?.id ?? ""),
     onSuccess: () => invalidateTarget(),
+    // "Nothing in progress": the run ended meanwhile; show how it ended.
+    onError: () => invalidateTarget(),
   });
 
   if (config.isLoading || targets.isLoading) {
@@ -317,7 +338,8 @@ export function MarkdownSyncPage() {
         status.data?.last_run ?? undefined,
       )
     : null;
-  const startError = syncNow.error ?? verifyVault.error ?? rebuildVault.error;
+  const startError = actionError;
+  const stopping = cancelRun.isPending || currentRun?.cancel_requested === true;
 
   return (
     <div className="jv-settings__body">
@@ -415,6 +437,16 @@ export function MarkdownSyncPage() {
           {form.scope === "journal" ? (
             journals.isLoading ? (
               <p className="jv-caption">Loading journals…</p>
+            ) : journals.isError && !journals.data ? (
+              <div className="jv-settings__alert" role="alert">
+                <p className="m-0">Your journals couldn’t be loaded.</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => void journals.refetch()}
+                >
+                  Try again
+                </Button>
+              </div>
             ) : journalGroups.active.length + journalGroups.archived.length ===
               0 ? (
               <p className="jv-caption">You have no journals to sync.</p>
@@ -534,7 +566,9 @@ export function MarkdownSyncPage() {
                     <FieldTitle>Link when possible</FieldTitle>
                     <FieldDescription>
                       Saves space on the same device; falls back to copying
-                      across devices.
+                      across devices. A linked photo is the same file as
+                      Journiv’s, so editing it in the vault changes it in
+                      Journiv too. Switching back to Copy replaces the links.
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -552,23 +586,6 @@ export function MarkdownSyncPage() {
               </FieldLabel>
             </RadioGroup>
           </FieldSet>
-        </SettingsRow>
-
-        <SettingsRow
-          label="Fetch Immich originals for link-only photos"
-          htmlFor="sync-immich-originals"
-          inline
-        >
-          <Switch
-            id="sync-immich-originals"
-            checked={form.includeImmichOriginals}
-            onCheckedChange={(checked) =>
-              setForm((prev) => ({
-                ...prev,
-                includeImmichOriginals: checked === true,
-              }))
-            }
-          />
         </SettingsRow>
 
         <SettingsRow label="When a Moment is deleted in Journiv">
@@ -699,10 +716,10 @@ export function MarkdownSyncPage() {
               />
               <Button
                 variant="secondary"
-                disabled={cancelRun.isPending}
+                disabled={stopping}
                 onClick={() => cancelRun.mutate()}
               >
-                {cancelRun.isPending ? "Cancelling…" : "Cancel"}
+                {stopping ? "Stopping…" : "Cancel"}
               </Button>
             </div>
           ) : null}
@@ -728,6 +745,15 @@ export function MarkdownSyncPage() {
                 The last run failed: {existingTarget.last_error}
               </AlertDescription>
             </Alert>
+          ) : null}
+
+          {cancelRun.error && !stopping ? (
+            <p className="jv-settings__alert" role="alert">
+              {refusalMessage(
+                cancelRun.error,
+                "The sync couldn’t be cancelled. Try again.",
+              )}
+            </p>
           ) : null}
 
           {syncOff ? (
@@ -771,7 +797,16 @@ export function MarkdownSyncPage() {
         confirmLabel="Rebuild vault"
         pending={rebuildVault.isPending}
         onConfirm={() => rebuildVault.mutate()}
-      />
+      >
+        {rebuildVault.error ? (
+          <p className="jv-settings__alert" role="alert">
+            {refusalMessage(
+              rebuildVault.error,
+              "The rebuild couldn’t be started. Try again.",
+            )}
+          </p>
+        ) : null}
+      </AppConfirmDialog>
     </div>
   );
 }

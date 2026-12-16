@@ -7,7 +7,7 @@ notes, and Moment notes with their media. It writes no files itself.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Set
 from uuid import UUID
 
 from sqlalchemy import or_
@@ -268,6 +268,16 @@ class MarkdownVaultBuilder:
             )
         return query
 
+    def moment_ids_still_in_scope(self, moment_ids: List[UUID]) -> Set[UUID]:
+        """
+        Of `moment_ids`, those still in scope now: a Moment can become a
+        draft, or its journal archived, after the run listed it.
+        """
+        if not moment_ids:
+            return set()
+        query = self._scoped_moment_query().where(col(Moment.id).in_(moment_ids))
+        return {row[0] for row in self.db.execute(query).all()}
+
     def _resolve_moment_paths(self) -> Dict[UUID, str]:
         """
         One narrow pass over every in-scope Moment (id, occurred timestamp,
@@ -362,6 +372,15 @@ class MarkdownVaultBuilder:
     # -- fingerprinting (Markdown Sync) ----------------------------------------------
 
     @staticmethod
+    def _media_source_available(media) -> bool:
+        if not media.file_path:
+            return False
+        try:
+            return (Path(settings.media_root) / media.file_path).is_file()
+        except OSError:
+            return False
+
+    @staticmethod
     def _stat_media_source(media) -> Optional[tuple]:
         """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
         if not media.file_path:
@@ -427,6 +446,7 @@ class MarkdownVaultBuilder:
                     external_asset_id=media.external_asset_id,
                     external_created_at=media.external_created_at,
                 ),
+                source_available=self._media_source_available(media),
             )
             for media in media_rows
         )
@@ -463,6 +483,7 @@ class MarkdownVaultBuilder:
             moods=tuple(_entity_ref(r) for r in refs.moods),
             activities=tuple(_entity_ref(r) for r in refs.activities),
             journal=_optional_entity_ref(refs.journal),
+            primary_mood=_optional_entity_ref(refs.primary_mood),
             goal_logs=tuple(
                 GoalLogFingerprintInput(
                     goal_log_id=log.id,

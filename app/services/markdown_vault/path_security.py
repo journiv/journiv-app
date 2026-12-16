@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
@@ -21,6 +22,9 @@ from app.core.config import settings
 MANIFEST_DIRNAME = ".journiv"
 MANIFEST_FILENAME = "manifest.json"
 TEMP_FILE_SUFFIX = ".journiv-tmp"
+# `.<name>.<16 hex>.journiv-tmp`: random, so a file of the user's never
+# matches, and created with O_EXCL, so Journiv never writes through one.
+TEMP_FILE_RE = re.compile(r"^\..+\.[0-9a-f]{16}" + re.escape(TEMP_FILE_SUFFIX) + "$")
 
 _VALID_SEGMENT_RE = re.compile(r"^[^\x00]+$")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -104,6 +108,13 @@ def resolve_and_validate_target_path(
     """
     normalized = validate_relative_subpath(relative_path)
     root = Path(sync_root).resolve()
+    # A folder on the way swapped for a symlink would resolve somewhere
+    # else, even inside the root, and look empty or adoptable there.
+    current = root
+    for part in normalized.split("/"):
+        current = current / part
+        if current.is_symlink():
+            raise SyncPathError("That folder is a link to somewhere else. Choose a real folder.")
     candidate = (root / normalized).resolve()
 
     if not candidate.is_relative_to(root):
@@ -132,8 +143,10 @@ class ManifestInfo:
 
 
 def read_manifest(target_dir: Path) -> Optional[ManifestInfo]:
-    manifest_path = target_dir / MANIFEST_DIRNAME / MANIFEST_FILENAME
-    if not manifest_path.is_file():
+    manifest_dir = target_dir / MANIFEST_DIRNAME
+    manifest_path = manifest_dir / MANIFEST_FILENAME
+    # Only a manifest that is really in this folder proves it is Journiv's.
+    if manifest_dir.is_symlink() or manifest_path.is_symlink() or not manifest_path.is_file():
         return None
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -187,8 +200,10 @@ def write_manifest(target_dir: Path, *, target_id: UUID, schema_version: int, ge
     only the `.journiv` bookkeeping directory is ensured here.
     """
     manifest_dir = target_dir / MANIFEST_DIRNAME
+    created = False
     try:
         os.mkdir(manifest_dir)
+        created = True
     except FileExistsError:
         # A `.journiv` symlink would send the manifest outside the vault.
         if manifest_dir.is_symlink() or not manifest_dir.is_dir():
@@ -197,7 +212,17 @@ def write_manifest(target_dir: Path, *, target_id: UUID, schema_version: int, ge
         {"journiv_schema": schema_version, "target_id": str(target_id), "generated_at": generated_at},
         indent=2,
     )
-    atomic_write_bytes(manifest_dir / MANIFEST_FILENAME, payload.encode("utf-8"))
+    try:
+        atomic_write_bytes(manifest_dir / MANIFEST_FILENAME, payload.encode("utf-8"))
+    except BaseException:
+        # An empty `.journiv` left behind would make the folder look taken
+        # by someone else, and the retry would refuse it.
+        if created:
+            try:
+                manifest_dir.rmdir()
+            except OSError:
+                pass
+        raise
 
 
 def ensure_directory_tree(base: Path, path: Path) -> None:
@@ -240,6 +265,19 @@ def is_contained(target_dir: Path, relative_path: str) -> bool:
         return False
 
 
+_TEMP_FLAGS = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+
+
+def temp_path_for(path: Path) -> Path:
+    """A fresh random temp name beside `path`, which `is_journiv_temp_file` recognises."""
+    return path.with_name(f".{path.name}.{secrets.token_hex(8)}{TEMP_FILE_SUFFIX}")
+
+
+def is_journiv_temp_file(path: Path) -> bool:
+    """A temp file an interrupted Journiv write left behind."""
+    return TEMP_FILE_RE.match(path.name) is not None
+
+
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     """
     Write `data` to `path` atomically.
@@ -252,16 +290,10 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
     swapped directory symlink can still redirect the write — that residual
     window is accepted, not solved, here.
     """
-    tmp_path = path.with_name(f"{path.name}{TEMP_FILE_SUFFIX}")
-    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
-    if hasattr(os, "O_NOFOLLOW"):
-        flags |= os.O_NOFOLLOW
-
-    # Clear a stale temp file left by a crashed run before writing.
-    tmp_path.unlink(missing_ok=True)
-
+    tmp_path = temp_path_for(path)
+    # Outside the try: if this fails nothing was created, so nothing is removed.
+    fd = os.open(tmp_path, _TEMP_FLAGS, 0o644)
     try:
-        fd = os.open(tmp_path, flags, 0o644)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
             f.flush()
@@ -279,16 +311,12 @@ def atomic_copy_file(source: Path, path: Path, *, chunk_size: int = 1024 * 1024)
     symlink at the temp path is not followed, and `os.replace` replaces a
     symlink at `path` rather than writing through it.
     """
-    tmp_path = path.with_name(f"{path.name}{TEMP_FILE_SUFFIX}")
-    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
-    if hasattr(os, "O_NOFOLLOW"):
-        flags |= os.O_NOFOLLOW
-    tmp_path.unlink(missing_ok=True)
-
+    tmp_path = temp_path_for(path)
     digest = hashlib.sha256()
     size = 0
+    # Outside the try: if this fails nothing was created, so nothing is removed.
+    fd = os.open(tmp_path, _TEMP_FLAGS, 0o644)
     try:
-        fd = os.open(tmp_path, flags, 0o644)
         with os.fdopen(fd, "wb") as out, open(source, "rb") as src:
             while chunk := src.read(chunk_size):
                 digest.update(chunk)

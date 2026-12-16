@@ -65,6 +65,9 @@ class SyncRun(BaseModel, table=True):
     # Refreshed every few writes; a beat task reaps a run whose
     # heartbeat has gone stale.
     heartbeat_at: Optional[datetime] = Field(default=None)
+    # A cancel of a run already writing: it stays RUNNING, and keeps the
+    # folder, until the worker sees this and stops.
+    cancel_requested_at: Optional[datetime] = Field(default=None)
 
     result_data: Optional[Dict[str, Any]] = Field(default=None, sa_column=SQLModelColumn(JSON))
     warnings: Optional[List[str]] = Field(default=None, sa_column=SQLModelColumn(JSON))
