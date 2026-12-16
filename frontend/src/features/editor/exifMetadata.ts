@@ -1,4 +1,5 @@
 import { browserTimeZone } from "../../lib/datetime";
+import { getTimezoneOffset } from "date-fns-tz";
 
 export type PhotoExifSuggestion = {
   capturedAt?: { utc: string; timezone: string };
@@ -148,7 +149,13 @@ function capturedAt(
         localAsUtc - sign * (offsetHours * 60 + offsetMinutes) * 60_000,
       );
       if (Number.isFinite(utc.getTime())) {
-        return { utc: utc.toISOString(), timezone: offsetValue };
+        const browserZone = browserTimeZone();
+        const timezone =
+          getTimezoneOffset(browserZone, utc) ===
+          sign * (offsetHours * 60 + offsetMinutes) * 60_000
+            ? browserZone
+            : offsetValue;
+        return { utc: utc.toISOString(), timezone };
       }
     }
   }

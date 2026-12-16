@@ -20,6 +20,10 @@ import { FONT_OPTIONS } from "../../theme/fonts";
 import { parseThemeCss, ThemeParseError } from "../../theme/parseThemeCss";
 import type { BundledFont, TitleSize } from "../../theme/types";
 import { usePersonalization } from "../../theme/usePersonalization";
+import {
+  photoExifSuggestionsEnabled,
+  setPhotoExifSuggestionsEnabled,
+} from "../../../lib/photoExifPreference";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
@@ -59,6 +63,9 @@ export function PersonalizeSection() {
   const [importError, setImportError] = useState<MessageDescriptor | null>(
     null,
   );
+
+  const [exifSuggestions, setExifSuggestions] = useState(photoExifSuggestionsEnabled);
+  const [exifSettingsError, setExifSettingsError] = useState(false);
 
   useEffect(() => {
     setAccentText(p.theme.light.brand ?? "");
@@ -178,6 +185,31 @@ export function PersonalizeSection() {
         </NativeSelect>
       </SettingsRow>
 
+      <SettingsRow
+        label={t`Suggest photo date and location`}
+        description={t`Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion.`}
+        inline
+      >
+        <Switch
+          id="photo-exif-suggestions"
+          checked={exifSuggestions}
+          onCheckedChange={(checked) => {
+            const enabled = checked === true;
+            try {
+              setPhotoExifSuggestionsEnabled(enabled);
+              setExifSuggestions(enabled);
+              setExifSettingsError(false);
+            } catch {
+              setExifSettingsError(true);
+            }
+          }}
+        />
+        {exifSettingsError && (
+          <p className="jv-settings__alert" role="alert">
+            <Trans>This preference couldn’t be saved in this browser.</Trans>
+          </p>
+        )}
+      </SettingsRow>
       <SettingsRow
         label={t`Text size`}
         description={t`Reader and editor prose only.`}
