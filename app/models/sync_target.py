@@ -109,10 +109,9 @@ class SyncTarget(BaseModel, table=True):
 
     def to_config_snapshot(self) -> Dict[str, Any]:
         """
-        The subset of fields whose change must bump `config_generation`
-       . `deletion_mode`,
-        `schedule`, `enabled` and `relative_path` are deliberately excluded —
-        each has its own, different invalidation rule.
+        The subset of fields whose change must bump `config_generation`.
+        `deletion_mode`, `schedule`, `enabled` and `relative_path` are
+        deliberately excluded: each has its own, different invalidation rule.
         """
         return {
             "scope": self.scope.value,

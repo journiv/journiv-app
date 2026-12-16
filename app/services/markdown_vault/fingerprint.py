@@ -4,12 +4,12 @@ Per-Moment render-input fingerprint.
 Correctness rests on a fingerprint of the actual values that go into the
 rendered note — never on timestamps that stand in for them. `updated_at` is
 maintained ad-hoc across this codebase and a watermark built on it silently
-misses changes (see the boxed note in the plan); hashing the render inputs
+misses changes; hashing the render inputs
 themselves is correct by construction: identical inputs mean an identical
 note.
 
 This module hashes a single JSON document with `sort_keys=True`, which
-resolves the plan's per-field "canonical JSON" requirement for free: Postgres
+makes every nested object canonical in one pass: Postgres
 JSONB does not preserve object key order while SQLite does, so two backends
 can decode the same logical `content_delta` into differently-ordered dicts —
 but `sort_keys=True` re-sorts every nested object's keys at every level in
@@ -20,9 +20,11 @@ which is correct: it is semantically ordered data, not a set.
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any, Dict, Optional, Tuple
 from uuid import UUID
+
+from app.core.time_utils import ensure_utc
 
 # Two separate constants: a renderer fix must force a
 # re-render even though the fingerprint *definition* did not change, and a
@@ -36,7 +38,7 @@ RENDERER_VERSION = 1
 class EntityFingerprintRef:
     """
     A referenced Person/Tag/Journal/Mood/Activity. `stub_path` is the
-    *resolved* vault path (section 4.7) — not merely the id and name — so
+    *resolved* vault path — not merely the id and name — so
     that a stub collision fan-out (a second same-named entity appearing)
     changes the fingerprint of every Moment linking to the affected entity,
     even though that entity's own id and name are unchanged. Moods and
@@ -130,7 +132,7 @@ def resolve_media_content_identity(
         return {
             "external_asset_id": external_asset_id,
             "external_created_at": (
-                external_created_at.astimezone(timezone.utc).isoformat(timespec="microseconds")
+                ensure_utc(external_created_at).isoformat(timespec="microseconds")
                 if external_created_at
                 else None
             ),
@@ -219,7 +221,8 @@ def build_fingerprint_document(m: MomentFingerprintInput) -> Dict[str, Any]:
 
 def _json_default(value: Any) -> Any:
     if isinstance(value, datetime):
-        return value.astimezone(timezone.utc).isoformat(timespec="microseconds")
+        # Naive values are UTC here; astimezone() would read them as server-local.
+        return ensure_utc(value).isoformat(timespec="microseconds")
     if isinstance(value, UUID):
         return str(value)
     raise TypeError(f"Object of type {type(value)!r} is not fingerprint-serializable")

@@ -30,7 +30,11 @@ from app.models.enums import (
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.schemas.sync_target import SyncTargetCreateRequest, SyncTargetUpdateRequest
-from tests.unit.services.test_markdown_vault_builder import _build_fixture, _make_engine
+from tests.unit.services.test_markdown_vault_builder import (
+    _build_fixture,
+    _create_user,
+    _make_engine,
+)
 
 
 @pytest.fixture
@@ -111,7 +115,8 @@ async def test_sync_now_runs_the_engine_and_writes_the_vault(sync_env, monkeypat
         target_id = UUID(target_response.id)
 
         run_response = await sync_now(target_id, fixture["user"], session)
-        assert run_response.status == JobStatus.COMPLETED
+        # Partial: the fixture's Immich photo has no local copy to include.
+        assert run_response.status == JobStatus.PARTIAL
         assert run_response.notes_written == 3
 
         vault = sync_env / "vault"
@@ -159,7 +164,7 @@ async def test_status_and_runs_reflect_a_completed_sync(sync_env, monkeypatch: p
         status_response = await get_sync_status(UUID(target_response.id), fixture["user"], session)
         assert status_response.current_run is None
         assert status_response.last_run is not None
-        assert status_response.last_run.status == JobStatus.COMPLETED
+        assert status_response.last_run.status == JobStatus.PARTIAL
 
         runs_response = await list_sync_runs(UUID(target_response.id), fixture["user"], session, limit=20)
         assert len(runs_response.items) == 1
@@ -270,3 +275,167 @@ async def test_delete_sync_target_removes_it(sync_env):
         assert remaining == []
         targets = await list_sync_targets(fixture["user"], session)
         assert targets == []
+
+
+async def _target_with_vault(session, fixture, monkeypatch, engine):
+    monkeypatch.setattr("app.tasks.sync_tasks.engine", engine)
+    target_response = await create_sync_target(
+        SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session
+    )
+    return UUID(target_response.id)
+
+
+@pytest.mark.asyncio
+async def test_another_account_cannot_see_or_change_a_target(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        stranger = _create_user(session)
+        target_response = await create_sync_target(
+            SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session
+        )
+        target_id = UUID(target_response.id)
+
+        for call in (
+            get_sync_status(target_id, stranger, session),
+            update_sync_target(target_id, SyncTargetUpdateRequest(enabled=False), stranger, session),
+            sync_now(target_id, stranger, session),
+            cancel_sync_run(target_id, stranger, session),
+            list_sync_runs(target_id, stranger, session, limit=20),
+            delete_sync_target(target_id, stranger, session, delete_files=True),
+        ):
+            with pytest.raises(HTTPException) as exc_info:
+                await call
+            assert exc_info.value.status_code == 403
+        assert await list_sync_targets(stranger, session) == []
+
+
+@pytest.mark.asyncio
+async def test_a_turned_off_target_does_not_sync(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_response = await create_sync_target(
+            SyncTargetCreateRequest(relative_path="vault", enabled=False), fixture["user"], session
+        )
+        for start in (sync_now, rebuild_vault, verify_vault):
+            with pytest.raises(HTTPException) as exc_info:
+                await start(UUID(target_response.id), fixture["user"], session)
+            assert exc_info.value.status_code == 409
+        assert not (sync_env / "vault").exists()
+
+
+@pytest.mark.asyncio
+async def test_patch_ignores_explicit_nulls_and_normalises_the_folder(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(
+            SyncTargetCreateRequest(relative_path="vault/"), fixture["user"], session
+        )
+        assert created.relative_path == "vault"
+
+        updated = await update_sync_target(
+            UUID(created.id),
+            SyncTargetUpdateRequest(enabled=None, media_mode=None, relative_path="vault//"),
+            fixture["user"],
+            session,
+        )
+        assert updated.enabled is True
+        assert updated.media_mode == SyncMediaMode.COPY
+        assert updated.relative_path == "vault"
+        assert updated.config_generation == 0
+
+
+@pytest.mark.asyncio
+async def test_journal_ids_must_be_the_accounts_own_journals(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        stranger = _create_user(session)
+        for journal_ids in (["not-a-uuid"], [str(fixture["journal"].id)]):
+            with pytest.raises(HTTPException) as exc_info:
+                await create_sync_target(
+                    SyncTargetCreateRequest(relative_path="vault", scope=ExportType.JOURNAL, journal_ids=journal_ids),
+                    stranger,
+                    session,
+                )
+            assert exc_info.value.status_code == 400
+
+        created = await create_sync_target(
+            SyncTargetCreateRequest(
+                relative_path="vault", scope=ExportType.JOURNAL, journal_ids=[str(fixture["journal"].id)]
+            ),
+            fixture["user"],
+            session,
+        )
+        assert created.journal_ids == [str(fixture["journal"].id)]
+
+
+@pytest.mark.asyncio
+async def test_settings_that_change_the_output_wait_for_a_running_sync(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+        target_id = UUID(created.id)
+        session.add(SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id,
+            status=JobStatus.RUNNING, trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL,
+        ))
+        session.commit()
+
+        with pytest.raises(HTTPException) as exc_info:
+            await update_sync_target(
+                target_id, SyncTargetUpdateRequest(media_mode=SyncMediaMode.NONE), fixture["user"], session
+            )
+        assert exc_info.value.status_code == 409
+
+        updated = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(schedule=SyncSchedule.HOURLY), fixture["user"], session
+        )
+        assert updated.schedule == SyncSchedule.HOURLY
+
+
+@pytest.mark.asyncio
+async def test_cancel_counts_for_the_schedule(sync_env):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+        target_id = UUID(created.id)
+        session.add(SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id,
+            status=JobStatus.PENDING, trigger=SyncRunTrigger.SCHEDULED, mode=SyncRunMode.INCREMENTAL,
+        ))
+        session.commit()
+
+        cancelled = await cancel_sync_run(target_id, fixture["user"], session)
+        assert cancelled.status == JobStatus.CANCELLED
+        assert session.get(SyncTarget, target_id).last_run_at is not None
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_removes_only_journivs_files(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        mine = vault / "Moments" / "my-own-note.md"
+        mine.write_text("mine")
+
+        await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+
+        assert mine.read_text() == "mine"
+        assert not (vault / ".journiv").exists()
+        assert not (vault / "README.md").exists()
+        assert [p for p in vault.rglob("*") if p.is_file()] == [mine]

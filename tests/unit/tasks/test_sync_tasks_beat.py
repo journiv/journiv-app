@@ -1,6 +1,6 @@
 """
-Markdown Sync beat tasks: the stuck-run
-reaper and the scheduled-target ticker. Both open their own session against
+Markdown Sync beat tasks: the stuck-run reaper and the scheduled-target
+ticker, and how a worker claims a run. Both open their own session against
 the real `app.core.database.engine`, mirroring `process_sync_run` and every
 other Celery task in this codebase — tests monkeypatch that module-level
 `engine` at the same spot `test_job_cancellation.py` does for exports.
@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -230,14 +231,22 @@ def _add_run(engine, target_id, user_id, status: JobStatus, **fields) -> object:
 
 def test_reap_fails_a_run_that_never_left_pending(sync_env, monkeypatch: pytest.MonkeyPatch):
     engine, target_id, user_id = _setup_target(monkeypatch)
-    old = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes + 5)
-    lost_id = _add_run(engine, target_id, user_id, JobStatus.PENDING, created_at=old)
-    queued_id = _add_run(engine, target_id, user_id, JobStatus.PENDING)
+    lost_id = _add_run(engine, target_id, user_id, JobStatus.PENDING, created_at=utc_now() - timedelta(hours=2))
 
     assert sync_tasks.reap_stale_runs() == {"reaped": 1}
 
     with Session(engine) as session:
         assert session.get(SyncRun, lost_id).status == JobStatus.FAILED
+
+
+def test_reap_gives_a_queued_run_time_behind_other_jobs(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine, target_id, user_id = _setup_target(monkeypatch)
+    queued_at = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes + 5)
+    queued_id = _add_run(engine, target_id, user_id, JobStatus.PENDING, created_at=queued_at)
+
+    assert sync_tasks.reap_stale_runs() == {"reaped": 0}
+
+    with Session(engine) as session:
         assert session.get(SyncRun, queued_id).status == JobStatus.PENDING
 
 
@@ -249,14 +258,47 @@ def test_a_run_reaped_before_a_worker_reached_it_does_not_start(sync_env, monkey
     assert not (sync_env / "vault").exists()
 
 
-def test_a_second_run_stands_down_while_another_writes_the_folder(sync_env, monkeypatch: pytest.MonkeyPatch):
+def test_a_redelivered_run_is_not_started_twice(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine, target_id, user_id = _setup_target(monkeypatch)
+    run_id = _add_run(engine, target_id, user_id, JobStatus.RUNNING, heartbeat_at=utc_now())
+
+    assert sync_tasks.process_sync_run(str(run_id)) == {"status": "running"}
+    assert not (sync_env / "vault").exists()
+
+
+def test_one_folder_never_has_two_active_runs(sync_env, monkeypatch: pytest.MonkeyPatch):
     engine, target_id, user_id = _setup_target(monkeypatch)
     _add_run(engine, target_id, user_id, JobStatus.RUNNING, heartbeat_at=utc_now())
-    second_id = _add_run(engine, target_id, user_id, JobStatus.PENDING)
 
-    assert sync_tasks.process_sync_run(str(second_id)) == {"status": "failed"}
+    with pytest.raises(IntegrityError):
+        _add_run(engine, target_id, user_id, JobStatus.PENDING)
+    # Finished runs don't count.
+    _add_run(engine, target_id, user_id, JobStatus.COMPLETED)
+    _add_run(engine, target_id, user_id, JobStatus.FAILED)
+
+
+def test_reaping_leaves_a_run_that_finished_meanwhile(sync_env, monkeypatch: pytest.MonkeyPatch):
+    engine, target_id, user_id = _setup_target(monkeypatch)
+    stale = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes + 5)
+    run_id = _add_run(engine, target_id, user_id, JobStatus.RUNNING, heartbeat_at=stale)
+
+    real_execute = Session.execute
+    finished = {"done": False}
+
+    def finish_first(self, statement, *args, **kwargs):
+        # The run completes between the reaper's read and its update.
+        if not finished["done"] and getattr(statement, "is_dml", False):
+            finished["done"] = True
+            with Session(engine) as other:
+                run = other.get(SyncRun, run_id)
+                run.status = JobStatus.COMPLETED
+                other.add(run)
+                other.commit()
+        return real_execute(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "execute", finish_first)
+    assert sync_tasks.reap_stale_runs() == {"reaped": 0}
+    monkeypatch.undo()
+
     with Session(engine) as session:
-        run = session.get(SyncRun, second_id)
-        assert run.status == JobStatus.FAILED
-        assert run.errors and "already running" in run.errors[-1]
-    assert not (sync_env / "vault").exists()
+        assert session.get(SyncRun, run_id).status == JobStatus.COMPLETED

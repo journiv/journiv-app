@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import type {
   InstanceConfigResponse,
   SyncRunListResponse,
@@ -255,6 +256,80 @@ describe("Settings · Markdown sync", () => {
 
     await user.click(page.getByRole("button", { name: "Verify vault" }));
     await waitFor(() => expect(api.verifyVault).toHaveBeenCalledWith("t1"));
+  });
+
+  it("refreshes the target's totals when a run finishes", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets)
+      .mockResolvedValueOnce([target({ note_count: 0 })])
+      .mockResolvedValue([target({ note_count: 302 })]);
+    vi.mocked(api.syncStatus)
+      .mockResolvedValueOnce(
+        status({ current_run: run({ status: "running", progress: 40 }) }),
+      )
+      .mockResolvedValue(status({ last_run: run() }));
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+
+    const page = await view();
+
+    expect(await page.findByText("0 notes")).toBeTruthy();
+    expect(
+      await page.findByText("302 notes", {}, { timeout: 4000 }),
+    ).toBeTruthy();
+  });
+
+  it("explains that a turned-off target can't sync", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([target({ enabled: false })]);
+    vi.mocked(api.syncStatus).mockResolvedValue(status());
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+
+    const page = await view();
+
+    const syncButton = await page.findByRole("button", { name: "Sync now" });
+    expect((syncButton as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      page.getByText("Markdown sync is turned off. Turn it on above to sync."),
+    ).toBeTruthy();
+  });
+
+  it("marks a sync that finished with warnings", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([
+      target({ last_success_at: NOW }),
+    ]);
+    vi.mocked(api.syncStatus).mockResolvedValue(
+      status({ last_run: run({ status: "partial" }) }),
+    );
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+
+    const page = await view();
+
+    expect(await page.findByText("Synced with warnings")).toBeTruthy();
+  });
+
+  it("shows the server's reason when a save is refused", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([target()]);
+    vi.mocked(api.syncStatus).mockResolvedValue(status());
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+    vi.mocked(api.updateSyncTarget).mockRejectedValue(
+      new ApiError("Another sync target already uses this folder.", {
+        status: 400,
+      }),
+    );
+
+    const page = await view();
+
+    const pathInput = await page.findByDisplayValue("ObsidianVault");
+    await user.clear(pathInput);
+    await user.type(pathInput, "Taken");
+    await user.click(page.getByRole("button", { name: "Save changes" }));
+
+    expect(
+      await page.findByText("Another sync target already uses this folder."),
+    ).toBeTruthy();
   });
 
   it("requires confirmation stating the cost before Rebuild vault runs", async () => {

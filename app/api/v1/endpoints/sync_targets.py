@@ -7,13 +7,18 @@ from typing import Annotated, List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
+from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies import get_current_user
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
+from app.core.time_utils import utc_now
 from app.models.enums import JobStatus, SyncRunMode, SyncRunTrigger
+from app.models.journal import Journal
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
@@ -30,12 +35,15 @@ from app.services.markdown_vault.path_security import (
     SyncPathError,
     is_contained,
     resolve_and_validate_target_path,
+    validate_relative_subpath,
 )
 from app.tasks.sync_tasks import process_sync_run
 
 router = APIRouter(prefix="/sync-targets", tags=["markdown-sync"])
 
 _ACTIVE_STATUSES = (JobStatus.PENDING, JobStatus.RUNNING)
+# Fields a running sync doesn't read once it has started.
+_SAFE_DURING_RUN = {"enabled", "schedule"}
 
 
 def _require_sync_root() -> str:
@@ -117,26 +125,57 @@ def _get_owned_target(session: Session, target_id: UUID, user: User) -> SyncTarg
     return target
 
 
-def _enqueue_run(run: SyncRun) -> None:
+async def _enqueue_run(run: SyncRun) -> None:
     if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
         process_sync_run(str(run.id))
     elif settings.celery_broker_url:
         process_sync_run.delay(str(run.id))
     else:
-        process_sync_run(str(run.id))
+        # No worker: run it here, off the event loop so other requests go on.
+        await run_in_threadpool(process_sync_run, str(run.id))
+
+
+def _normalized_path(relative_path: str) -> str:
+    try:
+        return validate_relative_subpath(relative_path)
+    except SyncPathError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+def _validated_journal_ids(session: Session, user: User, journal_ids: Optional[List[str]]) -> Optional[List[str]]:
+    """The chosen journals, each one this account's own."""
+    if journal_ids is None:
+        return None
+    try:
+        ids = sorted({UUID(str(jid)) for jid in journal_ids}, key=str)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.") from None
+    if ids:
+        owned = session.execute(
+            select(Journal.id).where(col(Journal.id).in_(ids), col(Journal.user_id) == user.id)
+        ).scalars().all()
+        if len(set(owned)) != len(ids):
+            raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.")
+    return [str(jid) for jid in ids]
+
+
+def _active_run(session: Session, target: SyncTarget) -> Optional[SyncRun]:
+    return session.execute(
+        select(SyncRun).where(
+            col(SyncRun.sync_target_id) == target.id,
+            col(SyncRun.status).in_(_ACTIVE_STATUSES),
+        ).order_by(col(SyncRun.created_at).desc())
+    ).scalars().first()
 
 
 def _create_run(
     session: Session, target: SyncTarget, *, trigger: SyncRunTrigger, mode: SyncRunMode
 ) -> SyncRun:
-    active = session.execute(
-        select(SyncRun).where(
-            col(SyncRun.sync_target_id) == target.id,
-            col(SyncRun.status).in_(_ACTIVE_STATUSES),
-        )
-    ).scalars().first()
-    if active is not None:
-        raise HTTPException(status_code=409, detail="A sync run is already in progress for this target")
+    if not target.enabled:
+        raise HTTPException(status_code=409, detail="Markdown sync is turned off. Turn it on to sync.")
+    busy = HTTPException(status_code=409, detail="A sync run is already in progress for this target")
+    if _active_run(session, target) is not None:
+        raise busy
 
     run = SyncRun(
         sync_target_id=target.id,
@@ -146,7 +185,12 @@ def _create_run(
         mode=mode,
     )
     session.add(run)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # Another request or the scheduler queued one first.
+        session.rollback()
+        raise busy from None
     session.refresh(run)
     return run
 
@@ -166,23 +210,25 @@ async def create_sync_target(
     if existing is not None:
         raise HTTPException(status_code=409, detail="A sync target already exists for this account")
 
+    relative_path = _normalized_path(payload.relative_path)
     try:
         resolve_and_validate_target_path(
-            sync_root, payload.relative_path, other_target_relative_paths=_other_target_paths(session)
+            sync_root, relative_path, other_target_relative_paths=_other_target_paths(session)
         )
     except SyncPathError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
 
-    if payload.scope.value == "journal" and not payload.journal_ids:
+    journal_ids = _validated_journal_ids(session, current_user, payload.journal_ids)
+    if payload.scope.value == "journal" and not journal_ids:
         raise HTTPException(status_code=400, detail="journal_ids required when scope is 'journal'")
 
     target = SyncTarget(
         user_id=current_user.id,
-        relative_path=payload.relative_path,
+        relative_path=relative_path,
         enabled=payload.enabled,
         schedule=payload.schedule,
         scope=payload.scope,
-        journal_ids=payload.journal_ids,
+        journal_ids=journal_ids,
         include_drafts=payload.include_drafts,
         include_archived=payload.include_archived,
         include_entryless=payload.include_entryless,
@@ -235,7 +281,23 @@ async def update_sync_target(
 ):
     target = _get_owned_target(session, target_id, current_user)
     sync_root = _require_sync_root()
-    updates = payload.model_dump(exclude_unset=True)
+    # An explicit null means "leave it"; only journal_ids may be cleared.
+    updates = {
+        key: value
+        for key, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None or key == "journal_ids"
+    }
+    if "relative_path" in updates:
+        updates["relative_path"] = _normalized_path(updates["relative_path"])
+    if "journal_ids" in updates:
+        updates["journal_ids"] = _validated_journal_ids(session, current_user, updates["journal_ids"])
+
+    changed = {key for key, value in updates.items() if getattr(target, key) != value}
+    if changed - _SAFE_DURING_RUN and _active_run(session, target) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Wait for the current sync to finish, or cancel it, before changing these settings.",
+        )
 
     if "relative_path" in updates and updates["relative_path"] != target.relative_path:
         try:
@@ -246,13 +308,14 @@ async def update_sync_target(
         except SyncPathError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         # A re-point is a full rebuild against the new folder; old files are
-        # left alone ("Configuration invalidation" — relative_path).
+        # left alone. Pointing back later takes Journiv's own files back.
         tracked = session.execute(
             select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
         ).scalars().all()
         for row in tracked:
             session.delete(row)
         target.relative_path = updates.pop("relative_path")
+    updates.pop("relative_path", None)
 
     before = target.to_config_snapshot()
     for field, value in updates.items():
@@ -280,13 +343,7 @@ async def delete_sync_target(
 ):
     target = _get_owned_target(session, target_id, current_user)
 
-    active = session.execute(
-        select(SyncRun).where(
-            col(SyncRun.sync_target_id) == target.id,
-            col(SyncRun.status).in_(_ACTIVE_STATUSES),
-        )
-    ).scalars().first()
-    if active is not None:
+    if _active_run(session, target) is not None:
         raise HTTPException(status_code=409, detail="Cannot delete a target with a sync run in progress")
 
     if delete_files and settings.sync_root:
@@ -321,7 +378,7 @@ async def sync_now(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL)
-    _enqueue_run(run)
+    await _enqueue_run(run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered sync for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -336,7 +393,7 @@ async def rebuild_vault(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.REBUILD, mode=SyncRunMode.FULL)
-    _enqueue_run(run)
+    await _enqueue_run(run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered rebuild for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -352,7 +409,7 @@ async def verify_vault(
     _require_sync_root()
     target = _get_owned_target(session, target_id, current_user)
     run = _create_run(session, target, trigger=SyncRunTrigger.VERIFY, mode=SyncRunMode.VERIFY)
-    _enqueue_run(run)
+    await _enqueue_run(run)
     session.refresh(run)
     log_user_action(current_user.email, f"triggered verify for target {target.id}", request_id=None)
     return _to_run_response(run)
@@ -365,17 +422,26 @@ async def cancel_sync_run(
     session: Annotated[Session, Depends(get_session)],
 ):
     target = _get_owned_target(session, target_id, current_user)
-    run = session.execute(
-        select(SyncRun).where(
-            col(SyncRun.sync_target_id) == target.id,
-            col(SyncRun.status).in_(_ACTIVE_STATUSES),
-        ).order_by(col(SyncRun.created_at).desc())
-    ).scalars().first()
+    run = _active_run(session, target)
+    not_running = HTTPException(status_code=409, detail="No sync run is currently in progress for this target")
     if run is None:
-        raise HTTPException(status_code=409, detail="No sync run is currently in progress for this target")
+        raise not_running
 
-    run.mark_cancelled()
-    session.add(run)
+    # Conditional: a run that finished meanwhile keeps its real result.
+    now = utc_now()
+    result = session.execute(
+        update(SyncRun)
+        .where(col(SyncRun.id) == run.id, col(SyncRun.status).in_(_ACTIVE_STATUSES))
+        .values(status=JobStatus.CANCELLED, completed_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if getattr(result, "rowcount", 0) != 1:
+        session.rollback()
+        raise not_running
+    # Counts as a run for the schedule, so a cancel isn't followed by a new
+    # scheduled run a minute later.
+    target.last_run_at = now
+    session.add(target)
     session.commit()
     session.refresh(run)
     log_user_action(current_user.email, f"cancelled sync run {run.id}", request_id=None)
@@ -390,12 +456,7 @@ async def get_sync_status(
 ):
     target = _get_owned_target(session, target_id, current_user)
 
-    current_run = session.execute(
-        select(SyncRun).where(
-            col(SyncRun.sync_target_id) == target.id,
-            col(SyncRun.status).in_(_ACTIVE_STATUSES),
-        ).order_by(col(SyncRun.created_at).desc())
-    ).scalars().first()
+    current_run = _active_run(session, target)
 
     last_run = session.execute(
         select(SyncRun)

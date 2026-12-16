@@ -6,11 +6,13 @@ from pathlib import Path
 from sqlmodel import Session, col, select
 
 from app.models.base import BaseModel
+from app.models.entry import Entry
 from app.models.enums import (
     ExportType,
     JobStatus,
     SyncDeletionMode,
     SyncEntityKind,
+    SyncFileKind,
     SyncMediaMode,
     SyncRunMode,
     SyncRunTrigger,
@@ -21,7 +23,9 @@ from app.models.person import Person
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
+from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.services.markdown_vault.reconcile import SyncEngine
+from app.utils.import_export.cancellation import JobCancelledError
 from tests.unit.services.test_markdown_vault_builder import _build_fixture, _make_engine
 
 
@@ -76,7 +80,9 @@ def test_initial_full_sync_writes_readme_base_stubs_and_notes(tmp_path: Path):
 
         run = _run_sync(session, target, sync_root)
 
-        assert run.status == JobStatus.COMPLETED
+        # Partial only because the fixture's Immich photo has no local copy.
+        assert run.status == JobStatus.PARTIAL
+        assert run.warnings and all("Immich" in w for w in run.warnings)
         vault = sync_root / "vault"
         assert (vault / "README.md").exists()
         assert (vault / "Journiv.base").exists()
@@ -136,7 +142,7 @@ def test_entry_title_change_rewrites_only_that_note(tmp_path: Path):
 
         note_path_after = next(vault.glob("Moments/2026/09/2026-09-11*"))
         # A retitle changes the note's content but never its filename — the
-        # slug is frozen at first write (section 4.2).
+        # slug is frozen at first write.
         assert note_path_after == note_path_before
         assert "dinner-with-family" in note_path_after.name
         assert "A brand new title" in note_path_after.read_text()
@@ -259,16 +265,101 @@ def test_full_mode_run_rerenders_everything_even_unchanged(tmp_path: Path):
         assert run.notes_skipped == 0
 
 
-def test_resume_cursor_skips_already_committed_moments(tmp_path: Path):
-    """
-    A run redelivered after a crash (`task_acks_late` +
-    `task_reject_on_worker_lost` hand the same run back to another worker)
-    keeps its `resume_cursor` from the last committed chunk. Simulate that by
-    handing a fresh SyncEngine a run whose cursor already points past the
-    first (sorted) Moment, and confirm that Moment is left completely alone —
-    no re-render, no duplicate SyncTargetFile row — while the rest still
-    reconcile normally (section 8.1, "Resume").
-    """
+def _tracked(session: Session, target: SyncTarget, kind: SyncFileKind):
+    return session.execute(
+        select(SyncTargetFile).where(
+            col(SyncTargetFile.sync_target_id) == target.id,
+            col(SyncTargetFile.kind) == kind,
+        )
+    ).scalars().all()
+
+
+def test_a_moved_note_is_tracked_at_its_new_path(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        old_note = next(vault.glob("Moments/2026/09/2026-09-09*"))
+
+        moment = fixture["moment_c"]
+        moment.logged_at_utc = datetime(2026, 10, 1, 9, 30, tzinfo=timezone.utc)
+        session.add(moment)
+        session.commit()
+
+        moved = _run_sync(session, target, sync_root)
+        new_note = next(vault.glob("Moments/2026/10/2026-10-01T0930*"))
+        assert moved.notes_moved == 1
+        assert not old_note.exists()
+        row = session.execute(
+            select(SyncTargetFile).where(col(SyncTargetFile.entity_id) == moment.id)
+        ).scalars().one()
+        assert row.relative_path == new_note.relative_to(vault).as_posix()
+
+        # Settled: the next run neither moves nor rewrites it.
+        again = _run_sync(session, target, sync_root)
+        assert again.notes_moved == 0
+        assert again.notes_written == 0
+
+
+def test_a_move_never_overwrites_an_untracked_file(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        old_note = next(vault.glob("Moments/2026/09/2026-09-09*"))
+        new_name = "2026-10-01T0930" + old_note.name[len("2026-09-09T1200"):]
+        theirs = vault / "Moments" / "2026" / "10" / new_name
+        theirs.parent.mkdir(parents=True)
+        theirs.write_text("my own note")
+
+        moment = fixture["moment_c"]
+        moment.logged_at_utc = datetime(2026, 10, 1, 9, 30, tzinfo=timezone.utc)
+        session.add(moment)
+        session.commit()
+
+        run = _run_sync(session, target, sync_root)
+        assert theirs.read_text() == "my own note"
+        assert old_note.exists()
+        assert run.notes_moved == 0
+        assert run.warnings and any("not tracked by Journiv" in w for w in run.warnings)
+
+
+def test_files_whose_tracking_was_lost_are_taken_back(tmp_path: Path):
+    """A killed worker or a rolled-back batch: the files are Journiv's, the rows are gone."""
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        before = {
+            kind: sorted(r.relative_path for r in _tracked(session, target, kind)) for kind in SyncFileKind
+        }
+        for row in session.execute(select(SyncTargetFile)).scalars().all():
+            session.delete(row)
+        session.commit()
+
+        run = _run_sync(session, target, sync_root)
+        after = {
+            kind: sorted(r.relative_path for r in _tracked(session, target, kind)) for kind in SyncFileKind
+        }
+        assert after == before
+        assert not any("not tracked by Journiv" in w for w in (run.warnings or []))
+
+
+def test_a_failed_run_keeps_the_tracking_of_what_it_wrote(tmp_path: Path, monkeypatch):
     engine_db = _make_engine()
     BaseModel.metadata.create_all(engine_db)
     with Session(engine_db) as session:
@@ -277,47 +368,228 @@ def test_resume_cursor_skips_already_committed_moments(tmp_path: Path):
         sync_root = tmp_path / "sync"
         sync_root.mkdir()
 
-        first_run = _run_sync(session, target, sync_root)
-        assert first_run.notes_written == 3
+        # Fail on the third note, mid-batch: two notes are already on disk.
+        original = MarkdownVaultBuilder._build_one_moment
+        calls = {"n": 0}
 
-        tracked_before = {
-            r.entity_id: r
-            for r in session.execute(
-                select(SyncTargetFile).where(
-                    col(SyncTargetFile.sync_target_id) == target.id,
-                    col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
-                )
-            ).scalars().all()
-        }
-        assert len(tracked_before) == 3
-        cursor_id = sorted(tracked_before.keys(), key=lambda m: str(m))[0]
-        skipped_row_before = tracked_before[cursor_id]
+        def flaky(self, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == 3:
+                raise RuntimeError("disk on fire")
+            return original(self, **kwargs)
 
-        run = _make_run(target, mode=SyncRunMode.INCREMENTAL)
-        run.resume_cursor = str(cursor_id)
+        monkeypatch.setattr(MarkdownVaultBuilder, "_build_one_moment", flaky)
+        try:
+            _run_sync(session, target, sync_root)
+        except RuntimeError:
+            pass
+        run = session.execute(select(SyncRun)).scalars().one()
+        assert run.status == JobStatus.FAILED
+        assert run.errors == ["The sync failed. The server log has the details."]
+        assert len(_tracked(session, target, SyncFileKind.NOTE)) == 2
+
+        monkeypatch.undo()
+        again = _run_sync(session, target, sync_root)
+        assert again.notes_skipped == 2
+        assert again.notes_written == 1
+        assert not any("not tracked by Journiv" in w for w in (again.warnings or []))
+
+
+def test_a_readme_of_the_users_own_is_never_overwritten(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        for row in _tracked(session, target, SyncFileKind.README):
+            session.delete(row)
+        session.commit()
+        (vault / "README.md").write_text("my notes about this vault")
+
+        run = _run_sync(session, target, sync_root)
+        assert (vault / "README.md").read_text() == "my notes about this vault"
+        assert run.warnings and any("README.md" in w for w in run.warnings)
+
+
+def test_unchanged_stubs_and_readme_are_not_rewritten(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        paths = [vault / "README.md", vault / "People" / "Alice.md", vault / ".journiv" / "manifest.json"]
+        mtimes = [p.stat().st_mtime_ns for p in paths]
+
+        _run_sync(session, target, sync_root)
+        assert [p.stat().st_mtime_ns for p in paths] == mtimes
+
+
+def test_the_target_counts_its_notes_and_media(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+
+        media = _tracked(session, target, SyncFileKind.MEDIA)
+        assert target.note_count == 3
+        assert len(media) == 2
+        assert target.media_bytes == sum(r.byte_size for r in media) > 0
+        assert {r.entity_id for r in media} == {fixture["moment_a"].id}
+
+
+def test_scope_switches_leave_out_drafts_archived_journals_and_entryless_moments(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        assert len(list(vault.glob("Moments/**/*.md"))) == 3
+        moment_a_note = next(vault.glob("Moments/2026/09/2026-09-11*"))
+
+        target.include_entryless = False
+        target.bump_config_generation()
+        _run_sync(session, target, sync_root)
+        assert list(vault.glob("Moments/**/*.md")) == [moment_a_note]
+
+        entry = session.execute(select(Entry).where(col(Entry.moment_id) == fixture["moment_a"].id)).scalars().one()
+        entry.is_draft = True
+        session.add(entry)
+        target.include_drafts = False
+        target.bump_config_generation()
+        run = _run_sync(session, target, sync_root)
+        assert list(vault.glob("Moments/**/*.md")) == []
+        # Its photos go with it.
+        assert not list(vault.glob("Media/**/*.jpg"))
+        assert _tracked(session, target, SyncFileKind.MEDIA) == []
+        assert run.notes_deleted == 1
+
+        entry.is_draft = False
+        session.add(entry)
+        journal = fixture["journal"]
+        journal.is_archived = True
+        session.add(journal)
+        target.include_archived = False
+        target.bump_config_generation()
+        _run_sync(session, target, sync_root)
+        assert list(vault.glob("Moments/**/*.md")) == []
+        assert not (vault / "Journals" / "Personal.md").exists()
+
+        target.include_archived = True
+        target.bump_config_generation()
+        _run_sync(session, target, sync_root)
+        assert list(vault.glob("Moments/**/*.md")) == [moment_a_note]
+        assert (vault / "Journals" / "Personal.md").exists()
+
+
+def test_turning_media_off_removes_the_vaults_copies(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        assert len(list(vault.glob("Media/**/*.jpg"))) == 2
+
+        target.media_mode = SyncMediaMode.NONE
+        target.bump_config_generation()
+        _run_sync(session, target, sync_root)
+        assert list(vault.glob("Media/**/*.jpg")) == []
+        assert target.media_bytes == 0
+
+
+def test_an_unreadable_photo_is_a_warning_not_a_failed_run(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        def unreadable(source, path, **_kwargs):
+            raise PermissionError(13, "Permission denied", str(source))
+
+        monkeypatch.setattr("app.services.markdown_vault.reconcile.atomic_copy_file", unreadable)
+        run = _run_sync(session, target, sync_root)
+        assert run.status == JobStatus.PARTIAL
+        assert run.notes_written == 3
+        copy_warnings = [w for w in run.warnings if w.startswith("Could not copy")]
+        assert len(copy_warnings) == 2
+        # The reason, never the server path of the source file.
+        assert all(w.endswith("Permission denied") for w in copy_warnings)
+
+
+def test_a_run_the_reaper_gave_up_on_stops_and_stays_failed(tmp_path: Path, monkeypatch):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        original = SyncEngine._reconcile_moments
+
+        def reaped_meanwhile(self):
+            with Session(engine_db) as other:
+                run = other.get(SyncRun, self.run.id)
+                run.status = JobStatus.FAILED
+                run.errors = ["The worker stopped responding; the run was abandoned."]
+                other.add(run)
+                other.commit()
+            original(self)
+
+        monkeypatch.setattr(SyncEngine, "_reconcile_moments", reaped_meanwhile)
+        run = _run_sync(session, target, sync_root)
+        assert run.status == JobStatus.FAILED
+        assert run.errors == ["The worker stopped responding; the run was abandoned."]
+        assert target.last_success_at is None
+
+
+def test_a_cancelled_run_counts_for_the_schedule(tmp_path: Path):
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+        session.add(target)
+        session.commit()
+        run = _make_run(target)
         session.add(run)
         session.commit()
+
+        def cancel():
+            raise JobCancelledError()
+
+        try:
+            SyncEngine(session, target, run, str(sync_root)).run_sync(cancellation_check=cancel)
+        except JobCancelledError:
+            pass
         session.refresh(run)
-
-        resumed_engine = SyncEngine(session, target, run, str(sync_root))
-        resumed_engine.run_sync()
-
-        assert run.status == JobStatus.COMPLETED
-        # Only the two Moments after the cursor were reconciled at all.
-        assert run.notes_written + run.notes_skipped == 2
-
-        tracked_after = {
-            r.entity_id: r
-            for r in session.execute(
-                select(SyncTargetFile).where(
-                    col(SyncTargetFile.sync_target_id) == target.id,
-                    col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
-                )
-            ).scalars().all()
-        }
-        assert len(tracked_after) == 3  # no duplicates, no loss
-        assert tracked_after[cursor_id].id == skipped_row_before.id
-        assert tracked_after[cursor_id].written_at == skipped_row_before.written_at
+        session.refresh(target)
+        assert run.status == JobStatus.CANCELLED
+        assert target.last_run_at is not None
+        assert target.last_success_at is None
 
 
 def test_verify_mode_catches_content_drift_stat_missed(tmp_path: Path):

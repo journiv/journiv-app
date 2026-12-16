@@ -111,7 +111,6 @@ def upgrade() -> None:
         sa.Column("media_linked", sa.Integer(), nullable=False),
         sa.Column("media_copied", sa.Integer(), nullable=False),
         sa.Column("media_bytes", sa.BigInteger(), nullable=False),
-        sa.Column("resume_cursor", sa.String(), nullable=True),
         sa.Column("heartbeat_at", sa.DateTime(), nullable=True),
         sa.Column("result_data", sa.JSON(), nullable=True),
         sa.Column("warnings", sa.JSON(), nullable=True),
@@ -125,6 +124,15 @@ def upgrade() -> None:
     op.create_index("ix_sync_runs_status", "sync_runs", ["status"], unique=False)
     op.create_index("ix_sync_runs_sync_target_id", "sync_runs", ["sync_target_id"], unique=False)
     op.create_index("ix_sync_runs_user_id", "sync_runs", ["user_id"], unique=False)
+    # At most one queued or running run per folder: two would race each other.
+    op.create_index(
+        "uq_sync_runs_one_active_per_target",
+        "sync_runs",
+        ["sync_target_id"],
+        unique=True,
+        sqlite_where=sa.text("status IN ('pending', 'running')"),
+        postgresql_where=sa.text("status IN ('pending', 'running')"),
+    )
 
     op.create_table(
         "sync_target_files",

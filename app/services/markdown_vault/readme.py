@@ -6,6 +6,9 @@ from app.services.markdown_vault.frontmatter import (
     format_utc_timestamp,
 )
 
+# Markdown Sync recognises its own README by this first line.
+README_TITLE = "# Journiv Markdown vault"
+
 README_TEMPLATE = """# Journiv Markdown vault
 
 This folder was exported from Journiv. It holds your journal as plain

@@ -5,13 +5,13 @@ The durable run entity: progress, cancellation, a recent-runs list, errors
 and resumability, none of which `SyncTarget` alone can express. Modelled on
 `ExportJob` — same lifecycle, cooperative-cancel contract and
 `result_data`/`warnings` shape — plus `heartbeat_at` for stuck-run reaping,
-a pre-existing gap `ExportJob`/`ImportJob` do not have (section 9).
+which `ExportJob`/`ImportJob` do not have.
 """
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import BigInteger, Column, ForeignKey
+from sqlalchemy import BigInteger, Column, ForeignKey, Index, text
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import JSON, Field
 from sqlmodel import Column as SQLModelColumn
@@ -62,11 +62,7 @@ class SyncRun(BaseModel, table=True):
     media_copied: int = Field(default=0)
     media_bytes: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
 
-    # Last committed chunk boundary (a Moment id); null when not resumable
-    # or nothing has committed yet.
-    resume_cursor: Optional[str] = Field(default=None)
-
-    # Refreshed at every chunk commit; a beat task reaps a run whose
+    # Refreshed every few writes; a beat task reaps a run whose
     # heartbeat has gone stale.
     heartbeat_at: Optional[datetime] = Field(default=None)
 
@@ -76,6 +72,17 @@ class SyncRun(BaseModel, table=True):
 
     started_at: Optional[datetime] = Field(default=None)
     completed_at: Optional[datetime] = Field(default=None)
+
+    __table_args__ = (
+        # At most one queued or running run per folder: two would race each other.
+        Index(
+            "uq_sync_runs_one_active_per_target",
+            "sync_target_id",
+            unique=True,
+            sqlite_where=text("status IN ('pending', 'running')"),
+            postgresql_where=text("status IN ('pending', 'running')"),
+        ),
+    )
 
     def __repr__(self) -> str:
         return f"<SyncRun(id={self.id}, target={self.sync_target_id}, status={self.status})>"
@@ -101,7 +108,7 @@ class SyncRun(BaseModel, table=True):
     def mark_completed(self, result_data: Optional[Dict[str, Any]] = None, *, partial: bool = False) -> None:
         # A cancellation that landed while the worker was finishing wins:
         # never let a late success flip a cancelled run back to completed.
-        if self.status == JobStatus.CANCELLED:
+        if self.status in (JobStatus.CANCELLED, JobStatus.FAILED):
             return
         self.status = JobStatus.PARTIAL if partial else JobStatus.COMPLETED
         self.progress = 100

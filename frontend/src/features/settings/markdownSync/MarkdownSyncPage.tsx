@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExportType,
   SyncDeletionMode,
@@ -14,6 +14,7 @@ import type {
   SyncTargetResponse,
 } from "../../../api/generated/types.gen";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import { queryKeys } from "../../../api/query/keys";
 import {
   instanceConfigQuery,
@@ -109,9 +110,22 @@ function isActive(status: SyncRunResponse["status"] | undefined) {
   return status === "pending" || status === "running";
 }
 
+/** The API's own reason for a refusal (a 400 or 409), else `fallback`. */
+function refusalMessage(error: unknown, fallback: string) {
+  if (
+    error instanceof ApiError &&
+    (error.status === 400 || error.status === 409) &&
+    error.message
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
 function resolveStatusPill(
   target: SyncTargetResponse,
   currentRun: SyncRunResponse | undefined,
+  lastRun: SyncRunResponse | undefined,
 ): { label: string; tone: StatusPillTone } {
   if (!target.enabled) return { label: "Disabled", tone: "muted" };
   if (currentRun && isActive(currentRun.status)) {
@@ -126,6 +140,8 @@ function resolveStatusPill(
   if (target.last_error) return { label: "Attention needed", tone: "warn" };
   if (!target.last_success_at)
     return { label: "Not yet synced", tone: "muted" };
+  if (lastRun?.status === "partial")
+    return { label: "Synced with warnings", tone: "warn" };
   return { label: "Synced", tone: "ok" };
 }
 
@@ -163,6 +179,22 @@ export function MarkdownSyncPage() {
     ...syncRunsQuery(existingTarget?.id ?? ""),
     enabled: Boolean(existingTarget),
   });
+
+  // A finished run changes the target too (last synced, counts, errors):
+  // refresh it when the run stops, not only when an action starts one.
+  const statusRunActive = isActive(status.data?.current_run?.status);
+  const wasRunActive = useRef(statusRunActive);
+  useEffect(() => {
+    if (wasRunActive.current && !statusRunActive) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.syncTargets });
+      if (existingTarget) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.syncRuns(existingTarget.id),
+        });
+      }
+    }
+    wasRunActive.current = statusRunActive;
+  }, [statusRunActive, existingTarget, queryClient]);
 
   const pathError = validateSyncRelativePath(form.relativePath);
   const journalGroups = useMemo(
@@ -277,9 +309,15 @@ export function MarkdownSyncPage() {
 
   const currentRun = status.data?.current_run ?? undefined;
   const runActive = isActive(currentRun?.status);
+  const syncOff = existingTarget ? !existingTarget.enabled : false;
   const pill = existingTarget
-    ? resolveStatusPill(existingTarget, currentRun)
+    ? resolveStatusPill(
+        existingTarget,
+        currentRun,
+        status.data?.last_run ?? undefined,
+      )
     : null;
+  const startError = syncNow.error ?? verifyVault.error ?? rebuildVault.error;
 
   return (
     <div className="jv-settings__body">
@@ -606,7 +644,10 @@ export function MarkdownSyncPage() {
 
       {save.isError ? (
         <p className="jv-settings__alert" role="alert">
-          Markdown sync couldn’t be saved. Your changes are still here.
+          {refusalMessage(
+            save.error,
+            "Markdown sync couldn’t be saved. Your changes are still here.",
+          )}
         </p>
       ) : null}
 
@@ -617,14 +658,14 @@ export function MarkdownSyncPage() {
             <>
               <Button
                 variant="ghost"
-                disabled={runActive || syncNow.isPending}
+                disabled={syncOff || runActive || syncNow.isPending}
                 onClick={() => syncNow.mutate()}
               >
                 {syncNow.isPending ? "Starting…" : "Sync now"}
               </Button>
               <Button
                 variant="ghost"
-                disabled={runActive || verifyVault.isPending}
+                disabled={syncOff || runActive || verifyVault.isPending}
                 onClick={() => verifyVault.mutate()}
               >
                 {verifyVault.isPending ? "Starting…" : "Verify vault"}
@@ -634,7 +675,7 @@ export function MarkdownSyncPage() {
                   destructive"): the cost lives in the confirm text. */}
               <Button
                 variant="outline"
-                disabled={runActive || rebuildVault.isPending}
+                disabled={syncOff || runActive || rebuildVault.isPending}
                 onClick={() => setRebuildConfirmOpen(true)}
               >
                 Rebuild vault
@@ -689,9 +730,18 @@ export function MarkdownSyncPage() {
             </Alert>
           ) : null}
 
-          {syncNow.isError || verifyVault.isError || rebuildVault.isError ? (
+          {syncOff ? (
+            <p className="jv-caption m-0">
+              Markdown sync is turned off. Turn it on above to sync.
+            </p>
+          ) : null}
+
+          {startError ? (
             <p className="jv-settings__alert" role="alert">
-              That couldn’t be started. Try again.
+              {refusalMessage(
+                startError,
+                "That couldn’t be started. Try again.",
+              )}
             </p>
           ) : null}
 

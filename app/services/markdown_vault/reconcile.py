@@ -5,14 +5,22 @@ Change detection is the per-Moment render-input fingerprint (fingerprint.py):
 an unchanged fingerprint skips rendering (the expensive part), a stat-based
 drift check catches an on-disk edit metadata comparison can see, and every
 write goes through path_security's atomic-write and containment primitives.
+
+Progress is committed every few writes, so a crash or a failure loses at most
+one small batch of tracking. A file Journiv wrote whose row was lost anyway
+(a killed worker, a rolled-back batch, a folder re-pointed back) still carries
+Journiv's id for its entity, and the next run takes it back rather than
+skipping it forever.
 """
 import hashlib
 import os
+import stat
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 from uuid import UUID
 
+from sqlalchemy import func, update
 from sqlmodel import Session, col, select
 
 from app.core.logging_config import log_error
@@ -42,18 +50,38 @@ from app.services.markdown_vault.path_security import (
     check_folder_adoption,
     ensure_directory_tree,
     is_contained,
+    read_manifest,
     resolve_and_validate_target_path,
     write_manifest,
 )
-from app.services.markdown_vault.readme import build_vault_readme
-from app.utils.import_export.cancellation import JobCancelledError, raise_if_cancelled
+from app.services.markdown_vault.readme import README_TITLE, build_vault_readme
+from app.utils.import_export.cancellation import JobCancelledError
 
 MOMENT_CHUNK_SIZE = 500
+# Commit tracking and refresh the heartbeat this often. Small enough that a
+# failure loses little and SQLite's write lock is never held for long.
+WRITE_BATCH_SIZE = 25
+ORPHAN_BATCH_SIZE = 500
 SYNC_FAILED_MESSAGE = "The sync failed. The server log has the details."
+_IDENTITY_READ_BYTES = 8192
+
+# The frontmatter key that names each entity kind's id, and the stub `type`.
+_ID_KEYS: Dict[SyncEntityKind, Tuple[str, Optional[str]]] = {
+    SyncEntityKind.MOMENT: ("journiv_moment_id", None),
+    SyncEntityKind.PERSON: ("journiv_person_id", "person"),
+    SyncEntityKind.TAG: ("journiv_tag_id", "tag"),
+    SyncEntityKind.JOURNAL: ("journiv_journal_id", "journal"),
+}
+
+Identity = Callable[[Path], bool]
 
 
 class SyncConflictError(Exception):
     """Raised when the run cannot proceed at all (containment/adoption failure)."""
+
+
+class SyncRunStoppedError(Exception):
+    """The run is no longer running (the reaper gave up on it); stop writing."""
 
 
 @dataclass
@@ -66,6 +94,73 @@ class ReconcileStats:
     media_copied: int = 0
     media_bytes: int = 0
     warnings: List[str] = field(default_factory=list)
+
+
+def _reason(exc: BaseException) -> str:
+    """An OS error's reason without its paths, which can be server paths."""
+    if isinstance(exc, OSError) and exc.strerror:
+        return exc.strerror
+    return type(exc).__name__
+
+
+def _hash_file(path: Path, chunk_size: int = 1024 * 1024) -> Tuple[str, int]:
+    """`("sha256:<hex>", byte_size)` of a file, read in chunks."""
+    digest = hashlib.sha256()
+    size = 0
+    with open(path, "rb") as f:
+        while chunk := f.read(chunk_size):
+            digest.update(chunk)
+            size += len(chunk)
+    return f"sha256:{digest.hexdigest()}", size
+
+
+def _content_hash(data: bytes) -> str:
+    return f"sha256:{hashlib.sha256(data).hexdigest()}"
+
+
+def _read_head(path: Path) -> Optional[str]:
+    """The start of a regular file, or None for a symlink or unreadable file."""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        with open(path, "rb") as f:
+            return f.read(_IDENTITY_READ_BYTES).decode("utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _frontmatter_fields(text: str) -> Dict[str, str]:
+    """The top-level `key: value` lines of a note's frontmatter block."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    fields: Dict[str, str] = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return fields
+        if line[:1].isspace() or ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        fields[key.strip()] = value.strip().strip("'\"")
+    return {}  # never closed: not a frontmatter block
+
+
+def journiv_note_identity(entity_kind: SyncEntityKind, entity_id: UUID) -> Identity:
+    """Matches a note or stub Journiv wrote for exactly this entity."""
+    id_key, stub_type = _ID_KEYS[entity_kind]
+
+    def matches(path: Path) -> bool:
+        head = _read_head(path)
+        if head is None:
+            return False
+        fields = _frontmatter_fields(head)
+        if fields.get("journiv_managed") != "true" or fields.get(id_key) != str(entity_id):
+            return False
+        if stub_type is None:
+            return "type" not in fields
+        return fields.get("type") == stub_type
+
+    return matches
 
 
 class SyncEngine:
@@ -87,89 +182,173 @@ class SyncEngine:
             generate_stubs=target.generate_stubs,
             generate_base=target.generate_base,
             generate_readme=target.generate_readme,
+            include_drafts=target.include_drafts,
+            include_archived=target.include_archived,
+            include_entryless=target.include_entryless,
         )
         self.stats = ReconcileStats()
         self.target_dir: Optional[Path] = None
+        self._check: Callable[[], None] = self._check_still_running
+        self._writes_since_save = 0
 
     # -- top level -------------------------------------------------------
 
     def run_sync(self, *, cancellation_check: Optional[Callable[[], None]] = None) -> None:
-        check = cancellation_check or (lambda: raise_if_cancelled(self.db, SyncRun, self.run.id))
+        self._check = cancellation_check or self._check_still_running
 
-        self.run.mark_running()
-        self.db.add(self.run)
-        self.db.commit()
+        if self.run.status == JobStatus.PENDING:
+            # process_sync_run claims the run itself; direct callers don't.
+            self.run.mark_running()
+            self.db.add(self.run)
+            self.db.commit()
 
+        # Progress is committed every few writes; expiring every loaded row
+        # at each commit would make the builder re-load them one by one.
+        expire_on_commit = self.db.expire_on_commit
+        self.db.expire_on_commit = False
+        try:
+            self._run()
+        finally:
+            self.db.expire_on_commit = expire_on_commit
+
+    def _run(self) -> None:
         try:
             self.target_dir = self._validate_and_adopt()
             self._cleanup_stale_temp_files()
-            check()
+            self._check()
 
             self.builder.prepare()
-            self._reconcile_stubs()
-            check()
-
-            self._reconcile_moments(cancellation_check=check)
+            # Removals first, so a path they free can be reused in this run.
             self._reconcile_orphans()
+            if self.target.media_mode == SyncMediaMode.NONE:
+                self._remove_all_of_kind(SyncFileKind.MEDIA)
+            self._reconcile_stubs()
+            self._save_progress()
+
+            self._reconcile_moments()
             self._write_extras()
+            self.stats.warnings.extend(self.builder.warnings)
+            self._update_target_totals()
 
-            self.run.notes_written = self.stats.notes_written
-            self.run.notes_skipped = self.stats.notes_skipped
-            self.run.notes_moved = self.stats.notes_moved
-            self.run.notes_deleted = self.stats.notes_deleted
-            self.run.media_linked = self.stats.media_linked
-            self.run.media_copied = self.stats.media_copied
-            self.run.media_bytes = self.stats.media_bytes
             # A large vault can produce one warning per file; keep the run row small.
-            for warning in cap_warnings(self.stats.warnings):
-                self.run.add_warning(self._user_message(warning))
-
-            self.run.mark_completed(
-                {
-                    "notes_written": self.stats.notes_written,
-                    "notes_skipped": self.stats.notes_skipped,
-                    "notes_moved": self.stats.notes_moved,
-                    "notes_deleted": self.stats.notes_deleted,
-                    "media_linked": self.stats.media_linked,
-                    "media_copied": self.stats.media_copied,
-                    "media_bytes": self.stats.media_bytes,
-                },
-                partial=bool(self.stats.warnings),
+            warnings = [self._user_message(w) for w in cap_warnings(self.stats.warnings)]
+            counts = {
+                "notes_written": self.stats.notes_written,
+                "notes_skipped": self.stats.notes_skipped,
+                "notes_moved": self.stats.notes_moved,
+                "notes_deleted": self.stats.notes_deleted,
+                "media_linked": self.stats.media_linked,
+                "media_copied": self.stats.media_copied,
+                "media_bytes": self.stats.media_bytes,
+            }
+            now = utc_now()
+            finished = self._finish(
+                status=JobStatus.PARTIAL if warnings else JobStatus.COMPLETED,
+                progress=100,
+                result_data=counts,
+                warnings=warnings or None,
+                completed_at=now,
+                **counts,
             )
-            self.target.mark_run_succeeded(at=utc_now())
-            if self.run.mode in (SyncRunMode.FULL, SyncRunMode.VERIFY):
-                self.target.last_full_verify_at = utc_now()
-            self.db.add(self.run)
+            if finished:
+                self.target.mark_run_succeeded(at=now)
+                if self.run.mode in (SyncRunMode.FULL, SyncRunMode.VERIFY):
+                    self.target.last_full_verify_at = now
+            else:
+                # Cancelled or reaped at the last moment: the files written
+                # are tracked, but the run doesn't count as a success.
+                self.target.last_run_at = now
             self.db.add(self.target)
             self.db.commit()
+            self.db.refresh(self.run)
 
         except JobCancelledError:
-            self.db.rollback()
-            fresh_run = self.db.get(SyncRun, self.run.id)
-            if fresh_run is not None and fresh_run.status != JobStatus.CANCELLED:
-                fresh_run.mark_cancelled()
-                self.db.add(fresh_run)
+            self._keep_progress()
+            self._finish(status=JobStatus.CANCELLED, completed_at=utc_now())
+            self.target.last_run_at = utc_now()
+            self.db.add(self.target)
             self.db.commit()
+            self.db.refresh(self.run)
             raise
+        except SyncRunStoppedError:
+            # The reaper already marked it failed; keep what was written.
+            self._keep_progress()
+            self.db.refresh(self.run)
         except Exception as exc:
-            self.db.rollback()
+            self._keep_progress()
             log_error(exc, sync_run_id=str(self.run.id), sync_target_id=str(self.target.id))
             message = (
                 self._user_message(str(exc))
                 if isinstance(exc, (SyncConflictError, SyncPathError))
                 else SYNC_FAILED_MESSAGE
             )
-            self.run.mark_failed(message)
-            self.target.mark_run_failed(at=utc_now(), error=message)
-            self.db.add(self.run)
-            self.db.add(self.target)
+            now = utc_now()
+            if self._finish(status=JobStatus.FAILED, errors=[message], completed_at=now):
+                self.target.mark_run_failed(at=now, error=message)
+                self.db.add(self.target)
             self.db.commit()
+            self.db.refresh(self.run)
             raise
+
+    def _finish(self, **values: Any) -> bool:
+        """
+        Move the run out of RUNNING, unless something else already has (a
+        cancel, or the reaper). Conditional, so neither overwrites the other.
+        """
+        result = self.db.execute(
+            update(SyncRun)
+            .where(col(SyncRun.id) == self.run.id, col(SyncRun.status) == JobStatus.RUNNING)
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
+        return getattr(result, "rowcount", 0) == 1
+
+    def _keep_progress(self) -> None:
+        """Commit the tracking written so far, or drop it if the session is broken."""
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+
+    def _check_still_running(self) -> None:
+        status = self.db.execute(
+            select(SyncRun.status).where(col(SyncRun.id) == self.run.id)
+        ).scalar_one_or_none()
+        if status is None or status == JobStatus.CANCELLED:
+            raise JobCancelledError()
+        if status != JobStatus.RUNNING:
+            raise SyncRunStoppedError()
+
+    def _save_progress(self) -> None:
+        self._writes_since_save = 0
+        self.run.heartbeat()
+        self.db.add(self.run)
+        self.db.commit()
+        self._check()
+
+    def _after_write(self) -> None:
+        self._writes_since_save += 1
+        if self._writes_since_save >= WRITE_BATCH_SIZE:
+            self._save_progress()
 
     def _user_message(self, message: str) -> str:
         """Show paths relative to the sync root, which users never see."""
         root = str(Path(self.sync_root).resolve())
         return message.replace(root + os.sep, "").replace(root, ".")
+
+    def _update_target_totals(self) -> None:
+        self.target.note_count = self.db.execute(
+            select(func.count()).select_from(SyncTargetFile).where(
+                col(SyncTargetFile.sync_target_id) == self.target.id,
+                col(SyncTargetFile.kind) == SyncFileKind.NOTE,
+            )
+        ).scalar_one()
+        self.target.media_bytes = self.db.execute(
+            select(func.coalesce(func.sum(SyncTargetFile.byte_size), 0)).where(
+                col(SyncTargetFile.sync_target_id) == self.target.id,
+                col(SyncTargetFile.kind) == SyncFileKind.MEDIA,
+            )
+        ).scalar_one()
 
     # -- validation --------------------------------------------------------
 
@@ -188,12 +367,18 @@ class SyncEngine:
             raise SyncConflictError(str(exc)) from exc
 
         ensure_directory_tree(Path(self.sync_root).resolve(), target_dir)
-        write_manifest(
-            target_dir,
-            target_id=self.target.id,
-            schema_version=JOURNIV_SCHEMA_VERSION,
-            generated_at=utc_now().isoformat(),
-        )
+        manifest = read_manifest(target_dir)
+        if (
+            manifest is None
+            or manifest.target_id != str(self.target.id)
+            or manifest.schema_version != JOURNIV_SCHEMA_VERSION
+        ):
+            write_manifest(
+                target_dir,
+                target_id=self.target.id,
+                schema_version=JOURNIV_SCHEMA_VERSION,
+                generated_at=utc_now().isoformat(),
+            )
         return target_dir
 
     def _cleanup_stale_temp_files(self) -> None:
@@ -211,12 +396,11 @@ class SyncEngine:
         self, *, entity_kind: SyncEntityKind, entity_id: Optional[UUID], relative_path: str
     ) -> Optional[SyncTargetFile]:
         """
-        Look up a row by `(entity_kind, entity_id)` when the entity has a
-        real id (People/Tags/Journals/Moments); fall back to `relative_path`
-        for kinds with no single owning entity (media, README, Journiv.base),
-        where `relative_path` is the only thing that disambiguates rows.
+        Look up a row by `(entity_kind, entity_id)` for kinds with one file
+        per entity (People/Tags/Journals/Moments); by `relative_path` for the
+        rest (media, of which a Moment can have many, README, Journiv.base).
         """
-        if entity_id is not None:
+        if entity_id is not None and entity_kind != SyncEntityKind.MEDIA:
             return self.db.execute(
                 select(SyncTargetFile).where(
                     col(SyncTargetFile.sync_target_id) == self.target.id,
@@ -234,20 +418,48 @@ class SyncEngine:
             )
         ).scalars().first()
 
-    def _is_path_safe_to_write(self, relative_path: str, *, owner_row: Optional[SyncTargetFile]) -> bool:
+    def _free_stale_row_at(self, relative_path: str, *, owner_row: Optional[SyncTargetFile]) -> bool:
         """
-        Never overwrite a file Journiv did not track: if
-        `relative_path` exists on disk but the only `SyncTargetFile` row at
-        that path is not `owner_row` (or there is none at all), refuse.
+        Another row tracking `relative_path` whose file is gone is stale:
+        drop it so the path can be reused. False when that file still exists.
         """
         assert self.target_dir is not None
-        abs_path = self.target_dir / relative_path
-        if not abs_path.exists():
+        other = self._tracked_file_at_path(relative_path)
+        if other is None or (owner_row is not None and other.id == owner_row.id):
             return True
-        tracked = self._tracked_file_at_path(relative_path)
-        if tracked is None:
+        abs_path = self.target_dir / relative_path
+        if abs_path.exists() or abs_path.is_symlink():
             return False
-        return owner_row is not None and tracked.id == owner_row.id
+        self.db.delete(other)
+        self.db.flush()
+        return True
+
+    def _is_path_safe_to_write(
+        self,
+        relative_path: str,
+        *,
+        owner_row: Optional[SyncTargetFile],
+        identity: Optional[Identity] = None,
+    ) -> bool:
+        """
+        Never overwrite a file Journiv did not write. A path is safe when
+        nothing is there, when the row tracking it is `owner_row`, or when the
+        untracked file there passes `identity`: Journiv's own output for this
+        same entity, whose row was lost.
+        """
+        assert self.target_dir is not None
+        if not is_contained(self.target_dir, relative_path):
+            # A folder on the way was swapped for a link out of the vault.
+            raise SyncPathError(f"{relative_path} is no longer inside the vault folder.")
+        abs_path = self.target_dir / relative_path
+        tracked = self._tracked_file_at_path(relative_path)
+        if tracked is not None and owner_row is not None and tracked.id == owner_row.id:
+            return True
+        if not abs_path.exists() and not abs_path.is_symlink():
+            return self._free_stale_row_at(relative_path, owner_row=owner_row)
+        if tracked is not None:
+            return False
+        return identity is not None and not abs_path.is_symlink() and identity(abs_path)
 
     def _upsert_tracked_file(
         self,
@@ -269,7 +481,7 @@ class SyncEngine:
             content_hash, byte_size = hashed
         else:
             assert content is not None
-            content_hash = f"sha256:{hashlib.sha256(content).hexdigest()}"
+            content_hash = _content_hash(content)
             byte_size = len(content)
 
         row = existing or self._find_tracked_file(
@@ -291,6 +503,7 @@ class SyncEngine:
             )
         else:
             row.relative_path = relative_path
+            row.entity_id = entity_id
             row.content_hash = content_hash
             row.input_fingerprint = input_fingerprint
             row.disk_size = stat_result.st_size
@@ -298,6 +511,7 @@ class SyncEngine:
             row.byte_size = byte_size
             row.written_at = utc_now()
         self.db.add(row)
+        self.db.flush()
         return row
 
     def _remove_tracked_file(self, row: SyncTargetFile) -> None:
@@ -306,95 +520,68 @@ class SyncEngine:
         if not is_contained(self.target_dir, row.relative_path):
             self.stats.warnings.append(f"{row.relative_path} is no longer inside the vault folder; left as it is.")
             self.db.delete(row)
+            self.db.flush()
             return
         if self.target.deletion_mode == SyncDeletionMode.ARCHIVE:
             archive_path = self.target_dir / "Deleted" / row.relative_path
-            ensure_directory_tree(self.target_dir, archive_path.parent)
             try:
-                if abs_path.exists():
+                ensure_directory_tree(self.target_dir, archive_path.parent)
+                if abs_path.exists() or abs_path.is_symlink():
                     os.replace(abs_path, archive_path)
-            except OSError as exc:
-                self.stats.warnings.append(f"Could not archive {row.relative_path}: {exc}")
+            except (OSError, SyncPathError) as exc:
+                self.stats.warnings.append(f"Could not archive {row.relative_path}: {_reason(exc)}")
         else:
             try:
                 abs_path.unlink(missing_ok=True)
             except OSError as exc:
-                self.stats.warnings.append(f"Could not delete {row.relative_path}: {exc}")
+                self.stats.warnings.append(f"Could not delete {row.relative_path}: {_reason(exc)}")
         self.db.delete(row)
+        self.db.flush()
 
-    # -- stubs ---------------------------------------------------------------
-
-    def _reconcile_stubs(self) -> None:
-        if not self.target.generate_stubs:
-            self._remove_all_of_kind(SyncFileKind.STUB)
-            return
-
-        specs = [
-            (SyncEntityKind.PERSON, p.id, p.name, self.builder.people_paths[p.id],
-             stubs.build_person_stub(stubs.PersonStubInput(p.id, p.name, p.nickname)))
-            for p in self.builder.people
-        ] + [
-            (SyncEntityKind.TAG, t.id, t.name, self.builder.tag_paths[t.id],
-             stubs.build_tag_stub(stubs.TagStubInput(t.id, t.name)))
-            for t in self.builder.tags
-        ] + [
-            (SyncEntityKind.JOURNAL, j.id, j.title, self.builder.journal_paths[j.id],
-             stubs.build_journal_stub(stubs.JournalStubInput(j.id, j.title)))
-            for j in self.builder.journals
-        ]
-
-        seen_ids: Dict[SyncEntityKind, set] = {}
-        for entity_kind, entity_id, _name, new_path, content in specs:
-            seen_ids.setdefault(entity_kind, set()).add(entity_id)
-            existing = self._find_tracked_file(
-                entity_kind=entity_kind, entity_id=entity_id, relative_path=new_path
-            )
-
-            if existing is not None and existing.relative_path != new_path:
-                self._move_tracked_file(existing, new_path)
-                self.stats.notes_moved += 1
-
-            if not self._is_path_safe_to_write(new_path, owner_row=existing):
-                self.stats.warnings.append(f"{new_path} already exists and is not tracked by Journiv; skipped.")
-                continue
-
-            assert self.target_dir is not None
-            abs_path = self.target_dir / new_path
-            ensure_directory_tree(self.target_dir, abs_path.parent)
-            data = content.encode("utf-8")
-            atomic_write_bytes(abs_path, data)
-            self._upsert_tracked_file(
-                kind=SyncFileKind.STUB, entity_kind=entity_kind, entity_id=entity_id,
-                relative_path=new_path, content=data, existing=existing,
-            )
-
-        # Orphaned stubs: tracked entities no longer present at all.
-        for entity_kind in (SyncEntityKind.PERSON, SyncEntityKind.TAG, SyncEntityKind.JOURNAL):
-            tracked = self.db.execute(
-                select(SyncTargetFile).where(
-                    col(SyncTargetFile.sync_target_id) == self.target.id,
-                    col(SyncTargetFile.kind) == SyncFileKind.STUB,
-                    col(SyncTargetFile.entity_kind) == entity_kind,
-                )
-            ).scalars().all()
-            for row in tracked:
-                if row.entity_id not in seen_ids.get(entity_kind, set()):
-                    self._remove_tracked_file(row)
-                    self.stats.notes_deleted += 1
-
-    def _move_tracked_file(self, row: SyncTargetFile, new_relative_path: str) -> None:
+    def _move_tracked_file(
+        self, row: SyncTargetFile, new_relative_path: str, *, identity: Optional[Identity] = None
+    ) -> bool:
+        """
+        Move a tracked file and record its new path. False, with a warning,
+        when it can't be moved; the row keeps its old path and the next run
+        tries again.
+        """
         assert self.target_dir is not None
-        old_abs = self.target_dir / row.relative_path
+        old_path = row.relative_path
+        if not is_contained(self.target_dir, old_path) or not is_contained(self.target_dir, new_relative_path):
+            self.stats.warnings.append(f"{old_path} is no longer inside the vault folder; not moved.")
+            return False
+        old_abs = self.target_dir / old_path
         new_abs = self.target_dir / new_relative_path
-        ensure_directory_tree(self.target_dir, new_abs.parent)
-        if not is_contained(self.target_dir, row.relative_path):
-            self.stats.warnings.append(f"{row.relative_path} is no longer inside the vault folder; not moved.")
-            return
-        if old_abs.exists():
+
+        if not self._free_stale_row_at(new_relative_path, owner_row=row):
+            self.stats.warnings.append(f"Could not move {old_path}: {new_relative_path} is already in use.")
+            return False
+        if new_abs.exists() or new_abs.is_symlink():
+            if identity is None or new_abs.is_symlink() or not identity(new_abs):
+                self.stats.warnings.append(
+                    f"Could not move {old_path}: {new_relative_path} already exists and is not tracked by Journiv."
+                )
+                return False
+            # Journiv's own copy is already there (a move whose row was
+            # lost); keep it and drop the old one.
             try:
-                os.replace(old_abs, new_abs)
+                old_abs.unlink(missing_ok=True)
             except OSError as exc:
-                self.stats.warnings.append(f"Could not move {row.relative_path} -> {new_relative_path}: {exc}")
+                self.stats.warnings.append(f"Could not delete {old_path}: {_reason(exc)}")
+        else:
+            try:
+                ensure_directory_tree(self.target_dir, new_abs.parent)
+                if old_abs.exists() or old_abs.is_symlink():
+                    os.replace(old_abs, new_abs)
+            except (OSError, SyncPathError) as exc:
+                self.stats.warnings.append(f"Could not move {old_path} to {new_relative_path}: {_reason(exc)}")
+                return False
+
+        row.relative_path = new_relative_path
+        self.db.add(row)
+        self.db.flush()
+        return True
 
     def _remove_all_of_kind(self, kind: SyncFileKind) -> None:
         tracked = self.db.execute(
@@ -405,46 +592,113 @@ class SyncEngine:
         ).scalars().all()
         for row in tracked:
             self._remove_tracked_file(row)
-            self.stats.notes_deleted += 1
+            if kind in (SyncFileKind.NOTE, SyncFileKind.STUB):
+                self.stats.notes_deleted += 1
+
+    def _is_unchanged(self, row: Optional[SyncTargetFile], relative_path: str, data: bytes) -> bool:
+        """The tracked file already holds exactly `data` and nobody edited it."""
+        return (
+            row is not None
+            and row.relative_path == relative_path
+            and row.content_hash == _content_hash(data)
+            and not self._has_drifted(row)
+        )
+
+    # -- stubs ---------------------------------------------------------------
+
+    def _reconcile_stubs(self) -> None:
+        if not self.target.generate_stubs:
+            self._remove_all_of_kind(SyncFileKind.STUB)
+            return
+
+        specs = [
+            (SyncEntityKind.PERSON, p.id, self.builder.people_paths[p.id],
+             stubs.build_person_stub(stubs.PersonStubInput(p.id, p.name, p.nickname)))
+            for p in self.builder.people
+        ] + [
+            (SyncEntityKind.TAG, t.id, self.builder.tag_paths[t.id],
+             stubs.build_tag_stub(stubs.TagStubInput(t.id, t.name)))
+            for t in self.builder.tags
+        ] + [
+            (SyncEntityKind.JOURNAL, j.id, self.builder.journal_paths[j.id],
+             stubs.build_journal_stub(stubs.JournalStubInput(j.id, j.title)))
+            for j in self.builder.journals
+        ]
+
+        # Orphaned stubs first: a deleted Person's path may now be a
+        # renamed one's.
+        seen_ids: Dict[SyncEntityKind, Set[UUID]] = {}
+        for entity_kind, entity_id, _path, _content in specs:
+            seen_ids.setdefault(entity_kind, set()).add(entity_id)
+        tracked_stubs = self.db.execute(
+            select(SyncTargetFile).where(
+                col(SyncTargetFile.sync_target_id) == self.target.id,
+                col(SyncTargetFile.kind) == SyncFileKind.STUB,
+            )
+        ).scalars().all()
+        for row in tracked_stubs:
+            if row.entity_id not in seen_ids.get(row.entity_kind, set()):
+                self._remove_tracked_file(row)
+                self.stats.notes_deleted += 1
+
+        assert self.target_dir is not None
+        for entity_kind, entity_id, new_path, content in specs:
+            identity = journiv_note_identity(entity_kind, entity_id)
+            existing = self._find_tracked_file(
+                entity_kind=entity_kind, entity_id=entity_id, relative_path=new_path
+            )
+            if existing is not None and existing.relative_path != new_path:
+                if not self._move_tracked_file(existing, new_path, identity=identity):
+                    continue
+                self.stats.notes_moved += 1
+
+            data = content.encode("utf-8")
+            if self._is_unchanged(existing, new_path, data):
+                continue
+            if not self._is_path_safe_to_write(new_path, owner_row=existing, identity=identity):
+                self.stats.warnings.append(f"{new_path} already exists and is not tracked by Journiv; skipped.")
+                continue
+
+            abs_path = self.target_dir / new_path
+            ensure_directory_tree(self.target_dir, abs_path.parent)
+            atomic_write_bytes(abs_path, data)
+            self._upsert_tracked_file(
+                kind=SyncFileKind.STUB, entity_kind=entity_kind, entity_id=entity_id,
+                relative_path=new_path, content=data, existing=existing,
+            )
+            self._after_write()
 
     # -- moments ---------------------------------------------------------------
 
-    def _reconcile_moments(self, *, cancellation_check: Callable[[], None]) -> None:
-        moment_paths = self.builder.moment_paths
-        all_moment_ids = sorted(moment_paths.keys(), key=lambda m: str(m))
-
-        resume_from = self.run.resume_cursor
-        if resume_from:
-            all_moment_ids = [m for m in all_moment_ids if str(m) > resume_from]
-
-        for chunk_start in range(0, len(all_moment_ids), MOMENT_CHUNK_SIZE):
+    def _reconcile_moments(self) -> None:
+        all_moment_ids = sorted(self.builder.moment_paths.keys(), key=lambda m: str(m))
+        total = len(all_moment_ids)
+        for chunk_start in range(0, total, MOMENT_CHUNK_SIZE):
             chunk_ids = all_moment_ids[chunk_start : chunk_start + MOMENT_CHUNK_SIZE]
             self._reconcile_chunk(chunk_ids)
-            self.run.resume_cursor = str(chunk_ids[-1])
-            self.run.heartbeat()
-            self.run.update_progress(chunk_start + len(chunk_ids), len(all_moment_ids) + chunk_start)
-            self.db.add(self.run)
-            self.db.commit()
-            cancellation_check()
+            self.run.update_progress(chunk_start + len(chunk_ids), total)
+            self._save_progress()
 
     def _resolve_moment_target_path(self, moment: Moment, existing: Optional[SyncTargetFile]) -> str:
         """
         A brand new Moment (no tracked row) gets the freshly collision-
-        resolved path from `builder.moment_paths` — there is no prior state
-        to respect. An already-tracked Moment keeps its frozen slug and
-        short id, rebasing only the date/time prefix and folder when the
-        occurred date actually changed (section 4.2): a retitle must never
-        rename the file, and this is what makes that true under continuous
-        sync rather than only in a one-shot Tier 1 export.
+        resolved path from `builder.moment_paths`. An already-tracked Moment
+        keeps its frozen slug and short id, rebasing only the date/time
+        prefix and folder when the occurred date changed: a retitle never
+        renames the file.
         """
         if existing is None:
             return self.builder.moment_paths[moment.id]
         local_dt = to_local(moment.logged_at_utc, moment.logged_timezone)
-        return naming.rebase_moment_path(
-            existing.relative_path,
-            new_occurred_date=local_dt.date(),
-            new_occurred_time=local_dt.time(),
-        )
+        try:
+            return naming.rebase_moment_path(
+                existing.relative_path,
+                new_occurred_date=local_dt.date(),
+                new_occurred_time=local_dt.time(),
+            )
+        except ValueError:
+            # Not a name Journiv would make; start again from the fresh one.
+            return self.builder.moment_paths[moment.id]
 
     def _reconcile_chunk(self, chunk_ids: List[UUID]) -> None:
         moments = list(
@@ -488,12 +742,14 @@ class SyncEngine:
                 needs_render = (
                     existing is None
                     or existing.input_fingerprint != fingerprint
+                    or existing.relative_path != new_path
                     or self._has_content_drifted(existing)
                 )
             else:
                 needs_render = (
                     existing is None
                     or existing.input_fingerprint != fingerprint
+                    or existing.relative_path != new_path
                     or self._has_drifted(existing)
                 )
             if not needs_render:
@@ -509,39 +765,43 @@ class SyncEngine:
 
     def _has_drifted(self, row: SyncTargetFile) -> bool:
         assert self.target_dir is not None
-        abs_path = self.target_dir / row.relative_path
         try:
-            stat_result = abs_path.stat()
+            stat_result = os.lstat(self.target_dir / row.relative_path)
         except OSError:
             return True  # tracked but missing — must be recreated
+        if stat.S_ISLNK(stat_result.st_mode):
+            return True
         return stat_result.st_size != row.disk_size or stat_result.st_mtime_ns != row.disk_mtime_ns
 
     def _has_content_drifted(self, row: SyncTargetFile) -> bool:
         """
-        Verify mode's real check: content-hash the file Journiv
-        actually wrote and compare against the hash recorded when it wrote it,
+        Verify mode's real check: content-hash the file Journiv actually
+        wrote and compare against the hash recorded when it wrote it,
         catching a manual edit `_has_drifted`'s stat comparison would miss
         (same size, a preserved or spoofed mtime).
         """
         assert self.target_dir is not None
         abs_path = self.target_dir / row.relative_path
         try:
-            content = abs_path.read_bytes()
+            if abs_path.is_symlink():
+                return True
+            return _hash_file(abs_path)[0] != row.content_hash
         except OSError:
             return True  # tracked but missing — must be recreated
-        return f"sha256:{hashlib.sha256(content).hexdigest()}" != row.content_hash
 
     def _write_moment(
         self, *, moment, entry, media_rows, tags_for_moment, goal_logs_for_moment,
         people_ids_for_moment, mood_activity_links, prefetch, new_path, existing, fingerprint,
     ) -> None:
         assert self.target_dir is not None
+        identity = journiv_note_identity(SyncEntityKind.MOMENT, moment.id)
 
         if existing is not None and existing.relative_path != new_path:
-            self._move_tracked_file(existing, new_path)
+            if not self._move_tracked_file(existing, new_path, identity=identity):
+                return  # warned; the fingerprint stays old, so the next run retries
             self.stats.notes_moved += 1
 
-        if not self._is_path_safe_to_write(new_path, owner_row=existing):
+        if not self._is_path_safe_to_write(new_path, owner_row=existing, identity=identity):
             self.stats.warnings.append(f"{new_path} already exists and is not tracked by Journiv; skipped.")
             return
 
@@ -564,27 +824,57 @@ class SyncEngine:
 
         for media_entry in media_entries:
             self._write_media_entry(moment_id=moment.id, media_entry=media_entry)
+        self._remove_stale_media(moment.id, keep={m.path for m in media_entries})
+        self._after_write()
 
     def _write_media_entry(self, *, moment_id: UUID, media_entry) -> None:
+        """One media file; a failure is a warning, never the whole run."""
+        try:
+            self._copy_media(moment_id=moment_id, media_entry=media_entry)
+        except (OSError, SyncPathError) as exc:
+            self.stats.warnings.append(f"Could not copy {media_entry.path}: {_reason(exc)}")
+
+    def _copy_media(self, *, moment_id: UUID, media_entry) -> None:
         assert self.target_dir is not None
-        if media_entry.source_path is None or not media_entry.source_path.exists():
+        source = media_entry.source_path
+        if source is None or not source.exists():
+            return
+        if not is_contained(self.target_dir, media_entry.path):
+            self.stats.warnings.append(f"{media_entry.path} is no longer inside the vault folder; skipped.")
             return
         dest = self.target_dir / media_entry.path
         if dest.is_symlink():
             # A link Journiv did not make; following it could write anywhere.
             self.stats.warnings.append(f"{media_entry.path} is a symlink; left as it is.")
             return
+
+        row = self._tracked_file_at_path(media_entry.path)
         if dest.exists():
-            return  # already present; never re-copy unchanged media
+            if row is not None:
+                if row.entity_id != moment_id:
+                    row.entity_id = moment_id
+                    self.db.add(row)
+                return  # already present; never re-copy unchanged media
+            if dest.is_file() and dest.stat().st_size == source.stat().st_size:
+                # Journiv's own copy whose row was lost: track it again.
+                self._upsert_tracked_file(
+                    kind=SyncFileKind.MEDIA, entity_kind=SyncEntityKind.MEDIA, entity_id=moment_id,
+                    relative_path=media_entry.path, hashed=_hash_file(dest),
+                )
+                return
+            self.stats.warnings.append(f"{media_entry.path} already exists and is not tracked by Journiv; skipped.")
+            return
+        if not self._free_stale_row_at(media_entry.path, owner_row=row):
+            return
 
         ensure_directory_tree(self.target_dir, dest.parent)
         linked = False
         hashed: Optional[Tuple[str, int]] = None
         if self.target.media_mode == SyncMediaMode.LINK_OR_COPY:
             try:
-                if media_entry.source_path.stat().st_dev == dest.parent.stat().st_dev:
+                if source.stat().st_dev == dest.parent.stat().st_dev:
                     # os.link fails rather than follow anything at `dest`.
-                    os.link(media_entry.source_path, dest)
+                    os.link(source, dest)
                     linked = True
                     hashed = _hash_file(dest)
             except OSError:
@@ -592,86 +882,100 @@ class SyncEngine:
         if not linked:
             # Streamed through a temp file: never the whole file in memory,
             # and never written through whatever sits at `dest`.
-            hashed = atomic_copy_file(media_entry.source_path, dest)
+            hashed = atomic_copy_file(source, dest)
 
-        # Tracked by relative_path (see _find_tracked_file) since a media
-        # file has no single owning entity id in this schema. Not re-hashed
-        # on later runs: `dest.exists()` above skips unchanged media.
         assert hashed is not None
         self._upsert_tracked_file(
-            kind=SyncFileKind.MEDIA, entity_kind=SyncEntityKind.MEDIA, entity_id=None,
-            relative_path=media_entry.path, hashed=hashed,
+            kind=SyncFileKind.MEDIA, entity_kind=SyncEntityKind.MEDIA, entity_id=moment_id,
+            relative_path=media_entry.path, hashed=hashed, existing=row,
         )
         if linked:
             self.stats.media_linked += 1
         else:
             self.stats.media_copied += 1
         self.stats.media_bytes += hashed[1]
-        _ = moment_id  # media files are grouped under Media/<moment_id>/ but tracked by path, not entity id
+
+    def _remove_stale_media(self, moment_id: UUID, *, keep: Set[str]) -> None:
+        """Media this Moment no longer has, or no longer includes."""
+        rows = self.db.execute(
+            select(SyncTargetFile).where(
+                col(SyncTargetFile.sync_target_id) == self.target.id,
+                col(SyncTargetFile.entity_kind) == SyncEntityKind.MEDIA,
+                col(SyncTargetFile.entity_id) == moment_id,
+            )
+        ).scalars().all()
+        for row in rows:
+            if row.relative_path not in keep:
+                self._remove_tracked_file(row)
 
     # -- orphans -----------------------------------------------------------
 
     def _reconcile_orphans(self) -> None:
+        """Notes and media of Moments that are deleted or no longer in scope."""
         in_scope_ids = set(self.builder.moment_paths.keys())
-        tracked_ids = self.db.execute(
-            select(SyncTargetFile.entity_id).where(
+        tracked = self.db.execute(
+            select(SyncTargetFile.id, SyncTargetFile.entity_id).where(
                 col(SyncTargetFile.sync_target_id) == self.target.id,
-                col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
+                col(SyncTargetFile.entity_kind).in_([SyncEntityKind.MOMENT, SyncEntityKind.MEDIA]),
             )
-        ).scalars().all()
-        orphan_ids = [mid for mid in tracked_ids if mid not in in_scope_ids]
-        if not orphan_ids:
-            return
-        rows = self.db.execute(
-            select(SyncTargetFile).where(
-                col(SyncTargetFile.sync_target_id) == self.target.id,
-                col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
-                col(SyncTargetFile.entity_id).in_(orphan_ids),
-            )
-        ).scalars().all()
-        for row in rows:
-            self._remove_tracked_file(row)
-            self.stats.notes_deleted += 1
+        ).all()
+        orphan_row_ids = [row_id for row_id, entity_id in tracked if entity_id not in in_scope_ids]
+        for batch in _batches(orphan_row_ids, ORPHAN_BATCH_SIZE):
+            rows = self.db.execute(
+                select(SyncTargetFile).where(col(SyncTargetFile.id).in_(batch))
+            ).scalars().all()
+            for row in rows:
+                if row.kind == SyncFileKind.NOTE:
+                    self.stats.notes_deleted += 1
+                self._remove_tracked_file(row)
+            self._save_progress()
 
     # -- extras (README / Journiv.base) --------------------------------------
 
     def _write_extras(self) -> None:
         assert self.target_dir is not None
         if self.target.generate_readme:
-            content = build_vault_readme(generated_at=utc_now())
-            self._write_extra_file("README.md", SyncFileKind.README, content)
+            # Dated by when the vault started, so it doesn't change every run.
+            readme = build_vault_readme(generated_at=self.target.created_at)
+            self._write_extra_file(
+                "README.md", SyncFileKind.README, readme,
+                identity=lambda path: (_read_head(path) or "").startswith(README_TITLE),
+            )
         else:
             self._remove_all_of_kind(SyncFileKind.README)
 
         if self.target.generate_base:
             try:
-                content = build_journiv_base()
-                self._write_extra_file("Journiv.base", SyncFileKind.BASE, content)
-            except Exception as exc:  # isolated, failure-tolerant (section 4.8)
-                self.stats.warnings.append(f"Could not generate Journiv.base: {exc}")
+                base = build_journiv_base()
+                self._write_extra_file(
+                    "Journiv.base", SyncFileKind.BASE, base,
+                    identity=lambda path: _read_head(path) == base,
+                )
+            except Exception as exc:  # isolated: the rest of the vault works without it
+                self.stats.warnings.append(f"Could not generate Journiv.base: {_reason(exc)}")
         else:
             self._remove_all_of_kind(SyncFileKind.BASE)
 
-    def _write_extra_file(self, relative_path: str, kind: SyncFileKind, content: str) -> None:
+    def _write_extra_file(
+        self, relative_path: str, kind: SyncFileKind, content: str, *, identity: Identity
+    ) -> None:
         assert self.target_dir is not None
         existing = self._find_tracked_file(
             entity_kind=SyncEntityKind.NONE, entity_id=None, relative_path=relative_path
         )
-        abs_path = self.target_dir / relative_path
         data = content.encode("utf-8")
-        atomic_write_bytes(abs_path, data)
+        if self._is_unchanged(existing, relative_path, data):
+            return
+        if not self._is_path_safe_to_write(relative_path, owner_row=existing, identity=identity):
+            self.stats.warnings.append(f"{relative_path} already exists and is not tracked by Journiv; skipped.")
+            return
+        atomic_write_bytes(self.target_dir / relative_path, data)
         self._upsert_tracked_file(
             kind=kind, entity_kind=SyncEntityKind.NONE, entity_id=None,
             relative_path=relative_path, content=data, existing=existing,
         )
 
 
-def _hash_file(path: Path, chunk_size: int = 1024 * 1024) -> Tuple[str, int]:
-    """`("sha256:<hex>", byte_size)` of a file, read in chunks."""
-    digest = hashlib.sha256()
-    size = 0
-    with open(path, "rb") as f:
-        while chunk := f.read(chunk_size):
-            digest.update(chunk)
-            size += len(chunk)
-    return f"sha256:{digest.hexdigest()}", size
+def _batches(items: List[Any], size: int) -> Iterable[List[Any]]:
+    for start in range(0, len(items), size):
+        yield items[start : start + size]

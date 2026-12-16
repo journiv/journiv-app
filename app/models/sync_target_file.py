@@ -39,14 +39,15 @@ class SyncTargetFile(BaseModel, table=True):
             nullable=False,
         ),
     )
-    # The Journiv row this file represents; null for base/readme.
+    # The Journiv row this file represents (a media file's Moment); null
+    # for base/readme.
     entity_id: Optional[uuid.UUID] = Field(default=None)
 
     relative_path: str = Field(nullable=False)
 
     # sha256 of the bytes Journiv last wrote — the complete file, frontmatter
-    # included (section 4.3's `SyncTargetFile.content_hash`, distinct from
-    # the in-file `journiv_body_hash`, which covers only the rendered body).
+    # included (distinct from the in-file `journiv_body_hash`, which covers
+    # only the rendered body).
     content_hash: str = Field(nullable=False)
     # sha256 of the render inputs; notes only.
     input_fingerprint: Optional[str] = Field(default=None)

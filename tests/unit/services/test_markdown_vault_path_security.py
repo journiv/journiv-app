@@ -1,3 +1,4 @@
+import os
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -6,6 +7,7 @@ import pytest
 
 from app.services.markdown_vault.path_security import (
     SyncPathError,
+    atomic_copy_file,
     atomic_write_bytes,
     check_folder_adoption,
     ensure_directory_tree,
@@ -240,7 +242,10 @@ def test_ensure_directory_tree_rejects_a_file_where_a_directory_is_expected(tmp_
 
 
 def test_ensure_directory_tree_rejects_a_symlink_to_a_directory(tmp_path: Path):
-    from app.services.markdown_vault.path_security import SyncPathError, ensure_directory_tree
+    from app.services.markdown_vault.path_security import (
+        SyncPathError,
+        ensure_directory_tree,
+    )
 
     base = tmp_path / "vault"
     base.mkdir()
@@ -282,3 +287,27 @@ def test_is_contained_rejects_a_path_through_a_symlinked_folder(tmp_path: Path):
 
     assert is_contained(vault, "Moments/note.md")
     assert not is_contained(vault, "People/Alice.md")
+
+
+def test_write_manifest_refuses_a_symlinked_journiv_folder(tmp_path: Path):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (vault / ".journiv").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(SyncPathError):
+        write_manifest(vault, target_id=uuid.uuid4(), schema_version=1, generated_at="2026-01-01T00:00:00Z")
+    assert list(outside.iterdir()) == []
+
+
+def test_atomic_copy_keeps_the_times_but_not_the_permissions(tmp_path: Path):
+    source = tmp_path / "photo.jpg"
+    source.write_bytes(b"jpeg")
+    source.chmod(0o600)
+    os.utime(source, ns=(1_000_000_000, 2_000_000_000))
+    dest = tmp_path / "copy.jpg"
+
+    atomic_copy_file(source, dest)
+    assert dest.stat().st_mtime_ns == 2_000_000_000
+    assert dest.stat().st_mode & 0o777 != 0o600

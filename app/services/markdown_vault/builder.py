@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional
 from uuid import UUID
 
+from sqlalchemy import or_
 from sqlmodel import col, select
 
 from app.core.config import settings
@@ -188,6 +189,9 @@ class MarkdownVaultBuilder:
         generate_stubs: bool = True,
         generate_base: bool = True,
         generate_readme: bool = True,
+        include_drafts: bool = True,
+        include_archived: bool = True,
+        include_entryless: bool = True,
     ) -> None:
         self.export_service = export_service
         self.db = export_service.db
@@ -199,6 +203,10 @@ class MarkdownVaultBuilder:
         self.generate_stubs = generate_stubs
         self.generate_base = generate_base
         self.generate_readme = generate_readme
+        # Markdown Sync's scope switches; an export always includes everything.
+        self.include_drafts = include_drafts
+        self.include_archived = include_archived
+        self.include_entryless = include_entryless
 
         self.warnings: List[str] = []
         self.stats: Dict[str, Any] = {"note_count": 0, "stub_count": 0, "media_count": 0}
@@ -245,10 +253,20 @@ class MarkdownVaultBuilder:
             col(Moment.user_id) == self.user_id
         )
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            return query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
                 col(Entry.journal_id).in_(self.journal_ids)
             )
-        return query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        else:
+            query = query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        if not self.include_entryless:
+            query = query.where(col(Entry.id).is_not(None))
+        if not self.include_drafts:
+            query = query.where(or_(col(Entry.id).is_(None), col(Entry.is_draft).is_(False)))
+        if not self.include_archived:
+            query = query.outerjoin(Journal, col(Journal.id) == col(Entry.journal_id)).where(
+                or_(col(Journal.id).is_(None), col(Journal.is_archived).is_(False))
+            )
+        return query
 
     def _resolve_moment_paths(self) -> Dict[UUID, str]:
         """
@@ -334,6 +352,8 @@ class MarkdownVaultBuilder:
         people = list(self.db.execute(people_query).scalars().all())
         tags = list(self.db.execute(tags_query).scalars().all())
         journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if not self.include_archived:
+            journals_query = journals_query.where(col(Journal.is_archived).is_(False))
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
             journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
         journals = list(self.db.execute(journals_query).scalars().all())

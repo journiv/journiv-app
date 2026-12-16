@@ -5,6 +5,8 @@ stuck runs and ticking scheduled targets.
 from datetime import timedelta
 from uuid import UUID
 
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from app.core.celery_app import celery_app
@@ -58,21 +60,19 @@ def process_sync_run(run_id: str):
             db.commit()
             return {"status": "failed"}
 
-        # Two runs writing one folder at once would race each other. The
-        # endpoints refuse a second run, but a scheduled tick and a click can
-        # still cross; the later one stands down.
-        other = db.execute(
-            select(SyncRun).where(
-                col(SyncRun.sync_target_id) == target.id,
-                col(SyncRun.status) == JobStatus.RUNNING,
-                col(SyncRun.id) != run.id,
-            )
-        ).scalars().first()
-        if other is not None:
-            run.mark_failed("Another sync of this folder was already running.")
-            db.add(run)
-            db.commit()
-            return {"status": "failed"}
+        # Claim it: only the worker that moves it out of PENDING runs it, so a
+        # redelivered message can't start a second writer.
+        now = utc_now()
+        claimed = db.execute(
+            update(SyncRun)
+            .where(col(SyncRun.id) == run.id, col(SyncRun.status) == JobStatus.PENDING)
+            .values(status=JobStatus.RUNNING, progress=0, started_at=now, heartbeat_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+        db.refresh(run)
+        if getattr(claimed, "rowcount", 0) != 1:
+            return {"status": run.status.value}
 
         log_info(f"Processing sync run {run_id}", run_id=run_id, target_id=str(target.id))
 
@@ -92,49 +92,74 @@ def process_sync_run(run_id: str):
 @celery_app.task(name="app.tasks.markdown_sync.reap_stale_runs")
 def reap_stale_runs():
     """
-    Stuck-run recovery: Journiv has no reaper for any job type
-    today, so a killed worker leaves a run in "running" forever. Mark any run
-    whose heartbeat has gone stale as failed; its SyncTargetFile rows stay
-    valid, so the next run resumes cheaply rather than starting over.
+    Stuck-run recovery: a killed worker would leave a run "running" forever
+    and block every later sync of its folder. Mark any run whose heartbeat has
+    gone stale as failed. Its tracked files stay valid, so the next run skips
+    whatever was already written.
+
+    Each change is conditional on the state that was read, so a run that
+    finishes or heartbeats meanwhile is left alone. A run that was only slow
+    sees it is no longer running at its next check, and stops.
     """
-    cutoff = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes)
+    now = utc_now()
+    cutoff = now - timedelta(minutes=settings.sync_stale_run_minutes)
+    # A queued run can wait behind other long jobs (an import, say) on a busy
+    # worker; give it longer before deciding its message was lost.
+    pending_cutoff = now - max(timedelta(minutes=settings.sync_stale_run_minutes * 4), timedelta(hours=1))
+    reaped = 0
     with Session(engine) as db:
-        stale_runs = db.execute(
-            select(SyncRun).where(
+        never_started = db.execute(
+            select(SyncRun.id).where(
+                col(SyncRun.status) == JobStatus.PENDING,
+                col(SyncRun.created_at) < pending_cutoff,
+            )
+        ).scalars().all()
+        for run_id in never_started:
+            result = db.execute(
+                update(SyncRun)
+                .where(col(SyncRun.id) == run_id, col(SyncRun.status) == JobStatus.PENDING)
+                .values(status=JobStatus.FAILED, errors=["The sync never started. Try again."], completed_at=now)
+                .execution_options(synchronize_session=False)
+            )
+            if getattr(result, "rowcount", 0) == 1:
+                reaped += 1
+                log_info(f"Reaped never-started sync run {run_id}", run_id=str(run_id))
+
+        stale = db.execute(
+            select(SyncRun.id, SyncRun.sync_target_id).where(
                 col(SyncRun.status) == JobStatus.RUNNING,
                 col(SyncRun.heartbeat_at) < cutoff,
             )
-        ).scalars().all()
-        # A run whose queue message was lost would stay pending, and block
-        # every later sync of its folder.
-        never_started = db.execute(
-            select(SyncRun).where(
-                col(SyncRun.status) == JobStatus.PENDING,
-                col(SyncRun.created_at) < cutoff,
+        ).all()
+        message = "The worker stopped responding; the run was abandoned."
+        for run_id, target_id in stale:
+            result = db.execute(
+                update(SyncRun)
+                .where(
+                    col(SyncRun.id) == run_id,
+                    col(SyncRun.status) == JobStatus.RUNNING,
+                    col(SyncRun.heartbeat_at) < cutoff,
+                )
+                .values(status=JobStatus.FAILED, errors=[message], completed_at=now)
+                .execution_options(synchronize_session=False)
             )
-        ).scalars().all()
-        for run in never_started:
-            run.mark_failed("The sync never started. Try again.")
-            db.add(run)
-            log_info(f"Reaped never-started sync run {run.id}", run_id=str(run.id))
-        for run in stale_runs:
-            run.mark_failed("The worker stopped responding; the run was abandoned.")
-            db.add(run)
-            target = db.get(SyncTarget, run.sync_target_id)
+            if getattr(result, "rowcount", 0) != 1:
+                continue
+            reaped += 1
+            target = db.get(SyncTarget, target_id)
             if target is not None:
-                target.mark_run_failed(at=utc_now(), error=run.errors[-1])
+                target.mark_run_failed(at=now, error=message)
                 db.add(target)
-            log_info(f"Reaped stale sync run {run.id}", run_id=str(run.id))
+            log_info(f"Reaped stale sync run {run_id}", run_id=str(run_id))
         db.commit()
-        return {"reaped": len(stale_runs) + len(never_started)}
+        return {"reaped": reaped}
 
 
 @celery_app.task(name="app.tasks.markdown_sync.tick_scheduled_targets")
 def tick_scheduled_targets():
     """
     Create a SyncRun for every enabled, non-manual SyncTarget whose schedule
-    interval has elapsed since its last run ("schedule field is
-    stored but inert" — this is what makes it live).
+    interval has elapsed since its last run.
     """
     if not settings.sync_root:
         return {"enqueued": 0}
@@ -173,7 +198,12 @@ def tick_scheduled_targets():
                 mode=SyncRunMode.INCREMENTAL,
             )
             db.add(run)
-            db.commit()
+            try:
+                db.commit()
+            except IntegrityError:
+                # A click queued one since the check above; one is enough.
+                db.rollback()
+                continue
             db.refresh(run)
             process_sync_run.delay(str(run.id))
             enqueued += 1

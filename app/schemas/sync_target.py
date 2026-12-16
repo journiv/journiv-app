@@ -38,7 +38,7 @@ class SyncTargetCreateRequest(BaseModel):
 
 class SyncTargetUpdateRequest(BaseModel):
     """All fields optional: only the fields present are changed."""
-    relative_path: Optional[str] = None
+    relative_path: Optional[str] = Field(None, min_length=1, max_length=500)
     enabled: Optional[bool] = None
     schedule: Optional[SyncSchedule] = None
     scope: Optional[ExportType] = None

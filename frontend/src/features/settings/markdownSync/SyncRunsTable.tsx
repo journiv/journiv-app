@@ -80,7 +80,9 @@ export function SyncRunsTable({ runs }: { runs: SyncRunResponse[] }) {
             return (
               <TableRow key={run.id}>
                 <TableCell>
-                  {run.started_at ? dateTime(run.started_at) : "—"}
+                  {/* A queued run, or one that never started, has no start
+                      time yet: show when it was queued. */}
+                  {dateTime(run.started_at ?? run.created_at)}
                 </TableCell>
                 <TableCell>{TRIGGER_LABEL[run.trigger]}</TableCell>
                 <TableCell>{run.notes_written.toLocaleString()}</TableCell>

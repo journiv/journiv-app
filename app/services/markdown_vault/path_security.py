@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
@@ -191,7 +190,9 @@ def write_manifest(target_dir: Path, *, target_id: UUID, schema_version: int, ge
     try:
         os.mkdir(manifest_dir)
     except FileExistsError:
-        pass
+        # A `.journiv` symlink would send the manifest outside the vault.
+        if manifest_dir.is_symlink() or not manifest_dir.is_dir():
+            raise SyncPathError(f"{manifest_dir} exists and is not a directory") from None
     payload = json.dumps(
         {"journiv_schema": schema_version, "target_id": str(target_id), "generated_at": generated_at},
         indent=2,
@@ -295,7 +296,10 @@ def atomic_copy_file(source: Path, path: Path, *, chunk_size: int = 1024 * 1024)
                 out.write(chunk)
             out.flush()
             os.fsync(out.fileno())
-        shutil.copystat(source, tmp_path)
+        # Keep the source's times, not its permission bits: the vault's
+        # files should all be readable the same way.
+        source_stat = os.stat(source)
+        os.utime(tmp_path, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
         os.replace(tmp_path, path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
