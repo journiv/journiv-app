@@ -487,7 +487,10 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
     .filter((activity) => !activity.group_id && matches(activity))
     .sort(compareActivityPosition);
   const shownCount =
-    groupedActivities.reduce((count, group) => count + group.activities.length, 0) +
+    groupedActivities.reduce(
+      (count, group) => count + group.activities.length,
+      0,
+    ) +
     unlistedActivities.length +
     ungroupedActivities.length;
 
@@ -552,11 +555,11 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
                 ),
             )}
             {unlistedActivities.length > 0 && (
-              <fieldset
-                className="jv-details__activity-group"
-              >
+              <fieldset className="jv-details__activity-group">
                 <legend className="jv-caption">
-                  {activityGroups.isError ? "Grouped activities" : "Other activities"}
+                  {activityGroups.isError
+                    ? "Grouped activities"
+                    : "Other activities"}
                 </legend>
                 {unlistedActivities.map((activity) => (
                   <ActivityOption
@@ -570,9 +573,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
               </fieldset>
             )}
             {ungroupedActivities.length > 0 && (
-              <fieldset
-                className="jv-details__activity-group"
-              >
+              <fieldset className="jv-details__activity-group">
                 <legend className="jv-caption">Without a group</legend>
                 {ungroupedActivities.map((activity) => (
                   <ActivityOption
@@ -603,9 +604,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
 }
 
 function compareActivityPosition(a: ActivityResponse, b: ActivityResponse) {
-  return (
-    (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name)
-  );
+  return (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name);
 }
 
 function ActivityOption({
