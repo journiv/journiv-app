@@ -2291,6 +2291,10 @@ export type InstanceConfigResponse = {
      */
     immich_base_url?: string | null;
     /**
+     * Markdown Sync Available
+     */
+    markdown_sync_available?: boolean;
+    /**
      * Oidc Enabled
      */
     oidc_enabled: boolean;
@@ -4960,6 +4964,344 @@ export type ReverseGeocodeRequest = {
      * Longitude
      */
     longitude: number;
+};
+
+/**
+ * SyncDeletionMode
+ *
+ * What happens to a note/stub when its Journiv entity is deleted or leaves scope.
+ */
+export type SyncDeletionMode = 'delete' | 'archive';
+
+/**
+ * SyncMediaMode
+ *
+ * How Markdown Sync places media bytes in the vault.
+ */
+export type SyncMediaMode = 'copy' | 'link_or_copy' | 'none';
+
+/**
+ * SyncRunListResponse
+ */
+export type SyncRunListResponse = {
+    /**
+     * Items
+     */
+    items: Array<SyncRunResponse>;
+};
+
+/**
+ * SyncRunMode
+ *
+ * Whether a SyncRun trusts fingerprints (incremental), ignores them and
+ * re-renders everything (full), or trusts fingerprints but content-hashes
+ * every tracked file on disk to catch drift the fast stat-based check
+ * cannot see (verify).
+ */
+export type SyncRunMode = 'incremental' | 'full' | 'verify';
+
+/**
+ * SyncRunResponse
+ */
+export type SyncRunResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sync Target Id
+     */
+    sync_target_id: string;
+    status: JobStatus;
+    trigger: SyncRunTrigger;
+    mode: SyncRunMode;
+    /**
+     * Progress
+     */
+    progress: number;
+    /**
+     * Total Items
+     */
+    total_items: number;
+    /**
+     * Processed Items
+     */
+    processed_items: number;
+    /**
+     * Notes Written
+     */
+    notes_written: number;
+    /**
+     * Notes Skipped
+     */
+    notes_skipped: number;
+    /**
+     * Notes Moved
+     */
+    notes_moved: number;
+    /**
+     * Notes Deleted
+     */
+    notes_deleted: number;
+    /**
+     * Media Linked
+     */
+    media_linked: number;
+    /**
+     * Media Copied
+     */
+    media_copied: number;
+    /**
+     * Media Bytes
+     */
+    media_bytes: number;
+    /**
+     * Result Data
+     */
+    result_data?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Warnings
+     */
+    warnings?: Array<string> | null;
+    /**
+     * Errors
+     */
+    errors?: Array<string> | null;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Cancel Requested
+     */
+    cancel_requested?: boolean;
+};
+
+/**
+ * SyncRunTrigger
+ *
+ * What caused a SyncRun to be created.
+ */
+export type SyncRunTrigger = 'scheduled' | 'manual' | 'rebuild' | 'verify' | 'config_change';
+
+/**
+ * SyncSchedule
+ *
+ * User-chosen sync cadence, per SyncTarget.
+ */
+export type SyncSchedule = 'manual' | 'every_5_min' | 'every_15_min' | 'hourly' | 'every_6_hours' | 'daily';
+
+/**
+ * SyncTargetCreateRequest
+ *
+ * Maps to: SyncTarget model (app/models/sync_target.py).
+ */
+export type SyncTargetCreateRequest = {
+    /**
+     * Relative Path
+     */
+    relative_path: string;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    schedule?: SyncSchedule;
+    scope?: ExportType;
+    /**
+     * Journal Ids
+     */
+    journal_ids?: Array<string> | null;
+    /**
+     * Include Drafts
+     */
+    include_drafts?: boolean;
+    /**
+     * Include Archived
+     */
+    include_archived?: boolean;
+    /**
+     * Include Entryless
+     */
+    include_entryless?: boolean;
+    media_mode?: SyncMediaMode;
+    deletion_mode?: SyncDeletionMode;
+    /**
+     * Generate Stubs
+     */
+    generate_stubs?: boolean;
+    /**
+     * Generate Base
+     */
+    generate_base?: boolean;
+    /**
+     * Generate Readme
+     */
+    generate_readme?: boolean;
+};
+
+/**
+ * SyncTargetResponse
+ */
+export type SyncTargetResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    type: SyncTargetType;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Relative Path
+     */
+    relative_path: string;
+    schedule: SyncSchedule;
+    scope: ExportType;
+    /**
+     * Journal Ids
+     */
+    journal_ids?: Array<string> | null;
+    /**
+     * Include Drafts
+     */
+    include_drafts: boolean;
+    /**
+     * Include Archived
+     */
+    include_archived: boolean;
+    /**
+     * Include Entryless
+     */
+    include_entryless: boolean;
+    media_mode: SyncMediaMode;
+    deletion_mode: SyncDeletionMode;
+    /**
+     * Generate Stubs
+     */
+    generate_stubs: boolean;
+    /**
+     * Generate Base
+     */
+    generate_base: boolean;
+    /**
+     * Generate Readme
+     */
+    generate_readme: boolean;
+    /**
+     * Config Generation
+     */
+    config_generation: number;
+    /**
+     * Last Full Verify At
+     */
+    last_full_verify_at?: string | null;
+    /**
+     * Last Run At
+     */
+    last_run_at?: string | null;
+    /**
+     * Last Success At
+     */
+    last_success_at?: string | null;
+    /**
+     * Last Error
+     */
+    last_error?: string | null;
+    /**
+     * Last Error At
+     */
+    last_error_at?: string | null;
+    /**
+     * Note Count
+     */
+    note_count: number;
+    /**
+     * Media Bytes
+     */
+    media_bytes: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * SyncTargetStatusResponse
+ */
+export type SyncTargetStatusResponse = {
+    target: SyncTargetResponse;
+    current_run?: SyncRunResponse | null;
+    last_run?: SyncRunResponse | null;
+};
+
+/**
+ * SyncTargetType
+ *
+ * Kind of continuous Markdown Sync destination. Only FILESYSTEM ships.
+ */
+export type SyncTargetType = 'filesystem';
+
+/**
+ * SyncTargetUpdateRequest
+ *
+ * All fields optional: only the fields present are changed.
+ */
+export type SyncTargetUpdateRequest = {
+    /**
+     * Relative Path
+     */
+    relative_path?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean | null;
+    schedule?: SyncSchedule | null;
+    scope?: ExportType | null;
+    /**
+     * Journal Ids
+     */
+    journal_ids?: Array<string> | null;
+    /**
+     * Include Drafts
+     */
+    include_drafts?: boolean | null;
+    /**
+     * Include Archived
+     */
+    include_archived?: boolean | null;
+    /**
+     * Include Entryless
+     */
+    include_entryless?: boolean | null;
+    media_mode?: SyncMediaMode | null;
+    deletion_mode?: SyncDeletionMode | null;
+    /**
+     * Generate Stubs
+     */
+    generate_stubs?: boolean | null;
+    /**
+     * Generate Base
+     */
+    generate_base?: boolean | null;
+    /**
+     * Generate Readme
+     */
+    generate_readme?: boolean | null;
 };
 
 /**
@@ -13755,6 +14097,372 @@ export type ReorderActivityGroupsApiV1ActivityGroupsReorderPutResponses = {
 };
 
 export type ReorderActivityGroupsApiV1ActivityGroupsReorderPutResponse = ReorderActivityGroupsApiV1ActivityGroupsReorderPutResponses[keyof ReorderActivityGroupsApiV1ActivityGroupsReorderPutResponses];
+
+export type ListSyncTargetsApiV1SyncTargetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sync-targets';
+};
+
+export type ListSyncTargetsApiV1SyncTargetsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListSyncTargetsApiV1SyncTargetsGetError = ListSyncTargetsApiV1SyncTargetsGetErrors[keyof ListSyncTargetsApiV1SyncTargetsGetErrors];
+
+export type ListSyncTargetsApiV1SyncTargetsGetResponses = {
+    /**
+     * Response List Sync Targets Api V1 Sync Targets Get
+     *
+     * Successful Response
+     */
+    200: Array<SyncTargetResponse>;
+};
+
+export type ListSyncTargetsApiV1SyncTargetsGetResponse = ListSyncTargetsApiV1SyncTargetsGetResponses[keyof ListSyncTargetsApiV1SyncTargetsGetResponses];
+
+export type CreateSyncTargetApiV1SyncTargetsPostData = {
+    body: SyncTargetCreateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sync-targets';
+};
+
+export type CreateSyncTargetApiV1SyncTargetsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateSyncTargetApiV1SyncTargetsPostError = CreateSyncTargetApiV1SyncTargetsPostErrors[keyof CreateSyncTargetApiV1SyncTargetsPostErrors];
+
+export type CreateSyncTargetApiV1SyncTargetsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: SyncTargetResponse;
+};
+
+export type CreateSyncTargetApiV1SyncTargetsPostResponse = CreateSyncTargetApiV1SyncTargetsPostResponses[keyof CreateSyncTargetApiV1SyncTargetsPostResponses];
+
+export type DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: {
+        /**
+         * Delete Files
+         */
+        delete_files?: boolean;
+    };
+    url: '/api/v1/sync-targets/{target_id}';
+};
+
+export type DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteError = DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteErrors[keyof DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteErrors];
+
+export type DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteResponse = DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteResponses[keyof DeleteSyncTargetApiV1SyncTargetsTargetIdDeleteResponses];
+
+export type GetSyncTargetApiV1SyncTargetsTargetIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}';
+};
+
+export type GetSyncTargetApiV1SyncTargetsTargetIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSyncTargetApiV1SyncTargetsTargetIdGetError = GetSyncTargetApiV1SyncTargetsTargetIdGetErrors[keyof GetSyncTargetApiV1SyncTargetsTargetIdGetErrors];
+
+export type GetSyncTargetApiV1SyncTargetsTargetIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncTargetResponse;
+};
+
+export type GetSyncTargetApiV1SyncTargetsTargetIdGetResponse = GetSyncTargetApiV1SyncTargetsTargetIdGetResponses[keyof GetSyncTargetApiV1SyncTargetsTargetIdGetResponses];
+
+export type UpdateSyncTargetApiV1SyncTargetsTargetIdPatchData = {
+    body: SyncTargetUpdateRequest;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}';
+};
+
+export type UpdateSyncTargetApiV1SyncTargetsTargetIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateSyncTargetApiV1SyncTargetsTargetIdPatchError = UpdateSyncTargetApiV1SyncTargetsTargetIdPatchErrors[keyof UpdateSyncTargetApiV1SyncTargetsTargetIdPatchErrors];
+
+export type UpdateSyncTargetApiV1SyncTargetsTargetIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncTargetResponse;
+};
+
+export type UpdateSyncTargetApiV1SyncTargetsTargetIdPatchResponse = UpdateSyncTargetApiV1SyncTargetsTargetIdPatchResponses[keyof UpdateSyncTargetApiV1SyncTargetsTargetIdPatchResponses];
+
+export type SyncNowApiV1SyncTargetsTargetIdSyncPostData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/sync';
+};
+
+export type SyncNowApiV1SyncTargetsTargetIdSyncPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SyncNowApiV1SyncTargetsTargetIdSyncPostError = SyncNowApiV1SyncTargetsTargetIdSyncPostErrors[keyof SyncNowApiV1SyncTargetsTargetIdSyncPostErrors];
+
+export type SyncNowApiV1SyncTargetsTargetIdSyncPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: SyncRunResponse;
+};
+
+export type SyncNowApiV1SyncTargetsTargetIdSyncPostResponse = SyncNowApiV1SyncTargetsTargetIdSyncPostResponses[keyof SyncNowApiV1SyncTargetsTargetIdSyncPostResponses];
+
+export type RebuildVaultApiV1SyncTargetsTargetIdRebuildPostData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/rebuild';
+};
+
+export type RebuildVaultApiV1SyncTargetsTargetIdRebuildPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RebuildVaultApiV1SyncTargetsTargetIdRebuildPostError = RebuildVaultApiV1SyncTargetsTargetIdRebuildPostErrors[keyof RebuildVaultApiV1SyncTargetsTargetIdRebuildPostErrors];
+
+export type RebuildVaultApiV1SyncTargetsTargetIdRebuildPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: SyncRunResponse;
+};
+
+export type RebuildVaultApiV1SyncTargetsTargetIdRebuildPostResponse = RebuildVaultApiV1SyncTargetsTargetIdRebuildPostResponses[keyof RebuildVaultApiV1SyncTargetsTargetIdRebuildPostResponses];
+
+export type VerifyVaultApiV1SyncTargetsTargetIdVerifyPostData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/verify';
+};
+
+export type VerifyVaultApiV1SyncTargetsTargetIdVerifyPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type VerifyVaultApiV1SyncTargetsTargetIdVerifyPostError = VerifyVaultApiV1SyncTargetsTargetIdVerifyPostErrors[keyof VerifyVaultApiV1SyncTargetsTargetIdVerifyPostErrors];
+
+export type VerifyVaultApiV1SyncTargetsTargetIdVerifyPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: SyncRunResponse;
+};
+
+export type VerifyVaultApiV1SyncTargetsTargetIdVerifyPostResponse = VerifyVaultApiV1SyncTargetsTargetIdVerifyPostResponses[keyof VerifyVaultApiV1SyncTargetsTargetIdVerifyPostResponses];
+
+export type CancelSyncRunApiV1SyncTargetsTargetIdCancelPostData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/cancel';
+};
+
+export type CancelSyncRunApiV1SyncTargetsTargetIdCancelPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelSyncRunApiV1SyncTargetsTargetIdCancelPostError = CancelSyncRunApiV1SyncTargetsTargetIdCancelPostErrors[keyof CancelSyncRunApiV1SyncTargetsTargetIdCancelPostErrors];
+
+export type CancelSyncRunApiV1SyncTargetsTargetIdCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncRunResponse;
+};
+
+export type CancelSyncRunApiV1SyncTargetsTargetIdCancelPostResponse = CancelSyncRunApiV1SyncTargetsTargetIdCancelPostResponses[keyof CancelSyncRunApiV1SyncTargetsTargetIdCancelPostResponses];
+
+export type GetSyncStatusApiV1SyncTargetsTargetIdStatusGetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/status';
+};
+
+export type GetSyncStatusApiV1SyncTargetsTargetIdStatusGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSyncStatusApiV1SyncTargetsTargetIdStatusGetError = GetSyncStatusApiV1SyncTargetsTargetIdStatusGetErrors[keyof GetSyncStatusApiV1SyncTargetsTargetIdStatusGetErrors];
+
+export type GetSyncStatusApiV1SyncTargetsTargetIdStatusGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncTargetStatusResponse;
+};
+
+export type GetSyncStatusApiV1SyncTargetsTargetIdStatusGetResponse = GetSyncStatusApiV1SyncTargetsTargetIdStatusGetResponses[keyof GetSyncStatusApiV1SyncTargetsTargetIdStatusGetResponses];
+
+export type ListSyncRunsApiV1SyncTargetsTargetIdRunsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/sync-targets/{target_id}/runs';
+};
+
+export type ListSyncRunsApiV1SyncTargetsTargetIdRunsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListSyncRunsApiV1SyncTargetsTargetIdRunsGetError = ListSyncRunsApiV1SyncTargetsTargetIdRunsGetErrors[keyof ListSyncRunsApiV1SyncTargetsTargetIdRunsGetErrors];
+
+export type ListSyncRunsApiV1SyncTargetsTargetIdRunsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncRunListResponse;
+};
+
+export type ListSyncRunsApiV1SyncTargetsTargetIdRunsGetResponse = ListSyncRunsApiV1SyncTargetsTargetIdRunsGetResponses[keyof ListSyncRunsApiV1SyncTargetsTargetIdRunsGetResponses];
+
+export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sync-targets/{target_id}/runs/{run_id}';
+};
+
+export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetError = GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetErrors[keyof GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetErrors];
+
+export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SyncRunResponse;
+};
+
+export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponse = GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses[keyof GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses];
 
 export type GetTagAnalyticsApiV1PlusAnalyticsTagsGetData = {
     body?: never;

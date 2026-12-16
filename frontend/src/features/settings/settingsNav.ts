@@ -21,6 +21,7 @@ export type SettingsRouteTo =
   | "/settings/integrations"
   | "/settings/data/import"
   | "/settings/data/export"
+  | "/settings/data/markdown-sync"
   | "/settings/support/help"
   | "/settings/support/about";
 
@@ -36,6 +37,7 @@ export type SettingsNavItem = {
     | "integrations"
     | "import"
     | "export"
+    | "markdownSync"
     | "help"
     | "about";
   label: string;
@@ -92,6 +94,11 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     items: [
       { id: "import", label: "Import", to: "/settings/data/import" },
       { id: "export", label: "Export", to: "/settings/data/export" },
+      {
+        id: "markdownSync",
+        label: "Markdown sync",
+        to: "/settings/data/markdown-sync",
+      },
     ],
   },
   {

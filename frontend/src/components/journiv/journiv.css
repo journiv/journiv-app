@@ -536,3 +536,31 @@
     backwards,
     pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* ---- status pill --------------------------------------------------------- */
+/* Dot plus label — never colour alone (DESIGN.md). Shared by any feature that
+   shows a connection or activity state at a glance (StatusPill.tsx): Immich's
+   integration row and Markdown Sync. */
+
+.jv-status-pill {
+  gap: var(--space-1);
+}
+
+.jv-status-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+
+.jv-status-pill__dot--ok {
+  background: var(--success);
+}
+
+.jv-status-pill__dot--warn {
+  background: var(--destructive);
+}
+
+.jv-status-pill__dot--muted {
+  background: var(--muted-foreground);
+}

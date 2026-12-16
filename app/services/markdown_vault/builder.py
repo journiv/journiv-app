@@ -7,9 +7,10 @@ notes, and Moment notes with their media. It writes no files itself.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Set
 from uuid import UUID
 
+from sqlalchemy import or_
 from sqlmodel import col, select
 
 from app.core.config import settings
@@ -27,6 +28,14 @@ from app.services.markdown_vault.bases import build_journiv_base
 from app.services.markdown_vault.delta_markdown import (
     render_delta_to_markdown,
     render_plain_text_as_markdown,
+)
+from app.services.markdown_vault.fingerprint import (
+    EntityFingerprintRef,
+    GoalLogFingerprintInput,
+    MediaFingerprintInput,
+    MomentFingerprintInput,
+    compute_fingerprint,
+    resolve_media_content_identity,
 )
 from app.services.markdown_vault.frontmatter import (
     GoalRef,
@@ -180,6 +189,9 @@ class MarkdownVaultBuilder:
         generate_stubs: bool = True,
         generate_base: bool = True,
         generate_readme: bool = True,
+        include_drafts: bool = True,
+        include_archived: bool = True,
+        include_entryless: bool = True,
     ) -> None:
         self.export_service = export_service
         self.db = export_service.db
@@ -191,6 +203,10 @@ class MarkdownVaultBuilder:
         self.generate_stubs = generate_stubs
         self.generate_base = generate_base
         self.generate_readme = generate_readme
+        # Markdown Sync's scope switches; an export always includes everything.
+        self.include_drafts = include_drafts
+        self.include_archived = include_archived
+        self.include_entryless = include_entryless
 
         self.warnings: List[str] = []
         self.stats: Dict[str, Any] = {"note_count": 0, "stub_count": 0, "media_count": 0}
@@ -237,10 +253,30 @@ class MarkdownVaultBuilder:
             col(Moment.user_id) == self.user_id
         )
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            return query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
                 col(Entry.journal_id).in_(self.journal_ids)
             )
-        return query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        else:
+            query = query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        if not self.include_entryless:
+            query = query.where(col(Entry.id).is_not(None))
+        if not self.include_drafts:
+            query = query.where(or_(col(Entry.id).is_(None), col(Entry.is_draft).is_(False)))
+        if not self.include_archived:
+            query = query.outerjoin(Journal, col(Journal.id) == col(Entry.journal_id)).where(
+                or_(col(Journal.id).is_(None), col(Journal.is_archived).is_(False))
+            )
+        return query
+
+    def moment_ids_still_in_scope(self, moment_ids: List[UUID]) -> Set[UUID]:
+        """
+        Of `moment_ids`, those still in scope now: a Moment can become a
+        draft, or its journal archived, after the run listed it.
+        """
+        if not moment_ids:
+            return set()
+        query = self._scoped_moment_query().where(col(Moment.id).in_(moment_ids))
+        return {row[0] for row in self.db.execute(query).all()}
 
     def _resolve_moment_paths(self) -> Dict[UUID, str]:
         """
@@ -326,10 +362,142 @@ class MarkdownVaultBuilder:
         people = list(self.db.execute(people_query).scalars().all())
         tags = list(self.db.execute(tags_query).scalars().all())
         journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if not self.include_archived:
+            journals_query = journals_query.where(col(Journal.is_archived).is_(False))
         if self.export_type == ExportType.JOURNAL and self.journal_ids:
             journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
         journals = list(self.db.execute(journals_query).scalars().all())
         return people, tags, journals
+
+    # -- fingerprinting (Markdown Sync) ----------------------------------------------
+
+    @staticmethod
+    def _media_source_available(media) -> bool:
+        if not media.file_path:
+            return False
+        try:
+            return (Path(settings.media_root) / media.file_path).is_file()
+        except OSError:
+            return False
+
+    @staticmethod
+    def _stat_media_source(media) -> Optional[tuple]:
+        """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
+        if not media.file_path:
+            return None
+        try:
+            stat_result = (Path(settings.media_root) / media.file_path).stat()
+        except OSError:
+            return None
+        return (stat_result.st_size, stat_result.st_mtime_ns)
+
+    def compute_moment_fingerprint(
+        self,
+        *,
+        moment: Moment,
+        entry: Optional[Entry],
+        media_rows: list,
+        tags_for_moment: list,
+        goal_logs_for_moment: list,
+        people_ids_for_moment: list,
+        mood_activity_links: list,
+        prefetch: dict,
+        config_generation: int,
+    ) -> str:
+        """
+        The render-input fingerprint Markdown Sync uses to skip unchanged Moments.
+        Reads only already-loaded rows and, for a media row with no
+        checksum, `stat`s its source file — it never calls the Delta
+        renderer or resolves/copies media, which is what makes fingerprinting
+        cheap enough to run before deciding whether to render at all.
+        """
+        refs = resolve_entity_refs(
+            moment=moment,
+            entry=entry,
+            tags_for_moment=tags_for_moment,
+            goal_logs_for_moment=goal_logs_for_moment,
+            people_ids_for_moment=people_ids_for_moment,
+            mood_activity_links=mood_activity_links,
+            person_by_id=self.person_by_id,
+            people_paths=self.people_paths,
+            tag_paths=self.tag_paths,
+            journal_by_id=self.journal_by_id,
+            journal_paths=self.journal_paths,
+            prefetch=prefetch,
+        )
+
+        media_inputs = tuple(
+            MediaFingerprintInput(
+                media_id=media.id,
+                media_type=media.media_type.value,
+                file_path=media.file_path,
+                display_path=media.display_path,
+                original_filename=media.original_filename,
+                mime_type=media.mime_type,
+                alt_text=media.alt_text,
+                upload_status=media.upload_status.value,
+                external_provider=media.external_provider,
+                external_asset_id=media.external_asset_id,
+                content_identity=resolve_media_content_identity(
+                    checksum=media.checksum,
+                    source_stat=(
+                        self._stat_media_source(media) if not media.checksum else None
+                    ),
+                    external_asset_id=media.external_asset_id,
+                    external_created_at=media.external_created_at,
+                ),
+                source_available=self._media_source_available(media),
+            )
+            for media in media_rows
+        )
+
+        def _entity_ref(ref: WikilinkRef) -> EntityFingerprintRef:
+            return EntityFingerprintRef(ref.entity_id, ref.name, ref.stub_path)
+
+        def _optional_entity_ref(ref: Optional[WikilinkRef]) -> Optional[EntityFingerprintRef]:
+            return _entity_ref(ref) if ref else None
+
+        fingerprint_input = MomentFingerprintInput(
+            moment_id=moment.id,
+            logged_at_utc=moment.logged_at_utc,
+            logged_date_tz=moment.logged_date_tz,
+            logged_timezone=moment.logged_timezone,
+            note=moment.note,
+            primary_mood_id=moment.primary_mood_id,
+            prompt_id=moment.prompt_id,
+            is_pinned=moment.is_pinned,
+            media_count=moment.media_count,
+            latitude=moment.latitude,
+            longitude=moment.longitude,
+            location_json=moment.location_json if isinstance(moment.location_json, dict) else None,
+            weather_json=moment.weather_json if isinstance(moment.weather_json, dict) else None,
+            weather_summary=moment.weather_summary,
+            entry_id=entry.id if entry is not None else None,
+            entry_title=entry.title if entry is not None else None,
+            entry_journal_id=entry.journal_id if entry is not None else None,
+            entry_is_draft=entry.is_draft if entry is not None else None,
+            entry_content_delta=entry.content_delta if entry is not None else None,
+            media=media_inputs,
+            people=tuple(_entity_ref(r) for r in refs.people),
+            tags=tuple(_entity_ref(r) for r in refs.tags),
+            moods=tuple(_entity_ref(r) for r in refs.moods),
+            activities=tuple(_entity_ref(r) for r in refs.activities),
+            journal=_optional_entity_ref(refs.journal),
+            primary_mood=_optional_entity_ref(refs.primary_mood),
+            goal_logs=tuple(
+                GoalLogFingerprintInput(
+                    goal_log_id=log.id,
+                    goal_id=goal.id,
+                    goal_title=goal.title,
+                    count=log.count,
+                    status=log.status.value,
+                )
+                for log, goal in goal_logs_for_moment
+            ),
+            prompt_text=refs.prompt_text,
+            config_generation=config_generation,
+        )
+        return compute_fingerprint(fingerprint_input)
 
     # -- top-level build -----------------------------------------------------
 

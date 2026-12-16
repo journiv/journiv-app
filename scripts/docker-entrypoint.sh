@@ -5,6 +5,11 @@ set -e
 PYTHON=/opt/venv/bin/python
 echo "Ensuring data directories exist..."
 mkdir -p /data/media /data/logs
+# The Markdown sync folder, when it sits inside /data (as in the dev stacks).
+# A separate mount is the operator's to create; it is left alone.
+case "${JOURNIV_SYNC_ROOT:-}" in
+  /data/*) mkdir -p "${JOURNIV_SYNC_ROOT}" ;;
+esac
 
 # If the container is stopped while migrations run, let the current step finish
 # and then exit. Without this the shell stops at once and the migration is killed

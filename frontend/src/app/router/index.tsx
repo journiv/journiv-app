@@ -707,6 +707,13 @@ const settingsExportRoute = createRoute({
   staticData: { settings: "export" },
   component: SettingsBackground,
 });
+const settingsMarkdownSyncRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/settings/data/markdown-sync",
+  validateSearch: timelineSearch,
+  staticData: { settings: "markdownSync" },
+  component: SettingsBackground,
+});
 const settingsHelpRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/settings/support/help",
@@ -791,6 +798,7 @@ const routeTree = rootRoute.addChildren([
     settingsIntegrationProviderRoute,
     settingsImportRoute,
     settingsExportRoute,
+    settingsMarkdownSyncRoute,
     settingsHelpRoute,
     settingsAboutRoute,
     journalsIndexRoute,
@@ -830,6 +838,7 @@ declare module "@tanstack/react-router" {
       | "integrations"
       | "import"
       | "export"
+      | "markdownSync"
       | "help"
       | "about";
   }

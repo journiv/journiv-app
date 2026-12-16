@@ -107,6 +107,18 @@ confirmation.
   archive picker is the shared `Dropzone` primitive; the source row carries a
   one-line "how to produce this export" hint per supported source (`journiv`,
   `dayone`, `daylio`).
+- Markdown sync (`/settings/data/markdown-sync`) keeps a Markdown vault up to
+  date in a folder under the server's `JOURNIV_SYNC_ROOT`; when the instance
+  has none (`instance/config.markdown_sync_available` false) the page is a
+  StatusView. One target per account (`/sync-targets`), edited as one form
+  through the modal's action bar. Changes that alter the output are refused
+  (409) while a run is queued or running; the page shows the server's reason
+  for any refused save or start. A turned-off target does not sync at all, so
+  its Activity actions are disabled with a note. Status is polled only while a
+  run is active, and the target (last synced, note and media totals) is
+  refreshed when the run stops. The header pill reads Disabled, Syncing,
+  Attention needed, Not yet synced, Synced with warnings (last run `partial`)
+  or Synced. Rebuild vault is confirmed with its cost but is not destructive.
 - Support reads available public version/config/license information. Administration
   owns version checking and Plus license registration: it shows cached update
   state, controls automatic checks, permits a rate-limit-aware manual check,

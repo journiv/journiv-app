@@ -11,12 +11,23 @@ import { SETTINGS_NAV } from "./settingsNav";
 export function SettingsNavigation({
   onNavigate,
   isAdmin = false,
+  markdownSyncAvailable = false,
 }: {
   onNavigate?: () => void;
   isAdmin?: boolean;
+  /** Markdown sync is listed only where the instance has a sync folder; its
+   *  page still explains itself to a direct link. */
+  markdownSyncAvailable?: boolean;
 }) {
   const matchRoute = useMatchRoute();
-  const groups = SETTINGS_NAV.filter((group) => !group.adminOnly || isAdmin);
+  const groups = SETTINGS_NAV.filter(
+    (group) => !group.adminOnly || isAdmin,
+  ).map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => item.id !== "markdownSync" || markdownSyncAvailable,
+    ),
+  }));
   return (
     <nav className="jv-settings-nav" aria-label="Settings sections">
       {groups.map((group) => (

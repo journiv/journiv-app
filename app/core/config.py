@@ -151,6 +151,15 @@ class Settings(BaseSettings):
     media_root: str = "/data/media"
     # media_url_prefix: str = "/media"
     max_file_size_mb: int = 100
+
+    # Markdown Sync: the folder an admin mounts for synced vaults. Each user
+    # picks a subfolder under it. Unset, the feature is unavailable. Named
+    # JOURNIV_SYNC_ROOT, unlike the other settings, so it reads clearly in a
+    # compose file.
+    sync_root: Optional[str] = Field(default=None, validation_alias="JOURNIV_SYNC_ROOT")
+    # A run stuck in "running" with no heartbeat for this long is marked failed,
+    # on the assumption that its worker died.
+    sync_stale_run_minutes: int = 15
     allowed_media_types: Annotated[List[str], NoDecode] = Field(default_factory=list)
     allowed_file_extensions: Annotated[List[str], NoDecode] = Field(default_factory=list)
     media_signed_url_ttl_seconds: int = 300  # 5 minutes for images and general media

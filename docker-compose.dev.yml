@@ -86,6 +86,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-worker
+      JOURNIV_SYNC_ROOT: /data/sync
     restart: unless-stopped
     healthcheck:
       <<: *celery-healthcheck
@@ -103,6 +104,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-beat
+      JOURNIV_SYNC_ROOT: /data/sync
       REDBEAT_REDIS_URL: redis://valkey:6379/2
     restart: unless-stopped
     deploy:
@@ -128,6 +130,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: app
+      JOURNIV_SYNC_ROOT: /data/sync
     deploy:
       resources:
         limits:
@@ -148,6 +151,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: admin-cli
+      JOURNIV_SYNC_ROOT: /data/sync
     # No healthcheck needed for idle container
     healthcheck:
       disable: true

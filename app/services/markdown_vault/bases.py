@@ -1,6 +1,5 @@
 """
-`Journiv.base` — an Obsidian Bases view over the frontmatter
-.
+`Journiv.base` — an Obsidian Bases view over the frontmatter.
 
 This is the one Obsidian-version-coupled file in the vault. Keep it isolated:
 a caller that cannot generate or write this file should record a warning and
