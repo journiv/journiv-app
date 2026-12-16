@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const setLanguageChoice = vi.fn<(choice: string) => Promise<boolean>>();
+const real = await vi.importActual<typeof import("../../../app/i18n/i18n")>(
+  "../../../app/i18n/i18n",
+);
 
 vi.mock("../../../app/i18n/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../app/i18n/i18n")>()),
@@ -11,8 +14,9 @@ vi.mock("../../../app/i18n/i18n", async (importOriginal) => ({
 
 const { LanguageSection } = await import("./LanguageSection");
 
-afterEach(() => {
+afterEach(async () => {
   setLanguageChoice.mockReset();
+  await real.setLanguageChoice("");
 });
 
 function renderSection() {
@@ -43,7 +47,7 @@ describe("LanguageSection when a language can't be loaded", () => {
             rejectOlder = reject;
           }),
       )
-      .mockResolvedValueOnce(true);
+      .mockImplementationOnce((choice) => real.setLanguageChoice(choice));
     const user = userEvent.setup();
     const select = renderSection();
 
@@ -54,5 +58,28 @@ describe("LanguageSection when a language can't be loaded", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(select.value).toBe("en");
+  });
+
+  it("shows a switch that lands after the picker mounted again", async () => {
+    let finish: () => void = () => undefined;
+    setLanguageChoice.mockImplementationOnce(
+      (choice) =>
+        new Promise<boolean>((resolve) => {
+          finish = () => resolve(real.setLanguageChoice(choice));
+        }),
+    );
+    const user = userEvent.setup();
+    const { unmount } = render(<LanguageSection />);
+    await user.selectOptions(
+      screen.getByLabelText<HTMLSelectElement>("Interface language"),
+      "pseudo",
+    );
+    unmount();
+
+    const select = renderSection();
+    expect(select.value).toBe("");
+    finish();
+
+    await vi.waitFor(() => expect(select.value).toBe("pseudo"));
   });
 });

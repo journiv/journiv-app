@@ -1,4 +1,5 @@
 import { i18n, type Messages } from "@lingui/core";
+import { useSyncExternalStore } from "react";
 // English is bundled with the app, compiled like any other catalog. It's
 // active from the start, so the interface can always render, and a missing
 // or failed catalog falls back to it with placeholders and plurals intact.
@@ -97,20 +98,70 @@ export async function activateLanguage(code: string): Promise<boolean> {
   return true;
 }
 
+// The choice that last loaded (what Settings shows), kept here rather than
+// in the picker, so a picker that mounts while a switch is still loading
+// sees its result when it lands.
+let confirmedChoice: string | null = null;
+const choiceListeners = new Set<() => void>();
+
+function getConfirmedChoice(): string {
+  if (confirmedChoice === null) confirmedChoice = readLanguageChoice();
+  return confirmedChoice;
+}
+
+function subscribeToChoice(listener: () => void): () => void {
+  choiceListeners.add(listener);
+  return () => choiceListeners.delete(listener);
+}
+
+/** The choice that last loaded ("" = the browser's languages). */
+export function useLanguageChoice(): string {
+  return useSyncExternalStore(subscribeToChoice, getConfirmedChoice);
+}
+
 /**
  * Switches to a choice ("" goes back to the browser's languages) and, once
- * that worked, stores it. A failed switch stores nothing and rejects.
- * Components re-render through I18nProvider; no reload is needed.
+ * that worked, stores it. Resolves to false when a newer switch replaced this
+ * one. A failed load stores nothing and rejects. Components re-render through
+ * I18nProvider; no reload is needed.
  */
 export async function setLanguageChoice(choice: string): Promise<boolean> {
   const applied = await activateLanguage(resolveLanguage(choice));
   if (!applied) return false;
-  const store = storage();
-  if (!choice && typeof store.removeItem === "function")
-    store.removeItem(storageKey);
-  else if (choice && typeof store.setItem === "function")
-    store.setItem(storageKey, choice);
+  confirmedChoice = choice;
+  for (const listener of choiceListeners) listener();
+  // The language is already active. If the browser refuses to save it (full
+  // or blocked storage), it lasts until the next launch; that's no reason to
+  // report the switch as failed.
+  try {
+    const store = storage();
+    if (!choice && typeof store.removeItem === "function")
+      store.removeItem(storageKey);
+    else if (choice && typeof store.setItem === "function")
+      store.setItem(storageKey, choice);
+  } catch {
+    // Not saved; see above.
+  }
   return true;
+}
+
+/**
+ * Loads the chosen language at startup, waiting at most `maxWaitMs`. A slow
+ * catalog must not hold back the app: past that, it starts in English and
+ * the language switches in when its catalog arrives. A failed load leaves
+ * English.
+ */
+export function activateStartupLanguage(maxWaitMs = 1500): Promise<void> {
+  const code = resolveLanguage();
+  if (code === SOURCE_LANGUAGE) return Promise.resolve();
+  const loading = activateLanguage(code).then(
+    () => undefined,
+    () => undefined,
+  );
+  const timeout = new Promise<void>((resolve) => {
+    setTimeout(resolve, maxWaitMs);
+  });
+  return Promise.race([loading, timeout]);
 }
 
 export { i18n };

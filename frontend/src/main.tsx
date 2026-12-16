@@ -35,9 +35,8 @@ import {
 import { Toaster } from "./components/ui/toast";
 import {
   activateEnglish,
-  activateLanguage,
+  activateStartupLanguage,
   i18n,
-  resolveLanguage,
 } from "./app/i18n/i18n";
 
 const rootElement = document.getElementById("root");
@@ -84,9 +83,9 @@ async function boot() {
     sessionStore.restore(),
     hydrateOfflineCache(queryClient, hint?.userId),
     // Load the chosen language before first render, so the first frame is
-    // already in it. A catalog that can't load (offline, or a deploy changed
-    // its chunk) must never stop the app starting: it stays in English.
-    activateLanguage(resolveLanguage()).catch(() => undefined),
+    // already in it. A catalog that fails or is slow (offline, or a deploy
+    // changed its chunk) never holds the app back: it starts in English.
+    activateStartupLanguage(),
   ]);
   initBootMode(restoreResult);
   // An authenticated boot must use IndexedDB as stale-while-revalidate, not

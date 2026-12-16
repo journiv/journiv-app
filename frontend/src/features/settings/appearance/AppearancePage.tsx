@@ -18,12 +18,13 @@ export function AppearancePage() {
     onSave: () => form.mutation.mutate(),
   });
   // The language is stored on this device, not the account, so its section
-  // stays usable while the account's appearance settings load or fail.
+  // stays usable while the account's appearance settings load or fail. The
+  // same key in every branch keeps it mounted when loading finishes.
   if (form.query.isLoading)
     return (
       <div className="jv-settings__body">
         <Skeleton className="jv-settings__skeleton" />
-        <LanguageSection />
+        <LanguageSection key="language" />
       </div>
     );
   if (form.query.isError)
@@ -38,7 +39,7 @@ export function AppearancePage() {
             </Button>
           }
         />
-        <LanguageSection />
+        <LanguageSection key="language" />
       </div>
     );
   return (
@@ -95,7 +96,7 @@ export function AppearancePage() {
           <AlertDescription>Appearance saved.</AlertDescription>
         </Alert>
       )}
-      <LanguageSection />
+      <LanguageSection key="language" />
       <PersonalizeSection />
       {/* UiExperimentSection is intentionally unmounted — the UI-feel A/B
           framework (src/features/theme/uiExperiment.ts) is kept wired at boot
