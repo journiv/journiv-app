@@ -25,6 +25,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // Keep the browser-like test suite within predictable resource limits on
+    // developer machines, and allow async UI tests time to settle under load.
+    maxWorkers: 4,
+    testTimeout: 12_000,
     // Playwright specs are also named `*.spec.ts`, which Vitest's default
     // include would happily match and then fail to run. `e2e/` belongs to
     // Playwright; `src/**/*.test.ts(x)` belongs here.

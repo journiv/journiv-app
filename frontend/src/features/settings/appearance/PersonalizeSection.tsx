@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useId, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { NativeSelect } from "../../../components/ui/native-select";
+import { Switch } from "../../../components/ui/switch";
 import { Textarea } from "../../../components/ui/textarea";
 import {
   ToggleGroup,
@@ -17,6 +18,10 @@ import { FONT_OPTIONS } from "../../theme/fonts";
 import { parseThemeCss, ThemeParseError } from "../../theme/parseThemeCss";
 import type { BundledFont } from "../../theme/types";
 import { usePersonalization } from "../../theme/usePersonalization";
+import {
+  photoExifSuggestionsEnabled,
+  setPhotoExifSuggestionsEnabled,
+} from "../../../lib/photoExifPreference";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
@@ -29,6 +34,10 @@ export function PersonalizeSection() {
   const [importText, setImportText] = useState("");
   const [importNote, setImportNote] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [exifSuggestions, setExifSuggestions] = useState(
+    photoExifSuggestionsEnabled,
+  );
+  const [exifSettingsError, setExifSettingsError] = useState(false);
 
   useEffect(() => {
     setAccentText(p.theme.light.brand ?? "");
@@ -149,6 +158,33 @@ export function PersonalizeSection() {
             </option>
           ))}
         </NativeSelect>
+      </SettingsRow>
+
+      <SettingsRow
+        label="Suggest photo date and location"
+        htmlFor="photo-exif-suggestions"
+        description="Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+        inline
+      >
+        <Switch
+          id="photo-exif-suggestions"
+          checked={exifSuggestions}
+          onCheckedChange={(checked) => {
+            const enabled = checked === true;
+            try {
+              setPhotoExifSuggestionsEnabled(enabled);
+              setExifSuggestions(enabled);
+              setExifSettingsError(false);
+            } catch {
+              setExifSettingsError(true);
+            }
+          }}
+        />
+        {exifSettingsError && (
+          <p className="jv-settings__alert" role="alert">
+            This preference couldn’t be saved in this browser.
+          </p>
+        )}
       </SettingsRow>
 
       <SettingsRow
