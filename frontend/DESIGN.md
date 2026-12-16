@@ -240,7 +240,7 @@ Arriving on another screen cross-fades from the old screen to the new one over
 `--duration-enter` (the View Transitions API, `app/router/pageTransition.ts`).
 Only a change of screen animates — a new path, list mode or Map tab — never a
 refinement of the same screen (a filter, a search term, the map camera, an
-open reading panel). Never fade a pane in from nothing: the screen must not be
+open reading panel), and never Back or Forward. Never fade a pane in from nothing: the screen must not be
 blank, even for a frame, between two screens. Do not animate cards, rows,
 skeletons or nested panes on arrival. Registry dialogs and drawers retain
 upstream entry motion. Honour reduced motion globally; do not add decorative
