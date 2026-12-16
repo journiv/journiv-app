@@ -956,8 +956,12 @@ def test_tags_that_swap_names_both_move(tmp_path: Path):
         _run_sync(session, target, sync_root)
         family = session.execute(select(Tag).where(col(Tag.name) == "family")).scalars().one()
 
-        family.name, other.name = "swap", "family"
-        session.add_all([family, other])
+        # One rename per commit: the names are unique per user.
+        family.name = "swap"
+        session.add(family)
+        session.commit()
+        other.name = "family"
+        session.add(other)
         session.commit()
         family.name = "friends"
         session.add(family)
