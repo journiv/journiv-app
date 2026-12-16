@@ -101,6 +101,10 @@ jobs:
             echo "::notice::main has moved on to $newest, so this build leaves :main alone."
           fi
 
+      # Reuse the cache, except for the runtime stage, which installs Debian
+      # updates. A cached `apt-get upgrade` would keep old packages, and Release
+      # Check fails on any update the image is missing. `pull` also takes the
+      # newest base image.
       - name: Build and Push (main tag)
         uses: docker/build-push-action@v7
         with:
@@ -109,7 +113,9 @@ jobs:
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           platforms: linux/amd64,linux/arm64
+          pull: true
           cache-from: type=gha
+          no-cache-filters: runtime
           cache-to: type=gha,mode=max
           build-args: |
             REQUIRE_PLUS_FEATURES=true

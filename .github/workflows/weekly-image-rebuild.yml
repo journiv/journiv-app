@@ -1,13 +1,14 @@
 name: Weekly Image Rebuild
 
-# Rebuilds the newest commit on main without the build cache. Normal builds reuse
-# the cached `apt-get upgrade` step, so they can miss new Debian security updates.
+# Rebuilds the newest commit on main without the build cache. Normal builds
+# re-run only the runtime stage (and its `apt-get upgrade`); this also refreshes
+# the earlier stages, such as the Node and Python build images and their packages.
 #
 # Publishes only `:main`. It never touches `:latest`, version tags or commit tags,
 # so people on a release get these updates with the next release.
 #
 # It also replaces the shared build cache. Without that, the next merge would
-# build from the old cache and put the old packages back in `:main`.
+# build the earlier stages from the old cache again.
 
 on:
   schedule:
