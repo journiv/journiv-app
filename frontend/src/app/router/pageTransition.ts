@@ -1,4 +1,12 @@
-import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
+import type {
+  AnyRouter,
+  ParsedLocation,
+  RouterHistory,
+} from "@tanstack/react-router";
+
+type HistoryAction = Parameters<
+  Parameters<RouterHistory["subscribe"]>[0]
+>[0]["action"]["type"];
 
 /**
  * Search params that switch the screen rather than refine it: the
@@ -39,8 +47,17 @@ function prefersReducedMotion(): boolean {
  * browsers without view transition types, map camera writes and search
  * keystrokes included, so the router's hook is replaced with one that decides
  * per navigation. Browsers without the API, and reduced motion, swap at once.
+ *
+ * Back and Forward swap at once too. A view transition holds the update for
+ * a frame while the old screen is captured, and a key pressed in that frame
+ * reaches the old screen: Escape on a deep-linked media viewer was lost this
+ * way. Browsers also animate a back swipe themselves.
  */
 export function crossFadePageChanges(router: AnyRouter): void {
+  let lastAction: HistoryAction = "PUSH";
+  (router.history as RouterHistory).subscribe(({ action }) => {
+    lastAction = action.type;
+  });
   router.startViewTransition = (update: () => Promise<void>) => {
     const from = router.state.resolvedLocation;
     const to = router.latestLocation;
@@ -48,6 +65,7 @@ export function crossFadePageChanges(router: AnyRouter): void {
       typeof document === "undefined" ||
       typeof document.startViewTransition !== "function" ||
       prefersReducedMotion() ||
+      (lastAction !== "PUSH" && lastAction !== "REPLACE") ||
       !isPageChange(from, to)
     ) {
       return update();

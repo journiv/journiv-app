@@ -52,10 +52,21 @@ describe("crossFadePageChanges", () => {
   });
 
   function fakeRouter(from: string, to: string) {
+    const listeners: Array<(event: { action: { type: string } }) => void> = [];
     return {
       state: { resolvedLocation: at(from) },
       latestLocation: at(to),
       startViewTransition: undefined as unknown,
+      history: {
+        subscribe: (listener: (typeof listeners)[number]) => {
+          listeners.push(listener);
+          return () => undefined;
+        },
+        /** Stands in for the history notifying its subscribers. */
+        emit: (type: string) => {
+          for (const listener of listeners) listener({ action: { type } });
+        },
+      },
     };
   }
 
@@ -84,6 +95,34 @@ describe("crossFadePageChanges", () => {
     await install(fakeRouter("/drafts", "/drafts"))(update);
     expect(start).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates in place on Back and Forward", async () => {
+    const start = vi.fn();
+    document.startViewTransition = start as never;
+    const router = fakeRouter("/timeline/m2", "/timeline/m1");
+    const transition = install(router);
+    for (const type of ["BACK", "FORWARD", "GO"]) {
+      router.history.emit(type);
+      const update = vi.fn(async () => undefined);
+      await transition(update);
+      expect(update).toHaveBeenCalledTimes(1);
+    }
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("cross-fades again after Back once a link is followed", async () => {
+    const start = vi.fn((update: () => Promise<void>) => ({
+      updateCallbackDone: update(),
+    }));
+    document.startViewTransition = start as never;
+    const router = fakeRouter("/timeline", "/drafts");
+    const transition = install(router);
+    router.history.emit("BACK");
+    await transition(vi.fn(async () => undefined));
+    router.history.emit("PUSH");
+    await transition(vi.fn(async () => undefined));
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it("updates in place where view transitions are missing", async () => {
