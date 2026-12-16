@@ -44,6 +44,15 @@
   display: flex;
 }
 
+/* A tab's wrapper: layout-neutral while shown, gone while hidden. */
+.jv-atlas__view {
+  display: contents;
+}
+
+.jv-atlas__view[hidden] {
+  display: none;
+}
+
 /* ---- the map itself ---------------------------------------------------- */
 
 .jv-atlas__map {
@@ -64,6 +73,23 @@
 /* MapLibre sets its own font on the map, which the markers would inherit. */
 .jv-atlas .maplibregl-map {
   font-family: var(--font-sans);
+}
+
+/* A new map draws nothing until its style has loaded, and with a light style
+   darkened in code (mapStyle.ts) its first frames would be light. MapGL marks
+   the container `data-revealed` once the map is drawn; until then the canvas
+   is hidden over the muted surface, then it fades in once. Markers are not
+   part of the canvas and show as soon as they are ready. */
+.jv-map__canvas {
+  background: var(--muted);
+}
+
+.jv-map__canvas .maplibregl-canvas {
+  transition: opacity var(--duration-enter) var(--ease);
+}
+
+.jv-map__canvas[data-revealed="false"] .maplibregl-canvas {
+  opacity: 0;
 }
 
 .jv-map__canvas:focus-visible {

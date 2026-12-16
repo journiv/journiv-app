@@ -1,6 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { PageBar } from "../../components/journiv/PageBar";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -27,6 +27,12 @@ const AtlasMap = lazy(async () => ({
  */
 export function AtlasPage() {
   const search = useSearch({ strict: false }) as AtlasSearch;
+  const tab = search.tab === "places" ? "places" : "map";
+  // The search each tab last showed; only the open tab follows the URL.
+  const [kept, setKept] = useState<Partial<Record<typeof tab, AtlasSearch>>>(
+    () => ({ [tab]: search }),
+  );
+  if (kept[tab] !== search) setKept((prev) => ({ ...prev, [tab]: search }));
   const shell = useShell();
   const plus = usePlusCapability();
 
@@ -66,24 +72,32 @@ export function AtlasPage() {
         <AtlasViewSwitch current={search.tab} />
       </header>
       <div className="jv-atlas__body">
-        {search.tab === "places" ? (
-          <AtlasPlacesView search={search} />
-        ) : (
-          <Suspense
-            fallback={
-              <div className="jv-atlas__map">
-                <div className="jv-atlas__overlay">
-                  <AtlasFilterBar
-                    search={search}
-                    className="jv-atlas__filter"
-                  />
+        {/* Both tabs stay mounted once opened, so switching does not build a
+            new map each time. A hidden tab keeps the search it last showed:
+            it neither refetches nor reacts while out of sight. */}
+        {kept.places && (
+          <div className="jv-atlas__view" hidden={tab !== "places"}>
+            <AtlasPlacesView search={kept.places} />
+          </div>
+        )}
+        {kept.map && (
+          <div className="jv-atlas__view" hidden={tab !== "map"}>
+            <Suspense
+              fallback={
+                <div className="jv-atlas__map">
+                  <div className="jv-atlas__overlay">
+                    <AtlasFilterBar
+                      search={kept.map ?? search}
+                      className="jv-atlas__filter"
+                    />
+                  </div>
+                  <AtlasMapSkeleton />
                 </div>
-                <AtlasMapSkeleton />
-              </div>
-            }
-          >
-            <AtlasMap search={search} />
-          </Suspense>
+              }
+            >
+              <AtlasMap search={kept.map ?? search} active={tab === "map"} />
+            </Suspense>
+          </div>
         )}
       </div>
     </main>

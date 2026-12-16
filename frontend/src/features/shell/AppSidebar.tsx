@@ -45,6 +45,7 @@ import { groupJournals } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { cx } from "../../lib/cx";
 import { startOidcLogout } from "../auth/oidc";
+import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
 import "./shell.css";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
@@ -285,6 +286,13 @@ export function AppSidebar({
   );
 }
 
+/** Hover, focus or touch starts loading a list pane's chunk, as the router
+ *  does for route chunks (`listPanes.ts`). */
+function preloadOnIntent(view: "calendar" | "media") {
+  const preload = () => preloadListPane(view);
+  return { onMouseEnter: preload, onFocus: preload, onTouchStart: preload };
+}
+
 function NavItem({
   to,
   icon,
@@ -323,6 +331,7 @@ function NavItem({
       to={to}
       search={view ? { q: "", view } : { q: "" }}
       onClick={onNavigate}
+      {...(view ? preloadOnIntent(view) : {})}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
     >

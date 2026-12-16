@@ -2,12 +2,13 @@ import { useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, type ReactNode } from "react";
 import { ListPaneFallback } from "../../components/journiv/RouteFallback";
 import { TimelinePage } from "../timeline/TimelinePage";
+import { loadCalendarPane, loadMediaPane } from "./listPanes";
 
 const CalendarPane = lazy(async () => ({
-  default: (await import("../calendar/CalendarPane")).CalendarPane,
+  default: (await loadCalendarPane()).CalendarPane,
 }));
 const MediaPane = lazy(async () => ({
-  default: (await import("../media/MediaPane")).MediaPane,
+  default: (await loadMediaPane()).MediaPane,
 }));
 
 /**

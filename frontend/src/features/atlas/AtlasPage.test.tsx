@@ -27,20 +27,35 @@ vi.mock("../../api/client/api", () => ({
 }));
 
 // Keep maplibre-gl (WebGL) out of the test entirely — the map body is stubbed.
-vi.mock("../../components/ui/map", () => ({
-  MapGL: ({
-    children,
-    label,
-  }: {
-    children?: React.ReactNode;
-    label: string;
-  }) => (
-    <section data-testid="map-gl" aria-label={label}>
-      {children}
-    </section>
-  ),
-  useMapGL: () => null,
+// It hands `onStyleLoad` a fake map, so camera moves can be asserted.
+const fakeMap = vi.hoisted(() => ({
+  jumpTo: vi.fn(),
+  once: vi.fn(),
+  getStyle: () => ({ layers: [] }),
 }));
+vi.mock("../../components/ui/map", async () => {
+  const { useEffect } = await import("react");
+  return {
+    MapGL: ({
+      children,
+      label,
+      onStyleLoad,
+    }: {
+      children?: React.ReactNode;
+      label: string;
+      onStyleLoad?: (map: unknown) => void;
+    }) => {
+      // biome-ignore lint/correctness/useExhaustiveDependencies: once, like the real `style.load`.
+      useEffect(() => onStyleLoad?.(fakeMap), []);
+      return (
+        <section data-testid="map-gl" aria-label={label}>
+          {children}
+        </section>
+      );
+    },
+    useMapGL: () => null,
+  };
+});
 // Drive the peek/reader flow without WebGL: expose `onPeek` as buttons.
 // `?sel=` is UUID-validated by `validateAtlasSearch`, so these must be real.
 const M1 = "3f0e6a1c-9b2d-4c7a-8e1f-2a3b4c5d6e70";
@@ -313,6 +328,79 @@ describe("AtlasPage — supporter", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Spot 59")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("keeps the map when switching to Places and back", async () => {
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    const router = await view();
+    const map = await screen.findByTestId("map-gl");
+
+    await router.navigate({ to: "/atlas", search: { tab: "places" } });
+    expect(await screen.findByText("No places yet")).toBeTruthy();
+    expect(map.isConnected).toBe(true);
+    expect(map.closest("[hidden]")).not.toBeNull();
+
+    await router.navigate({ to: "/atlas", search: { tab: "map" } });
+    await waitFor(() => expect(map.closest("[hidden]")).toBeNull());
+    expect(screen.getByTestId("map-gl")).toBe(map);
+    expect(api.atlasMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves the kept map to a place shown from Places", async () => {
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    const router = await view("/atlas?tab=map&c=10,20,5");
+    await screen.findByTestId("map-gl");
+    await router.navigate({ to: "/atlas", search: { tab: "places" } });
+    await screen.findByText("No places yet");
+    fakeMap.jumpTo.mockClear();
+
+    // "Show … on the map" replaces the URL with the place's camera.
+    await router.navigate({
+      to: "/atlas",
+      search: { tab: "map", c: "38.71180,-9.12950,14.00" },
+      replace: true,
+    });
+    await waitFor(() =>
+      expect(fakeMap.jumpTo).toHaveBeenCalledWith({
+        center: [-9.1295, 38.7118],
+        zoom: 14,
+      }),
+    );
+  });
+
+  it("closes the reading panel while the map is hidden", async () => {
+    vi.mocked(api.atlasMap).mockResolvedValue({
+      generated_at: now,
+      truncated: false,
+      points: CLUSTER as never,
+    });
+    const router = await view(`/atlas?tab=map&sel=${M1}`);
+    expect(await screen.findByTestId("reader-panel")).toBeTruthy();
+    // Its keys are page-wide, so a hidden panel must not stay mounted.
+    await router.navigate({ to: "/atlas", search: { tab: "places" } });
+    await screen.findByText("No places yet");
+    expect(screen.queryByTestId("reader-panel")).toBeNull();
+  });
+
+  it("a hidden tab does not follow filter changes", async () => {
+    const router = await view("/atlas?tab=places");
+    await waitFor(() => expect(api.atlasPlaces).toHaveBeenCalledTimes(1));
+    await router.navigate({ to: "/atlas", search: { tab: "map" } });
+    await waitFor(() => expect(api.atlasMap).toHaveBeenCalledTimes(1));
+    await router.navigate({
+      to: "/atlas",
+      search: { tab: "map", from: "2026-01-01", to: "2026-01-31" },
+    });
+    await waitFor(() => expect(api.atlasMap).toHaveBeenCalledTimes(2));
+    expect(api.atlasPlaces).toHaveBeenCalledTimes(1);
   });
 
   it("Places tab fetches places, not map points", async () => {

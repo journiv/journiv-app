@@ -188,6 +188,10 @@ Suspense fallback owns **geometry** — the pane element, its grid placement,
 its surface and its bar. The feature owns its **data** skeleton. A route
 fallback must not reproduce a feature's skeleton markup.
 
+A skeleton waits `--delay-skeleton` before it shows (journiv.css): data that
+arrives within a few frames replaces nothing, so a fast page change never
+flashes a skeleton. Keep that delay on any new loading placeholder.
+
 A centred spinner remains correct for a genuinely indeterminate in-place wait
 (a running job, a media transcode), never for arriving at a screen.
 
@@ -232,10 +236,14 @@ segmented controls grow their own target only on coarse pointers so hit areas
 do not overlap.
 
 Use the existing fast transition token for product hover and selected state.
-A pane, page, or workspace root additionally gets one settled fade-and-lift on
-arrival using `--duration-enter`, applied once at that root — never per card,
-row, skeleton, or nested pane. Registry dialogs and drawers retain upstream
-entry motion. Honour reduced motion globally; do not add decorative
+Arriving on another screen cross-fades from the old screen to the new one over
+`--duration-enter` (the View Transitions API, `app/router/pageTransition.ts`).
+Only a change of screen animates — a new path, list mode or Map tab — never a
+refinement of the same screen (a filter, a search term, the map camera, an
+open reading panel). Never fade a pane in from nothing: the screen must not be
+blank, even for a frame, between two screens. Do not animate cards, rows,
+skeletons or nested panes on arrival. Registry dialogs and drawers retain
+upstream entry motion. Honour reduced motion globally; do not add decorative
 animation.
 
 - Every control has visible focus.

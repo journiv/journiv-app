@@ -155,6 +155,8 @@
      navigation (DESIGN.md "Icons, motion, and accessibility"). Never used
      for hover or selected state — that stays `--duration-fast`. */
   --duration-enter: 160ms;
+  /* How long a loading skeleton waits before it shows (journiv.css). */
+  --delay-skeleton: 150ms;
 }
 
 .dark {

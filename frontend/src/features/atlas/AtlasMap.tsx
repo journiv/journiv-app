@@ -31,7 +31,15 @@ const NO_POINTS: AtlasPoint[] = [];
 
 /** The interactive Map tab. Lazily imported by `AtlasPage`, so `maplibre-gl`
  *  stays out of the main bundle and out of tests that never open the map. */
-export function AtlasMap({ search }: { search: AtlasSearch }) {
+export function AtlasMap({
+  search,
+  active = true,
+}: {
+  search: AtlasSearch;
+  /** False while the Places tab is shown: `AtlasPage` keeps this map mounted
+   *  but hidden, with the search it last showed. */
+  active?: boolean;
+}) {
   const navigate = useNavigate({ from: "/atlas" });
   const router = useRouter();
   const filters = atlasFilters(search);
@@ -94,6 +102,25 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
       }),
     [router, mapRef],
   );
+
+  // Coming back from Places: a "Show on the map" link brings its own camera
+  // (a REPLACE, which the listener above ignores), and the kept map was built
+  // with an older one. Apply the URL's camera on the way in; it is the map's
+  // own last camera after a plain tab switch, so nothing moves then.
+  const wasActive = useRef(active);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the switch to active applies the camera, not later `c` writes from gestures.
+  useEffect(() => {
+    const was = wasActive.current;
+    wasActive.current = active;
+    if (!active || was) return;
+    const target = parseCamera(search.c);
+    if (target) {
+      mapRef.current?.jumpTo({
+        center: [target.lng, target.lat],
+        zoom: target.zoom,
+      });
+    }
+  }, [active]);
 
   // A single co-located Moment skips the list and reads straight away (a real
   // history entry, so Back closes the panel); a cluster of 2+ opens the list.
@@ -311,7 +338,8 @@ export function AtlasMap({ search }: { search: AtlasSearch }) {
         />
       </div>
 
-      {selectedId && (
+      {/* Not while hidden: the panel listens for keys on the whole page. */}
+      {active && selectedId && (
         <AtlasReaderPanel
           key={selectedId}
           momentId={selectedId}

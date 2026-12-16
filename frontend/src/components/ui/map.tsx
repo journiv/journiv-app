@@ -19,6 +19,8 @@ import {
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
+/** The longest a new map stays hidden waiting for its first tiles. */
+const REVEAL_WAIT_MS = 600;
 /** Stands in for a style that could not be loaded. */
 const BLANK_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -94,6 +96,10 @@ export function MapGL({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
+  // False until the first style is drawn. The canvas stays hidden until then
+  // (atlas.css), so a new map never shows its style before `onStyleLoad` has
+  // adjusted it, or half-loaded tiles: it fades in once, finished.
+  const [revealed, setRevealed] = useState(false);
   const [failed, setFailed] = useState(false);
 
   // Keep the latest callbacks without re-creating the map.
@@ -114,6 +120,7 @@ export function MapGL({
     // False from each style request until its `style.load`. An error in between
     // means the style itself failed; afterwards it is a tile, glyph or sprite.
     let styleLoaded = false;
+    let revealTimer: number | undefined;
 
     const create = () => {
       try {
@@ -157,6 +164,16 @@ export function MapGL({
         setReady(true);
         handlers.current.onStyleLoad?.(created);
       });
+      // Reveal on the first `idle` (style and visible tiles drawn), or after
+      // REVEAL_WAIT_MS so a slow tile server never hides the map for long.
+      const reveal = () => {
+        window.clearTimeout(revealTimer);
+        setRevealed(true);
+      };
+      created.once("style.load", () => {
+        revealTimer = window.setTimeout(reveal, REVEAL_WAIT_MS);
+        created.once("idle", reveal);
+      });
       created.on("styledataloading", () => {
         styleLoaded = false;
       });
@@ -185,9 +202,11 @@ export function MapGL({
 
     return () => {
       resize.disconnect();
+      window.clearTimeout(revealTimer);
       map?.remove();
       mapRef.current = null;
       setReady(false);
+      setRevealed(false);
     };
   }, []);
 
@@ -213,6 +232,7 @@ export function MapGL({
         // and — loading later — wins, collapsing the container to height 0 (all
         // its children are absolutely positioned). Inline style outranks both.
         style={{ position: "absolute", inset: 0 }}
+        data-revealed={revealed}
         role="region"
         aria-label={label}
       />
