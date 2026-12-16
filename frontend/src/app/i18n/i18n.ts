@@ -101,12 +101,21 @@ export async function activateLanguage(code: string): Promise<boolean> {
 // The choice that last loaded (what Settings shows), kept here rather than
 // in the picker, so a picker that mounts while a switch is still loading
 // sees its result when it lands.
+// Null until a switch or the startup load confirms one. Until then the
+// saved choice counts only if it's what's actually showing; otherwise the
+// active language does (English after a failed or slow startup load).
 let confirmedChoice: string | null = null;
 const choiceListeners = new Set<() => void>();
 
+function confirmChoice(choice: string) {
+  confirmedChoice = choice;
+  for (const listener of choiceListeners) listener();
+}
+
 function getConfirmedChoice(): string {
-  if (confirmedChoice === null) confirmedChoice = readLanguageChoice();
-  return confirmedChoice;
+  if (confirmedChoice !== null) return confirmedChoice;
+  const saved = readLanguageChoice();
+  return resolveLanguage(saved) === i18n.locale ? saved : i18n.locale;
 }
 
 function subscribeToChoice(listener: () => void): () => void {
@@ -128,8 +137,7 @@ export function useLanguageChoice(): string {
 export async function setLanguageChoice(choice: string): Promise<boolean> {
   const applied = await activateLanguage(resolveLanguage(choice));
   if (!applied) return false;
-  confirmedChoice = choice;
-  for (const listener of choiceListeners) listener();
+  confirmChoice(choice);
   // The language is already active. If the browser refuses to save it (full
   // or blocked storage), it lasts until the next launch; that's no reason to
   // report the switch as failed.
@@ -152,10 +160,14 @@ export async function setLanguageChoice(choice: string): Promise<boolean> {
  * English.
  */
 export function activateStartupLanguage(maxWaitMs = 1500): Promise<void> {
-  const code = resolveLanguage();
+  const saved = readLanguageChoice();
+  const code = resolveLanguage(saved);
   if (code === SOURCE_LANGUAGE) return Promise.resolve();
+  // Settings learns the result even when it lands after the app started.
   const loading = activateLanguage(code).then(
-    () => undefined,
+    (applied) => {
+      if (applied) confirmChoice(saved);
+    },
     () => undefined,
   );
   const timeout = new Promise<void>((resolve) => {

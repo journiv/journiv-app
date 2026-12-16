@@ -58,10 +58,13 @@ describe("setLanguageChoice", () => {
   });
 
   it("keeps a loaded language when the browser refuses to save it", async () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
+    const setItem = vi
+      .spyOn(window.localStorage, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
     await expect(setLanguageChoice("pseudo")).resolves.toBe(true);
+    expect(setItem).toHaveBeenCalledWith("journiv.language", "pseudo");
     expect(i18n.locale).toBe("pseudo");
   });
 });

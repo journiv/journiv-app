@@ -120,8 +120,8 @@ msgid "Tags"
 msgstr "Tags"
 
 #: src/features/settings/appearance/LanguageSection.tsx
-msgid "That language couldn’t be loaded. Try again."
-msgstr "That language couldn’t be loaded. Try again."
+msgid "That language couldn’t be loaded. Reload the page, then choose it again."
+msgstr "That language couldn’t be loaded. Reload the page, then choose it again."
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Theme"

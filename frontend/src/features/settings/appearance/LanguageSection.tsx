@@ -61,7 +61,10 @@ export function LanguageSection() {
       </SettingsRow>
       {failed && (
         <p className="jv-settings__alert" role="alert">
-          <Trans>That language couldn’t be loaded. Try again.</Trans>
+          <Trans>
+            That language couldn’t be loaded. Reload the page, then choose it
+            again.
+          </Trans>
         </p>
       )}
     </SettingsSection>
