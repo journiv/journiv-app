@@ -3,6 +3,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { StatusView } from "../../../components/journiv/StatusView";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
+import { LanguageSection } from "./LanguageSection";
 import { PersonalizeSection } from "./PersonalizeSection";
 import { useAppearanceForm } from "./useAppearanceForm";
 import { NativeSelect } from "../../../components/ui/native-select";
@@ -16,19 +17,30 @@ export function AppearancePage() {
     canSave: form.dirty && !form.mutation.isPending,
     onSave: () => form.mutation.mutate(),
   });
+  // The language is stored on this device, not the account, so its section
+  // stays usable while the account's appearance settings load or fail. The
+  // same key in every branch keeps it mounted when loading finishes.
   if (form.query.isLoading)
-    return <Skeleton className="jv-settings__skeleton" />;
+    return (
+      <div className="jv-settings__body">
+        <Skeleton className="jv-settings__skeleton" />
+        <LanguageSection key="language" />
+      </div>
+    );
   if (form.query.isError)
     return (
-      <StatusView
-        title="Appearance couldn’t be loaded"
-        description="Check your connection and try again."
-        action={
-          <Button variant="secondary" onClick={() => form.query.refetch()}>
-            Try again
-          </Button>
-        }
-      />
+      <div className="jv-settings__body">
+        <StatusView
+          title="Appearance couldn’t be loaded"
+          description="Check your connection and try again."
+          action={
+            <Button variant="secondary" onClick={() => form.query.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+        <LanguageSection key="language" />
+      </div>
     );
   return (
     <div className="jv-settings__body">
@@ -84,6 +96,7 @@ export function AppearancePage() {
           <AlertDescription>Appearance saved.</AlertDescription>
         </Alert>
       )}
+      <LanguageSection key="language" />
       <PersonalizeSection />
       {/* UiExperimentSection is intentionally unmounted — the UI-feel A/B
           framework (src/features/theme/uiExperiment.ts) is kept wired at boot

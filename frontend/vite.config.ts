@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { lingui } from "@lingui/vite-plugin";
 import { VitePWA } from "vite-plugin-pwa";
 import { manifestShortcuts } from "./src/app/pwa/manifestShortcuts.ts";
 
@@ -25,6 +26,10 @@ export default defineConfig(({ mode }) => {
     base: "/",
     plugins: [
       react(),
+      // Compiles Lingui macros and imported .po catalogs
+      // (docs/architecture/i18n.md). A translation with broken syntax fails
+      // the build instead of quietly showing English.
+      lingui({ macroTransform: true, failOnCompileError: true }),
       tailwindcss(),
       VitePWA({
         // We register the worker explicitly in src/app/pwa/registerServiceWorker.ts,

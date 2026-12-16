@@ -28,6 +28,9 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type {
   JournalResponse,
@@ -62,6 +65,7 @@ export function AppSidebar({
   loadingUser: boolean;
   onNavigate?: () => void;
 }) {
+  const { t } = useLingui();
   const { journals, isLoading, isError, refetch } = useJournalLookup();
   const navigate = useNavigate();
   const shell = useShell();
@@ -89,7 +93,7 @@ export function AppSidebar({
         variant="brand"
         className="jv-nav__new"
         disabled={offline}
-        title={offline ? "New entries need a connection" : undefined}
+        title={offline ? t`New entries need a connection` : undefined}
         {...(offline
           ? {}
           : {
@@ -104,7 +108,7 @@ export function AppSidebar({
             })}
       >
         <Plus aria-hidden="true" size={16} />
-        New entry
+        <Trans>New entry</Trans>
       </Button>
 
       {QUICK_LOG_ENABLED ? (
@@ -120,17 +124,17 @@ export function AppSidebar({
           }}
         >
           <Zap aria-hidden="true" size={16} />
-          Quick log
+          <Trans>Quick log</Trans>
         </Button>
       ) : null}
 
-      <nav className="jv-nav__group" aria-label="Views">
+      <nav className="jv-nav__group" aria-label={t`Views`}>
         <NavItem
           to="/timeline"
           onNavigate={onNavigate}
           icon={<Clock3 aria-hidden="true" size={16} />}
         >
-          Timeline
+          <Trans>Timeline</Trans>
         </NavItem>
         <NavItem
           to="/timeline"
@@ -138,7 +142,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<CalendarDays aria-hidden="true" size={16} />}
         >
-          Calendar
+          <Trans>Calendar</Trans>
         </NavItem>
         <NavItem
           to="/timeline"
@@ -146,7 +150,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<Images aria-hidden="true" size={16} />}
         >
-          Media
+          <Trans>Media</Trans>
         </NavItem>
         <InsightsNavItem onNavigate={onNavigate} />
         <MapNavItem onNavigate={onNavigate} />
@@ -155,17 +159,19 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<FilePen aria-hidden="true" size={16} />}
         >
-          Drafts
+          <Trans>Drafts</Trans>
         </NavItem>
       </nav>
 
-      <p className="jv-nav__section">Journals</p>
-      <nav className="jv-nav__group" aria-label="Journals">
+      <p className="jv-nav__section">
+        <Trans>Journals</Trans>
+      </p>
+      <nav className="jv-nav__group" aria-label={t`Journals`}>
         {isLoading && (
           <div
             className="jv-nav__loading"
             role="status"
-            aria-label="Loading journals"
+            aria-label={t`Loading journals`}
           >
             <Skeleton height="1rem" width="70%" />
             <Skeleton height="1rem" width="55%" />
@@ -179,7 +185,7 @@ export function AppSidebar({
             onClick={() => refetch()}
           >
             <RefreshCw aria-hidden="true" size={15} />
-            Retry journals
+            <Trans>Retry journals</Trans>
           </Button>
         )}
         {!isLoading &&
@@ -194,49 +200,51 @@ export function AppSidebar({
         {!isLoading && !isError && <AllJournalsItem onNavigate={onNavigate} />}
       </nav>
 
-      <p className="jv-nav__section">Library</p>
-      <nav className="jv-nav__group" aria-label="Library">
+      <p className="jv-nav__section">
+        <Trans>Library</Trans>
+      </p>
+      <nav className="jv-nav__group" aria-label={t`Library`}>
         <NavItem
           to="/settings/journaling/people"
           onNavigate={onNavigate}
           icon={<Users aria-hidden="true" size={16} />}
         >
-          People
+          <Trans>People</Trans>
         </NavItem>
         <NavItem
           to="/library/prompts"
           onNavigate={onNavigate}
           icon={<Sparkles aria-hidden="true" size={16} />}
         >
-          Prompts
+          <Trans>Prompts</Trans>
         </NavItem>
         <NavItem
           to="/library/tags"
           onNavigate={onNavigate}
           icon={<Tags aria-hidden="true" size={16} />}
         >
-          Tags
+          <Trans>Tags</Trans>
         </NavItem>
         <NavItem
           to="/settings/journaling/moods"
           onNavigate={onNavigate}
           icon={<Smile aria-hidden="true" size={16} />}
         >
-          Moods
+          <Trans>Moods</Trans>
         </NavItem>
         <NavItem
           to="/settings/journaling/activities"
           onNavigate={onNavigate}
           icon={<Activity aria-hidden="true" size={16} />}
         >
-          Activities
+          <Trans>Activities</Trans>
         </NavItem>
         <NavItem
           to="/settings/journaling/goals"
           onNavigate={onNavigate}
           icon={<Target aria-hidden="true" size={16} />}
         >
-          Goals
+          <Trans>Goals</Trans>
         </NavItem>
       </nav>
 
@@ -257,7 +265,7 @@ export function AppSidebar({
             </div>
           )}
           <IconButton
-            label="Settings"
+            label={t`Settings`}
             onClick={() => {
               navigate({
                 to: "/settings",
@@ -270,7 +278,7 @@ export function AppSidebar({
             <Settings aria-hidden="true" size={16} />
           </IconButton>
           <IconButton
-            label="Log out"
+            label={t`Log out`}
             onClick={() => {
               const useSingleSignOut = user?.is_oidc_user === true;
               void signOut();
@@ -387,7 +395,9 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
       aria-current={selected ? "page" : undefined}
     >
       <ChartNoAxesCombined aria-hidden="true" size={16} />
-      <span className="jv-truncate">Insights</span>
+      <span className="jv-truncate">
+        <Trans>Insights</Trans>
+      </span>
     </Link>
   );
 }
@@ -409,7 +419,9 @@ function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
       aria-current={selected ? "page" : undefined}
     >
       <MapPin aria-hidden="true" size={16} />
-      <span className="jv-truncate">Map</span>
+      <span className="jv-truncate">
+        <Trans>Map</Trans>
+      </span>
     </Link>
   );
 }
@@ -428,30 +440,37 @@ function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
       aria-current={selected ? "page" : undefined}
     >
       <Library aria-hidden="true" size={16} />
-      <span className="jv-truncate">All journals</span>
+      <span className="jv-truncate">
+        <Trans>All journals</Trans>
+      </span>
     </Link>
   );
 }
 
-const THEMES: Array<{ mode: ThemeMode; label: string; icon: ReactNode }> = [
+const THEMES: Array<{
+  mode: ThemeMode;
+  label: MessageDescriptor;
+  icon: ReactNode;
+}> = [
   {
     mode: "light",
-    label: "Light theme",
+    label: msg`Light theme`,
     icon: <Sun aria-hidden="true" />,
   },
   {
     mode: "dark",
-    label: "Dark theme",
+    label: msg`Dark theme`,
     icon: <Moon aria-hidden="true" />,
   },
   {
     mode: "system",
-    label: "Match system theme",
+    label: msg`Match system theme`,
     icon: <Monitor aria-hidden="true" />,
   },
 ];
 
 function ThemeControl() {
+  const { t } = useLingui();
   const theme = useTheme();
   return (
     <ToggleGroup
@@ -459,7 +478,7 @@ function ThemeControl() {
       variant="outline"
       size="sm"
       className="jv-theme-control"
-      aria-label="Theme"
+      aria-label={t`Theme`}
       value={[theme.mode]}
       onValueChange={([next]) => {
         // A group with one selectable option never emits an empty value here,
@@ -471,8 +490,8 @@ function ThemeControl() {
         <ToggleGroupItem
           key={option.mode}
           value={option.mode}
-          aria-label={option.label}
-          title={option.label}
+          aria-label={t(option.label)}
+          title={t(option.label)}
         >
           {option.icon}
         </ToggleGroupItem>

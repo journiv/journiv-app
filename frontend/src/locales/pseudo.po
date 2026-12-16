@@ -1,0 +1,136 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-16 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Activities"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "All journals"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Applies to this device only. Untranslated text shows in English."
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Calendar"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Dark theme"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Drafts"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Goals"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Insights"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Interface language"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Journals"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Language"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Library"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Light theme"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Loading journals"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Log out"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Map"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Match system theme"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Media"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Moods"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "New entries need a connection"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "New entry"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "People"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Prompts"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Quick log"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Retry journals"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Same as this browser"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Settings"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Tags"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "That language couldn’t be loaded. Reload the page, then choose it again."
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Theme"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Timeline"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Views"
+msgstr ""

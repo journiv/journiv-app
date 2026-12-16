@@ -15,6 +15,8 @@ visual-verification work. It is not a visual design specification; use
 | `src/app/` | router, query client, global light/dark theme |
 | `src/app/pwa/` | manifest shortcuts list, service-worker registration and update state (`docs/features/pwa.md`) |
 | `src/app/offline/` | bounded offline read cache, offline-restricted mode (`docs/features/pwa.md`) |
+| `src/app/i18n/` | interface languages, catalog loading, the stored choice (`docs/architecture/i18n.md`) |
+| `src/locales/` | translation catalogs, one `.po` file per language (`docs/architecture/i18n.md`) |
 | `src/features/<feature>/` | feature UI and scoped CSS |
 | `src/lib/` | shared pure helpers and lookup logic |
 | `src/test/` | Vitest setup and viewport helpers |
@@ -78,8 +80,8 @@ never silently discard a failed action.
 
 ## Testing and visual verification
 
-`npm run verify` runs formatting, lint, the design guard, types, Vitest, build,
-and generated-API drift checks. It does not run Playwright.
+`npm run verify` runs formatting, lint, the design guard, the translation
+catalog check, types, Vitest, build, and generated-API drift checks. It does not run Playwright.
 
 The design guard statically checks token discipline, raw colours, arbitrary
 spacing/font sizes, custom properties, breakpoints, direct UUID use, source
