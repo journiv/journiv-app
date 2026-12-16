@@ -12,6 +12,11 @@ import json
 import os
 import re
 import secrets
+
+try:
+    import fcntl
+except ImportError:  # not on Windows; Journiv runs on Linux
+    fcntl = None  # type: ignore[assignment]
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
@@ -267,6 +272,46 @@ def is_contained(target_dir: Path, relative_path: str) -> bool:
 
 
 _TEMP_FLAGS = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+
+
+WRITER_LOCK_FILENAME = "writer.lock"
+
+
+class VaultBusyError(SyncPathError):
+    """Another process is still writing to this vault."""
+
+
+def acquire_vault_lock(target_dir: Path) -> Optional[int]:
+    """
+    Hold `.journiv/writer.lock` for as long as this process writes to the
+    vault. The kernel drops the lock when the process exits, so a worker
+    that died frees the folder at once, while one that only stalled (and
+    whose run the reaper gave up on) keeps it until it stops: a newer run
+    or a delete can't write over it meanwhile. Returns the descriptor to
+    pass to `release_vault_lock`; raises VaultBusyError when it is held.
+    """
+    if fcntl is None:
+        return None
+    manifest_dir = target_dir / MANIFEST_DIRNAME
+    if manifest_dir.is_symlink() or not manifest_dir.is_dir():
+        raise SyncPathError(f"{manifest_dir} is not a directory")
+    fd = os.open(manifest_dir / WRITER_LOCK_FILENAME, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        raise VaultBusyError(
+            "An earlier sync is still writing to this folder. Try again once it has stopped."
+        ) from None
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def release_vault_lock(fd: Optional[int]) -> None:
+    if fd is not None:
+        os.close(fd)  # closing the descriptor releases the lock
 
 
 def temp_path_for(path: Path) -> Path:

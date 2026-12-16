@@ -45,6 +45,7 @@ from app.services.markdown_vault.frontmatter import JOURNIV_SCHEMA_VERSION
 from app.services.markdown_vault.path_security import (
     TEMP_FILE_SUFFIX,
     SyncPathError,
+    acquire_vault_lock,
     atomic_copy_file,
     atomic_write_bytes,
     check_folder_adoption,
@@ -52,6 +53,7 @@ from app.services.markdown_vault.path_security import (
     is_contained,
     is_journiv_temp_file,
     read_manifest,
+    release_vault_lock,
     resolve_and_validate_target_path,
     temp_path_for,
     write_manifest,
@@ -193,6 +195,7 @@ class SyncEngine:
     """Runs one SyncRun to completion against one SyncTarget's filesystem folder."""
 
     def __init__(self, db: Session, target: SyncTarget, run: SyncRun, sync_root: str):
+        self._vault_lock: Optional[int] = None
         self.db = db
         self.target = target
         self.run = run
@@ -235,10 +238,16 @@ class SyncEngine:
             self._run()
         finally:
             self.db.expire_on_commit = expire_on_commit
+            release_vault_lock(self._vault_lock)
+            self._vault_lock = None
 
     def _run(self) -> None:
         try:
             self.target_dir = self._validate_and_adopt()
+            try:
+                self._vault_lock = acquire_vault_lock(self.target_dir)
+            except SyncPathError as exc:
+                raise SyncConflictError(str(exc)) from exc
             self._cleanup_stale_temp_files()
             self._check()
 

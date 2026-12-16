@@ -3,7 +3,8 @@ Markdown Sync target endpoints.
 """
 import os
 import shutil
-from typing import Annotated, List, Optional
+from pathlib import Path
+from typing import Annotated, List, Optional, Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -34,8 +35,11 @@ from app.schemas.sync_target import (
 from app.services.markdown_vault.path_security import (
     MANIFEST_DIRNAME,
     SyncPathError,
+    VaultBusyError,
+    acquire_vault_lock,
     is_contained,
     read_manifest,
+    release_vault_lock,
     resolve_and_validate_target_path,
     validate_relative_subpath,
 )
@@ -440,6 +444,28 @@ def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) ->
             ),
         )
 
+    try:
+        vault_lock = acquire_vault_lock(target_dir)
+    except VaultBusyError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except (SyncPathError, OSError) as exc:
+        log_error(exc, target_id=str(target.id), context="sync_target_delete_files")
+        session.rollback()
+        raise keep_target from None
+    try:
+        _remove_tracked_files(session, target, target_dir, tracked, keep_target)
+    finally:
+        release_vault_lock(vault_lock)
+
+
+def _remove_tracked_files(
+    session: Session,
+    target: SyncTarget,
+    target_dir: Path,
+    tracked: Sequence[SyncTargetFile],
+    keep_target: HTTPException,
+) -> None:
     failed = False
     for row in tracked:
         # Only files still inside the vault: a folder swapped for a

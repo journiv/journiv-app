@@ -1188,3 +1188,38 @@ def test_a_removed_photo_that_could_not_be_deleted_is_tried_again(tmp_path: Path
 
         _run_sync(session, target, sync_root)
         assert len(list(vault.glob("Media/**/*.jpg"))) == 1
+
+
+def test_a_run_does_not_write_while_an_earlier_writer_still_holds_the_folder(tmp_path: Path):
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        note = next(vault.glob("Moments/**/*.md"))
+        note.unlink()
+
+        # A stalled worker the reaper gave up on: still alive, still holding the lock.
+        held = acquire_vault_lock(vault)
+        try:
+            try:
+                _run_sync(session, target, sync_root)
+            except Exception:
+                pass
+            run = session.execute(
+                select(SyncRun).order_by(col(SyncRun.created_at).desc())
+            ).scalars().first()
+            session.refresh(run)
+            assert run.status == JobStatus.FAILED
+            assert "still writing" in (run.errors or [""])[0]
+            assert not note.exists()
+        finally:
+            release_vault_lock(held)
+
+        # Once it has stopped (or died), the next run goes ahead.
+        _run_sync(session, target, sync_root)
+        assert note.exists()

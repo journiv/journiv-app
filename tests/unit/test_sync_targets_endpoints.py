@@ -648,3 +648,28 @@ async def test_cancel_releases_a_dead_writers_run(sync_env):
         assert exc_info.value.status_code == 409
     with Session(engine) as other:
         assert other.get(SyncRun, run_id).status == JobStatus.FAILED
+
+
+@pytest.mark.asyncio
+async def test_delete_with_files_waits_for_a_writer_that_still_holds_the_folder(sync_env, monkeypatch):
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        held = acquire_vault_lock(sync_env / "vault")
+        try:
+            with pytest.raises(HTTPException) as exc_info:
+                await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+            assert exc_info.value.status_code == 409
+            assert (sync_env / "vault" / "README.md").exists()
+        finally:
+            release_vault_lock(held)
+        await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
+        assert not (sync_env / "vault" / "README.md").exists()
