@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { lingui } from "@lingui/vite-plugin";
 import { VitePWA } from "vite-plugin-pwa";
 import { manifestShortcuts } from "./src/app/pwa/manifestShortcuts.ts";
 
@@ -25,6 +26,11 @@ export default defineConfig(({ mode }) => {
     base: "/",
     plugins: [
       react(),
+      // Compiles Lingui macros and imported .po catalogs (docs/architecture/i18n.md).
+      // `descriptorFields: "message"` keeps the English text next to each id,
+      // so a catalog that fails to load shows English, not ids. It must be set
+      // here: the native transform ignores lingui.config.ts for this option.
+      lingui({ macroTransform: { macro: { descriptorFields: "message" } } }),
       tailwindcss(),
       VitePWA({
         // We register the worker explicitly in src/app/pwa/registerServiceWorker.ts,

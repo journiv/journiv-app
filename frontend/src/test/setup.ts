@@ -1,6 +1,9 @@
 import "fake-indexeddb/auto";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { afterEach, vi } from "vitest";
 import { closeDraftDb } from "../features/editor/draftRepository";
 import { closeRecordingDb } from "../features/editor/recordingRepository";
 import { installMatchMediaStub, resetTestViewportWidth } from "./viewport";
@@ -11,6 +14,39 @@ import { installMatchMediaStub, resetTestViewportWidth } from "./viewport";
  * anything" path, and the real behaviour would go unverified.
  */
 const realSetTimeout = globalThis.setTimeout;
+
+// Translated components need an I18nProvider, as in main.tsx. English with an
+// empty catalog renders each message's own English text, so tests assert on
+// the same words people see. Every Testing Library render and renderHook gets
+// the provider, around any wrapper the test passes itself.
+i18n.loadAndActivate({ locale: "en", messages: {} });
+vi.mock("@testing-library/react", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@testing-library/react")>();
+  type Options = { wrapper?: ComponentType<{ children: ReactNode }> };
+  const withI18n = (options?: Options) => {
+    const Inner = options?.wrapper;
+    return {
+      ...options,
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(
+          I18nProvider,
+          { i18n },
+          Inner ? createElement(Inner, null, children) : children,
+        ),
+    };
+  };
+  return {
+    ...actual,
+    render: ((ui: Parameters<typeof actual.render>[0], options?: Options) =>
+      actual.render(ui, withI18n(options))) as typeof actual.render,
+    renderHook: ((callback: () => unknown, options?: Options) =>
+      actual.renderHook(
+        callback,
+        withI18n(options),
+      )) as typeof actual.renderHook,
+  };
+});
 
 // Lazy route and widget chunks can take longer than Testing Library's
 // one-second default to transform when the full suite runs in parallel on CI.

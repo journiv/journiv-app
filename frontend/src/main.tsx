@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import "./styles/index.css";
@@ -32,6 +33,7 @@ import {
   sessionStore,
 } from "./api/auth/session";
 import { Toaster } from "./components/ui/toast";
+import { activateLanguage, i18n, resolveLanguage } from "./app/i18n/i18n";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing application root");
@@ -74,6 +76,9 @@ async function boot() {
   const [restoreResult] = await Promise.all([
     sessionStore.restore(),
     hydrateOfflineCache(queryClient, hint?.userId),
+    // The interface language's catalog must be loaded before first render,
+    // or the first frame would show message ids (docs/architecture/i18n.md).
+    activateLanguage(resolveLanguage()),
   ]);
   initBootMode(restoreResult);
   // An authenticated boot must use IndexedDB as stale-while-revalidate, not
@@ -95,11 +100,13 @@ async function boot() {
 
   root.render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <Toaster>
-          <RouterProvider router={router} />
-        </Toaster>
-      </QueryClientProvider>
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <Toaster>
+            <RouterProvider router={router} />
+          </Toaster>
+        </QueryClientProvider>
+      </I18nProvider>
     </StrictMode>,
   );
 

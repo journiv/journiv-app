@@ -1,11 +1,17 @@
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { lingui } from "@lingui/vite-plugin";
 
 const srcDir = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // As in vite.config.ts. Tests run with an empty English catalog
+    // (src/test/setup.ts), so the English text must stay in the code.
+    lingui({ macroTransform: { macro: { descriptorFields: "message" } } }),
+  ],
   resolve: {
     alias: {
       "@": srcDir,

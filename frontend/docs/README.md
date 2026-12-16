@@ -9,6 +9,7 @@ and nearby tests.
 | any UI | [`../DESIGN.md`](../DESIGN.md) |
 | Moment classification, metadata, time, per-Moment location labels, Calendar, or media list modes | [`domain/moments.md`](domain/moments.md) |
 | routing, placement, API/client, query/cache, generated OpenAPI, or unit testing | [`architecture/frontend.md`](architecture/frontend.md) |
+| interface text, translations, Lingui, `src/locales/`, the Language setting | [`architecture/i18n.md`](architecture/i18n.md) |
 | visual references or browser tests | [`../e2e/README.md`](../e2e/README.md) |
 | Reader or signed media URLs | [`features/reader.md`](features/reader.md) |
 | Editor, drafts, attachments, voice notes (audio recording), metadata editing, or Quill | [`features/editor.md`](features/editor.md) |

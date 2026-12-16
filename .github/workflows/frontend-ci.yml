@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      # Fails when text was added or changed without `npm run i18n:extract`.
+      - run: npm run i18n:check
       - run: npm run typecheck
       - run: npm run test
       - run: npm run api:check

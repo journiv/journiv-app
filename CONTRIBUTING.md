@@ -13,6 +13,7 @@ Thank you for your interest in contributing to Journiv! This guide will help you
 - [Testing](#testing)
 - [Database Migrations](#database-migrations)
 - [Code Style](#code-style)
+- [Translating Journiv](#translating-journiv)
 - [Pull Request Process](#pull-request-process)
 - [Getting Help](#getting-help)
 - [License](#license)
@@ -679,6 +680,27 @@ from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
 from app.services.user_service import user_service
 ```
+
+## Translating Journiv
+
+The web interface is translated with [Lingui](https://lingui.dev). Each
+language is one file, `frontend/src/locales/<code>.po`: every entry is the
+English text (`msgid`) and its translation (`msgstr`). Anything left empty shows
+in English.
+
+**To improve a language that exists:** edit its `.po` file, fill in or correct
+the `msgstr` lines, and open a pull request. Keep placeholders such as `{count}`
+exactly as they are.
+
+**To add a language:** open an issue or a pull request that adds its code to
+`locales` in `frontend/lingui.config.ts` and to `LANGUAGES` in
+`frontend/src/app/i18n/languages.ts`, then run `npm run i18n:extract` in
+`frontend/` to create the file.
+
+To try a translation, run the frontend (`npm run dev` in `frontend/`) and pick
+the language in Settings → Appearance → Language.
+
+Developers: see `frontend/docs/architecture/i18n.md` for how to mark text.
 
 ## Pull Request Process
 

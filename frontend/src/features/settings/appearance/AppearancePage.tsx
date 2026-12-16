@@ -3,6 +3,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { StatusView } from "../../../components/journiv/StatusView";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
+import { LanguageSection } from "./LanguageSection";
 import { PersonalizeSection } from "./PersonalizeSection";
 import { useAppearanceForm } from "./useAppearanceForm";
 import { NativeSelect } from "../../../components/ui/native-select";
@@ -84,6 +85,7 @@ export function AppearancePage() {
           <AlertDescription>Appearance saved.</AlertDescription>
         </Alert>
       )}
+      <LanguageSection />
       <PersonalizeSection />
       {/* UiExperimentSection is intentionally unmounted — the UI-feel A/B
           framework (src/features/theme/uiExperiment.ts) is kept wired at boot
