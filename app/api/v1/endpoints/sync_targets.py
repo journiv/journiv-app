@@ -322,46 +322,55 @@ async def update_sync_target(
             detail="Wait for the current sync to finish, or cancel it, before changing these settings.",
         )
 
+    # Moving the vault: an earlier writer the reaper gave up on may still be
+    # writing to the old folder, and would track its files against the new
+    # one. Hold the old folder's writer lock until the move is committed.
+    old_vault_lock = None
     if "relative_path" in updates and updates["relative_path"] != target.relative_path:
-        try:
-            resolve_and_validate_target_path(
-                sync_root, updates["relative_path"],
-                other_target_relative_paths=_other_target_paths(session, exclude_id=target.id),
-            )
-        except SyncPathError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from None
-        # A re-point is a full rebuild against the new folder; old files are
-        # left alone. Pointing back later takes Journiv's own files back.
-        tracked = session.execute(
-            select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
-        ).scalars().all()
-        for row in tracked:
-            session.delete(row)
-        target.relative_path = updates.pop("relative_path")
-        # The old folder's results say nothing about the new one.
-        target.last_success_at = None
-        target.last_full_verify_at = None
-        target.last_error = None
-        target.last_error_at = None
-        target.note_count = 0
-        target.media_bytes = 0
-    updates.pop("relative_path", None)
+        old_vault_lock = _lock_old_vault(session, sync_root, target)
+    try:
+        if "relative_path" in updates and updates["relative_path"] != target.relative_path:
+            try:
+                resolve_and_validate_target_path(
+                    sync_root, updates["relative_path"],
+                    other_target_relative_paths=_other_target_paths(session, exclude_id=target.id),
+                )
+            except SyncPathError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from None
+            # A re-point is a full rebuild against the new folder; old files are
+            # left alone. Pointing back later takes Journiv's own files back.
+            tracked = session.execute(
+                select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
+            ).scalars().all()
+            for row in tracked:
+                session.delete(row)
+            target.relative_path = updates.pop("relative_path")
+            # The old folder's results say nothing about the new one.
+            target.last_success_at = None
+            target.last_full_verify_at = None
+            target.last_error = None
+            target.last_error_at = None
+            target.note_count = 0
+            target.media_bytes = 0
+        updates.pop("relative_path", None)
 
-    before = target.to_config_snapshot()
-    for field, value in updates.items():
-        setattr(target, field, value)
-    after = target.to_config_snapshot()
-    if before != after:
-        target.bump_config_generation()
+        before = target.to_config_snapshot()
+        for field, value in updates.items():
+            setattr(target, field, value)
+        after = target.to_config_snapshot()
+        if before != after:
+            target.bump_config_generation()
 
-    if target.scope.value == "journal" and not target.journal_ids:
-        raise HTTPException(status_code=400, detail="journal_ids required when scope is 'journal'")
+        if target.scope.value == "journal" and not target.journal_ids:
+            raise HTTPException(status_code=400, detail="journal_ids required when scope is 'journal'")
 
-    session.add(target)
-    session.commit()
-    session.refresh(target)
-    log_user_action(current_user.email, f"updated sync target {target.id}", request_id=None)
-    return _to_target_response(target)
+        session.add(target)
+        session.commit()
+        session.refresh(target)
+        log_user_action(current_user.email, f"updated sync target {target.id}", request_id=None)
+        return _to_target_response(target)
+    finally:
+        release_vault_lock(old_vault_lock)
 
 
 @router.delete("/{target_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -457,6 +466,23 @@ def _delete_vault_files(session: Session, target: SyncTarget, sync_root: str) ->
         _remove_tracked_files(session, target, target_dir, tracked, keep_target)
     finally:
         release_vault_lock(vault_lock)
+
+
+def _lock_old_vault(session: Session, sync_root: str, target: SyncTarget) -> Optional[int]:
+    """The writer lock of the folder a target is leaving, or None if it has none."""
+    try:
+        old_dir = resolve_and_validate_target_path(sync_root, target.relative_path)
+    except SyncPathError:
+        return None  # not a usable vault any more: no writer can be in it
+    if not (old_dir / MANIFEST_DIRNAME).is_dir():
+        return None
+    try:
+        return acquire_vault_lock(old_dir)
+    except VaultBusyError as exc:
+        session.commit()  # nothing applied yet; keeps any stale run released
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except (SyncPathError, OSError):
+        return None
 
 
 def _remove_tracked_files(

@@ -673,3 +673,37 @@ async def test_delete_with_files_waits_for_a_writer_that_still_holds_the_folder(
             release_vault_lock(held)
         await delete_sync_target(target_id, fixture["user"], session, delete_files=True)
         assert not (sync_env / "vault" / "README.md").exists()
+
+
+@pytest.mark.asyncio
+async def test_the_vault_cannot_move_while_an_earlier_writer_still_holds_it(sync_env, monkeypatch):
+    from app.models.sync_target_file import SyncTargetFile
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        # A stalled worker, already reaped, still writing to the old folder.
+        held = acquire_vault_lock(sync_env / "vault")
+        try:
+            with pytest.raises(HTTPException) as exc_info:
+                await update_sync_target(
+                    target_id, SyncTargetUpdateRequest(relative_path="elsewhere"), fixture["user"], session
+                )
+            assert exc_info.value.status_code == 409
+            assert session.get(SyncTarget, target_id).relative_path == "vault"
+        finally:
+            release_vault_lock(held)
+
+        moved = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(relative_path="elsewhere"), fixture["user"], session
+        )
+        assert moved.relative_path == "elsewhere"
+        rows = session.execute(select(SyncTargetFile).where(SyncTargetFile.sync_target_id == target_id)).all()
+        assert rows == []
