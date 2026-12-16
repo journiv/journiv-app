@@ -25,9 +25,14 @@ from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
 from app.services.markdown_vault.builder import MarkdownVaultBuilder
+from app.services.markdown_vault.path_security import atomic_copy_file
 from app.services.markdown_vault.reconcile import SyncEngine
 from app.utils.import_export.cancellation import JobCancelledError
-from tests.unit.services.test_markdown_vault_builder import _build_fixture, _make_engine
+from tests.unit.services.test_markdown_vault_builder import (  # noqa: F401  (_media_root is autouse)
+    _build_fixture,
+    _make_engine,
+    _media_root,
+)
 
 
 def _make_target(fixture: dict, *, relative_path: str = "vault") -> SyncTarget:
@@ -389,7 +394,8 @@ def test_a_failed_run_keeps_the_tracking_of_what_it_wrote(tmp_path: Path, monkey
         assert run.errors == ["The sync failed. The server log has the details."]
         assert len(_tracked(session, target, SyncFileKind.NOTE)) == 2
 
-        monkeypatch.undo()
+        # Put back only this patch; undo() would also drop _media_root's.
+        monkeypatch.setattr(MarkdownVaultBuilder, "_build_one_moment", original)
         again = _run_sync(session, target, sync_root)
         assert again.notes_skipped == 2
         assert again.notes_written == 1
@@ -821,7 +827,8 @@ def test_a_failed_photo_copy_is_tried_again_by_the_next_sync(tmp_path: Path, mon
 
         monkeypatch.setattr("app.services.markdown_vault.reconcile.atomic_copy_file", unreadable)
         _run_sync(session, target, sync_root)
-        monkeypatch.undo()
+        # Put back only this patch; undo() would also drop _media_root's.
+        monkeypatch.setattr("app.services.markdown_vault.reconcile.atomic_copy_file", atomic_copy_file)
 
         again = _run_sync(session, target, sync_root)
         assert len(list((sync_root / "vault").glob("Media/**/*.jpg"))) == 2
@@ -858,7 +865,9 @@ def test_verify_repairs_a_photo_edited_in_the_vault(tmp_path: Path):
 def _can_hard_link(tmp_path: Path) -> bool:
     from app.core.config import settings
 
-    probe = Path(settings.media_root) / ".link-probe"
+    media = Path(settings.media_root)  # this test's own folder (_media_root)
+    media.mkdir(parents=True, exist_ok=True)
+    probe = media / ".link-probe"
     probe.write_text("x")
     try:
         os.link(probe, tmp_path / ".link-probe")
@@ -948,7 +957,8 @@ def test_a_failed_delete_is_tried_again(tmp_path: Path, monkeypatch):
         run = _run_sync(session, target, sync_root)
         assert run.notes_deleted == 0
         assert any(w.startswith("Could not delete") for w in run.warnings or [])
-        monkeypatch.undo()
+        # Put back only this patch; undo() would also drop _media_root's.
+        monkeypatch.setattr(Path, "unlink", real_unlink)
 
         again = _run_sync(session, target, sync_root)
         assert again.notes_deleted == 1
@@ -1173,7 +1183,8 @@ def test_a_removed_photo_that_could_not_be_deleted_is_tried_again(tmp_path: Path
         monkeypatch.setattr(Path, "unlink", refuse)
         _run_sync(session, target, sync_root)
         assert len(list(vault.glob("Media/**/*.jpg"))) == 2
-        monkeypatch.undo()
+        # Put back only this patch; undo() would also drop _media_root's.
+        monkeypatch.setattr(Path, "unlink", real_unlink)
 
         _run_sync(session, target, sync_root)
         assert len(list(vault.glob("Media/**/*.jpg"))) == 1

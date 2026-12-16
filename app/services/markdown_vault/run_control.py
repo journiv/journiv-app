@@ -25,12 +25,7 @@ def lock_target(session: Session, target: SyncTarget) -> None:
     run of it, until commit. Writes the row without changing it, because
     SQLite ignores SELECT ... FOR UPDATE.
     """
-    session.execute(
-        update(SyncTarget)
-        .where(col(SyncTarget.id) == target.id)
-        .values(id=SyncTarget.id)
-        .execution_options(synchronize_session=False)
-    )
+    lock_target_row(session, target.id)
     session.refresh(target)
     # With the row held, release a run whose worker died, so the action can
     # go ahead even where no beat runs the reaper. Same order as a claim:
@@ -38,10 +33,29 @@ def lock_target(session: Session, target: SyncTarget) -> None:
     reap_stale_runs_in(session, target.id)
 
 
+def lock_target_row(session: Session, target_id: UUID) -> None:
+    """
+    The lock every writer takes first: the target row, then its runs. One
+    order everywhere, so two transactions never wait on each other.
+    """
+    session.execute(
+        update(SyncTarget)
+        .where(col(SyncTarget.id) == target_id)
+        .values(id=SyncTarget.id)
+        .execution_options(synchronize_session=False)
+    )
+
+
 def fail_undelivered_run(session: Session, run_id: UUID) -> None:
     """A run no worker will get: fail it while still queued, so it doesn't block the next."""
     session.rollback()
     now = utc_now()
+    run = session.get(SyncRun, run_id)
+    if run is None:
+        return
+    target = session.get(SyncTarget, run.sync_target_id)
+    if target is not None:
+        lock_target_row(session, target.id)  # target before run, as everywhere
     result = session.execute(
         update(SyncRun)
         .where(col(SyncRun.id) == run_id, col(SyncRun.status) == JobStatus.PENDING)
@@ -50,8 +64,6 @@ def fail_undelivered_run(session: Session, run_id: UUID) -> None:
     )
     if getattr(result, "rowcount", 0) == 1:
         # Shown on the target too, until the next sync succeeds.
-        run = session.get(SyncRun, run_id)
-        target = session.get(SyncTarget, run.sync_target_id) if run is not None else None
         if target is not None:
             target.mark_run_failed(at=now, error=NOT_DELIVERED_MESSAGE)
             session.add(target)
@@ -76,13 +88,14 @@ def reap_stale_runs_in(db: Session, target_id: Optional[UUID] = None) -> int:
     pending_cutoff = now - max(timedelta(minutes=settings.sync_stale_run_minutes * 4), timedelta(hours=1))
     reaped = 0
     never_started = db.execute(
-        select(SyncRun.id).where(
+        select(SyncRun.id, SyncRun.sync_target_id).where(
             col(SyncRun.status) == JobStatus.PENDING,
             col(SyncRun.created_at) < pending_cutoff,
             *scope,
         )
-    ).scalars().all()
-    for run_id in never_started:
+    ).all()
+    for run_id, run_target_id in never_started:
+        lock_target_row(db, run_target_id)  # target before run
         result = db.execute(
             update(SyncRun)
             .where(col(SyncRun.id) == run_id, col(SyncRun.status) == JobStatus.PENDING)
@@ -101,7 +114,8 @@ def reap_stale_runs_in(db: Session, target_id: Optional[UUID] = None) -> int:
         )
     ).all()
     message = "The worker stopped responding; the run was abandoned."
-    for run_id, target_id in stale:
+    for run_id, run_target_id in stale:
+        lock_target_row(db, run_target_id)  # target before run
         result = db.execute(
             update(SyncRun)
             .where(
@@ -115,7 +129,7 @@ def reap_stale_runs_in(db: Session, target_id: Optional[UUID] = None) -> int:
         if getattr(result, "rowcount", 0) != 1:
             continue
         reaped += 1
-        target = db.get(SyncTarget, target_id)
+        target = db.get(SyncTarget, run_target_id)
         if target is not None:
             target.mark_run_failed(at=now, error=message)
             db.add(target)

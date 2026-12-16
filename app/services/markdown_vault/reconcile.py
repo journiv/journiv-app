@@ -57,6 +57,7 @@ from app.services.markdown_vault.path_security import (
     write_manifest,
 )
 from app.services.markdown_vault.readme import build_vault_readme
+from app.services.markdown_vault.run_control import lock_target_row
 from app.utils.import_export.cancellation import JobCancelledError
 
 MOMENT_CHUNK_SIZE = 500
@@ -327,6 +328,8 @@ class SyncEngine:
         cancel, or the reaper). Conditional, so neither overwrites the other.
         `only_if_not_cancelled` also leaves a run whose cancel was requested.
         """
+        # The target row first, then the run: the order every writer uses.
+        lock_target_row(self.db, self.target.id)
         conditions = [col(SyncRun.id) == self.run.id, col(SyncRun.status) == JobStatus.RUNNING]
         if only_if_not_cancelled:
             conditions.append(col(SyncRun.cancel_requested_at).is_(None))

@@ -620,3 +620,31 @@ async def test_a_dead_writer_is_released_without_beat(sync_env, monkeypatch):
 
         run = await sync_now(target_id, fixture["user"], session)
         assert run.status in (JobStatus.COMPLETED, JobStatus.PARTIAL)
+
+
+@pytest.mark.asyncio
+async def test_cancel_releases_a_dead_writers_run(sync_env):
+    from datetime import timedelta
+
+    from app.core.time_utils import utc_now
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        created = await create_sync_target(SyncTargetCreateRequest(relative_path="vault"), fixture["user"], session)
+        target_id = UUID(created.id)
+        stale = utc_now() - timedelta(minutes=settings.sync_stale_run_minutes + 5)
+        run = SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id, status=JobStatus.RUNNING,
+            trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL, heartbeat_at=stale,
+        )
+        session.add(run)
+        session.commit()
+        run_id = run.id
+
+        with pytest.raises(HTTPException) as exc_info:
+            await cancel_sync_run(target_id, fixture["user"], session)
+        assert exc_info.value.status_code == 409
+    with Session(engine) as other:
+        assert other.get(SyncRun, run_id).status == JobStatus.FAILED

@@ -187,11 +187,11 @@ def _create_run(
 ) -> SyncRun:
     lock_target(session, target)
     if not target.enabled:
-        session.rollback()
+        session.commit()  # keeps any stale run lock_target released
         raise HTTPException(status_code=409, detail="Markdown sync is turned off. Turn it on to sync.")
     busy = HTTPException(status_code=409, detail="A sync run is already in progress for this target")
     if _active_run(session, target) is not None:
-        session.rollback()
+        session.commit()
         raise busy
 
     run = SyncRun(
@@ -312,7 +312,7 @@ async def update_sync_target(
     lock_target(session, target)
     changed = {key for key, value in updates.items() if getattr(target, key) != value}
     if changed - _SAFE_DURING_RUN and _active_run(session, target) is not None:
-        session.rollback()
+        session.commit()  # nothing applied yet; keeps any stale run released
         raise HTTPException(
             status_code=409,
             detail="Wait for the current sync to finish, or cancel it, before changing these settings.",
@@ -371,7 +371,7 @@ async def delete_sync_target(
 
     lock_target(session, target)
     if _active_run(session, target) is not None:
-        session.rollback()
+        session.commit()
         raise HTTPException(status_code=409, detail="Cannot delete a target with a sync run in progress")
 
     if delete_files:
@@ -526,7 +526,7 @@ async def cancel_sync_run(
     run = _active_run(session, target)
     not_running = HTTPException(status_code=409, detail="No sync run is currently in progress for this target")
     if run is None:
-        session.rollback()
+        session.commit()  # keeps a dead writer's run released by lock_target
         raise not_running
 
     # Conditional: a run that finished meanwhile keeps its real result. A
