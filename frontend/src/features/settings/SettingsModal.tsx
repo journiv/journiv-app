@@ -29,6 +29,7 @@ import { AppSettingsPage } from "./app/AppSettingsPage";
 import { IntegrationsPage } from "./integrations/IntegrationsPage";
 import { ImportPage } from "./backup/ImportPage";
 import { ExportPage } from "./backup/ExportPage";
+import { MarkdownSyncPage } from "./markdownSync/MarkdownSyncPage";
 import { HelpPage } from "./support/HelpPage";
 import { AboutPage } from "./support/AboutPage";
 import { currentUserQuery } from "../../api/query/options";
@@ -279,6 +280,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
                   )}
                   {section === "import" && <ImportPage />}
                   {section === "export" && <ExportPage />}
+                  {section === "markdownSync" && <MarkdownSyncPage />}
                   {section === "help" && <HelpPage />}
                   {section === "about" && <AboutPage />}
                 </div>

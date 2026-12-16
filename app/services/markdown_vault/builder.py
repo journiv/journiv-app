@@ -28,6 +28,14 @@ from app.services.markdown_vault.delta_markdown import (
     render_delta_to_markdown,
     render_plain_text_as_markdown,
 )
+from app.services.markdown_vault.fingerprint import (
+    EntityFingerprintRef,
+    GoalLogFingerprintInput,
+    MediaFingerprintInput,
+    MomentFingerprintInput,
+    compute_fingerprint,
+    resolve_media_content_identity,
+)
 from app.services.markdown_vault.frontmatter import (
     GoalRef,
     MomentFrontmatterInput,
@@ -330,6 +338,125 @@ class MarkdownVaultBuilder:
             journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
         journals = list(self.db.execute(journals_query).scalars().all())
         return people, tags, journals
+
+    # -- fingerprinting (Markdown Sync) ----------------------------------------------
+
+    @staticmethod
+    def _stat_media_source(media) -> Optional[tuple]:
+        """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
+        if not media.file_path:
+            return None
+        try:
+            stat_result = (Path(settings.media_root) / media.file_path).stat()
+        except OSError:
+            return None
+        return (stat_result.st_size, stat_result.st_mtime_ns)
+
+    def compute_moment_fingerprint(
+        self,
+        *,
+        moment: Moment,
+        entry: Optional[Entry],
+        media_rows: list,
+        tags_for_moment: list,
+        goal_logs_for_moment: list,
+        people_ids_for_moment: list,
+        mood_activity_links: list,
+        prefetch: dict,
+        config_generation: int,
+    ) -> str:
+        """
+        The render-input fingerprint Markdown Sync uses to skip unchanged Moments.
+        Reads only already-loaded rows and, for a media row with no
+        checksum, `stat`s its source file — it never calls the Delta
+        renderer or resolves/copies media, which is what makes fingerprinting
+        cheap enough to run before deciding whether to render at all.
+        """
+        refs = resolve_entity_refs(
+            moment=moment,
+            entry=entry,
+            tags_for_moment=tags_for_moment,
+            goal_logs_for_moment=goal_logs_for_moment,
+            people_ids_for_moment=people_ids_for_moment,
+            mood_activity_links=mood_activity_links,
+            person_by_id=self.person_by_id,
+            people_paths=self.people_paths,
+            tag_paths=self.tag_paths,
+            journal_by_id=self.journal_by_id,
+            journal_paths=self.journal_paths,
+            prefetch=prefetch,
+        )
+
+        media_inputs = tuple(
+            MediaFingerprintInput(
+                media_id=media.id,
+                media_type=media.media_type.value,
+                file_path=media.file_path,
+                display_path=media.display_path,
+                original_filename=media.original_filename,
+                mime_type=media.mime_type,
+                alt_text=media.alt_text,
+                upload_status=media.upload_status.value,
+                external_provider=media.external_provider,
+                external_asset_id=media.external_asset_id,
+                content_identity=resolve_media_content_identity(
+                    checksum=media.checksum,
+                    source_stat=(
+                        self._stat_media_source(media) if not media.checksum else None
+                    ),
+                    external_asset_id=media.external_asset_id,
+                    external_created_at=media.external_created_at,
+                ),
+            )
+            for media in media_rows
+        )
+
+        def _entity_ref(ref: WikilinkRef) -> EntityFingerprintRef:
+            return EntityFingerprintRef(ref.entity_id, ref.name, ref.stub_path)
+
+        def _optional_entity_ref(ref: Optional[WikilinkRef]) -> Optional[EntityFingerprintRef]:
+            return _entity_ref(ref) if ref else None
+
+        fingerprint_input = MomentFingerprintInput(
+            moment_id=moment.id,
+            logged_at_utc=moment.logged_at_utc,
+            logged_date_tz=moment.logged_date_tz,
+            logged_timezone=moment.logged_timezone,
+            note=moment.note,
+            primary_mood_id=moment.primary_mood_id,
+            prompt_id=moment.prompt_id,
+            is_pinned=moment.is_pinned,
+            media_count=moment.media_count,
+            latitude=moment.latitude,
+            longitude=moment.longitude,
+            location_json=moment.location_json if isinstance(moment.location_json, dict) else None,
+            weather_json=moment.weather_json if isinstance(moment.weather_json, dict) else None,
+            weather_summary=moment.weather_summary,
+            entry_id=entry.id if entry is not None else None,
+            entry_title=entry.title if entry is not None else None,
+            entry_journal_id=entry.journal_id if entry is not None else None,
+            entry_is_draft=entry.is_draft if entry is not None else None,
+            entry_content_delta=entry.content_delta if entry is not None else None,
+            media=media_inputs,
+            people=tuple(_entity_ref(r) for r in refs.people),
+            tags=tuple(_entity_ref(r) for r in refs.tags),
+            moods=tuple(_entity_ref(r) for r in refs.moods),
+            activities=tuple(_entity_ref(r) for r in refs.activities),
+            journal=_optional_entity_ref(refs.journal),
+            goal_logs=tuple(
+                GoalLogFingerprintInput(
+                    goal_log_id=log.id,
+                    goal_id=goal.id,
+                    goal_title=goal.title,
+                    count=log.count,
+                    status=log.status.value,
+                )
+                for log, goal in goal_logs_for_moment
+            ),
+            prompt_text=refs.prompt_text,
+            config_generation=config_generation,
+        )
+        return compute_fingerprint(fingerprint_input)
 
     # -- top-level build -----------------------------------------------------
 

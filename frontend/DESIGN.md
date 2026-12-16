@@ -202,6 +202,13 @@ refined (a search term narrowing within one scope); it is wrong when the
 subject itself changed (All moments -> a person, journal A -> journal B). A
 skeleton during a genuine subject change is the honest answer.
 
+**Background activity is its own state, not `loading` or `error`.** A process
+that runs on its own and reports progress, such as Markdown Sync, reads as
+neutral or ok with a count (a `StatusPill` or a caption like "Syncing · 12
+queued"), because the screen stays usable while it runs. A run that failed and
+was followed by a good one is history in a recent-runs table, not a pane-level
+`StatusView`; `StatusView` is for a current error the viewer cannot get past.
+
 Selection is never colour-only. Secondary row overflow actions may be hidden
 only on fine hover pointers, must remain in the accessibility tree and tab
 order, reveal on focus, stay visible while open, and have another route to the
@@ -211,6 +218,13 @@ Use explicit Base Vega button variants. There is exactly one surface-primary
 default or brand action. Brand is reserved for the sidebar New entry action;
 destructive is serious and tinted rather than another primary. Cancel and Done
 must not look identical.
+
+**An expensive-but-safe action is not destructive.** An action that destroys
+nothing but is costly to run, such as Rebuild vault rewriting every note, is
+`outline`, never `destructive`. The weight goes in the confirmation's text,
+which states the cost plainly, not in a red button for an action that cannot
+lose data. `AppConfirmDialog` still applies; only the trigger's variant and the
+description differ from a delete.
 
 A standalone secondary action that sits beneath a field or a block of body text
 (not one of several buttons in a footer) takes `outline` or `secondary`, never

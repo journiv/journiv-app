@@ -46,13 +46,25 @@ spec:
               value: "redis://redis-service:6379/0"
             - name: CELERY_RESULT_BACKEND
               value: "redis://redis-service:6379/0"
+            # Optional: Markdown Sync keeps a Markdown copy of each user's
+            # journal up to date in a folder. Mount the same "sync" volume here
+            # and in celery-worker-deployment below, and set JOURNIV_SYNC_ROOT
+            # on both. This example has no Celery beat, so syncs run only when
+            # started by hand; a schedule needs beat running too.
+            # - name: JOURNIV_SYNC_ROOT
+            #   value: "/sync"
           volumeMounts:
             - name: data
               mountPath: /data
+            # - name: sync
+            #   mountPath: /sync
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: journiv-data-pvc
+        # - name: sync
+        #   persistentVolumeClaim:
+        #     claimName: journiv-sync-pvc
 ---
 apiVersion: v1
 kind: Service
@@ -177,10 +189,19 @@ spec:
               value: "redis://redis-service:6379/0"
             - name: CELERY_RESULT_BACKEND
               value: "redis://redis-service:6379/0"
+            # Markdown Sync: mount the same "sync" volume as the app above,
+            # or the worker cannot write.
+            # - name: JOURNIV_SYNC_ROOT
+            #   value: "/sync"
           volumeMounts:
             - name: data
               mountPath: /data
+            # - name: sync
+            #   mountPath: /sync
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: journiv-data-pvc
+        # - name: sync
+        #   persistentVolumeClaim:
+        #     claimName: journiv-sync-pvc

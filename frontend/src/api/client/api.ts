@@ -5,6 +5,7 @@ import {
   bulkAddTagsToMomentApiV1MomentsMomentIdTagsPost,
   cancelExportJobApiV1ExportJobIdCancelPost,
   cancelImportJobApiV1ImportJobIdCancelPost,
+  cancelSyncRunApiV1SyncTargetsTargetIdCancelPost,
   connectApiV1IntegrationsConnectPost,
   createActivityApiV1ActivitiesPost,
   createActivityGroupApiV1ActivityGroupsPost,
@@ -18,6 +19,7 @@ import {
   createMoodGroupApiV1MoodsGroupsPost,
   createPersonApiV1PeoplePost,
   createPersonGroupApiV1PeopleGroupsPost,
+  createSyncTargetApiV1SyncTargetsPost,
   createTagApiV1TagsPost,
   createUserApiV1AdminUsersPost,
   deleteActivityApiV1ActivitiesActivityIdDelete,
@@ -34,6 +36,7 @@ import {
   deleteMoodApiV1MoodsMoodIdDelete,
   deleteMoodGroupApiV1MoodsGroupsGroupIdDelete,
   deletePersonGroupApiV1PeopleGroupsGroupIdDelete,
+  deleteSyncTargetApiV1SyncTargetsTargetIdDelete,
   deleteTagApiV1TagsTagIdDelete,
   deleteUnusedTagsApiV1TagsUnusedDelete,
   deleteUserApiV1AdminUsersUserIdDelete,
@@ -78,6 +81,7 @@ import {
   getRandomPromptApiV1PromptsRandomGet,
   getStatusApiV1IntegrationsProviderStatusGet,
   getSupportedFormatsApiV1MediaFormatsGet,
+  getSyncStatusApiV1SyncTargetsTargetIdStatusGet,
   getSystemPromptsApiV1PromptsGet,
   getTagAnalyticsApiV1TagsAnalyticsGet,
   getTagDetailAnalyticsApiV1TagsTagIdAnalyticsGet,
@@ -94,11 +98,14 @@ import {
   listExportsApiV1ExportGet,
   listImmichPeopleApiV1IntegrationsImmichPeopleGet,
   listImportsApiV1ImportGet,
+  listSyncRunsApiV1SyncTargetsTargetIdRunsGet,
+  listSyncTargetsApiV1SyncTargetsGet,
   listUsersApiV1AdminUsersGet,
   loginApiV1AuthLoginPost,
   mergePeopleApiV1PeopleSourceIdMergeTargetIdPost,
   mergeTagsApiV1TagsSourceIdMergeTargetIdPost,
   oidcExchangeApiV1AuthOidcExchangePost,
+  rebuildVaultApiV1SyncTargetsTargetIdRebuildPost,
   registerApiV1AuthRegisterPost,
   registerLicenseApiV1InstanceLicenseRegisterPost,
   removePersonProfileImageApiV1PeoplePersonIdProfileImageDelete,
@@ -109,6 +116,7 @@ import {
   searchLocationApiV1LocationSearchPost,
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
+  syncNowApiV1SyncTargetsTargetIdSyncPost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
   unarchiveJournalApiV1JournalsJournalIdUnarchivePost,
@@ -125,11 +133,13 @@ import {
   updatePersonApiV1PeoplePersonIdPut,
   updatePersonGroupApiV1PeopleGroupsGroupIdPut,
   updateSettingsApiV1IntegrationsProviderSettingsPut,
+  updateSyncTargetApiV1SyncTargetsTargetIdPatch,
   updateTagApiV1TagsTagIdPut,
   updateUserApiV1AdminUsersUserIdPatch,
   updateVersionCheckEnabledApiV1InstanceVersionCheckEnabledPut,
   uploadImportApiV1ImportUploadPost,
   uploadPersonProfileImageApiV1PeoplePersonIdProfileImagePost,
+  verifyVaultApiV1SyncTargetsTargetIdVerifyPost,
 } from "../generated/sdk.gen";
 import type {
   ActivityCreate,
@@ -173,6 +183,8 @@ import type {
   PersonGroupUpdate,
   PersonUpdate,
   PromptResponse,
+  SyncTargetCreateRequest,
+  SyncTargetUpdateRequest,
   TagCreate,
   TagUpdate,
   UserSettingsUpdate,
@@ -755,6 +767,75 @@ export const api = {
       ...options(),
       path: { job_id },
     }).then(() => undefined),
+  /** The caller's Markdown Sync target(s) — at most one, per the backend's
+   *  one-target-per-user constraint. An empty array means Markdown Sync has
+   *  never been set up for this account. */
+  syncTargets: () => data(listSyncTargetsApiV1SyncTargetsGet(options())),
+  createSyncTarget: (body: SyncTargetCreateRequest) =>
+    data(createSyncTargetApiV1SyncTargetsPost({ ...options(), body })),
+  updateSyncTarget: (target_id: string, body: SyncTargetUpdateRequest) =>
+    data(
+      updateSyncTargetApiV1SyncTargetsTargetIdPatch({
+        ...options(),
+        path: { target_id },
+        body,
+      }),
+    ),
+  /** Removes the target's configuration. `delete_files` also removes every
+   *  file Journiv tracked at its destination; omitted, the vault is left in
+   *  place (untracked, but not deleted). */
+  deleteSyncTarget: (target_id: string, delete_files = false) =>
+    deleteSyncTargetApiV1SyncTargetsTargetIdDelete({
+      ...options(),
+      path: { target_id },
+      query: { delete_files },
+    }).then(() => undefined),
+  syncNow: (target_id: string) =>
+    data(
+      syncNowApiV1SyncTargetsTargetIdSyncPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  rebuildVault: (target_id: string) =>
+    data(
+      rebuildVaultApiV1SyncTargetsTargetIdRebuildPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  /** Content-hashes every tracked file and re-renders exactly the mismatches. */
+  verifyVault: (target_id: string) =>
+    data(
+      verifyVaultApiV1SyncTargetsTargetIdVerifyPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  cancelSyncRun: (target_id: string) =>
+    data(
+      cancelSyncRunApiV1SyncTargetsTargetIdCancelPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  syncStatus: (target_id: string) =>
+    data(
+      getSyncStatusApiV1SyncTargetsTargetIdStatusGet({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  /** Recent runs for a target, newest first. No keyset pagination yet — the
+   *  backend caps this at `limit` (default 20, max 100). */
+  syncRuns: (target_id: string, limit = 20) =>
+    data(
+      listSyncRunsApiV1SyncTargetsTargetIdRunsGet({
+        ...options(),
+        path: { target_id },
+        query: { limit },
+      }),
+    ),
   versionInfo: () => data(getVersionInfoApiV1InstanceVersionInfoGet(options())),
   forceVersionCheck: () =>
     data(forceVersionCheckApiV1InstanceVersionCheckPost(options())),

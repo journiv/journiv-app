@@ -29,6 +29,7 @@ x-dev-common: &dev-common
   volumes:
     - .:/app
     - ./data:/data
+    - ./data/sync:/sync
   depends_on:
     postgres:
       condition: service_healthy
@@ -86,6 +87,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-worker
+      JOURNIV_SYNC_ROOT: /sync
     restart: unless-stopped
     healthcheck:
       <<: *celery-healthcheck
@@ -103,6 +105,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-beat
+      JOURNIV_SYNC_ROOT: /sync
       REDBEAT_REDIS_URL: redis://valkey:6379/2
     restart: unless-stopped
     deploy:
@@ -128,6 +131,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: app
+      JOURNIV_SYNC_ROOT: /sync
     deploy:
       resources:
         limits:
@@ -148,6 +152,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: admin-cli
+      JOURNIV_SYNC_ROOT: /sync
     # No healthcheck needed for idle container
     healthcheck:
       disable: true

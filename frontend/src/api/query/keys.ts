@@ -148,6 +148,14 @@ export const queryKeys = {
   importJob: (id: string) => ["import", id] as const,
   /** Recent import jobs — the "Recent imports" history table. */
   importJobs: ["import", "list"] as const,
+  /** The caller's Markdown Sync target — at most one per user. */
+  syncTargets: ["sync-targets"] as const,
+  /** A target's live status: itself, its current run (if any), and its last
+   *  run. Nested under the target id so a config change invalidates it. */
+  syncStatus: (targetId: string) =>
+    ["sync-targets", targetId, "status"] as const,
+  /** A target's recent runs — the Activity section's history table. */
+  syncRuns: (targetId: string) => ["sync-targets", targetId, "runs"] as const,
   tagSearch: (q: string) => ["tags", "search", q] as const,
   /** Aggregate tag analytics (Journiv Plus). */
   tagAnalytics: ["tags", "analytics"] as const,

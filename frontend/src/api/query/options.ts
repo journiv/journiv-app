@@ -265,6 +265,38 @@ export const exportDownloadQuery = (id: string) =>
     staleTime: 0,
     retry: false,
   });
+/** The caller's Markdown Sync target(s) — at most one. `retry: false`: a 404
+ *  means the feature is unavailable on this instance, not a transient error. */
+export const syncTargetsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.syncTargets,
+    queryFn: () => api.syncTargets(),
+    retry: false,
+  });
+/** A target's live status. Polls only while a run is actually in flight, the
+ *  same rule as {@link exportJobQuery} — settled runs need no polling. */
+export const syncStatusQuery = (targetId: string) =>
+  queryOptions({
+    queryKey: queryKeys.syncStatus(targetId),
+    queryFn: () => api.syncStatus(targetId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.current_run?.status;
+      return status === "pending" || status === "running" ? 1500 : false;
+    },
+  });
+/** Recent runs for the Activity section's history table. Same polling rule as
+ *  {@link exportJobsQuery}: only while a listed run is still active. */
+export const syncRunsQuery = (targetId: string) =>
+  queryOptions({
+    queryKey: queryKeys.syncRuns(targetId),
+    queryFn: () => api.syncRuns(targetId),
+    refetchInterval: (query) =>
+      query.state.data?.items.some(
+        (run) => run.status === "pending" || run.status === "running",
+      )
+        ? 3000
+        : false,
+  });
 export const tagSearchQuery = (q: string) =>
   queryOptions({
     queryKey: queryKeys.tagSearch(q),

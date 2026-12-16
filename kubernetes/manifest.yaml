@@ -38,13 +38,25 @@ spec:
               value: "journiv.example.com"
             - name: DOMAIN_SCHEME
               value: "https"
+            # Optional: Markdown Sync keeps a Markdown copy of each user's
+            # journal up to date in a folder. Add a "sync" volume, mount it
+            # at /sync below and set this to /sync. With no Celery in this
+            # manifest, a sync runs only when started by hand, inside the
+            # request. A schedule needs a Celery worker and beat.
+            # - name: JOURNIV_SYNC_ROOT
+            #   value: "/sync"
           volumeMounts:
             - name: data
               mountPath: /data
+            # - name: sync
+            #   mountPath: /sync
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: journiv-data-pvc
+        # - name: sync
+        #   persistentVolumeClaim:
+        #     claimName: journiv-sync-pvc
 ---
 apiVersion: v1
 kind: Service

@@ -162,3 +162,69 @@ class ExportFormat(str, Enum):
     JOURNIV = "journiv"  # data.json archive; the default, re-importable into Journiv
     MARKDOWN_VAULT = "markdown_vault"  # Markdown vault, openable in Obsidian
     PDF = "pdf"  # one PDF per journal; zipped when more than one
+
+
+class SyncTargetType(str, Enum):
+    """Kind of continuous Markdown Sync destination. Only FILESYSTEM ships."""
+    FILESYSTEM = "filesystem"
+
+
+class SyncMediaMode(str, Enum):
+    """How Markdown Sync places media bytes in the vault."""
+    COPY = "copy"  # default — independent byte copies, safe to edit/delete
+    LINK_OR_COPY = "link_or_copy"  # opt-in: hardlink same-device, copy across devices
+    NONE = "none"
+
+
+class SyncDeletionMode(str, Enum):
+    """What happens to a note/stub when its Journiv entity is deleted or leaves scope."""
+    DELETE = "delete"
+    ARCHIVE = "archive"  # move to Deleted/
+
+
+class SyncSchedule(str, Enum):
+    """User-chosen sync cadence, per SyncTarget."""
+    MANUAL = "manual"
+    EVERY_5_MIN = "every_5_min"
+    EVERY_15_MIN = "every_15_min"
+    HOURLY = "hourly"
+    EVERY_6_HOURS = "every_6_hours"
+    DAILY = "daily"
+
+
+class SyncRunTrigger(str, Enum):
+    """What caused a SyncRun to be created."""
+    SCHEDULED = "scheduled"
+    MANUAL = "manual"
+    REBUILD = "rebuild"
+    VERIFY = "verify"
+    CONFIG_CHANGE = "config_change"
+
+
+class SyncRunMode(str, Enum):
+    """Whether a SyncRun trusts fingerprints (incremental), ignores them and
+    re-renders everything (full), or trusts fingerprints but content-hashes
+    every tracked file on disk to catch drift the fast stat-based check
+    cannot see (verify)."""
+    INCREMENTAL = "incremental"
+    FULL = "full"
+    VERIFY = "verify"
+
+
+class SyncFileKind(str, Enum):
+    """What role a tracked SyncTargetFile row plays in the vault."""
+    NOTE = "note"
+    MEDIA = "media"
+    STUB = "stub"
+    BASE = "base"
+    README = "readme"
+
+
+class SyncEntityKind(str, Enum):
+    """Which Journiv table a tracked SyncTargetFile row represents, if any."""
+    MOMENT = "moment"
+    MEDIA = "media"
+    PERSON = "person"
+    TAG = "tag"
+    JOURNAL = "journal"
+    NONE = "none"
