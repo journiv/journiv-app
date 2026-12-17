@@ -1223,3 +1223,38 @@ def test_a_run_does_not_write_while_an_earlier_writer_still_holds_the_folder(tmp
         # Once it has stopped (or died), the next run goes ahead.
         _run_sync(session, target, sync_root)
         assert note.exists()
+
+
+def test_a_run_stopped_before_it_starts_does_not_mark_the_folder_as_its_vault(tmp_path: Path):
+    from app.services.markdown_vault.path_security import MANIFEST_FILENAME
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        _fixture, target, sync_root, vault = _synced(tmp_path, session)
+        target.relative_path = "fresh"
+        session.add(target)
+        session.commit()
+        fresh = Path(sync_root) / "fresh"
+
+        # A worker that stalled after claiming: meanwhile the run was failed
+        # (reaped, or its account deleted).
+        run = SyncRun(
+            sync_target_id=target.id, user_id=target.user_id, status=JobStatus.RUNNING,
+            trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL,
+        )
+        session.add(run)
+        session.commit()
+        engine = SyncEngine(session, target, run, sync_root)
+        run.status = JobStatus.FAILED
+        session.add(run)
+        session.commit()
+        try:
+            engine.run_sync()
+        except Exception:
+            pass
+
+        assert not (fresh / ".journiv" / MANIFEST_FILENAME).exists()
+        # A later sync can still adopt the folder.
+        _run_sync(session, target, sync_root)
+        assert (fresh / ".journiv" / MANIFEST_FILENAME).exists()

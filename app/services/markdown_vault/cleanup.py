@@ -109,11 +109,10 @@ def _has_symlinked_folder(target_dir: Path, relative_path: str) -> bool:
 
 
 def _is_journiv_output(path: Path, row: _TrackedFile) -> bool:
-    """The file still holds what Journiv wrote there (size and time first, then content)."""
-    stat = path.stat()
-    if row.disk_size is not None and row.disk_mtime_ns is not None:
-        if stat.st_size == row.disk_size and stat.st_mtime_ns == row.disk_mtime_ns:
-            return True
+    """
+    The file still holds the content Journiv wrote there. Always by content:
+    a matching size and time can't authorize a delete that can't be undone.
+    """
     from app.services.markdown_vault.reconcile import _hash_file
 
     return _hash_file(path)[0] == row.content_hash
@@ -161,15 +160,19 @@ def prepare_vault_cleanup(session: Session, target: SyncTarget, sync_root: str) 
     except (SyncPathError, OSError) as exc:
         log_error(exc, target_id=str(target.id), context="sync_vault_cleanup")
         raise VaultCleanupError(KEEP_TARGET) from None
-    # Read under the lock: a sync that finished just before can't have
-    # tracked files this list misses, and none can start until release.
-    rows: Sequence[SyncTargetFile] = session.execute(
-        select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
-    ).scalars().all()
-    cleanup.target_dir = target_dir
-    cleanup.tracked = [
-        _TrackedFile(r.relative_path, r.content_hash, r.disk_size, r.disk_mtime_ns) for r in rows
-    ]
+    try:
+        # Read under the lock: a sync that finished just before can't have
+        # tracked files this list misses, and none can start until release.
+        rows: Sequence[SyncTargetFile] = session.execute(
+            select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
+        ).scalars().all()
+        cleanup.target_dir = target_dir
+        cleanup.tracked = [
+            _TrackedFile(r.relative_path, r.content_hash, r.disk_size, r.disk_mtime_ns) for r in rows
+        ]
+    except BaseException:
+        cleanup.release()  # nothing else holds this cleanup, so nothing else could
+        raise
     return cleanup
 
 
@@ -231,10 +234,33 @@ def prepare_account_vault_cleanup(session: Session, user_id: UUID, sync_root: Op
     return plan
 
 
+def _has_live_run(session: Session, target: SyncTarget) -> bool:
+    """
+    A run a worker has claimed and that is still live once lock_target
+    released any dead one. A pending run needs no report: its claim waits on
+    the target lock and then finds the run gone with the account.
+    """
+    from app.models.enums import JobStatus
+    from app.models.sync_run import SyncRun
+
+    return session.execute(
+        select(SyncRun.id)
+        .where(
+            col(SyncRun.sync_target_id) == target.id,
+            col(SyncRun.status) == JobStatus.RUNNING,
+        )
+        .limit(1)
+    ).first() is not None
+
+
 def _prepare_targets(session: Session, user_id: UUID, sync_root: Optional[str], plan: AccountVaultCleanup) -> None:
     targets = session.execute(select(SyncTarget).where(col(SyncTarget.user_id) == user_id)).scalars().all()
     for target in targets:
         lock_target(session, target)
+        if _has_live_run(session, target):
+            # Its worker already holds (or is about to take) the folder, and
+            # may write files this cleanup can't see: report them, don't guess.
+            plan._leave(target.id, "A sync was running, so files it wrote may remain.")
         if not sync_root:
             if session.execute(
                 select(SyncTargetFile.id).where(col(SyncTargetFile.sync_target_id) == target.id).limit(1)
