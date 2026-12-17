@@ -279,7 +279,9 @@ class SyncEngine:
             finished = self._finish(
                 status=JobStatus.PARTIAL if warnings else JobStatus.COMPLETED,
                 progress=100,
-                result_data=counts,
+                # Output-affecting settings can't change during a run, so this
+                # is the generation it applied (read back by settings_pending_sync).
+                result_data={**counts, "config_generation": self.target.config_generation},
                 warnings=warnings or None,
                 completed_at=now,
                 only_if_not_cancelled=True,

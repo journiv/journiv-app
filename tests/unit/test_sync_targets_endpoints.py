@@ -10,6 +10,7 @@ from app.api.v1.endpoints.sync_targets import (
     create_sync_target,
     delete_sync_target,
     get_sync_status,
+    get_sync_target,
     list_sync_runs,
     list_sync_targets,
     rebuild_vault,
@@ -810,5 +811,87 @@ async def test_a_settings_change_shows_as_pending_until_the_next_sync(sync_env, 
 
         await sync_now(target_id, fixture["user"], session)
         session.expire_all()
-        target = session.get(SyncTarget, target_id)
-        assert target.settings_pending_sync is False
+        synced = await get_sync_target(target_id, fixture["user"], session)
+        assert synced.settings_pending_sync is False
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_keeps_files_the_user_changed_or_that_sit_behind_a_redirected_folder(
+    sync_env, monkeypatch
+):
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        # The user replaced Journiv's README with their own at the same path.
+        (vault / "README.md").write_text("my own readme")
+
+        service = UserService(session)
+        service.delete_user(str(fixture["user"].id), bypass_admin_check=True)
+
+        assert (vault / "README.md").read_text() == "my own readme"
+        assert service.vault_files_left_behind  # reported, not silently dropped
+
+
+@pytest.mark.asyncio
+async def test_vault_cleanup_does_not_follow_a_folder_redirected_inside_the_vault(sync_env, monkeypatch):
+    import shutil
+
+    from app.services.markdown_vault.cleanup import (
+        VaultCleanupError,
+        remove_vault_files,
+    )
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        note = next(vault.glob("Moments/**/*.md"))
+        note_folder = note.parent
+        # Move Journiv's folder away, put the user's own file of the same
+        # name elsewhere in the vault, and point the folder there.
+        shutil.rmtree(note_folder)
+        mine = vault / "Mine"
+        mine.mkdir()
+        (mine / note.name).write_text("not Journiv's")
+        note_folder.symlink_to(mine, target_is_directory=True)
+
+        with pytest.raises(VaultCleanupError):
+            remove_vault_files(session, session.get(SyncTarget, target_id), str(sync_env))
+        assert (mine / note.name).read_text() == "not Journiv's"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_account_deletion_leaves_the_vault_alone(sync_env, monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.models.user import User
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+
+        def fail_commit():
+            raise SQLAlchemyError("database went away")
+
+        monkeypatch.setattr(session, "commit", fail_commit)
+        with pytest.raises(SQLAlchemyError):
+            UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+        monkeypatch.undo()
+
+        assert (sync_env / "vault" / "README.md").exists()
+        assert (sync_env / "vault" / ".journiv").is_dir()
+        assert session.get(User, user_id) is not None

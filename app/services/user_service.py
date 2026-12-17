@@ -55,6 +55,8 @@ class UserService:
 
     def __init__(self, session: Session):
         self.session = session
+        # After delete_user: why Markdown Sync files were left on disk, if any were.
+        self.vault_files_left_behind: list[str] = []
 
     def is_first_user(self) -> bool:
         """
@@ -351,21 +353,28 @@ class UserService:
 
         user_email = user.email
 
-        # Files on disk aren't covered by the cascade: remove what Markdown
-        # Sync wrote for this account (best effort, logged when it can't).
-        from app.services.markdown_vault.cleanup import remove_vaults_for_deleted_user
+        # Files on disk aren't covered by the cascade. Lock this account's
+        # Markdown Sync vaults and list what Journiv wrote now; remove it
+        # only once the deletion is committed (best effort, logged).
+        from app.services.markdown_vault.cleanup import prepare_account_vault_cleanup
 
-        remove_vaults_for_deleted_user(self.session, user.id, settings.sync_root)
-
-        # Delete the user - cascade deletion handles all related data
-        self.session.delete(user)
+        vault_cleanup = prepare_account_vault_cleanup(self.session, user.id, settings.sync_root)
 
         try:
+            # Delete the user - cascade deletion handles all related data
+            self.session.delete(user)
             self.session.commit()
         except SQLAlchemyError as exc:
             self.session.rollback()
+            vault_cleanup.release()
             log_error(exc, user_email=user_email)
             raise
+        except BaseException:
+            vault_cleanup.release()
+            raise
+
+        vault_cleanup.finish()
+        self.vault_files_left_behind = vault_cleanup.left_behind
 
         log_info(f"User and all related data deleted via cascade: {user_email}")
         return True

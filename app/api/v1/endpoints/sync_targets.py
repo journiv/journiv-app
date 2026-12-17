@@ -67,7 +67,28 @@ def _other_target_paths(session: Session, *, exclude_id: Optional[UUID] = None) 
     return list(session.execute(query).scalars().all())
 
 
-def _to_target_response(t: SyncTarget) -> SyncTargetResponse:
+def _settings_pending_sync(session: Session, t: SyncTarget) -> bool:
+    """
+    Synced before, but settings that change the output were changed since:
+    the last successful run recorded an older config generation. A run from
+    before this was recorded says nothing, so it counts as up to date.
+    """
+    if t.last_success_at is None:
+        return False
+    result = session.execute(
+        select(SyncRun.result_data)
+        .where(
+            col(SyncRun.sync_target_id) == t.id,
+            col(SyncRun.status).in_([JobStatus.COMPLETED, JobStatus.PARTIAL]),
+        )
+        .order_by(col(SyncRun.completed_at).desc())
+        .limit(1)
+    ).scalar()
+    applied = result.get("config_generation") if isinstance(result, dict) else None
+    return isinstance(applied, int) and applied != t.config_generation
+
+
+def _to_target_response(t: SyncTarget, session: Optional[Session] = None) -> SyncTargetResponse:
     return SyncTargetResponse(
         id=str(t.id),
         type=t.type,
@@ -85,7 +106,7 @@ def _to_target_response(t: SyncTarget) -> SyncTargetResponse:
         generate_base=t.generate_base,
         generate_readme=t.generate_readme,
         config_generation=t.config_generation,
-        settings_pending_sync=t.settings_pending_sync,
+        settings_pending_sync=_settings_pending_sync(session, t) if session is not None else False,
         last_full_verify_at=t.last_full_verify_at,
         last_run_at=t.last_run_at,
         last_success_at=t.last_success_at,
@@ -266,7 +287,7 @@ async def create_sync_target(
     session.refresh(target)
 
     log_user_action(current_user.email, f"created sync target {target.id}", request_id=None)
-    return _to_target_response(target)
+    return _to_target_response(target, session)
 
 
 @router.get("", response_model=List[SyncTargetResponse])
@@ -277,7 +298,7 @@ async def list_sync_targets(
     targets = session.execute(
         select(SyncTarget).where(col(SyncTarget.user_id) == current_user.id)
     ).scalars().all()
-    return [_to_target_response(t) for t in targets]
+    return [_to_target_response(t, session) for t in targets]
 
 
 @router.get("/{target_id}", response_model=SyncTargetResponse)
@@ -287,7 +308,7 @@ async def get_sync_target(
     session: Annotated[Session, Depends(get_session)],
 ):
     target = _get_owned_target(session, target_id, current_user)
-    return _to_target_response(target)
+    return _to_target_response(target, session)
 
 
 @router.patch("/{target_id}", response_model=SyncTargetResponse)
@@ -345,7 +366,6 @@ async def update_sync_target(
             target.relative_path = updates.pop("relative_path")
             # The old folder's results say nothing about the new one.
             target.last_success_at = None
-            target.synced_config_generation = None
             target.last_full_verify_at = None
             target.last_error = None
             target.last_error_at = None
@@ -367,7 +387,7 @@ async def update_sync_target(
         session.commit()
         session.refresh(target)
         log_user_action(current_user.email, f"updated sync target {target.id}", request_id=None)
-        return _to_target_response(target)
+        return _to_target_response(target, session)
     finally:
         release_vault_lock(old_vault_lock)
 
@@ -549,7 +569,7 @@ async def get_sync_status(
     ).scalars().first()
 
     return SyncTargetStatusResponse(
-        target=_to_target_response(target),
+        target=_to_target_response(target, session),
         current_run=_to_run_response(current_run) if current_run else None,
         last_run=_to_run_response(last_run) if last_run else None,
     )

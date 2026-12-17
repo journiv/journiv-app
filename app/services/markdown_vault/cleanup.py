@@ -1,8 +1,10 @@
 """Removing the files a sync target wrote to its vault."""
 
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Sequence
+from typing import List, Optional, Sequence
+from uuid import UUID
 
 from sqlmodel import Session, col, select
 
@@ -19,6 +21,7 @@ from app.services.markdown_vault.path_security import (
     release_vault_lock,
     resolve_and_validate_target_path,
 )
+from app.services.markdown_vault.run_control import lock_target
 
 KEEP_TARGET = (
     "The vault's files could not all be removed, so the sync was kept. "
@@ -30,99 +33,218 @@ class VaultCleanupError(Exception):
     """The vault's files were not all removed; the message says why."""
 
 
-def remove_vault_files(session: Session, target: SyncTarget, sync_root: str) -> None:
+@dataclass(frozen=True)
+class _TrackedFile:
+    relative_path: str
+    content_hash: str
+    disk_size: Optional[int]
+    disk_mtime_ns: Optional[int]
+
+
+@dataclass
+class VaultCleanup:
     """
-    Remove the files this target wrote. Only from a folder whose manifest
-    names this target, so another vault's files and metadata are never
-    touched. Only reads the database: when something can't be removed it
-    raises VaultCleanupError, and the caller decides whether to keep the
-    target, with its list of files, so the removal can be tried again.
+    A vault ready to be cleaned: its writer lock is held, and `tracked` was
+    read under it, so no sync can add files until `finish` or `release`.
+    `target_dir` is None when there is nothing on disk to remove.
     """
-    tracked = session.execute(
-        select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
-    ).scalars().all()
+
+    target_id: UUID
+    target_dir: Optional[Path] = None
+    tracked: List[_TrackedFile] = field(default_factory=list)
+    lock_fd: Optional[int] = None
+    # Files left because their content is no longer what Journiv wrote.
+    kept_changed: int = 0
+
+    def release(self) -> None:
+        release_vault_lock(self.lock_fd)
+        self.lock_fd = None
+
+    def finish(self) -> None:
+        """Remove the tracked files and `.journiv`; raises VaultCleanupError if any can't be."""
+        try:
+            if self.target_dir is not None:
+                self._remove_files(self.target_dir)
+        finally:
+            self.release()
+
+    def _remove_files(self, target_dir: Path) -> None:
+        failed = False
+        for row in self.tracked:
+            # Only through real folders inside the vault: a folder swapped for
+            # a symlink, even one to another folder of the vault, must not
+            # send the delete to a file that isn't Journiv's.
+            if not is_contained(target_dir, row.relative_path) or _has_symlinked_folder(
+                target_dir, row.relative_path
+            ):
+                failed = True  # keep the list, so the removal works once it is put back
+                continue
+            path = target_dir / row.relative_path
+            try:
+                if not path.is_symlink() and path.is_file() and not _is_journiv_output(path, row):
+                    self.kept_changed += 1  # replaced or edited by the user: theirs now
+                    continue
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                log_error(exc, target_id=str(self.target_id), context="sync_vault_cleanup")
+                failed = True
+        if failed:
+            raise VaultCleanupError(KEEP_TARGET)
+        manifest_dir = target_dir / MANIFEST_DIRNAME
+        if manifest_dir.is_dir() and not manifest_dir.is_symlink():
+            try:
+                shutil.rmtree(manifest_dir)
+            except OSError as exc:
+                log_error(exc, target_id=str(self.target_id), context="sync_vault_cleanup")
+                raise VaultCleanupError(KEEP_TARGET) from None
+
+
+def _has_symlinked_folder(target_dir: Path, relative_path: str) -> bool:
+    current = target_dir
+    for part in Path(relative_path).parts[:-1]:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
+def _is_journiv_output(path: Path, row: _TrackedFile) -> bool:
+    """The file still holds what Journiv wrote there (size and time first, then content)."""
+    stat = path.stat()
+    if row.disk_size is not None and row.disk_mtime_ns is not None:
+        if stat.st_size == row.disk_size and stat.st_mtime_ns == row.disk_mtime_ns:
+            return True
+    from app.services.markdown_vault.reconcile import _hash_file
+
+    return _hash_file(path)[0] == row.content_hash
+
+
+def prepare_vault_cleanup(session: Session, target: SyncTarget, sync_root: str) -> VaultCleanup:
+    """
+    Check the folder is this target's vault, take its writer lock, then read
+    the files to remove. Only from a folder whose manifest names this
+    target, so another vault's files and metadata are never touched. Raises
+    VaultCleanupError when the files can't be removed; holds the lock
+    otherwise, until `finish` or `release`.
+    """
+    cleanup = VaultCleanup(target_id=target.id)
+
+    def has_tracked() -> bool:
+        return session.execute(
+            select(SyncTargetFile.id).where(col(SyncTargetFile.sync_target_id) == target.id).limit(1)
+        ).first() is not None
+
     try:
         target_dir = resolve_and_validate_target_path(sync_root, target.relative_path)
     except SyncPathError as exc:
         log_error(exc, target_id=str(target.id), context="sync_vault_cleanup")
-        if tracked:
+        if has_tracked():
             raise VaultCleanupError(KEEP_TARGET) from None
-        return
+        return cleanup
     if not target_dir.is_dir():
-        if tracked:
+        if has_tracked():
             raise VaultCleanupError(KEEP_TARGET)
-        return
+        return cleanup
     manifest = read_manifest(target_dir)
     if manifest is None or manifest.target_id != str(target.id):
-        if not tracked:
-            return  # never synced here: nothing of Journiv's to remove
+        if not has_tracked():
+            return cleanup  # never synced here: nothing of Journiv's to remove
         raise VaultCleanupError(
             "The folder isn't marked as this sync's vault, so its files were left alone. "
             "Delete the sync and keep its files instead."
         )
 
     try:
-        vault_lock = acquire_vault_lock(target_dir)
+        cleanup.lock_fd = acquire_vault_lock(target_dir)
     except VaultBusyError as exc:
         raise VaultCleanupError(str(exc)) from None
     except (SyncPathError, OSError) as exc:
         log_error(exc, target_id=str(target.id), context="sync_vault_cleanup")
         raise VaultCleanupError(KEEP_TARGET) from None
-    try:
-        _remove_tracked_files(target, target_dir, tracked)
-    finally:
-        release_vault_lock(vault_lock)
-
-
-def _remove_tracked_files(target: SyncTarget, target_dir: Path, tracked: Sequence[SyncTargetFile]) -> None:
-    failed = False
-    for row in tracked:
-        # Only files still inside the vault: a folder swapped for a
-        # symlink must not send the delete elsewhere.
-        if not is_contained(target_dir, row.relative_path):
-            # A folder on the way now leads out of the vault: refuse, and
-            # keep the list so the delete works once it is put back.
-            failed = True
-            continue
-        try:
-            (target_dir / row.relative_path).unlink(missing_ok=True)
-        except OSError as exc:
-            log_error(exc, target_id=str(target.id), context="sync_vault_cleanup")
-            failed = True
-    if failed:
-        raise VaultCleanupError(KEEP_TARGET)
-    manifest_dir = target_dir / MANIFEST_DIRNAME
-    if manifest_dir.is_dir() and not manifest_dir.is_symlink():
-        try:
-            shutil.rmtree(manifest_dir)
-        except OSError as exc:
-            log_error(exc, target_id=str(target.id), context="sync_vault_cleanup")
-            raise VaultCleanupError(KEEP_TARGET) from None
-
-
-def remove_vaults_for_deleted_user(session: Session, user_id, sync_root: str | None) -> None:
-    """
-    Before an account is deleted, remove the files its syncs wrote. Best
-    effort: the account is deleted either way, and whatever can't be
-    removed (a sync still writing, a folder changed by hand, the sync root
-    no longer mounted) is logged for the administrator.
-    """
-    targets = session.execute(
-        select(SyncTarget).where(col(SyncTarget.user_id) == user_id)
+    # Read under the lock: a sync that finished just before can't have
+    # tracked files this list misses, and none can start until release.
+    rows: Sequence[SyncTargetFile] = session.execute(
+        select(SyncTargetFile).where(col(SyncTargetFile.sync_target_id) == target.id)
     ).scalars().all()
+    cleanup.target_dir = target_dir
+    cleanup.tracked = [
+        _TrackedFile(r.relative_path, r.content_hash, r.disk_size, r.disk_mtime_ns) for r in rows
+    ]
+    return cleanup
+
+
+def remove_vault_files(session: Session, target: SyncTarget, sync_root: str) -> None:
+    """Remove the files this target wrote now; raises VaultCleanupError if not all could be."""
+    prepare_vault_cleanup(session, target, sync_root).finish()
+
+
+@dataclass
+class AccountVaultCleanup:
+    """The vault cleanups for an account being deleted, and what was left behind."""
+
+    cleanups: List[VaultCleanup] = field(default_factory=list)
+    left_behind: List[str] = field(default_factory=list)
+
+    def release(self) -> None:
+        for cleanup in self.cleanups:
+            cleanup.release()
+
+    def finish(self) -> None:
+        """After the account is deleted: remove the files. Best effort, logged."""
+        for cleanup in self.cleanups:
+            try:
+                cleanup.finish()
+            except VaultCleanupError as exc:
+                self._leave(cleanup.target_id, str(exc))
+            except Exception as exc:  # the account is already gone: never raise
+                log_error(exc, target_id=str(cleanup.target_id), context="sync_vault_cleanup_account_delete")
+                self._leave(cleanup.target_id, "The vault's files could not all be removed.")
+            else:
+                if cleanup.kept_changed:
+                    self._leave(
+                        cleanup.target_id,
+                        f"{cleanup.kept_changed} file(s) changed since Journiv wrote them were kept.",
+                    )
+
+    def _leave(self, target_id: UUID, reason: str) -> None:
+        self.left_behind.append(reason)
+        log_warning(
+            f"Markdown sync files left in place after account deletion: {reason}",
+            target_id=str(target_id),
+        )
+
+
+def prepare_account_vault_cleanup(session: Session, user_id: UUID, sync_root: Optional[str]) -> AccountVaultCleanup:
+    """
+    Before an account is deleted: lock each of its sync targets (so a move or
+    a new run waits) and its vault, and read what to remove. Nothing on disk
+    changes until `finish`, which runs once the deletion is committed; call
+    `release` instead if it isn't. Whatever can't be prepared is logged and
+    left, and the account is deleted either way.
+    """
+    plan = AccountVaultCleanup()
+    try:
+        _prepare_targets(session, user_id, sync_root, plan)
+    except BaseException:
+        plan.release()
+        raise
+    return plan
+
+
+def _prepare_targets(session: Session, user_id: UUID, sync_root: Optional[str], plan: AccountVaultCleanup) -> None:
+    targets = session.execute(select(SyncTarget).where(col(SyncTarget.user_id) == user_id)).scalars().all()
     for target in targets:
+        lock_target(session, target)
         if not sync_root:
-            log_warning(
-                "Markdown sync folder left in place after account deletion: no sync root is set",
-                target_id=str(target.id), relative_path=target.relative_path,
-            )
+            if session.execute(
+                select(SyncTargetFile.id).where(col(SyncTargetFile.sync_target_id) == target.id).limit(1)
+            ).first() is not None:
+                plan._leave(target.id, "Markdown sync isn't set up on this server any more.")
             continue
         try:
-            remove_vault_files(session, target, sync_root)
+            plan.cleanups.append(prepare_vault_cleanup(session, target, sync_root))
         except VaultCleanupError as exc:
-            log_warning(
-                f"Markdown sync files left in place after account deletion: {exc}",
-                target_id=str(target.id), relative_path=target.relative_path,
-            )
+            plan._leave(target.id, str(exc))
         except Exception as exc:  # never block the account deletion
             log_error(exc, target_id=str(target.id), context="sync_vault_cleanup_account_delete")
+            plan._leave(target.id, "The vault's files could not be checked.")
