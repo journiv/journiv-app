@@ -302,7 +302,15 @@ export function ActivitiesPage() {
   const reorderActivity = useMutation({
     mutationFn: (body: { updates: { id: string; position: number }[] }) =>
       api.reorderActivities(body),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      await Promise.all([
+        refresh(),
+        // Moments embed activity positions, so refreshing the activity list
+        // alone leaves cached chips stale when a reader is revisited.
+        qc.invalidateQueries({ queryKey: ["moments"] }),
+        qc.invalidateQueries({ queryKey: ["moment"] }),
+      ]);
+    },
   });
   const reorderWithinGroup = (
     siblings: ActivityResponse[],

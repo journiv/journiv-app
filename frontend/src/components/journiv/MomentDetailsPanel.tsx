@@ -562,8 +562,8 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
               <fieldset className="jv-details__activity-group">
                 <legend className="jv-caption">
                   {activityGroups.isError
-                    ? "Grouped activities"
-                    : "Other activities"}
+                    ? t`Grouped activities`
+                    : t`Other activities`}
                 </legend>
                 {unlistedActivities.map((activity) => (
                   <ActivityOption
@@ -578,7 +578,9 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
             )}
             {ungroupedActivities.length > 0 && (
               <fieldset className="jv-details__activity-group">
-                <legend className="jv-caption">Without a group</legend>
+                <legend className="jv-caption">
+                  <Trans>Without a group</Trans>
+                </legend>
                 {ungroupedActivities.map((activity) => (
                   <ActivityOption
                     key={activity.id}
