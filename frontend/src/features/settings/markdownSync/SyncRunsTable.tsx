@@ -1,6 +1,9 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { InfoIcon } from "lucide-react";
 import { useState } from "react";
 import type { SyncRunResponse } from "../../../api/generated/types.gen";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 import { IconButton } from "../../../components/ui/icon-button";
 import { Spinner } from "../../../components/ui/spinner";
 import {
@@ -14,12 +17,12 @@ import {
 import { SyncRunDetailsDialog } from "./SyncRunDetailsDialog";
 
 const STATUS_LABEL = {
-  pending: "Queued",
-  running: "Running",
-  completed: "Completed",
-  partial: "Partial",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  pending: msg`Queued`,
+  running: msg`Running`,
+  completed: msg`Completed`,
+  partial: msg`Partial`,
+  failed: msg`Failed`,
+  cancelled: msg`Cancelled`,
 } as const;
 
 const STATUS_TONE = {
@@ -32,17 +35,17 @@ const STATUS_TONE = {
 } as const;
 
 const TRIGGER_LABEL = {
-  scheduled: "Scheduled",
-  manual: "Sync now",
-  rebuild: "Rebuild",
-  verify: "Verify",
-  config_change: "Config change",
+  scheduled: msg`Scheduled`,
+  manual: msg`Sync now`,
+  rebuild: msg`Rebuild`,
+  verify: msg`Verify`,
+  config_change: msg`Config change`,
 } as const;
 
 function dateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -55,6 +58,7 @@ function isActive(status: SyncRunResponse["status"]) {
 /** The Activity section's recent-runs history — newest first, capped at
  *  `limit` (no keyset pagination yet; the backend caps this endpoint). */
 export function SyncRunsTable({ runs }: { runs: SyncRunResponse[] }) {
+  const { t } = useLingui();
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const detailsRun = detailsId
     ? (runs.find((run) => run.id === detailsId) ?? null)
@@ -67,11 +71,21 @@ export function SyncRunsTable({ runs }: { runs: SyncRunResponse[] }) {
       <Table className="jv-sync-table">
         <TableHeader>
           <TableRow>
-            <TableHead>Started</TableHead>
-            <TableHead>Trigger</TableHead>
-            <TableHead>Notes</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>
+              <Trans>Started</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Trigger</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Notes</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Status</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Actions</Trans>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -84,14 +98,14 @@ export function SyncRunsTable({ runs }: { runs: SyncRunResponse[] }) {
                       time yet: show when it was queued. */}
                   {dateTime(run.started_at ?? run.created_at)}
                 </TableCell>
-                <TableCell>{TRIGGER_LABEL[run.trigger]}</TableCell>
-                <TableCell>{run.notes_written.toLocaleString()}</TableCell>
+                <TableCell>{t(TRIGGER_LABEL[run.trigger])}</TableCell>
+                <TableCell>{formatNumber(run.notes_written)}</TableCell>
                 <TableCell>
                   <span className={`jv-sync-status ${STATUS_TONE[run.status]}`}>
                     {active ? (
                       <Spinner aria-hidden="true" className="size-3.5" />
                     ) : null}
-                    {STATUS_LABEL[run.status]}
+                    {t(STATUS_LABEL[run.status])}
                     {active && run.progress > 0
                       ? ` · ${Math.round(run.progress)}%`
                       : ""}
@@ -99,7 +113,7 @@ export function SyncRunsTable({ runs }: { runs: SyncRunResponse[] }) {
                 </TableCell>
                 <TableCell className="jv-sync-table__actions">
                   <IconButton
-                    label="View sync run details"
+                    label={t`View sync run details`}
                     size="sm"
                     onClick={() => setDetailsId(run.id)}
                   >

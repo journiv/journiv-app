@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
   useMutation,
@@ -19,15 +21,17 @@ import { NativeSelect } from "../../../components/ui/native-select";
 import { Spinner } from "../../../components/ui/spinner";
 import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
-import { IMPORT_SOURCES, type ImportSourceOption } from "./importSources";
 import { ImportResultSummary } from "./ImportResultSummary";
+import { IMPORT_SOURCES, type ImportSourceOption } from "./importSources";
 import { JobProgress } from "./JobProgress";
 import { RecentJobsTable } from "./RecentJobsTable";
 import "./backup.css";
+import { formatNumber } from "../../../app/i18n/i18n";
 
 const ACCEPT = ".zip,.daylio,application/zip";
 
 export function ImportPage() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const [source, setSource] = useState<ImportSourceOption["value"]>("journiv");
   const [file, setFile] = useState<File | null>(null);
@@ -63,10 +67,10 @@ export function ImportPage() {
 
   const maxBytes =
     (config.data?.import_export_max_file_size_mb ?? 0) * 1024 * 1024;
-  const sourceHint = useMemo(
-    () => IMPORT_SOURCES.find((item) => item.value === source)?.hint ?? "",
-    [source],
-  );
+  const sourceHint = useMemo(() => {
+    const hint = IMPORT_SOURCES.find((item) => item.value === source)?.hint;
+    return hint ? t(hint) : "";
+  }, [source, t]);
 
   const tooLarge = Boolean(file && maxBytes > 0 && file.size > maxBytes);
   const badExtension = Boolean(
@@ -74,10 +78,14 @@ export function ImportPage() {
       !/\.(zip|daylio)$/i.test(file.name) &&
       file.type !== "application/zip",
   );
+  const fileSize = formatBytes(file?.size);
+  const maxMegabytes = formatNumber(
+    config.data?.import_export_max_file_size_mb ?? 0,
+  );
   const fileError = tooLarge
-    ? `That file is ${formatBytes(file?.size)}. The maximum is ${config.data?.import_export_max_file_size_mb} MB.`
+    ? t`That file is ${fileSize}. The maximum is ${maxMegabytes} MB.`
     : badExtension
-      ? "Choose a .zip archive (or a .daylio file for Daylio)."
+      ? t`Choose a .zip archive (or a .daylio file for Daylio).`
       : null;
 
   const upload = useMutation({
@@ -121,8 +129,8 @@ export function ImportPage() {
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Import"
-        intro="Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+        title={t`Import`}
+        intro={t`Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress.`}
         footer={
           jobId && !failed && !cancelled ? undefined : (
             <Button
@@ -136,13 +144,13 @@ export function ImportPage() {
               {upload.isPending ? (
                 <Spinner aria-hidden="true" data-icon="inline-start" />
               ) : null}
-              {upload.isPending ? "Uploading…" : "Start import"}
+              {upload.isPending ? t`Uploading…` : t`Start import`}
             </Button>
           )
         }
       >
         <SettingsRow
-          label="Source"
+          label={t`Source`}
           htmlFor="import-source"
           description={sourceHint}
         >
@@ -163,22 +171,22 @@ export function ImportPage() {
         </SettingsRow>
 
         <SettingsRow
-          label="Archive"
+          label={t`Archive file`}
           description={
             config.data?.import_export_max_file_size_mb
-              ? `A .zip archive, up to ${config.data.import_export_max_file_size_mb} MB.`
-              : "A .zip archive for the selected source."
+              ? t`A .zip archive, up to ${config.data.import_export_max_file_size_mb} MB.`
+              : t`A .zip archive for the selected source.`
           }
         >
           <Dropzone
-            label="Import archive"
+            label={t`Import archive`}
             value={file}
             onValueChange={setFile}
             accept={ACCEPT}
             disabled={(Boolean(jobId) && !settled) || busy}
             aria-invalid={Boolean(fileError)}
             aria-describedby={fileError ? "import-file-error" : undefined}
-            hint="ZIP archive"
+            hint={t`ZIP archive`}
           />
           {fileError ? (
             <p
@@ -194,15 +202,17 @@ export function ImportPage() {
 
       {upload.isError ? (
         <p className="jv-settings__alert" role="alert">
-          The import couldn’t be started. Check the file and use Start import to
-          try again.
+          <Trans>
+            The import couldn’t be started. Check the file and use Start import
+            to try again.
+          </Trans>
         </p>
       ) : null}
 
       {trackedId && inProgress && tracked.data ? (
         <div className="jv-backup-jobpanel">
           <JobProgress
-            label="Importing"
+            label={t`Importing`}
             progress={tracked.data.progress}
             processed={tracked.data.processed_items}
             total={tracked.data.total_items}
@@ -212,7 +222,7 @@ export function ImportPage() {
             disabled={cancel.isPending}
             onClick={() => setConfirmingCancel(true)}
           >
-            {cancel.isPending ? "Cancelling…" : "Cancel"}
+            {cancel.isPending ? t`Cancelling…` : t`Cancel`}
           </Button>
         </div>
       ) : null}
@@ -225,15 +235,15 @@ export function ImportPage() {
             cancel.reset();
           }
         }}
-        title="Cancel this import?"
-        description="The job stops at its next checkpoint. Anything already imported is kept."
-        confirmLabel="Cancel job"
+        title={t`Cancel this import?`}
+        description={t`The job stops at its next checkpoint. Anything already imported is kept.`}
+        confirmLabel={t`Cancel job`}
         pending={cancel.isPending}
         onConfirm={() => cancel.mutate()}
       >
         {cancel.isError ? (
           <p className="jv-settings__alert" role="alert">
-            It couldn’t be cancelled. Try again.
+            <Trans>It couldn’t be cancelled. Try again.</Trans>
           </p>
         ) : undefined}
       </AppConfirmDialog>
@@ -250,13 +260,21 @@ export function ImportPage() {
 
       {jobId && failed ? (
         <p className="jv-settings__alert" role="alert">
-          The import couldn’t be completed
-          {tracked.data
-            ? ` after ${tracked.data.processed_items} of ${tracked.data.total_items} items`
-            : ""}
-          . Your existing journal data was not removed.{" "}
+          {tracked.data ? (
+            <Trans>
+              The import couldn’t be completed after{" "}
+              {formatNumber(tracked.data.processed_items)} of{" "}
+              {formatNumber(tracked.data.total_items)} items. Your existing
+              journal data was not removed.
+            </Trans>
+          ) : (
+            <Trans>
+              The import couldn’t be completed. Your existing journal data was
+              not removed.
+            </Trans>
+          )}{" "}
           <Button variant="ghost" size="sm" onClick={() => setJobId("")}>
-            Start another import
+            <Trans>Start another import</Trans>
           </Button>
         </p>
       ) : null}
@@ -264,21 +282,22 @@ export function ImportPage() {
       {jobId && cancelled ? (
         <p className="jv-caption" role="status">
           {tracked.data && tracked.data.processed_items > 0
-            ? `Import cancelled. ${tracked.data.processed_items.toLocaleString()} ${
-                tracked.data.processed_items === 1 ? "item was" : "items were"
-              } already imported before it stopped and ${
-                tracked.data.processed_items === 1 ? "was" : "were"
-              } kept — review them in your journals.`
-            : "Import cancelled before anything was imported."}{" "}
+            ? plural(tracked.data.processed_items, {
+                one: `Import cancelled. ${formatNumber(tracked.data.processed_items)} item was already imported before it stopped and was kept — review it in your journals.`,
+                other: `Import cancelled. ${formatNumber(tracked.data.processed_items)} items were already imported before it stopped and were kept — review them in your journals.`,
+              })
+            : t`Import cancelled before anything was imported.`}{" "}
           <Button variant="ghost" size="sm" onClick={() => setJobId("")}>
-            Start another import
+            <Trans>Start another import</Trans>
           </Button>
         </p>
       ) : null}
 
       {!jobId && anotherRunning ? (
         <p className="jv-caption" role="status">
-          An import is already running. It will appear below when it finishes.
+          <Trans>
+            An import is already running. It will appear below when it finishes.
+          </Trans>
         </p>
       ) : null}
 

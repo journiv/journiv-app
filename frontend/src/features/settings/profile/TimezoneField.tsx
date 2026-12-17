@@ -1,6 +1,6 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { Button } from "../../../components/ui/button";
-import { FieldDescription } from "../../../components/ui/field";
 import {
   Combobox,
   ComboboxContent,
@@ -9,6 +9,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "../../../components/ui/combobox";
+import { FieldDescription } from "../../../components/ui/field";
 
 /** The device's current IANA zone, or null if the platform won't say. */
 function detectedTimezone(): string | null {
@@ -50,6 +51,7 @@ export function TimezoneField({
   onChange: (timezone: string) => void;
   disabled?: boolean;
 }) {
+  const { t } = useLingui();
   const options = useZoneOptions(value);
   const detected = detectedTimezone();
   const canUseDetected = detected != null && detected !== value;
@@ -64,9 +66,11 @@ export function TimezoneField({
         }}
         disabled={disabled}
       >
-        <ComboboxInput id={id} placeholder="Search time zones…" />
+        <ComboboxInput id={id} placeholder={t`Search time zones…`} />
         <ComboboxContent>
-          <ComboboxEmpty>No matching time zone</ComboboxEmpty>
+          <ComboboxEmpty>
+            <Trans>No matching time zone</Trans>
+          </ComboboxEmpty>
           <ComboboxList>
             {(zone: string) => (
               <ComboboxItem key={zone} value={zone}>
@@ -84,12 +88,12 @@ export function TimezoneField({
           disabled={disabled}
           onClick={() => onChange(detected)}
         >
-          Use detected: {detected}
+          <Trans>Use detected: {detected}</Trans>
         </Button>
       ) : (
         detected != null && (
           <FieldDescription>
-            Detected on this device: {detected}
+            <Trans>Detected on this device: {detected}</Trans>
           </FieldDescription>
         )
       )}

@@ -1,3 +1,5 @@
+import { formatNumber } from "../app/i18n/i18n";
+
 /**
  * A short human file size ("24.3 MB", "912 KB"). Binary units (1024), one
  * decimal place from MB up, none below. Used by the import/export screens for
@@ -14,5 +16,6 @@ export function formatBytes(bytes: number | null | undefined): string {
     unit += 1;
   }
   const rounded = unit === 0 ? Math.round(value) : Math.round(value * 10) / 10;
-  return `${rounded} ${units[unit]}`;
+  // The decimal mark follows the interface language, like dates.
+  return `${formatNumber(rounded)} ${units[unit]}`;
 }

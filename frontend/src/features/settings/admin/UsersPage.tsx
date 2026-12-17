@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Pencil,
@@ -50,6 +53,7 @@ import { SettingsSection } from "../SettingsSection";
 import { DeleteUserDialog } from "./DeleteUserDialog";
 import { UserForm, type UserFormValues } from "./UserForm";
 import "./users.css";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 
 const PAGE_SIZE = 10;
 
@@ -91,13 +95,13 @@ function initials(name: string, email: string) {
 function accountDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
-    date,
-  );
+  return new Intl.DateTimeFormat(formatLocale(), {
+    dateStyle: "medium",
+  }).format(date);
 }
 
 function authLabel(user: AdminUserListResponse) {
-  if (user.login_type === "local") return "Password";
+  if (user.login_type === "local") return i18n._(msg`Password`);
   if (user.login_type === "oidc") return "OIDC";
   return user.login_type;
 }
@@ -111,11 +115,12 @@ function providerLabel(provider: string) {
 }
 
 function UsersSkeleton() {
+  const { t } = useLingui();
   return (
     <div
       className="jv-users__skeleton"
       role="status"
-      aria-label="Loading users"
+      aria-label={t`Loading users`}
     >
       <Skeleton height="2.25rem" />
       {[0, 1, 2, 3].map((row) => (
@@ -132,6 +137,7 @@ function UsersSkeleton() {
 }
 
 export function UsersPage() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const usersQuery = useQuery(adminUsersQuery());
   const currentUser = useQuery(currentUserQuery());
@@ -159,9 +165,13 @@ export function UsersPage() {
         user.is_active ? "active" : "inactive",
         user.login_type,
         ...(user.linked_providers ?? []),
+        // What the table shows, so a search in the interface language works.
+        user.role === "admin" ? t`Administrator` : t`User`,
+        user.is_active ? t`Active` : t`Inactive`,
+        authLabel(user),
       ].some((value) => value.toLowerCase().includes(needle)),
     );
-  }, [search, usersQuery.data]);
+  }, [search, usersQuery.data, t]);
 
   const activeAdminCount = useMemo(
     () =>
@@ -207,8 +217,8 @@ export function UsersPage() {
         writeReason(
           error,
           editor.kind === "create"
-            ? "This account couldn’t be created. The email may already be in use."
-            : "These changes couldn’t be saved. Try again.",
+            ? t`This account couldn’t be created. The email may already be in use.`
+            : t`These changes couldn’t be saved. Try again.`,
         ),
       );
     } finally {
@@ -231,7 +241,9 @@ export function UsersPage() {
       setActionFailure(
         writeReason(
           error,
-          `${user.name} couldn’t be ${nextActive ? "activated" : "deactivated"}. Try again.`,
+          nextActive
+            ? t`${user.name} couldn’t be activated. Try again.`
+            : t`${user.name} couldn’t be deactivated. Try again.`,
         ),
       );
     } finally {
@@ -253,7 +265,7 @@ export function UsersPage() {
       setDeleteTarget(undefined);
     } catch (error) {
       setDeleteFailure(
-        writeReason(error, "This account couldn’t be deleted. Try again."),
+        writeReason(error, t`This account couldn’t be deleted. Try again.`),
       );
     } finally {
       setDeleting(false);
@@ -281,9 +293,9 @@ export function UsersPage() {
     // (DESIGN.md, docs/features/settings.md).
     <div className="jv-settings__body jv-settings__body--wide jv-users">
       <SettingsSection
-        title="Users"
+        title={t`Users`}
         titleId="users-title"
-        intro="Create accounts and manage access to this Journiv instance."
+        intro={t`Create accounts and manage access to this Journiv instance.`}
         action={
           <Button
             type="button"
@@ -294,7 +306,7 @@ export function UsersPage() {
             }}
           >
             <UserPlus data-icon="inline-start" />
-            Add user
+            <Trans>Add user</Trans>
           </Button>
         }
       >
@@ -304,14 +316,14 @@ export function UsersPage() {
           <StatusView
             tone="danger"
             role="alert"
-            title="We couldn’t load users"
-            description="Something went wrong reaching the server."
+            title={t`We couldn’t load users`}
+            description={t`Something went wrong reaching the server.`}
             action={
               <Button
                 variant="secondary"
                 onClick={() => void usersQuery.refetch()}
               >
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -319,8 +331,8 @@ export function UsersPage() {
           <>
             <div className="jv-users__toolbar">
               <SearchInput
-                label="Search users"
-                placeholder="Search by name, email, role or provider…"
+                label={t`Search users`}
+                placeholder={t`Search by name, email, role or provider…`}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -332,8 +344,10 @@ export function UsersPage() {
                 }}
               />
               <p className="jv-users__count jv-meta">
-                {filtered.length}{" "}
-                {filtered.length === 1 ? "account" : "accounts"}
+                {plural(filtered.length, {
+                  one: "# account",
+                  other: "# accounts",
+                })}
               </p>
             </div>
 
@@ -347,23 +361,29 @@ export function UsersPage() {
               <>
                 <Table className="jv-users-table">
                   <TableCaption className="sr-only">
-                    Accounts with their role, status and last activity; each row
-                    also carries the account's email and sign-in method
+                    <Trans>
+                      Accounts with their role, status and last activity; each
+                      row also carries the account's email and sign-in method
+                    </Trans>
                   </TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>User</TableHead>
+                      <TableHead>
+                        <Trans>User</Trans>
+                      </TableHead>
                       <TableHead className="jv-users-table__role">
-                        Role
+                        <Trans>Role</Trans>
                       </TableHead>
                       <TableHead className="jv-users-table__status">
-                        Status
+                        <Trans>Status</Trans>
                       </TableHead>
                       <TableHead className="jv-users-table__last">
-                        Last active
+                        <Trans>Last active</Trans>
                       </TableHead>
                       <TableHead className="jv-users-table__actions">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">
+                          <Trans>Actions</Trans>
+                        </span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -388,7 +408,9 @@ export function UsersPage() {
                                 <span className="jv-users__name">
                                   {user.name}
                                   {isCurrent && (
-                                    <Badge variant="ghost">You</Badge>
+                                    <Badge variant="ghost">
+                                      <Trans>You</Trans>
+                                    </Badge>
                                   )}
                                 </span>
                                 <span className="jv-users__email">
@@ -422,8 +444,8 @@ export function UsersPage() {
                                     the accessibility tree. */}
                                 <span className="jv-users__last-fallback jv-caption">
                                   {user.last_login_at
-                                    ? `Last active ${accountDate(user.last_login_at)}`
-                                    : "Never signed in"}
+                                    ? t`Last active ${accountDate(user.last_login_at)}`
+                                    : t`Never signed in`}
                                 </span>
                               </span>
                             </span>
@@ -434,14 +456,16 @@ export function UsersPage() {
                                 user.role === "admin" ? "outline" : "secondary"
                               }
                             >
-                              {user.role === "admin" ? "Administrator" : "User"}
+                              {user.role === "admin"
+                                ? t`Administrator`
+                                : t`User`}
                             </Badge>
                           </TableCell>
                           <TableCell className="jv-users-table__status">
                             <Badge
                               variant={user.is_active ? "secondary" : "outline"}
                             >
-                              {user.is_active ? "Active" : "Inactive"}
+                              {user.is_active ? t`Active` : t`Inactive`}
                             </Badge>
                           </TableCell>
                           <TableCell className="jv-users-table__last">
@@ -451,22 +475,26 @@ export function UsersPage() {
                                   {accountDate(user.last_login_at)}
                                 </time>
                               ) : (
-                                <span>Never</span>
+                                <span>
+                                  <Trans>Never</Trans>
+                                </span>
                               )}
                               <span className="jv-users__created jv-caption">
-                                Created {accountDate(user.created_at)}
+                                <Trans>
+                                  Created {accountDate(user.created_at)}
+                                </Trans>
                               </span>
                             </span>
                           </TableCell>
                           <TableCell className="jv-users-table__actions">
                             <AppAdaptiveMenu
-                              label={`${user.name} actions`}
+                              label={t`Actions for ${user.name}`}
                               align="end"
                               actions={[
                                 {
                                   kind: "command",
                                   id: "edit",
-                                  label: "Edit",
+                                  label: t`Edit`,
                                   icon: Pencil,
                                   onSelect: () => {
                                     setFormFailure(undefined);
@@ -482,8 +510,8 @@ export function UsersPage() {
                                         kind: "command",
                                         id: "active",
                                         label: user.is_active
-                                          ? "Deactivate"
-                                          : "Activate",
+                                          ? t`Deactivate`
+                                          : t`Activate`,
                                         icon: user.is_active
                                           ? UserX
                                           : UserCheck,
@@ -495,7 +523,7 @@ export function UsersPage() {
                                       {
                                         kind: "command",
                                         id: "delete",
-                                        label: "Delete",
+                                        label: t`Delete`,
                                         icon: Trash2,
                                         destructive: true,
                                         separatorBefore: true,
@@ -518,9 +546,13 @@ export function UsersPage() {
                 {filtered.length > PAGE_SIZE && (
                   <div className="jv-users__pagination">
                     <p className="jv-meta">
-                      {safePage * PAGE_SIZE + 1}–
-                      {Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of{" "}
-                      {filtered.length}
+                      <Trans>
+                        {formatNumber(safePage * PAGE_SIZE + 1)}–
+                        {formatNumber(
+                          Math.min((safePage + 1) * PAGE_SIZE, filtered.length),
+                        )}{" "}
+                        of {formatNumber(filtered.length)}
+                      </Trans>
                     </p>
                     <div>
                       <Button
@@ -531,7 +563,7 @@ export function UsersPage() {
                           setPage((current) => Math.max(0, current - 1))
                         }
                       >
-                        Previous
+                        <Trans>Previous</Trans>
                       </Button>
                       <Button
                         size="sm"
@@ -539,7 +571,7 @@ export function UsersPage() {
                         disabled={safePage + 1 >= pageCount}
                         onClick={() => setPage((current) => current + 1)}
                       >
-                        Next
+                        <Trans>Next</Trans>
                       </Button>
                     </div>
                   </div>
@@ -552,18 +584,18 @@ export function UsersPage() {
                     <UsersRound aria-hidden="true" />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {search ? "No matching users" : "No users"}
+                    {search ? t`No matching users` : t`No users`}
                   </EmptyTitle>
                   <EmptyDescription>
                     {search
-                      ? "Try another name, email, role or provider."
-                      : "Create the first account for this instance."}
+                      ? t`Try another name, email, role or provider.`
+                      : t`Create the first account for this instance.`}
                   </EmptyDescription>
                 </EmptyHeader>
                 {search && (
                   <EmptyContent>
                     <Button variant="secondary" onClick={() => setSearch("")}>
-                      Clear search
+                      <Trans>Clear search</Trans>
                     </Button>
                   </EmptyContent>
                 )}

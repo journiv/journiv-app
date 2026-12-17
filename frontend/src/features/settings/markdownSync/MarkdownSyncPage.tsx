@@ -1,3 +1,6 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useMutation,
   useQueries,
@@ -5,6 +8,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import type {
   ExportType,
   SyncDeletionMode,
@@ -13,8 +18,6 @@ import type {
   SyncSchedule,
   SyncTargetResponse,
 } from "../../../api/generated/types.gen";
-import { api } from "../../../api/client/api";
-import { ApiError } from "../../../api/client/errors";
 import { queryKeys } from "../../../api/query/keys";
 import {
   instanceConfigQuery,
@@ -46,21 +49,22 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
 import { groupJournals } from "../../../lib/journalOrder";
+import { JobProgress } from "../backup/JobProgress";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
-import { JobProgress } from "../backup/JobProgress";
 import "./markdownSync.css";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
+import { validateSyncRelativePath } from "./pathValidation";
 import { RootedPathField } from "./RootedPathField";
 import { SyncRunsTable } from "./SyncRunsTable";
-import { validateSyncRelativePath } from "./pathValidation";
 
-const SCHEDULE_OPTIONS: { value: SyncSchedule; label: string }[] = [
-  { value: "manual", label: "Manual only" },
-  { value: "every_5_min", label: "Every 5 minutes" },
-  { value: "every_15_min", label: "Every 15 minutes" },
-  { value: "hourly", label: "Hourly" },
-  { value: "every_6_hours", label: "Every 6 hours" },
-  { value: "daily", label: "Daily" },
+const SCHEDULE_OPTIONS: { value: SyncSchedule; label: MessageDescriptor }[] = [
+  { value: "manual", label: msg`Manual only` },
+  { value: "every_5_min", label: msg`Every 5 minutes` },
+  { value: "every_15_min", label: msg`Every 15 minutes` },
+  { value: "hourly", label: msg`Hourly` },
+  { value: "every_6_hours", label: msg`Every 6 hours` },
+  { value: "daily", label: msg`Daily` },
 ];
 
 type FormState = {
@@ -125,24 +129,27 @@ function resolveStatusPill(
   currentRun: SyncRunResponse | undefined,
   lastRun: SyncRunResponse | undefined,
 ): { label: string; tone: StatusPillTone } {
-  if (!target.enabled) return { label: "Disabled", tone: "muted" };
+  if (!target.enabled) return { label: i18n._(msg`Disabled`), tone: "muted" };
   if (currentRun && isActive(currentRun.status)) {
     return {
       label:
         currentRun.total_items > 0
-          ? `Syncing · ${currentRun.processed_items.toLocaleString()} of ${currentRun.total_items.toLocaleString()}`
-          : "Syncing",
+          ? i18n._(
+              msg`Syncing · ${formatNumber(currentRun.processed_items)} of ${formatNumber(currentRun.total_items)}`,
+            )
+          : i18n._(msg`Syncing`),
       tone: "ok",
     };
   }
-  if (target.last_error) return { label: "Attention needed", tone: "warn" };
+  if (target.last_error)
+    return { label: i18n._(msg`Attention needed`), tone: "warn" };
   if (!target.last_success_at)
-    return { label: "Not yet synced", tone: "muted" };
+    return { label: i18n._(msg`Not yet synced`), tone: "muted" };
   if (target.settings_pending_sync)
-    return { label: "Settings changed", tone: "warn" };
+    return { label: i18n._(msg`Settings changed`), tone: "warn" };
   if (lastRun?.status === "partial")
-    return { label: "Synced with warnings", tone: "warn" };
-  return { label: "Synced", tone: "ok" };
+    return { label: i18n._(msg`Synced with warnings`), tone: "warn" };
+  return { label: i18n._(msg`Synced`), tone: "ok" };
 }
 
 /**
@@ -152,6 +159,7 @@ function resolveStatusPill(
  * (Sync now / Verify vault / Rebuild vault) and its run history.
  */
 export function MarkdownSyncPage() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const [config, targets, journals] = useQueries({
     queries: [instanceConfigQuery(), syncTargetsQuery(), journalsQuery()],
@@ -270,7 +278,7 @@ export function MarkdownSyncPage() {
     pending: save.isPending,
     canSave: valid && dirty && !save.isPending,
     onSave: () => save.mutate(),
-    label: existingTarget ? "Save changes" : "Turn on Markdown sync",
+    label: existingTarget ? t`Save changes` : t`Turn on Markdown sync`,
   });
 
   // Only the latest action's failure is shown; starting another clears it.
@@ -310,8 +318,8 @@ export function MarkdownSyncPage() {
   if (config.isError || targets.isError) {
     return (
       <StatusView
-        title="Markdown sync couldn’t be loaded"
-        description="Check your connection and try again."
+        title={t`Markdown sync couldn’t be loaded`}
+        description={t`Check your connection and try again.`}
         action={
           <Button
             variant="secondary"
@@ -320,7 +328,7 @@ export function MarkdownSyncPage() {
               void targets.refetch();
             }}
           >
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -330,8 +338,8 @@ export function MarkdownSyncPage() {
   if (!config.data?.markdown_sync_available) {
     return (
       <StatusView
-        title="Markdown sync isn’t enabled on this instance"
-        description="An administrator has not mounted a sync destination for this instance."
+        title={t`Markdown sync isn’t enabled on this instance`}
+        description={t`An administrator has not mounted a sync destination for this instance.`}
       />
     );
   }
@@ -352,16 +360,16 @@ export function MarkdownSyncPage() {
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Markdown sync"
-        intro="Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault."
+        title={t`Markdown sync`}
+        intro={t`Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault.`}
         action={
           pill ? <StatusPill tone={pill.tone} label={pill.label} /> : null
         }
       >
         <SettingsRow
-          label="Destination"
+          label={t`Destination`}
           htmlFor="sync-path"
-          description="Journiv owns everything under this folder and nothing outside it."
+          description={t`Journiv owns everything under this folder and nothing outside it.`}
         >
           <RootedPathField
             id="sync-path"
@@ -375,7 +383,7 @@ export function MarkdownSyncPage() {
           />
         </SettingsRow>
 
-        <SettingsRow label="Enabled" htmlFor="sync-enabled" inline>
+        <SettingsRow label={t`Enabled`} htmlFor="sync-enabled" inline>
           <Switch
             id="sync-enabled"
             checked={form.enabled}
@@ -389,7 +397,7 @@ export function MarkdownSyncPage() {
           />
         </SettingsRow>
 
-        <SettingsRow label="Schedule" htmlFor="sync-schedule">
+        <SettingsRow label={t`Schedule`} htmlFor="sync-schedule">
           <NativeSelect
             id="sync-schedule"
             value={form.schedule}
@@ -402,13 +410,13 @@ export function MarkdownSyncPage() {
           >
             {SCHEDULE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </NativeSelect>
         </SettingsRow>
 
-        <SettingsRow label="What to sync">
+        <SettingsRow label={t`What to sync`}>
           <FieldSet>
             <RadioGroup
               name="sync-scope"
@@ -421,9 +429,11 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-scope-full" value="full" />
                   <FieldContent>
-                    <FieldTitle>Everything</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Everything</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Every journal, entry, and its metadata.
+                      <Trans>Every journal, entry, and its metadata.</Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -432,9 +442,11 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-scope-journal" value="journal" />
                   <FieldContent>
-                    <FieldTitle>Choose journals</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Choose journals</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Sync only the journals you select.
+                      <Trans>Sync only the journals you select.</Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -444,20 +456,26 @@ export function MarkdownSyncPage() {
 
           {form.scope === "journal" ? (
             journals.isLoading ? (
-              <p className="jv-caption">Loading journals…</p>
+              <p className="jv-caption">
+                <Trans>Loading journals…</Trans>
+              </p>
             ) : journals.isError && !journals.data ? (
               <div className="jv-settings__alert" role="alert">
-                <p className="m-0">Your journals couldn’t be loaded.</p>
+                <p className="m-0">
+                  <Trans>Your journals couldn’t be loaded.</Trans>
+                </p>
                 <Button
                   variant="secondary"
                   onClick={() => void journals.refetch()}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               </div>
             ) : journalGroups.active.length + journalGroups.archived.length ===
               0 ? (
-              <p className="jv-caption">You have no journals to sync.</p>
+              <p className="jv-caption">
+                <Trans>You have no journals to sync.</Trans>
+              </p>
             ) : (
               <FieldSet className="jv-sync-journals">
                 {[...journalGroups.active, ...journalGroups.archived].map(
@@ -484,8 +502,8 @@ export function MarkdownSyncPage() {
                             {journal.title}
                             {journal.is_archived ? (
                               <span className="jv-sync-journals__archived">
-                                {" "}
-                                · Archived
+                                {" · "}
+                                <Trans>Archived</Trans>
                               </span>
                             ) : null}
                           </FieldTitle>
@@ -499,7 +517,7 @@ export function MarkdownSyncPage() {
           ) : null}
         </SettingsRow>
 
-        <SettingsRow label="Include drafts" htmlFor="sync-drafts" inline>
+        <SettingsRow label={t`Include drafts`} htmlFor="sync-drafts" inline>
           <Switch
             id="sync-drafts"
             checked={form.includeDrafts}
@@ -510,7 +528,7 @@ export function MarkdownSyncPage() {
         </SettingsRow>
 
         <SettingsRow
-          label="Include archived journals"
+          label={t`Include archived journals`}
           htmlFor="sync-archived"
           inline
         >
@@ -527,7 +545,7 @@ export function MarkdownSyncPage() {
         </SettingsRow>
 
         <SettingsRow
-          label="Include Moments without an entry"
+          label={t`Include Moments without an entry`}
           htmlFor="sync-entryless"
           inline
         >
@@ -543,7 +561,7 @@ export function MarkdownSyncPage() {
           />
         </SettingsRow>
 
-        <SettingsRow label="Media">
+        <SettingsRow label={t`Media`}>
           <FieldSet>
             <RadioGroup
               name="sync-media-mode"
@@ -559,10 +577,14 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-media-copy" value="copy" />
                   <FieldContent>
-                    <FieldTitle>Copy into the vault</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Copy into the vault</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Independent files — editing or deleting one in the vault
-                      never touches Journiv’s media.
+                      <Trans>
+                        Independent files — editing or deleting one in the vault
+                        never touches Journiv’s media.
+                      </Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -571,12 +593,16 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-media-link" value="link_or_copy" />
                   <FieldContent>
-                    <FieldTitle>Link when possible</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Link when possible</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Saves space on the same device; falls back to copying
-                      across devices. A linked photo is the same file as
-                      Journiv’s, so editing it in the vault changes it in
-                      Journiv too. Switching back to Copy replaces the links.
+                      <Trans>
+                        Saves space on the same device; falls back to copying
+                        across devices. A linked photo is the same file as
+                        Journiv’s, so editing it in the vault changes it in
+                        Journiv too. Switching back to Copy replaces the links.
+                      </Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -585,9 +611,11 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-media-none" value="none" />
                   <FieldContent>
-                    <FieldTitle>Don’t include</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Don’t include</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Notes only — no media in the vault.
+                      <Trans>Notes only — no media in the vault.</Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -596,7 +624,7 @@ export function MarkdownSyncPage() {
           </FieldSet>
         </SettingsRow>
 
-        <SettingsRow label="When a Moment is deleted in Journiv">
+        <SettingsRow label={t`When a Moment is deleted in Journiv`}>
           <FieldSet>
             <RadioGroup
               name="sync-deletion-mode"
@@ -612,7 +640,9 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-deletion-delete" value="delete" />
                   <FieldContent>
-                    <FieldTitle>Delete the Markdown copy</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Delete the Markdown copy</Trans>
+                    </FieldTitle>
                   </FieldContent>
                 </Field>
               </FieldLabel>
@@ -620,7 +650,9 @@ export function MarkdownSyncPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="sync-deletion-archive" value="archive" />
                   <FieldContent>
-                    <FieldTitle>Move it to Deleted/</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Move it to Deleted/</Trans>
+                    </FieldTitle>
                   </FieldContent>
                 </Field>
               </FieldLabel>
@@ -629,9 +661,9 @@ export function MarkdownSyncPage() {
         </SettingsRow>
 
         <SettingsRow
-          label="People, Tags and Journal notes"
+          label={t`People, Tags and Journal notes`}
           htmlFor="sync-stubs"
-          description="Stub notes so wikilinks in a Moment note resolve to something."
+          description={t`Stub notes so wikilinks in a Moment note resolve to something.`}
           inline
         >
           <Switch
@@ -643,7 +675,7 @@ export function MarkdownSyncPage() {
           />
         </SettingsRow>
 
-        <SettingsRow label="Journiv.base" htmlFor="sync-base" inline>
+        <SettingsRow label={t`Journiv.base`} htmlFor="sync-base" inline>
           <Switch
             id="sync-base"
             checked={form.generateBase}
@@ -653,7 +685,7 @@ export function MarkdownSyncPage() {
           />
         </SettingsRow>
 
-        <SettingsRow label="README" htmlFor="sync-readme" inline>
+        <SettingsRow label={t`README`} htmlFor="sync-readme" inline>
           <Switch
             id="sync-readme"
             checked={form.generateReadme}
@@ -671,14 +703,14 @@ export function MarkdownSyncPage() {
         <p className="jv-settings__alert" role="alert">
           {refusalMessage(
             save.error,
-            "Markdown sync couldn’t be saved. Your changes are still here.",
+            t`Markdown sync couldn’t be saved. Your changes are still here.`,
           )}
         </p>
       ) : null}
 
       {existingTarget ? (
         <SettingsSection
-          title="Activity"
+          title={t`Activity`}
           footer={
             <>
               <Button
@@ -686,14 +718,14 @@ export function MarkdownSyncPage() {
                 disabled={syncOff || runActive || syncNow.isPending}
                 onClick={() => syncNow.mutate()}
               >
-                {syncNow.isPending ? "Starting…" : "Sync now"}
+                {syncNow.isPending ? t`Starting…` : t`Sync now`}
               </Button>
               <Button
                 variant="ghost"
                 disabled={syncOff || runActive || verifyVault.isPending}
                 onClick={() => verifyVault.mutate()}
               >
-                {verifyVault.isPending ? "Starting…" : "Verify vault"}
+                {verifyVault.isPending ? t`Starting…` : t`Verify vault`}
               </Button>
               {/* Expensive but not destructive — outline, not destructive
                   (DESIGN.md, "An expensive-but-safe action is not
@@ -703,7 +735,7 @@ export function MarkdownSyncPage() {
                 disabled={syncOff || runActive || rebuildVault.isPending}
                 onClick={() => setRebuildConfirmOpen(true)}
               >
-                Rebuild vault
+                <Trans>Rebuild vault</Trans>
               </Button>
             </>
           }
@@ -713,10 +745,10 @@ export function MarkdownSyncPage() {
               <JobProgress
                 label={
                   currentRun.mode === "full"
-                    ? "Rebuilding vault"
+                    ? t`Rebuilding vault`
                     : currentRun.mode === "verify"
-                      ? "Verifying vault"
-                      : "Syncing"
+                      ? t`Verifying vault`
+                      : t`Syncing`
                 }
                 progress={currentRun.progress}
                 processed={currentRun.processed_items}
@@ -727,7 +759,7 @@ export function MarkdownSyncPage() {
                 disabled={stopping}
                 onClick={() => cancelRun.mutate()}
               >
-                {stopping ? "Stopping…" : "Cancel"}
+                {stopping ? t`Stopping…` : t`Cancel`}
               </Button>
             </div>
           ) : null}
@@ -735,27 +767,33 @@ export function MarkdownSyncPage() {
           <div className="jv-sync-activity__summary">
             <p className="jv-body m-0">
               {existingTarget.last_success_at
-                ? `Last synced ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(existingTarget.last_success_at))}`
-                : "Not yet synced"}
+                ? t`Last synced ${new Intl.DateTimeFormat(formatLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(existingTarget.last_success_at))}`
+                : t`Not yet synced`}
             </p>
             {existingTarget.settings_pending_sync ? (
               <p className="jv-caption m-0">
-                Your settings changed since then. They apply at the next sync.
+                <Trans>
+                  Your settings changed since then. They apply at the next sync.
+                </Trans>
               </p>
             ) : null}
             <p className="jv-sync-activity__meta jv-caption">
               <span>
-                {existingTarget.note_count.toLocaleString()}{" "}
-                {existingTarget.note_count === 1 ? "note" : "notes"}
+                {plural(existingTarget.note_count, {
+                  one: `${formatNumber(existingTarget.note_count)} note`,
+                  other: `${formatNumber(existingTarget.note_count)} notes`,
+                })}
               </span>
-              <span>{formatBytes(existingTarget.media_bytes)} media</span>
+              <span>
+                <Trans>{formatBytes(existingTarget.media_bytes)} media</Trans>
+              </span>
             </p>
           </div>
 
           {existingTarget.last_error && !runActive ? (
             <Alert role="alert">
               <AlertDescription>
-                The last run failed: {existingTarget.last_error}
+                <Trans>The last run failed: {existingTarget.last_error}</Trans>
               </AlertDescription>
             </Alert>
           ) : null}
@@ -764,14 +802,16 @@ export function MarkdownSyncPage() {
             <p className="jv-settings__alert" role="alert">
               {refusalMessage(
                 cancelRun.error,
-                "The sync couldn’t be cancelled. Try again.",
+                t`The sync couldn’t be cancelled. Try again.`,
               )}
             </p>
           ) : null}
 
           {syncOff ? (
             <p className="jv-caption m-0">
-              Markdown sync is turned off. Turn it on above to sync.
+              <Trans>
+                Markdown sync is turned off. Turn it on above to sync.
+              </Trans>
             </p>
           ) : null}
 
@@ -779,7 +819,7 @@ export function MarkdownSyncPage() {
             <p className="jv-settings__alert" role="alert">
               {refusalMessage(
                 startError,
-                "That couldn’t be started. Try again.",
+                t`That couldn’t be started. Try again.`,
               )}
             </p>
           ) : null}
@@ -791,9 +831,9 @@ export function MarkdownSyncPage() {
       <AppConfirmDialog
         open={disableConfirmOpen}
         onOpenChange={setDisableConfirmOpen}
-        title="Turn off Markdown sync?"
-        description="No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are."
-        confirmLabel="Turn off"
+        title={t`Turn off Markdown sync?`}
+        description={t`No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are.`}
+        confirmLabel={t`Turn off`}
         onConfirm={() => {
           setForm((prev) => ({ ...prev, enabled: false }));
           setDisableConfirmOpen(false);
@@ -805,9 +845,12 @@ export function MarkdownSyncPage() {
         onOpenChange={(open) => {
           if (!rebuildVault.isPending) setRebuildConfirmOpen(open);
         }}
-        title="Rebuild the vault?"
-        description={`This rewrites all ${existingTarget?.note_count.toLocaleString() ?? ""} notes and may take a while.`}
-        confirmLabel="Rebuild vault"
+        title={t`Rebuild the vault?`}
+        description={plural(existingTarget?.note_count ?? 0, {
+          one: `This rewrites all ${formatNumber(existingTarget?.note_count ?? 0)} note and may take a while.`,
+          other: `This rewrites all ${formatNumber(existingTarget?.note_count ?? 0)} notes and may take a while.`,
+        })}
+        confirmLabel={t`Rebuild vault`}
         pending={rebuildVault.isPending}
         onConfirm={() => rebuildVault.mutate()}
       >
@@ -815,7 +858,7 @@ export function MarkdownSyncPage() {
           <p className="jv-settings__alert" role="alert">
             {refusalMessage(
               rebuildVault.error,
-              "The rebuild couldn’t be started. Try again.",
+              t`The rebuild couldn’t be started. Try again.`,
             )}
           </p>
         ) : null}

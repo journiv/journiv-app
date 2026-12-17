@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { ImportSourceType } from "../../../api/generated/types.gen";
 
 /**
@@ -10,23 +12,24 @@ import type { ImportSourceType } from "../../../api/generated/types.gen";
 export type ImportSourceOption = {
   value: Extract<ImportSourceType, "journiv" | "dayone" | "daylio">;
   label: string;
-  hint: string;
+  /** Translate where it is shown. */
+  hint: MessageDescriptor;
 };
 
 export const IMPORT_SOURCES: ImportSourceOption[] = [
   {
     value: "journiv",
     label: "Journiv",
-    hint: "A .zip created by Journiv’s own export, containing data.json.",
+    hint: msg`A .zip created by Journiv’s own export, containing data.json.`,
   },
   {
     value: "dayone",
     label: "Day One",
-    hint: "Day One → Settings → Import/Export → Export JSON, then upload that .zip.",
+    hint: msg`Day One → Settings → Import/Export → Export JSON, then upload that .zip.`,
   },
   {
     value: "daylio",
     label: "Daylio",
-    hint: "Daylio → More → Backup & restore → Export. Upload the .daylio file inside a .zip.",
+    hint: msg`Daylio → More → Backup & restore → Export. Upload the .daylio file inside a .zip.`,
   },
 ];
