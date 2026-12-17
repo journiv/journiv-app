@@ -1,15 +1,20 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { ApiError } from "../../api/client/errors";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import {
   tagDetailAnalyticsQuery,
   tagMomentsQuery,
   tagsQuery,
 } from "../../api/query/options";
+import { AppAdaptiveMenu } from "../../components/journiv/AppAdaptiveMenu";
+import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button, buttonVariants } from "../../components/ui/button";
 import {
@@ -19,36 +24,36 @@ import {
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
-import { AppAdaptiveMenu } from "../../components/journiv/AppAdaptiveMenu";
-import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
-import { viewMomentsAction } from "./viewMomentsAction";
 import { Skeleton } from "../../components/ui/skeleton";
-import { cn } from "../../lib/utils";
 import { formatDateMedium } from "../../lib/datetime";
+import { cn } from "../../lib/utils";
 import { usePlusCapability } from "../plus/usePlusCapability";
 import { LibraryDetailView } from "./LibraryDetailView";
 import { MergeTagDialog, TagNameDialog } from "./TagsPage";
 import { Sparkline } from "./tagCharts";
+import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
 import "./tags.css";
+import { formatLocale, formatNumber } from "../../app/i18n/i18n";
 import { NativeSelect } from "../../components/ui/native-select";
 
-const RANGES: { days: number; label: string }[] = [
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
-  { days: 365, label: "1 year" },
-  { days: 3650, label: "All time" },
+const RANGES: { days: number; label: MessageDescriptor }[] = [
+  { days: 30, label: msg`30 days` },
+  { days: 90, label: msg`90 days` },
+  { days: 365, label: msg`1 year` },
+  { days: 3650, label: msg`All time` },
 ];
 
-const TREND_LABEL: Record<string, string> = {
-  increasing: "Trending up",
-  decreasing: "Trending down",
-  stable: "Steady",
-  insufficient_data: "Not enough data",
+const TREND_LABEL: Record<string, MessageDescriptor> = {
+  increasing: msg`Trending up`,
+  decreasing: msg`Trending down`,
+  stable: msg`Steady`,
+  insufficient_data: msg`Not enough data`,
 };
 
-function momentCount(n: number) {
-  return `${n} ${n === 1 ? "moment" : "moments"}`;
+function momentCount(count: number) {
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} moment`, other: `${n} moments` });
 }
 
 function isPlusLocked(error: unknown): boolean {
@@ -60,7 +65,7 @@ function isPlusLocked(error: unknown): boolean {
 /** The moment's own calendar day, formatted without shifting it into the
  *  viewer's zone (docs/domain/moments.md). */
 function loggedDay(dateTz: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -71,6 +76,7 @@ function loggedDay(dateTz: string): string {
 const TAGS_LINK = <Link to="/library/tags" search={{ q: "" }} />;
 
 export function TagDetailPage() {
+  const { t } = useLingui();
   const { tagId } = useParams({ strict: false });
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -125,9 +131,9 @@ export function TagDetailPage() {
   if (tagsResult.isLoading) {
     return (
       <LibraryDetailView
-        parentLabel="Tags"
+        parentLabel={t`Tags`}
         parentLink={TAGS_LINK}
-        current="Tag"
+        current={t`Tag`}
       >
         <Skeleton height="1.75rem" width="12rem" />
         <Skeleton height="1rem" width="16rem" />
@@ -138,13 +144,13 @@ export function TagDetailPage() {
   if (!tag) {
     return (
       <LibraryDetailView
-        parentLabel="Tags"
+        parentLabel={t`Tags`}
         parentLink={TAGS_LINK}
-        current="Tag"
+        current={t`Tag`}
       >
         <StatusView
-          title="Tag not found"
-          description="This tag may have been deleted or merged."
+          title={t`Tag not found`}
+          description={t`This tag may have been deleted or merged.`}
           action={
             <Button
               variant="secondary"
@@ -152,7 +158,7 @@ export function TagDetailPage() {
                 navigate({ to: "/library/tags", search: { q: "" } })
               }
             >
-              Back to tags
+              <Trans>Back to tags</Trans>
             </Button>
           }
         />
@@ -163,23 +169,23 @@ export function TagDetailPage() {
   const actions = (
     <>
       <Button variant="default" onClick={() => setRenaming(true)}>
-        Rename
+        <Trans>Rename</Trans>
       </Button>
       <AppAdaptiveMenu
-        label={`${tag.name} actions`}
+        label={t`Actions for ${tag.name}`}
         align="end"
         actions={[
           viewMomentsAction({ tag: tag.id }),
           {
             kind: "command",
             id: "merge",
-            label: "Merge into…",
+            label: t`Merge into…`,
             onSelect: () => setMerging(true),
           },
           {
             kind: "command",
             id: "delete",
-            label: "Delete tag…",
+            label: t`Delete tag…`,
             destructive: true,
             separatorBefore: true,
             onSelect: () => setDeleting(true),
@@ -191,17 +197,19 @@ export function TagDetailPage() {
 
   return (
     <LibraryDetailView
-      parentLabel="Tags"
+      parentLabel={t`Tags`}
       parentLink={TAGS_LINK}
       current={`#${tag.name}`}
       actions={actions}
     >
       <p className="jv-body jv-tag-detail__sub">
-        {momentCount(tag.usage_count)} · added{" "}
-        {formatDateMedium(tag.created_at)}
         {formatDateMedium(tag.updated_at) !== formatDateMedium(tag.created_at)
-          ? ` · updated ${formatDateMedium(tag.updated_at)}`
-          : ""}
+          ? t`${momentCount(tag.usage_count)} · added ${formatDateMedium(
+              tag.created_at,
+            )} · updated ${formatDateMedium(tag.updated_at)}`
+          : t`${momentCount(tag.usage_count)} · added ${formatDateMedium(
+              tag.created_at,
+            )}`}
       </p>
 
       {/* A titled group on a management surface: a stock `Card`, header action
@@ -209,11 +217,13 @@ export function TagDetailPage() {
       <Card
         className="jv-tag-detail__section"
         role="region"
-        aria-label="Analytics"
+        aria-label={t`Analytics`}
       >
         <CardHeader>
           <CardTitle>
-            <h2 className="jv-tag-detail__section-title">Usage</h2>
+            <h2 className="jv-tag-detail__section-title">
+              <Trans>Usage</Trans>
+            </h2>
           </CardTitle>
           {plus.isSupporter && (
             <CardAction>
@@ -221,7 +231,9 @@ export function TagDetailPage() {
                 className="jv-tag-detail__range"
                 htmlFor="tag-detail-range"
               >
-                <span className="sr-only">Analysis window</span>
+                <span className="sr-only">
+                  <Trans>Analysis window</Trans>
+                </span>
                 <NativeSelect
                   id="tag-detail-range"
                   value={days}
@@ -229,7 +241,7 @@ export function TagDetailPage() {
                 >
                   {RANGES.map((range) => (
                     <option key={range.days} value={range.days}>
-                      {range.label}
+                      {t(range.label)}
                     </option>
                   ))}
                 </NativeSelect>
@@ -243,13 +255,13 @@ export function TagDetailPage() {
               icon={<Sparkles size={20} />}
               title={
                 plus.available
-                  ? "Tag analytics is part of Journiv Plus"
-                  : "Tag analytics is not included in this build"
+                  ? t`Tag analytics is part of Journiv Plus`
+                  : t`Tag analytics is not included in this build`
               }
               description={
                 plus.available
-                  ? "Supporter licences unlock usage trends, peak months and growth for every tag."
-                  : "This Journiv instance was built without the Plus features module."
+                  ? t`Supporter licences unlock usage trends, peak months and growth for every tag.`
+                  : t`This Journiv instance was built without the Plus features module.`
               }
               action={
                 plus.available ? (
@@ -259,7 +271,7 @@ export function TagDetailPage() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Learn about Plus
+                    <Trans>Learn about Plus</Trans>
                   </a>
                 ) : undefined
               }
@@ -278,22 +290,22 @@ export function TagDetailPage() {
             (isPlusLocked(analytics.error) ? (
               <StatusView
                 icon={<Sparkles size={20} />}
-                title="Tag analytics is unavailable"
-                description="The Plus licence for this instance is inactive or could not be verified."
+                title={t`Tag analytics is unavailable`}
+                description={t`The Plus licence for this instance is inactive or could not be verified.`}
               />
             ) : (
               <StatusView
                 role="alert"
                 tone="danger"
                 icon={<TriangleAlert size={20} />}
-                title="Analytics could not be loaded"
-                description="Check your connection and try again."
+                title={t`Analytics could not be loaded`}
+                description={t`Check your connection and try again.`}
                 action={
                   <Button
                     variant="secondary"
                     onClick={() => analytics.refetch()}
                   >
-                    Try again
+                    <Trans>Try again</Trans>
                   </Button>
                 }
               />
@@ -308,11 +320,13 @@ export function TagDetailPage() {
       <Card
         className="jv-tag-detail__section"
         role="region"
-        aria-label="Recent moments"
+        aria-label={t`Recent moments`}
       >
         <CardHeader>
           <CardTitle>
-            <h2 className="jv-tag-detail__section-title">Recent moments</h2>
+            <h2 className="jv-tag-detail__section-title">
+              <Trans>Recent moments</Trans>
+            </h2>
           </CardTitle>
           {tag.usage_count > 0 && (
             <CardAction>
@@ -321,14 +335,18 @@ export function TagDetailPage() {
                 to="/timeline"
                 search={{ q: "", tag: tag.id }}
               >
-                View all
+                <Trans>View all</Trans>
               </Link>
             </CardAction>
           )}
         </CardHeader>
         <CardContent>
           {moments.isLoading && (
-            <ul className="jv-tag-moments" role="status" aria-label="Loading">
+            <ul
+              className="jv-tag-moments"
+              role="status"
+              aria-label={t`Loading`}
+            >
               {["a", "b", "c"].map((k) => (
                 <li className="jv-tag-moments__row" key={k}>
                   <Skeleton height="0.85rem" width="30%" />
@@ -343,10 +361,10 @@ export function TagDetailPage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="Moments could not be loaded"
+              title={t`Moments could not be loaded`}
               action={
                 <Button variant="secondary" onClick={() => moments.refetch()}>
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -354,7 +372,7 @@ export function TagDetailPage() {
 
           {moments.data && moments.data.length === 0 && (
             <p className="jv-tag-detail__empty jv-body">
-              No moments carry this tag yet.
+              <Trans>No moments carry this tag yet.</Trans>
             </p>
           )}
 
@@ -365,7 +383,7 @@ export function TagDetailPage() {
                   moment.entry?.title?.trim() ||
                   moment.entry?.content_plain_text?.trim() ||
                   moment.note?.trim() ||
-                  "No writing yet";
+                  t`No writing yet`;
                 const journalId = moment.entry?.journal_id;
                 const body = (
                   <>
@@ -401,8 +419,8 @@ export function TagDetailPage() {
 
       {renaming && (
         <TagNameDialog
-          title={`Rename #${tag.name}`}
-          submitLabel="Save"
+          title={t`Rename #${tag.name}`}
+          submitLabel={t`Save`}
           initial={tag.name}
           submitting={rename.isPending}
           failed={rename.isError}
@@ -427,22 +445,22 @@ export function TagDetailPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleting(false)}
-          title={`Delete #${tag.name}?`}
+          title={t`Delete #${tag.name}?`}
           description={
             tag.usage_count > 0
-              ? `This removes #${tag.name} from ${momentCount(
+              ? t`This removes #${tag.name} from ${momentCount(
                   tag.usage_count,
                 )}. It can’t be undone.`
-              : "This tag is on no moments. It can’t be undone."
+              : t`This tag is on no moments. It can’t be undone.`
           }
-          confirmLabel={remove.isPending ? "Deleting…" : "Delete tag"}
+          confirmLabel={remove.isPending ? t`Deleting…` : t`Delete tag`}
           destructive
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}
         >
           {remove.isError && (
             <p className="jv-library__alert" role="alert">
-              The tag could not be deleted. Try again.
+              <Trans>The tag could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -463,28 +481,35 @@ function TagAnalyticsView({
     growth_rate?: number | null;
   };
 }) {
+  const { t } = useLingui();
   const months = Object.keys(data.usage_over_time).sort();
   const series = months.map((m) => data.usage_over_time[m] ?? 0);
   const facts: { label: string; value: string }[] = [
-    { label: "Trend", value: TREND_LABEL[data.trend] ?? data.trend },
+    {
+      label: t`Trend`,
+      value: TREND_LABEL[data.trend] ? t(TREND_LABEL[data.trend]) : data.trend,
+    },
   ];
   if (data.peak_month)
     facts.push({
-      label: "Peak month",
+      label: t`Peak month`,
       value: `${data.peak_month.month} (${data.peak_month.count})`,
     });
   if (typeof data.growth_rate === "number")
     facts.push({
-      label: "Growth",
-      value: `${data.growth_rate > 0 ? "+" : ""}${data.growth_rate.toFixed(0)}%`,
+      label: t`Growth`,
+      value: `${data.growth_rate > 0 ? "+" : ""}${formatNumber(Math.round(data.growth_rate))}%`,
     });
   if (data.first_used)
     facts.push({
-      label: "First used",
+      label: t`First used`,
       value: formatDateMedium(data.first_used),
     });
   if (data.last_used)
-    facts.push({ label: "Last used", value: formatDateMedium(data.last_used) });
+    facts.push({
+      label: t`Last used`,
+      value: formatDateMedium(data.last_used),
+    });
 
   return (
     <div className="jv-tag-detail__analytics">
@@ -492,10 +517,12 @@ function TagAnalyticsView({
         <Sparkline
           points={series}
           labels={months}
-          ariaLabel="Usage over time"
+          ariaLabel={t`Usage over time`}
         />
       ) : (
-        <p className="jv-caption">Not enough history to chart yet.</p>
+        <p className="jv-caption">
+          <Trans>Not enough history to chart yet.</Trans>
+        </p>
       )}
       <dl className="jv-tag-facts">
         {facts.map((fact) => (

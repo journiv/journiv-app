@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Shuffle, Sparkles } from "lucide-react";
 import type { PromptResponse } from "../../api/generated/types.gen";
 import { Button } from "../../components/ui/button";
@@ -37,14 +38,15 @@ export function DailyPromptCard({
   /** The random endpoint reported no prompts available. */
   shuffleUnavailable: boolean;
 }) {
+  const { t } = useLingui();
   const shown = shuffledPrompt ?? prompt;
   const isShuffled = shuffledPrompt != null;
 
   return (
-    <section className="jv-prompt-daily" aria-label="Prompt of the day">
+    <section className="jv-prompt-daily" aria-label={t`Prompt of the day`}>
       <p className="jv-prompt-daily__eyebrow jv-label">
         <Sparkles aria-hidden="true" size={14} />
-        {isShuffled ? "A prompt to try" : "Prompt of the day"}
+        {isShuffled ? t`A prompt to try` : t`Prompt of the day`}
       </p>
 
       {shown ? (
@@ -55,8 +57,8 @@ export function DailyPromptCard({
       ) : (
         <p className="jv-prompt-daily__text jv-prompt-daily__text--muted">
           {shuffleUnavailable
-            ? "There are no active prompts right now. Check back later."
-            : "You’ve started an entry from today’s prompt. A new one arrives tomorrow."}
+            ? t`There are no active prompts right now. Check back later.`
+            : t`You’ve started an entry from today’s prompt. A new one arrives tomorrow.`}
         </p>
       )}
 
@@ -72,13 +74,13 @@ export function DailyPromptCard({
           disabled={shuffling || shuffleUnavailable}
         >
           <Shuffle aria-hidden="true" size={15} />
-          {shown ? "Shuffle" : "Try another prompt"}
+          {shown ? t`Shuffle` : t`Try another prompt`}
         </Button>
       </div>
 
       {shuffleUnavailable && (
         <p className="jv-caption" role="status">
-          No prompts are available to shuffle to right now.
+          <Trans>No prompts are available to shuffle to right now.</Trans>
         </p>
       )}
     </section>

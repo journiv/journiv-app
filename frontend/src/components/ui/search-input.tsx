@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { SearchIcon, XIcon } from "lucide-react";
 import type { InputHTMLAttributes } from "react";
 
@@ -22,6 +23,7 @@ export function SearchInput({
   className,
   ...props
 }: SearchInputProps) {
+  const { t } = useLingui();
   const hasValue = typeof value === "string" && value.length > 0;
   return (
     <div className={cn("relative flex items-center", className)}>
@@ -37,7 +39,7 @@ export function SearchInput({
       />
       {hasValue && onClear && (
         <IconButton
-          label="Clear search"
+          label={t`Clear search`}
           size="sm"
           onClick={onClear}
           className="absolute right-1"

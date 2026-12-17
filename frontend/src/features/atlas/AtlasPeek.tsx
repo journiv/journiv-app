@@ -1,6 +1,9 @@
+import { plural } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
 import { Button } from "../../components/ui/button";
 import { formatDayMedium, formatTimeOfDay } from "../../lib/datetime";
@@ -50,14 +53,21 @@ export function AtlasPeek({
   }, [open, rows, onVisibleMedia]);
 
   const heading =
-    title?.trim() || (count === 1 ? "This location" : `${count} moments here`);
+    title?.trim() ||
+    plural(count, {
+      one: "This location",
+      other: `${formatNumber(count)} moments here`,
+    });
 
   return (
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
       title={heading}
-      description={count === 1 ? "1 moment" : `${count} moments`}
+      description={plural(count, {
+        one: `${formatNumber(count)} moment`,
+        other: `${formatNumber(count)} moments`,
+      })}
       size="sm"
     >
       <ul className="jv-atlas-peek__list">
@@ -90,9 +100,10 @@ export function AtlasPeek({
                 ) : null}
                 {point.media_item_count > 0 && (
                   <span className="jv-atlas-peek__media jv-caption">
-                    {point.media_item_count === 1
-                      ? "1 media item"
-                      : `${point.media_item_count} media items`}
+                    {plural(point.media_item_count, {
+                      one: `${formatNumber(point.media_item_count)} media item`,
+                      other: `${formatNumber(point.media_item_count)} media items`,
+                    })}
                   </span>
                 )}
               </span>
@@ -106,7 +117,7 @@ export function AtlasPeek({
           className="jv-atlas-peek__more"
           onClick={() => setShown((value) => value + PAGE)}
         >
-          Show more
+          <Trans>Show more</Trans>
         </Button>
       )}
     </AppAdaptiveDialog>

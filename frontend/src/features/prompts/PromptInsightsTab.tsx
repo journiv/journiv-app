@@ -1,6 +1,9 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { promptAnalyticsQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import {
@@ -12,8 +15,6 @@ import {
 import { Skeleton } from "../../components/ui/skeleton";
 import { PromptCompletionTrendChart } from "./charts/PromptCompletionTrendChart";
 import { categoryLabel } from "./promptDisplay";
-
-const NUMBER = new Intl.NumberFormat();
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -27,6 +28,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** The signed-in writer's prompt history. This panel is only mounted while the
  * Insights tab is active, keeping the Discover route's request footprint small. */
 export function PromptInsightsTab() {
+  const { t } = useLingui();
   const analytics = useQuery(promptAnalyticsQuery());
 
   if (analytics.isLoading) {
@@ -34,7 +36,7 @@ export function PromptInsightsTab() {
       <div
         className="jv-prompts__analytics"
         role="status"
-        aria-label="Loading prompt insights"
+        aria-label={t`Loading prompt insights`}
       >
         <div className="jv-prompts__summary">
           {["a", "b", "c"].map((key) => (
@@ -55,11 +57,11 @@ export function PromptInsightsTab() {
         role="alert"
         tone="danger"
         icon={<TriangleAlert size={20} />}
-        title="Prompt insights could not be loaded"
-        description="Check your connection and try again."
+        title={t`Prompt insights could not be loaded`}
+        description={t`Check your connection and try again.`}
         action={
           <Button variant="secondary" onClick={() => analytics.refetch()}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -70,32 +72,38 @@ export function PromptInsightsTab() {
   if (data.total_answers === 0) {
     return (
       <StatusView
-        title="No prompt entries yet"
-        description="Write from a prompt to begin seeing your progress here."
+        title={t`No prompt entries yet`}
+        description={t`Write from a prompt to begin seeing your progress here.`}
       />
     );
   }
 
   return (
     <div className="jv-prompts__analytics">
-      <dl className="jv-prompts__summary" aria-label="Prompt summary">
+      <dl className="jv-prompts__summary" aria-label={t`Prompt summary`}>
         <Stat
-          label="Prompts answered"
-          value={NUMBER.format(data.prompts_answered)}
+          label={t`Prompts answered`}
+          value={formatNumber(data.prompts_answered)}
         />
-        <Stat label="Total answers" value={NUMBER.format(data.total_answers)} />
         <Stat
-          label="Prompt-day streak"
-          value={`${NUMBER.format(data.current_streak)} ${
-            data.current_streak === 1 ? "day" : "days"
-          }`}
+          label={t`Total answers`}
+          value={formatNumber(data.total_answers)}
+        />
+        <Stat
+          label={t`Prompt-day streak`}
+          value={plural(data.current_streak, {
+            one: `${formatNumber(data.current_streak)} day`,
+            other: `${formatNumber(data.current_streak)} days`,
+          })}
         />
       </dl>
 
-      <Card role="region" aria-label="Completion trend">
+      <Card role="region" aria-label={t`Completion trend`}>
         <CardHeader>
           <CardTitle>
-            <h2 className="jv-label">Completion trend</h2>
+            <h2 className="jv-label">
+              <Trans>Completion trend</Trans>
+            </h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -103,23 +111,27 @@ export function PromptInsightsTab() {
         </CardContent>
       </Card>
 
-      <Card role="region" aria-label="Favourite categories">
+      <Card role="region" aria-label={t`Favourite categories`}>
         <CardHeader>
           <CardTitle>
-            <h2 className="jv-label">Favourite categories</h2>
+            <h2 className="jv-label">
+              <Trans>Favourite categories</Trans>
+            </h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <ul
             className="jv-prompts__categories"
-            aria-label="Favourite categories"
+            aria-label={t`Favourite categories`}
           >
             {data.favorite_categories.map((category) => (
               <li key={category.category}>
                 <span>{categoryLabel(category.category)}</span>
                 <span className="jv-caption">
-                  {NUMBER.format(category.answered_count)}{" "}
-                  {category.answered_count === 1 ? "answer" : "answers"}
+                  {plural(category.answered_count, {
+                    one: `${formatNumber(category.answered_count)} answer`,
+                    other: `${formatNumber(category.answered_count)} answers`,
+                  })}
                 </span>
               </li>
             ))}

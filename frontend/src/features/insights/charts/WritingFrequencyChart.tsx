@@ -1,26 +1,26 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { EntriesByDayPoint } from "../../../api/generated/types.gen";
+import { formatLocale } from "../../../app/i18n/i18n";
 import {
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from "../../../components/ui/chart";
 import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
 
-const CONFIG: ChartConfig = {
-  entry_count: { label: "Entries", color: "var(--chart-1)" },
-};
-
-const SHORT_DATE = new Intl.DateTimeFormat(undefined, {
+const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
-});
+};
 
 function shortDate(iso: string) {
-  return SHORT_DATE.format(new Date(`${iso}T00:00:00Z`));
+  return new Intl.DateTimeFormat(formatLocale(), SHORT_DATE_OPTIONS).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
 }
 
 /**
@@ -29,6 +29,10 @@ function shortDate(iso: string) {
  * technology.
  */
 export function WritingFrequencyChart({ data }: { data: EntriesByDayPoint[] }) {
+  const { t } = useLingui();
+  const config: ChartConfig = {
+    entry_count: { label: t`Entries`, color: "var(--chart-1)" },
+  };
   const reduceMotion = usePrefersReducedMotion();
   const rows = useMemo(
     () => data.map((point) => ({ ...point, label: shortDate(point.date) })),
@@ -36,13 +40,17 @@ export function WritingFrequencyChart({ data }: { data: EntriesByDayPoint[] }) {
   );
 
   if (rows.length === 0) {
-    return <p className="jv-caption">No entries in this period yet.</p>;
+    return (
+      <p className="jv-caption">
+        <Trans>No entries in this period yet.</Trans>
+      </p>
+    );
   }
 
   return (
     <figure className="jv-insights__figure">
       <ChartContainer
-        config={CONFIG}
+        config={config}
         className="jv-insights__chart aspect-auto"
       >
         <AreaChart data={rows} margin={{ left: 4, right: 8, top: 4 }}>
@@ -75,11 +83,17 @@ export function WritingFrequencyChart({ data }: { data: EntriesByDayPoint[] }) {
       </ChartContainer>
       <figcaption className="sr-only">
         <table>
-          <caption>Entries written per day</caption>
+          <caption>
+            <Trans>Entries written per day</Trans>
+          </caption>
           <thead>
             <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Entries</th>
+              <th scope="col">
+                <Trans>Date</Trans>
+              </th>
+              <th scope="col">
+                <Trans>Entries</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>

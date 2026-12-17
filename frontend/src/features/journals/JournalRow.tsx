@@ -175,7 +175,7 @@ export function JournalRow({
         )}
 
         <AppAdaptiveMenu
-          label={t`${journal.title} actions`}
+          label={t`Actions for ${journal.title}`}
           align="end"
           actions={menuActions}
         />

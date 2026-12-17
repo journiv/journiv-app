@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { MapPinned, TriangleAlert, X } from "lucide-react";
@@ -5,6 +6,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
 import { atlasPointsQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
@@ -40,6 +42,7 @@ export function AtlasMap({
    *  but hidden, with the search it last showed. */
   active?: boolean;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate({ from: "/atlas" });
   const router = useRouter();
   const filters = atlasFilters(search);
@@ -196,19 +199,19 @@ export function AtlasMap({
           {isPlusLocked(points.error) ? (
             <StatusView
               icon={<MapPinned size={20} />}
-              title="Map is unavailable"
-              description="The Plus license for this instance is inactive or could not be verified."
+              title={t`Map is unavailable`}
+              description={t`The Plus license for this instance is inactive or could not be verified.`}
             />
           ) : (
             <StatusView
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="The map could not be loaded"
-              description="Check your connection and try again."
+              title={t`The map could not be loaded`}
+              description={t`Check your connection and try again.`}
               action={
                 <Button variant="secondary" onClick={() => points.refetch()}>
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -231,7 +234,7 @@ export function AtlasMap({
         {(!empty || filtered) && (
           <MapGL
             style={styleUrl}
-            label="Map of your located moments"
+            label={t`Map of your located moments`}
             initialCenter={camera ? [camera.lng, camera.lat] : undefined}
             initialZoom={camera?.zoom}
             onMoveEnd={writeCamera}
@@ -243,8 +246,8 @@ export function AtlasMap({
               <div className="jv-atlas__status">
                 <StatusView
                   icon={<MapPinned size={20} />}
-                  title="This browser can’t draw the map"
-                  description="The map needs WebGL, which is turned off or not supported here. Places still works."
+                  title={t`This browser can’t draw the map`}
+                  description={t`The map needs WebGL, which is turned off or not supported here. Places still works.`}
                 />
               </div>
             }
@@ -270,11 +273,11 @@ export function AtlasMap({
           <div className="jv-atlas__status">
             <StatusView
               icon={<MapPinned size={20} />}
-              title={filtered ? "No moments match" : "No located moments yet"}
+              title={filtered ? t`No moments match` : t`No located moments yet`}
               description={
                 filtered
-                  ? "Choose another journal or date range above."
-                  : "Moments show up here once they have a location. Add one from the editor's location field, and it appears on the map."
+                  ? t`Choose another journal or date range above.`
+                  : t`Moments show up here once they have a location. Add one from the editor's location field, and it appears on the map.`
               }
             />
           </div>
@@ -283,11 +286,13 @@ export function AtlasMap({
         {noBasemap ? (
           <div className="jv-atlas__toast" role="status">
             <span>
-              The map background couldn’t be loaded. Your moments are still
-              shown.
+              <Trans>
+                The map background couldn’t be loaded. Your moments are still
+                shown.
+              </Trans>
             </span>
             <IconButton
-              label="Dismiss"
+              label={t`Dismiss`}
               variant="ghost"
               onClick={() => setNoBasemap(false)}
             >
@@ -297,11 +302,13 @@ export function AtlasMap({
         ) : points.data?.truncated && !hideTruncated ? (
           <div className="jv-atlas__toast" role="status">
             <span>
-              Showing your newest {data?.length.toLocaleString()} moments.
-              Choose a journal or date range to see older ones.
+              <Trans>
+                Showing your newest {formatNumber(data?.length ?? 0)} moments.
+                Choose a journal or date range to see older ones.
+              </Trans>
             </span>
             <IconButton
-              label="Dismiss"
+              label={t`Dismiss`}
               variant="ghost"
               onClick={() => setHideTruncated(true)}
             >
@@ -310,9 +317,11 @@ export function AtlasMap({
           </div>
         ) : tileTrouble ? (
           <div className="jv-atlas__toast" role="status">
-            <span>Some map tiles didn’t load.</span>
+            <span>
+              <Trans>Some map tiles didn’t load.</Trans>
+            </span>
             <IconButton
-              label="Dismiss"
+              label={t`Dismiss`}
               variant="ghost"
               onClick={() => setTileTrouble(false)}
             >

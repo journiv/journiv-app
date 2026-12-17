@@ -1,12 +1,15 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "../../components/ui/button";
 import { ButtonGroup } from "../../components/ui/button-group";
 import { cx } from "../../lib/cx";
 import type { AtlasTab } from "./atlasSearch";
 
-const TABS: Array<{ tab: AtlasTab; label: string }> = [
-  { tab: "map", label: "Map" },
-  { tab: "places", label: "Places" },
+const TABS: Array<{ tab: AtlasTab; label: MessageDescriptor }> = [
+  { tab: "map", label: msg`Map` },
+  { tab: "places", label: msg`Places` },
 ];
 
 /**
@@ -22,10 +25,11 @@ export function AtlasViewSwitch({
   current: AtlasTab;
   className?: string;
 }) {
+  const { t } = useLingui();
   return (
     <ButtonGroup
       className={cx("jv-atlas__switch", className)}
-      aria-label="View"
+      aria-label={t`View`}
     >
       {TABS.map((option) => {
         const selected = option.tab === current;
@@ -44,7 +48,7 @@ export function AtlasViewSwitch({
             })}
             replace
           >
-            {option.label}
+            {t(option.label)}
           </Link>
         );
       })}

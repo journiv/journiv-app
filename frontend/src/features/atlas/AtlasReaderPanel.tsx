@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -58,6 +59,7 @@ export function AtlasReaderPanel({
   onBack: () => void;
   onSelectSibling: (momentId: string) => void;
 }) {
+  const { t } = useLingui();
   const journals = useJournalLookup();
   const moment = useQuery(momentQuery(momentId));
   const entry = useQuery({
@@ -156,11 +158,11 @@ export function AtlasReaderPanel({
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="This moment could not be loaded"
-          description="It may have been deleted, or the link may be out of date."
+          title={t`This moment could not be loaded`}
+          description={t`It may have been deleted, or the link may be out of date.`}
           action={
             <Button variant="secondary" onClick={() => moment.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -211,10 +213,10 @@ export function AtlasReaderPanel({
                 role="alert"
                 tone="danger"
                 icon={<TriangleAlert size={20} />}
-                title="Entry content could not be loaded"
+                title={t`Entry content could not be loaded`}
                 action={
                   <Button variant="secondary" onClick={() => entry.refetch()}>
-                    Try again
+                    <Trans>Try again</Trans>
                   </Button>
                 }
               />
@@ -253,12 +255,12 @@ export function AtlasReaderPanel({
                   }
                   title={
                     kind === "note-only"
-                      ? "This moment is a note"
+                      ? t`This moment is a note`
                       : kind === "media-only"
-                        ? "This moment has photos but no writing"
-                        : "Nothing written yet"
+                        ? t`This moment has photos but no writing`
+                        : t`Nothing written yet`
                   }
-                  description="Open it in the timeline to add an entry."
+                  description={t`Open it in the timeline to add an entry.`}
                 />
               </div>
             )}
@@ -285,11 +287,11 @@ export function AtlasReaderPanel({
       ref={panelRef}
       tabIndex={-1}
       className="jv-atlas__panel"
-      aria-label={title ? `Reading: ${title}` : "Reading a moment"}
+      aria-label={title ? t`Reading: ${title}` : t`Reading a moment`}
     >
       <header className="jv-atlas__panel-bar">
         <IconButton
-          label={siblings.length > 1 ? "Back to list" : "Back to map"}
+          label={siblings.length > 1 ? t`Back to list` : t`Back to map`}
           onClick={onBack}
         >
           <ArrowLeft aria-hidden="true" size={18} />
@@ -299,7 +301,7 @@ export function AtlasReaderPanel({
           {hasSteps && (
             <div className="jv-atlas__panel-steps">
               <IconButton
-                label="Previous moment here"
+                label={t`Previous moment here`}
                 size="sm"
                 disabled={index <= 0}
                 onClick={() => stepTo(-1)}
@@ -310,7 +312,7 @@ export function AtlasReaderPanel({
                 {index + 1} / {siblings.length}
               </span>
               <IconButton
-                label="Next moment here"
+                label={t`Next moment here`}
                 size="sm"
                 disabled={index >= siblings.length - 1}
                 onClick={() => stepTo(1)}
@@ -329,7 +331,7 @@ export function AtlasReaderPanel({
             )}
           >
             <SquareArrowOutUpRight aria-hidden="true" size={15} />
-            Timeline
+            <Trans>Timeline</Trans>
           </Link>
         </div>
       </header>

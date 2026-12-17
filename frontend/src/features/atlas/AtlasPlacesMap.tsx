@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { MapPinned } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
@@ -5,6 +7,7 @@ import type {
   AtlasPlace,
   AtlasUnnamedBucket,
 } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
 import { useAtlasBasemap } from "./mapStyle";
@@ -57,7 +60,10 @@ function paint(
   el.textContent = photo ? "" : count > 99 ? "99+" : String(count);
   el.setAttribute(
     "aria-label",
-    `${label} — ${count} ${count === 1 ? "moment" : "moments"}`,
+    plural(count, {
+      one: `${label} — ${formatNumber(count)} moment`,
+      other: `${label} — ${formatNumber(count)} moments`,
+    }),
   );
 }
 
@@ -214,18 +220,19 @@ export function AtlasPlacesMap({
   onHoverKey: (key: string | null) => void;
   onOpenKey: (key: string) => void;
 }) {
+  const { t } = useLingui();
   const { styleUrl, onStyleLoad } = useAtlasBasemap();
   return (
     <MapGL
       style={styleUrl}
-      label="Map of your places"
+      label={t`Map of your places`}
       onStyleLoad={onStyleLoad}
       unsupported={
         <div className="jv-atlas__status">
           <StatusView
             icon={<MapPinned size={20} />}
-            title="This browser can’t draw the map"
-            description="The map needs WebGL, which is turned off or not supported here. The list still works."
+            title={t`This browser can’t draw the map`}
+            description={t`The map needs WebGL, which is turned off or not supported here. The list still works.`}
           />
         </div>
       }

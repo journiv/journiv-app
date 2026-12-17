@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { PromptResponse } from "../../api/generated/types.gen";
 import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
 import { Button } from "../../components/ui/button";
@@ -22,23 +23,24 @@ export function PromptPickerDialog({
   onOpenChange: (open: boolean) => void;
   onSelect: (prompt: PromptResponse) => void;
 }) {
+  const { t } = useLingui();
   return (
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
       size="lg"
-      title="Prompts"
-      description="Pick a prompt to start this entry from."
+      title={t`Prompts`}
+      description={t`Pick a prompt to start this entry from.`}
       footer={
         <Button variant="ghost" onClick={() => onOpenChange(false)}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
       }
     >
       <PromptBrowser
         variant="overlay"
-        selectActionLabel="Insert"
-        dailyActionLabel="Insert prompt"
+        selectActionLabel={t`Insert`}
+        dailyActionLabel={t`Insert prompt`}
         onSelectPrompt={(prompt) => {
           onSelect(prompt);
           onOpenChange(false);

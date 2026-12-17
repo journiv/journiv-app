@@ -195,7 +195,7 @@ describe("Library · Tag detail", () => {
   it("deletes the tag and returns to the list", async () => {
     const router = await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "travel actions" }),
+      screen.getByRole("button", { name: "Actions for travel" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete tag…" }),

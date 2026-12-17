@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { PromptResponse } from "../../api/generated/types.gen";
 
 /**
@@ -16,27 +18,28 @@ import type { PromptResponse } from "../../api/generated/types.gen";
  *  title-case fallback. */
 export const PROMPT_CATEGORIES: ReadonlyArray<{
   value: string;
-  label: string;
+  /** Translate where it is shown. */
+  label: MessageDescriptor;
 }> = [
-  { value: "gratitude", label: "Gratitude" },
-  { value: "reflection", label: "Reflection" },
-  { value: "emotions", label: "Emotions" },
-  { value: "mindfulness", label: "Mindfulness" },
-  { value: "self_discovery", label: "Self-discovery" },
-  { value: "goals", label: "Goals" },
-  { value: "productivity", label: "Productivity" },
-  { value: "growth", label: "Growth" },
-  { value: "relationships", label: "Relationships" },
-  { value: "family", label: "Family" },
-  { value: "love", label: "Love" },
-  { value: "social", label: "Social" },
-  { value: "creativity", label: "Creativity" },
-  { value: "dreams", label: "Dreams" },
-  { value: "memories", label: "Memories" },
-  { value: "self_care", label: "Self-care" },
-  { value: "health", label: "Health" },
-  { value: "spirituality", label: "Spirituality" },
-  { value: "general", label: "General" },
+  { value: "gratitude", label: msg`Gratitude` },
+  { value: "reflection", label: msg`Reflection` },
+  { value: "emotions", label: msg`Emotions` },
+  { value: "mindfulness", label: msg`Mindfulness` },
+  { value: "self_discovery", label: msg`Self-discovery` },
+  { value: "goals", label: msg`Goals` },
+  { value: "productivity", label: msg`Productivity` },
+  { value: "growth", label: msg`Growth` },
+  { value: "relationships", label: msg`Relationships` },
+  { value: "family", label: msg`Family` },
+  { value: "love", label: msg`Love` },
+  { value: "social", label: msg`Social` },
+  { value: "creativity", label: msg`Creativity` },
+  { value: "dreams", label: msg`Dreams` },
+  { value: "memories", label: msg`Memories` },
+  { value: "self_care", label: msg`Self-care` },
+  { value: "health", label: msg`Health` },
+  { value: "spirituality", label: msg`Spirituality` },
+  { value: "general", label: msg`General` },
 ];
 
 const CATEGORY_LABELS = new Map(
@@ -46,9 +49,9 @@ const CATEGORY_LABELS = new Map(
 /** Human label for a prompt category. Unknown or missing values fall back to a
  *  title-cased form of the raw string ("uncategorised" when absent). */
 export function categoryLabel(value: string | null | undefined): string {
-  if (!value) return "Uncategorised";
+  if (!value) return i18n._(msg`Uncategorised`);
   const known = CATEGORY_LABELS.get(value);
-  if (known) return known;
+  if (known) return i18n._(known);
   return value
     .split(/[_\s]+/u)
     .filter(Boolean)
@@ -62,31 +65,34 @@ export function categoryLabel(value: string | null | undefined): string {
  * invitation, not a warning — a "deep" prompt is not a harder one to get
  * wrong, just one that asks for more.
  */
-export const DIFFICULTY_LABELS: Record<number, string> = {
-  1: "Gentle",
-  2: "Thoughtful",
-  3: "Deep",
-  4: "Searching",
-  5: "Profound",
+export const DIFFICULTY_LABELS: Record<number, MessageDescriptor> = {
+  1: msg`Gentle`,
+  2: msg`Thoughtful`,
+  3: msg`Deep`,
+  4: msg`Searching`,
+  5: msg`Profound`,
 };
 
 export function difficultyLabel(level: number | null | undefined): string {
   if (level == null) return "";
-  return DIFFICULTY_LABELS[level] ?? `Level ${level}`;
+  const known = DIFFICULTY_LABELS[level];
+  return known ? i18n._(known) : i18n._(msg`Level ${level}`);
 }
 
 /** "Level 2 · Thoughtful" — the paired form shown on cards. */
 export function difficultyMeta(level: number | null | undefined): string {
   if (level == null) return "";
-  const label = difficultyLabel(level);
-  return label ? `Level ${level} · ${label}` : `Level ${level}`;
+  const known = DIFFICULTY_LABELS[level];
+  return known
+    ? i18n._(msg`Level ${level} · ${i18n._(known)}`)
+    : i18n._(msg`Level ${level}`);
 }
 
 export function formatEstimatedTime(
   minutes: number | null | undefined,
 ): string | null {
   if (!minutes || minutes <= 0) return null;
-  return `~${minutes} min`;
+  return i18n._(msg`~${minutes} min`);
 }
 
 /**
@@ -95,31 +101,32 @@ export function formatEstimatedTime(
  */
 export const DURATION_BUCKETS: ReadonlyArray<{
   value: string;
-  label: string;
+  /** Translate where it is shown. */
+  label: MessageDescriptor;
   min_minutes: number;
   max_minutes?: number;
 }> = [
   {
     value: "short",
-    label: "5 min or less",
+    label: msg`5 min or less`,
     min_minutes: 1,
     max_minutes: 5,
   },
   {
     value: "medium",
-    label: "About 10 min",
+    label: msg`About 10 min`,
     min_minutes: 6,
     max_minutes: 10,
   },
   {
     value: "long",
-    label: "About 15 min",
+    label: msg`About 15 min`,
     min_minutes: 11,
     max_minutes: 15,
   },
   {
     value: "deep",
-    label: "20 min or more",
+    label: msg`20 min or more`,
     min_minutes: 20,
   },
 ];
