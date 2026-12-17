@@ -1,8 +1,12 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import type {
   ImportJobStatusResponse,
   ImportSourceType,
 } from "../../../api/generated/types.gen";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -15,87 +19,128 @@ import {
 
 type ImportStat = {
   key: string;
-  label: string;
-  one: string;
-  many: string;
+  label: MessageDescriptor;
+  /** A whole plural message per kind; `n` is the count, formatted. */
+  text: (count: number, n: string) => string;
 };
 
 const CONTENT_STATS: readonly ImportStat[] = [
   {
     key: "journals_created",
-    label: "Journals",
-    one: "journal",
-    many: "journals",
+    label: msg`Journals`,
+    text: (count, n) =>
+      plural(count, { one: `${n} journal`, other: `${n} journals` }),
   },
-  { key: "entries_created", label: "Entries", one: "entry", many: "entries" },
-  { key: "moments_created", label: "Moments", one: "moment", many: "moments" },
+  {
+    key: "entries_created",
+    label: msg`Entries`,
+    text: (count, n) =>
+      plural(count, { one: `${n} entry`, other: `${n} entries` }),
+  },
+  {
+    key: "moments_created",
+    label: msg`Moments`,
+    text: (count, n) =>
+      plural(count, { one: `${n} moment`, other: `${n} moments` }),
+  },
   {
     key: "media_files_imported",
-    label: "Media files",
-    one: "media file",
-    many: "media files",
+    label: msg`Media files`,
+    text: (count, n) =>
+      plural(count, { one: `${n} media file`, other: `${n} media files` }),
   },
-  { key: "tags_created", label: "Tags", one: "tag", many: "tags" },
-  { key: "people_created", label: "People", one: "person", many: "people" },
+  {
+    key: "tags_created",
+    label: msg`Tags`,
+    text: (count, n) => plural(count, { one: `${n} tag`, other: `${n} tags` }),
+  },
+  {
+    key: "people_created",
+    label: msg`People`,
+    text: (count, n) =>
+      plural(count, { one: `${n} person`, other: `${n} people` }),
+  },
   {
     key: "person_groups_created",
-    label: "People groups",
-    one: "people group",
-    many: "people groups",
+    label: msg`People groups`,
+    text: (count, n) =>
+      plural(count, { one: `${n} people group`, other: `${n} people groups` }),
   },
-  { key: "moods_created", label: "Moods", one: "mood", many: "moods" },
+  {
+    key: "moods_created",
+    label: msg`Moods`,
+    text: (count, n) =>
+      plural(count, { one: `${n} mood`, other: `${n} moods` }),
+  },
   {
     key: "mood_groups_created",
-    label: "Mood groups",
-    one: "mood group",
-    many: "mood groups",
+    label: msg`Mood groups`,
+    text: (count, n) =>
+      plural(count, { one: `${n} mood group`, other: `${n} mood groups` }),
   },
   {
     key: "activities_created",
-    label: "Activities",
-    one: "activity",
-    many: "activities",
+    label: msg`Activities`,
+    text: (count, n) =>
+      plural(count, { one: `${n} activity`, other: `${n} activities` }),
   },
   {
     key: "activity_groups_created",
-    label: "Activity groups",
-    one: "activity group",
-    many: "activity groups",
+    label: msg`Activity groups`,
+    text: (count, n) =>
+      plural(count, {
+        one: `${n} activity group`,
+        other: `${n} activity groups`,
+      }),
   },
-  { key: "goals_created", label: "Goals", one: "goal", many: "goals" },
+  {
+    key: "goals_created",
+    label: msg`Goals`,
+    text: (count, n) =>
+      plural(count, { one: `${n} goal`, other: `${n} goals` }),
+  },
   {
     key: "goal_categories_created",
-    label: "Goal categories",
-    one: "goal category",
-    many: "goal categories",
+    label: msg`Goal categories`,
+    text: (count, n) =>
+      plural(count, {
+        one: `${n} goal category`,
+        other: `${n} goal categories`,
+      }),
   },
   {
     key: "goal_logs_created",
-    label: "Goal logs",
-    one: "goal log",
-    many: "goal logs",
+    label: msg`Goal logs`,
+    text: (count, n) =>
+      plural(count, { one: `${n} goal log`, other: `${n} goal logs` }),
   },
   {
     key: "entries_skipped",
-    label: "Entries skipped",
-    one: "entry skipped",
-    many: "entries skipped",
+    label: msg`Entries skipped`,
+    text: (count, n) =>
+      plural(count, {
+        one: `${n} entry skipped`,
+        other: `${n} entries skipped`,
+      }),
   },
   {
     key: "media_files_skipped",
-    label: "Media skipped",
-    one: "media file skipped",
-    many: "media files skipped",
+    label: msg`Media skipped`,
+    text: (count, n) =>
+      plural(count, {
+        one: `${n} media file skipped`,
+        other: `${n} media files skipped`,
+      }),
   },
 ];
 
 const STATUS_LABEL = {
-  pending: "Queued",
-  running: "Running",
-  completed: "Completed",
-  partial: "Completed with warnings",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  pending: msg`Queued`,
+  running: msg`Running`,
+  completed: msg`Completed`,
+  partial: msg`Completed with warnings`,
+  failed: msg`Failed`,
+  cancelled: msg`Cancelled`,
 } as const;
 
 const SOURCE_LABEL: Record<ImportSourceType, string> = {
@@ -113,17 +158,13 @@ function numberValue(value: unknown): number | null {
 }
 
 function dateTime(value: string | null | undefined): string {
-  if (!value) return "Not finished";
+  if (!value) return i18n._(msg`Not finished`);
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not available";
-  return new Intl.DateTimeFormat(undefined, {
+  if (Number.isNaN(date.getTime())) return i18n._(msg`Not available`);
+  return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
-}
-
-function countText(count: number, one: string, many: string): string {
-  return `${count.toLocaleString()} ${count === 1 ? one : many}`;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -148,6 +189,7 @@ export function ImportDetailsDialog({
   job: ImportJobStatusResponse | null;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   // Keep the last job around while the overlay plays its close transition, so
   // it does not vanish abruptly (the compact bottom sheet slides out).
   const [job, setJob] = useState(incoming);
@@ -182,39 +224,47 @@ export function ImportDetailsDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      title="Import details"
-      description="The settings and recorded totals for this import."
+      title={t`Import details`}
+      description={t`The settings and recorded totals for this import.`}
       size="md"
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Close
+          <Trans>Close</Trans>
         </Button>
       }
     >
       <div className="flex flex-col gap-4">
         <Card size="sm">
           <CardHeader>
-            <CardTitle>Overview</CardTitle>
+            <CardTitle>
+              <Trans>Overview</Trans>
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-2 gap-4" aria-label="Import overview">
-              <Fact label="Status">
+            <dl
+              className="grid grid-cols-2 gap-4"
+              aria-label={t`Import overview`}
+            >
+              <Fact label={t`Status`}>
                 <Badge variant={statusVariant}>
-                  {STATUS_LABEL[job.status]}
+                  {t(STATUS_LABEL[job.status])}
                 </Badge>
               </Fact>
-              <Fact label="Source">
+              <Fact label={t`Source`}>
                 {SOURCE_LABEL[job.source_type] ?? job.source_type}
               </Fact>
-              <Fact label="Created">{dateTime(job.created_at)}</Fact>
-              <Fact label="Finished">{dateTime(job.completed_at)}</Fact>
-              <Fact label="Progress">
+              <Fact label={t`Created`}>{dateTime(job.created_at)}</Fact>
+              <Fact label={t`Finished`}>{dateTime(job.completed_at)}</Fact>
+              <Fact label={t`Progress`}>
                 {job.total_items > 0
-                  ? `${job.processed_items.toLocaleString()} of ${job.total_items.toLocaleString()} items`
+                  ? t`${formatNumber(job.processed_items)} of ${formatNumber(job.total_items)} items`
                   : `${Math.round(job.progress)}%`}
               </Fact>
-              <Fact label="Warnings">
-                {countText(warningCount, "warning", "warnings")}
+              <Fact label={t`Warnings`}>
+                {plural(warningCount, {
+                  one: `${formatNumber(warningCount)} warning`,
+                  other: `${formatNumber(warningCount)} warnings`,
+                })}
               </Fact>
             </dl>
           </CardContent>
@@ -222,23 +272,27 @@ export function ImportDetailsDialog({
 
         <Card size="sm">
           <CardHeader>
-            <CardTitle>What was imported</CardTitle>
+            <CardTitle>
+              <Trans>What was imported</Trans>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {contentStats.length > 0 ? (
               <dl
                 className="grid grid-cols-2 gap-4"
-                aria-label="Import contents"
+                aria-label={t`Import contents`}
               >
                 {contentStats.map((stat) => (
-                  <Fact key={stat.key} label={stat.label}>
-                    {countText(stat.count, stat.one, stat.many)}
+                  <Fact key={stat.key} label={t(stat.label)}>
+                    {stat.text(stat.count, formatNumber(stat.count))}
                   </Fact>
                 ))}
               </dl>
             ) : (
               <p className="jv-caption">
-                Category totals are available after the import finishes.
+                <Trans>
+                  Category totals are available after the import finishes.
+                </Trans>
               </p>
             )}
           </CardContent>
@@ -247,14 +301,16 @@ export function ImportDetailsDialog({
         {warningCount > 0 ? (
           <Card size="sm">
             <CardHeader>
-              <CardTitle>Warnings</CardTitle>
+              <CardTitle>
+                <Trans>Warnings</Trans>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {categoryEntries.length > 0 ? (
                 <ul className="jv-backup-warnings__categories">
                   {categoryEntries.map(([label, count]) => (
                     <li key={label}>
-                      {label} — {count.toLocaleString()}
+                      {label} — {formatNumber(count)}
                     </li>
                   ))}
                 </ul>
@@ -266,8 +322,9 @@ export function ImportDetailsDialog({
                   ))}
                   {uniqueMessages.length > 100 ? (
                     <li className="jv-caption">
-                      … and {(uniqueMessages.length - 100).toLocaleString()}{" "}
-                      more.
+                      <Trans>
+                        … and {formatNumber(uniqueMessages.length - 100)} more.
+                      </Trans>
                     </li>
                   ) : null}
                 </ul>

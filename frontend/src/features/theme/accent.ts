@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import {
   contrastRatio,
   formatOklch,
@@ -118,13 +120,18 @@ export function accentPair(value: string): AccentPair | null {
  * readable link on a white page, and Journiv would rather ship a usable ochre
  * than an amber nobody can read.
  */
-export const ACCENT_PRESETS: ReadonlyArray<{ label: string } & AccentPair> = [
+export const ACCENT_PRESETS: ReadonlyArray<
+  {
+    /** Translate where it is shown. */
+    label: MessageDescriptor;
+  } & AccentPair
+> = [
   {
     // The one preset written out rather than derived: it *is* the shipped
     // default in tokens.css, so it has to reproduce it exactly. Those values
     // are hand-picked and verified (4.98:1 at the tightest), which is inside
     // AA but below the margin `pairFrom` holds out for. Keep the two in step.
-    label: "Journiv blue",
+    label: msg`Journiv blue`,
     light: {
       brand: "oklch(0.545 0.192 269)",
       "brand-foreground": "oklch(0.985 0.003 269)",
@@ -134,13 +141,13 @@ export const ACCENT_PRESETS: ReadonlyArray<{ label: string } & AccentPair> = [
       "brand-foreground": "oklch(0.15 0.01 269)",
     },
   },
-  { label: "Indigo", ...pairFrom({ l: 0.51, c: 0.23, h: 277 }) },
-  { label: "Violet", ...pairFrom({ l: 0.54, c: 0.24, h: 293 }) },
-  { label: "Teal", ...pairFrom({ l: 0.6, c: 0.13, h: 195 }) },
-  { label: "Green", ...pairFrom({ l: 0.58, c: 0.15, h: 150 }) },
-  { label: "Amber", ...pairFrom({ l: 0.7, c: 0.17, h: 65 }) },
-  { label: "Rose", ...pairFrom({ l: 0.6, c: 0.22, h: 15 }) },
-  { label: "Slate", ...pairFrom({ l: 0.45, c: 0.03, h: 260 }) },
+  { label: msg`Indigo`, ...pairFrom({ l: 0.51, c: 0.23, h: 277 }) },
+  { label: msg`Violet`, ...pairFrom({ l: 0.54, c: 0.24, h: 293 }) },
+  { label: msg`Teal`, ...pairFrom({ l: 0.6, c: 0.13, h: 195 }) },
+  { label: msg`Green`, ...pairFrom({ l: 0.58, c: 0.15, h: 150 }) },
+  { label: msg`Amber`, ...pairFrom({ l: 0.7, c: 0.17, h: 65 }) },
+  { label: msg`Rose`, ...pairFrom({ l: 0.6, c: 0.22, h: 15 }) },
+  { label: msg`Slate`, ...pairFrom({ l: 0.45, c: 0.03, h: 260 }) },
 ];
 
 /** The swatch a preset button paints. The light-mode brand is the one that

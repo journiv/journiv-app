@@ -1,20 +1,21 @@
-import { useId } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { UserRound } from "lucide-react";
-import { Button } from "../../../components/ui/button";
-import { FieldError } from "../../../components/ui/field";
-import { Input } from "../../../components/ui/input";
-import { Skeleton } from "../../../components/ui/skeleton";
+import { useId } from "react";
 import { StatusView } from "../../../components/journiv/StatusView";
-import { useSettingsForm } from "../SettingsModal";
-import { SettingsRow, SettingsSection } from "../SettingsSection";
-import { TimezoneField } from "./TimezoneField";
-import { useProfileForm } from "./useProfileForm";
+import { Alert, AlertDescription } from "../../../components/ui/alert";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "../../../components/ui/avatar";
-import { Alert, AlertDescription } from "../../../components/ui/alert";
+import { Button } from "../../../components/ui/button";
+import { FieldError } from "../../../components/ui/field";
+import { Input } from "../../../components/ui/input";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { useSettingsForm } from "../SettingsModal";
+import { SettingsRow, SettingsSection } from "../SettingsSection";
+import { TimezoneField } from "./TimezoneField";
+import { useProfileForm } from "./useProfileForm";
 
 function initials(name: string, email: string): string {
   const source = name.trim() || email.trim();
@@ -28,11 +29,12 @@ function initials(name: string, email: string): string {
 }
 
 function ProfileSkeleton() {
+  const { t } = useLingui();
   return (
     <div
       className="jv-settings__skeleton"
       role="status"
-      aria-label="Loading profile"
+      aria-label={t`Loading profile`}
     >
       {[0, 1, 2].map((row) => (
         <div className="jv-settings__skeleton-row" key={row}>
@@ -45,6 +47,7 @@ function ProfileSkeleton() {
 }
 
 export function ProfilePage() {
+  const { t } = useLingui();
   const form = useProfileForm();
   useSettingsForm({
     dirty: form.dirty,
@@ -64,11 +67,11 @@ export function ProfilePage() {
       <StatusView
         tone="danger"
         role="alert"
-        title="We couldn’t load your profile"
-        description="Something went wrong reaching the server."
+        title={t`We couldn’t load your profile`}
+        description={t`Something went wrong reaching the server.`}
         action={
           <Button variant="secondary" onClick={form.retry}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -83,8 +86,8 @@ export function ProfilePage() {
       }}
     >
       <SettingsSection
-        title="Personal information"
-        intro="How you appear in Journiv, and the timezone new moments are stamped with."
+        title={t`Personal information`}
+        intro={t`How you appear in Journiv, and the timezone new moments are stamped with.`}
       >
         <div className="jv-settings__identity">
           <Avatar className="jv-settings__avatar" aria-hidden="true">
@@ -108,9 +111,9 @@ export function ProfilePage() {
         </div>
 
         <SettingsRow
-          label="Display name"
+          label={t`Display name`}
           htmlFor={nameId}
-          description="Shown in the sidebar and against this account."
+          description={t`Shown in the sidebar and against this account.`}
         >
           <Input
             id={nameId}
@@ -122,22 +125,22 @@ export function ProfilePage() {
           />
           {showNameError && (
             <FieldError id={nameErrorId} role="alert">
-              Enter a display name.
+              <Trans>Enter a display name.</Trans>
             </FieldError>
           )}
         </SettingsRow>
 
         <SettingsRow
-          label="Email"
-          description="Email can’t be changed from here."
+          label={t`Email`}
+          description={t`Email can’t be changed from here.`}
         >
           <p className="jv-settings-row__readonly jv-body">{form.email}</p>
         </SettingsRow>
 
         <SettingsRow
-          label="Timezone"
+          label={t`Timezone`}
           htmlFor={timezoneId}
-          description="Used for new moments unless your device reports a different one."
+          description={t`Used for new moments unless your device reports a different one.`}
         >
           <TimezoneField
             id={timezoneId}
@@ -150,12 +153,16 @@ export function ProfilePage() {
 
       {form.failed && (
         <p role="alert" className="jv-settings__alert jv-body">
-          Your changes couldn’t be saved. Check your connection and try again.
+          <Trans>
+            Your changes couldn’t be saved. Check your connection and try again.
+          </Trans>
         </p>
       )}
       {form.saved && (
         <Alert role="status">
-          <AlertDescription>Profile saved.</AlertDescription>
+          <AlertDescription>
+            <Trans>Profile saved.</Trans>
+          </AlertDescription>
         </Alert>
       )}
     </form>

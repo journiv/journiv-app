@@ -1,9 +1,10 @@
+import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyUserTheme } from "./applyUserTheme";
 import amberMinimal from "./__fixtures__/amber-minimal.txt?raw";
 import claude from "./__fixtures__/claude.txt?raw";
 import modernMinimal from "./__fixtures__/modern-minimal.txt?raw";
 import t3Chat from "./__fixtures__/t3-chat.txt?raw";
+import { applyUserTheme } from "./applyUserTheme";
 import { parseThemeCss, ThemeParseError } from "./parseThemeCss";
 import { clearUserTheme, readUserTheme, writeUserTheme } from "./themeStorage";
 import type { UserTheme } from "./types";
@@ -23,7 +24,8 @@ afterEach(() => {
 describe("parseThemeCss — real tweakcn exports", () => {
   for (const [name, css] of Object.entries(FIXTURES)) {
     it(`extracts light + dark colour tokens from "${name}"`, () => {
-      const { light, dark, notes } = parseThemeCss(css);
+      const { light, dark, notes: raw } = parseThemeCss(css);
+      const notes = raw.map((note) => i18n._(note));
       expect(Object.keys(light).length).toBeGreaterThan(8);
       expect(Object.keys(dark).length).toBeGreaterThan(8);
       // Core tokens always present.
@@ -66,7 +68,8 @@ describe("parseThemeCss — leniency and safety", () => {
         --border: expression(alert(1));
       }
     `;
-    const { light, notes } = parseThemeCss(css);
+    const { light, notes: raw } = parseThemeCss(css);
+    const notes = raw.map((note) => i18n._(note));
     expect(light.primary).toBe("oklch(0.5 0.2 20)");
     expect(light.foreground).toBe("rgb(0,0,0)");
     expect(light).not.toHaveProperty("background");
@@ -77,15 +80,20 @@ describe("parseThemeCss — leniency and safety", () => {
   });
 
   it("ignores imported --font-* with an explanatory note", () => {
-    const { light, notes } = parseThemeCss(
+    const { light, notes: raw } = parseThemeCss(
       `:root { --primary: oklch(0.5 0.2 20); --font-sans: "Comic Sans MS"; }`,
     );
+    const notes = raw.map((note) => i18n._(note));
     expect(light).not.toHaveProperty("font-sans");
     expect(notes.some((n) => /font/i.test(n))).toBe(true);
   });
 
   it("drops a partial brand pair instead of combining it with stored tokens", () => {
-    const { light, dark, notes } = parseThemeCss(`
+    const {
+      light,
+      dark,
+      notes: raw,
+    } = parseThemeCss(`
       :root { --primary: oklch(0.5 0.2 20); --brand: oklch(0.5 0.2 20); }
       .dark { --brand-foreground: oklch(0.9 0 0); }
     `);
@@ -93,6 +101,7 @@ describe("parseThemeCss — leniency and safety", () => {
     expect(light["brand-foreground"]).toBeUndefined();
     expect(dark.brand).toBeUndefined();
     expect(dark["brand-foreground"]).toBeUndefined();
+    const notes = raw.map((note) => i18n._(note));
     expect(notes).toContain("Ignored partial --brand pair in light mode.");
     expect(notes).toContain("Ignored partial --brand pair in dark mode.");
   });

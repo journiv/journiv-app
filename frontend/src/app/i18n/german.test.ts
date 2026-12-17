@@ -22,6 +22,8 @@ describe("German", () => {
     await activateLanguage("de");
 
     expect(i18n._(msg`Sign in`)).toBe("Anmelden");
+    // Settings (src/features/settings/settingsNav.ts)
+    expect(i18n._(msg`Theme & time`)).toBe("Design & Zeit");
     expect(formatLocale()).toBe("de");
     expect(weekdayLabels()[0]).toMatch(/^So/);
     expect(monthNames()[0]).toBe("Januar");

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
@@ -5,9 +6,9 @@ import {
   instanceConfigQuery,
   integrationStatusQuery,
 } from "../../../api/query/options";
+import { StatusView } from "../../../components/journiv/StatusView";
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
-import { StatusView } from "../../../components/journiv/StatusView";
 import { ImmichConnectForm } from "./ImmichConnectForm";
 import { IntegrationsCatalogue } from "./IntegrationsCatalogue";
 import "./integrations.css";
@@ -29,6 +30,7 @@ export function IntegrationsPage() {
 }
 
 function ImmichIntegrationDetail() {
+  const { t } = useLingui();
   const [config, status] = useQueries({
     queries: [instanceConfigQuery(), integrationStatusQuery()],
   });
@@ -41,7 +43,7 @@ function ImmichIntegrationDetail() {
       className="jv-integrations__back jv-desktop-only jv-caption"
     >
       <ChevronLeft aria-hidden="true" size={15} />
-      Back to integrations
+      <Trans>Back to integrations</Trans>
     </Link>
   );
 
@@ -58,11 +60,11 @@ function ImmichIntegrationDetail() {
       <>
         {back}
         <StatusView
-          title="Integrations couldn’t be loaded"
-          description="Instance capabilities are unavailable."
+          title={t`Integrations couldn’t be loaded`}
+          description={t`Instance capabilities are unavailable.`}
           action={
             <Button variant="secondary" onClick={() => config.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -74,11 +76,11 @@ function ImmichIntegrationDetail() {
       <>
         {back}
         <StatusView
-          title="Integration status couldn’t be loaded"
-          description="Check your connection and try again."
+          title={t`Integration status couldn’t be loaded`}
+          description={t`Check your connection and try again.`}
           action={
             <Button variant="secondary" onClick={() => status.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -90,8 +92,8 @@ function ImmichIntegrationDetail() {
       <>
         {back}
         <StatusView
-          title="Immich isn’t enabled on this instance"
-          description="An administrator has not configured an Immich server."
+          title={t`Immich isn’t enabled on this instance`}
+          description={t`An administrator has not configured an Immich server.`}
         />
       </>
     );

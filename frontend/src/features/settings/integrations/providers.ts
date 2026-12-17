@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Image as ImageIcon, type LucideIcon } from "lucide-react";
 
 /**
@@ -14,8 +16,8 @@ export type IntegrationProviderId = "immich";
 export type IntegrationProviderMeta = {
   id: IntegrationProviderId;
   name: string;
-  /** One line under the name in the catalogue row. */
-  blurb: string;
+  /** One line under the name in the catalogue row. Translate where shown. */
+  blurb: MessageDescriptor;
   /** Public setup guide, opened in a new tab from the row's info control. */
   docsUrl: string;
   Icon: LucideIcon;
@@ -29,7 +31,7 @@ export const INTEGRATION_PROVIDERS: IntegrationProviderMeta[] = [
   {
     id: "immich",
     name: "Immich",
-    blurb: "Attach photos and videos from your Immich library while writing.",
+    blurb: msg`Attach photos and videos from your Immich library while writing.`,
     docsUrl: "https://www.journiv.com/docs/guides/immich-integration",
     Icon: ImageIcon,
   },

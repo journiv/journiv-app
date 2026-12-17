@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import {
   currentUserQuery,
@@ -5,12 +6,14 @@ import {
   licenseInfoQuery,
   versionInfoQuery,
 } from "../../../api/query/options";
+import { formatNumber } from "../../../app/i18n/i18n";
+import { StatusView } from "../../../components/journiv/StatusView";
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
-import { StatusView } from "../../../components/journiv/StatusView";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 export function AboutPage() {
+  const { t } = useLingui();
   const config = useQuery(instanceConfigQuery());
   const user = useQuery(currentUserQuery());
   const isAdmin = user.data?.role === "admin";
@@ -26,8 +29,8 @@ export function AboutPage() {
   if (config.isError || !config.data)
     return (
       <StatusView
-        title="About couldn’t be loaded"
-        description="Check your connection and try again."
+        title={t`About couldn’t be loaded`}
+        description={t`Check your connection and try again.`}
         action={
           <Button
             variant="secondary"
@@ -36,7 +39,7 @@ export function AboutPage() {
               if (isAdmin) void version.refetch();
             }}
           >
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -45,21 +48,22 @@ export function AboutPage() {
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="About Journiv"
-        intro="What this Journiv instance reports about itself."
+        title={t`About Journiv`}
+        intro={t`What this Journiv instance reports about itself.`}
       >
         {version.data && (
           <>
-            <SettingsRow label="Current version">
+            <SettingsRow label={t`Current version`}>
               <p className="jv-settings-row__readonly">
                 {version.data.current_version}
               </p>
             </SettingsRow>
             {version.data.latest_version && (
-              <SettingsRow label="Latest version">
+              <SettingsRow label={t`Latest version`}>
                 <p className="jv-settings-row__readonly">
-                  {version.data.latest_version}
-                  {version.data.update_available ? " · update available" : ""}
+                  {version.data.update_available
+                    ? t`${version.data.latest_version} · update available`
+                    : version.data.latest_version}
                 </p>
                 {version.data.update_url && (
                   <a
@@ -67,34 +71,38 @@ export function AboutPage() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    View update
+                    <Trans>View update</Trans>
                   </a>
                 )}
               </SettingsRow>
             )}
           </>
         )}
-        <SettingsRow label="Import limit">
+        <SettingsRow label={t`Import limit`}>
           <p className="jv-settings-row__readonly">
-            {config.data.import_export_max_file_size_mb} MB
+            <Trans>
+              {formatNumber(config.data.import_export_max_file_size_mb)} MB
+            </Trans>
           </p>
         </SettingsRow>
-        <SettingsRow label="Sign-up">
+        <SettingsRow label={t`Sign-up`}>
           <p className="jv-settings-row__readonly">
-            {config.data.disable_signup ? "Disabled" : "Enabled"}
+            {config.data.disable_signup ? t`Disabled` : t`Enabled`}
           </p>
         </SettingsRow>
         {config.data.oidc_enabled && (
-          <SettingsRow label="Single sign-on">
-            <p className="jv-settings-row__readonly">Enabled</p>
+          <SettingsRow label={t`Single sign-on`}>
+            <p className="jv-settings-row__readonly">
+              <Trans>Enabled</Trans>
+            </p>
           </SettingsRow>
         )}
         {license.data && (
-          <SettingsRow label="Plus license">
+          <SettingsRow label={t`Plus license`}>
             <p className="jv-settings-row__readonly">
               {license.data.is_active
-                ? (license.data.tier ?? "Active")
-                : "Inactive"}
+                ? (license.data.tier ?? t`Active`)
+                : t`Inactive`}
             </p>
           </SettingsRow>
         )}
