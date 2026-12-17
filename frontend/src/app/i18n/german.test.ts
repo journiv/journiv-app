@@ -43,6 +43,13 @@ describe("German", () => {
     await activateLanguage("de");
     expect(monthNames()[0]).toBe("Januar");
     activateEnglish();
-    expect(monthNames()[0]).not.toBe("Januar");
+    // English uses the host's own locale, which may itself be German.
+    expect(formatLocale()).toBeUndefined();
+    expect(monthNames()[0]).toBe(
+      new Intl.DateTimeFormat(undefined, {
+        month: "long",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(2021, 0, 1, 12))),
+    );
   });
 });
