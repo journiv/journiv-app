@@ -5203,6 +5203,10 @@ export type SyncTargetResponse = {
      */
     config_generation: number;
     /**
+     * Settings Pending Sync
+     */
+    settings_pending_sync?: boolean;
+    /**
      * Last Full Verify At
      */
     last_full_verify_at?: string | null;

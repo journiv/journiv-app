@@ -307,6 +307,26 @@ describe("Settings · Markdown sync", () => {
     expect(await page.findByText("Synced with warnings")).toBeTruthy();
   });
 
+  it("says when settings changed since the last sync", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue(config(true));
+    vi.mocked(api.syncTargets).mockResolvedValue([
+      target({ last_success_at: NOW, settings_pending_sync: true }),
+    ]);
+    vi.mocked(api.syncStatus).mockResolvedValue(
+      status({ last_run: run({ status: "completed" }) }),
+    );
+    vi.mocked(api.syncRuns).mockResolvedValue(runsPage([]));
+
+    const page = await view();
+
+    expect(await page.findByText("Settings changed")).toBeTruthy();
+    expect(
+      page.getByText(
+        "Your settings changed since then. They apply at the next sync.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows the server's reason when a save is refused", async () => {
     const user = userEvent.setup();
     vi.mocked(api.instanceConfig).mockResolvedValue(config(true));

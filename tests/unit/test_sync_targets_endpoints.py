@@ -10,6 +10,7 @@ from app.api.v1.endpoints.sync_targets import (
     create_sync_target,
     delete_sync_target,
     get_sync_status,
+    get_sync_target,
     list_sync_runs,
     list_sync_targets,
     rebuild_vault,
@@ -730,3 +731,245 @@ async def test_the_vault_does_not_move_when_its_lock_cannot_be_checked(sync_env,
             )
         assert exc_info.value.status_code == 409
         assert session.get(SyncTarget, target_id).relative_path == "vault"
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_removes_only_what_its_sync_wrote(sync_env, monkeypatch):
+    from app.models.user import User
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        assert (vault / "README.md").exists()
+        (vault / "my own notes.md").write_text("kept")
+
+        UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+
+        assert session.get(User, user_id) is None
+        assert not (vault / "README.md").exists()
+        assert not (vault / ".journiv").exists()
+        assert list(vault.glob("Moments/**/*.md")) == []
+        assert (vault / "my own notes.md").read_text() == "kept"
+
+
+@pytest.mark.asyncio
+async def test_an_account_is_deleted_even_when_its_vault_cannot_be_cleaned(sync_env, monkeypatch):
+    from app.models.user import User
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        held = acquire_vault_lock(sync_env / "vault")  # a sync still writing
+        try:
+            UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+        finally:
+            release_vault_lock(held)
+        assert session.get(User, user_id) is None
+        assert (sync_env / "vault" / "README.md").exists()
+
+
+@pytest.mark.asyncio
+async def test_a_settings_change_shows_as_pending_until_the_next_sync(sync_env, monkeypatch):
+    from app.models.enums import SyncSchedule
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        never_synced = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(include_drafts=False), fixture["user"], session
+        )
+        assert never_synced.settings_pending_sync is False  # nothing synced yet to be out of date
+
+        await sync_now(target_id, fixture["user"], session)
+        session.expire_all()
+        schedule_only = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(schedule=SyncSchedule.DAILY), fixture["user"], session
+        )
+        assert schedule_only.settings_pending_sync is False
+
+        changed = await update_sync_target(
+            target_id, SyncTargetUpdateRequest(include_drafts=True), fixture["user"], session
+        )
+        assert changed.settings_pending_sync is True
+
+        await sync_now(target_id, fixture["user"], session)
+        session.expire_all()
+        synced = await get_sync_target(target_id, fixture["user"], session)
+        assert synced.settings_pending_sync is False
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_keeps_files_the_user_changed_or_that_sit_behind_a_redirected_folder(
+    sync_env, monkeypatch
+):
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        # The user replaced Journiv's README with their own at the same path.
+        (vault / "README.md").write_text("my own readme")
+
+        service = UserService(session)
+        service.delete_user(str(fixture["user"].id), bypass_admin_check=True)
+
+        assert (vault / "README.md").read_text() == "my own readme"
+        assert service.vault_files_left_behind  # reported, not silently dropped
+
+
+@pytest.mark.asyncio
+async def test_vault_cleanup_does_not_follow_a_folder_redirected_inside_the_vault(sync_env, monkeypatch):
+    import shutil
+
+    from app.services.markdown_vault.cleanup import (
+        VaultCleanupError,
+        remove_vault_files,
+    )
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        vault = sync_env / "vault"
+        note = next(vault.glob("Moments/**/*.md"))
+        note_folder = note.parent
+        # Move Journiv's folder away, put the user's own file of the same
+        # name elsewhere in the vault, and point the folder there.
+        shutil.rmtree(note_folder)
+        mine = vault / "Mine"
+        mine.mkdir()
+        (mine / note.name).write_text("not Journiv's")
+        note_folder.symlink_to(mine, target_is_directory=True)
+
+        with pytest.raises(VaultCleanupError):
+            remove_vault_files(session, session.get(SyncTarget, target_id), str(sync_env))
+        assert (mine / note.name).read_text() == "not Journiv's"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_account_deletion_leaves_the_vault_alone(sync_env, monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.models.user import User
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+
+        def fail_commit():
+            raise SQLAlchemyError("database went away")
+
+        monkeypatch.setattr(session, "commit", fail_commit)
+        with pytest.raises(SQLAlchemyError):
+            UserService(session).delete_user(str(user_id), bypass_admin_check=True)
+        monkeypatch.undo()
+
+        assert (sync_env / "vault" / "README.md").exists()
+        assert (sync_env / "vault" / ".journiv").is_dir()
+        assert session.get(User, user_id) is not None
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_keeps_a_same_size_replacement_with_the_old_time(sync_env, monkeypatch):
+    import os
+
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        readme = sync_env / "vault" / "README.md"
+        before = readme.stat()
+        original = readme.read_bytes()
+        replacement = bytes(b ^ 1 if 65 <= b <= 122 else b for b in original)  # same length, other text
+        assert len(replacement) == len(original) and replacement != original
+        readme.write_bytes(replacement)
+        os.utime(readme, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+        UserService(session).delete_user(str(fixture["user"].id), bypass_admin_check=True)
+
+        assert readme.read_bytes() == replacement
+
+
+@pytest.mark.asyncio
+async def test_a_failed_file_list_read_releases_the_vault_lock(sync_env, monkeypatch):
+    from app.services.markdown_vault import cleanup as cleanup_module
+    from app.services.markdown_vault.path_security import (
+        acquire_vault_lock,
+        release_vault_lock,
+    )
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        await sync_now(target_id, fixture["user"], session)
+        target = session.get(SyncTarget, target_id)
+
+        original_tracked = cleanup_module._TrackedFile
+
+        def broken(*_args, **_kwargs):
+            raise RuntimeError("database went away")
+
+        monkeypatch.setattr(cleanup_module, "_TrackedFile", broken)
+        with pytest.raises(RuntimeError):
+            cleanup_module.prepare_vault_cleanup(session, target, str(sync_env))
+        monkeypatch.setattr(cleanup_module, "_TrackedFile", original_tracked)
+
+        fd = acquire_vault_lock(sync_env / "vault")  # would raise VaultBusyError if still held
+        release_vault_lock(fd)
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_during_a_running_sync_reports_files_may_remain(sync_env, monkeypatch):
+    from app.core.time_utils import utc_now
+    from app.services.user_service import UserService
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        target_id = await _target_with_vault(session, fixture, monkeypatch, engine)
+        # A first sync a worker has claimed, before it has written anything.
+        session.add(SyncRun(
+            sync_target_id=target_id, user_id=fixture["user"].id, status=JobStatus.RUNNING,
+            trigger=SyncRunTrigger.MANUAL, mode=SyncRunMode.INCREMENTAL, heartbeat_at=utc_now(),
+        ))
+        session.commit()
+
+        service = UserService(session)
+        service.delete_user(str(fixture["user"].id), bypass_admin_check=True)
+
+        assert any("running" in reason for reason in service.vault_files_left_behind)
