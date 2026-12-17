@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -976,7 +977,7 @@ function GoalFormDialog({
                     checked={color.toLowerCase() === preset.hex.toLowerCase()}
                     onChange={() => setColor(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
@@ -1007,7 +1008,7 @@ function GoalFormDialog({
                     checked={icon === key}
                     onChange={() => setIcon(key)}
                   />
-                  <span className="sr-only">{label}</span>
+                  <span className="sr-only">{i18n._(label)}</span>
                   <Icon size={17} aria-hidden="true" />
                 </label>
               ))}

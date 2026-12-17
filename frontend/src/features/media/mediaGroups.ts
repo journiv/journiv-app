@@ -1,4 +1,5 @@
 import type { MediaLibraryItem } from "../../api/generated/types.gen";
+import { formatLocale } from "../../app/i18n/i18n";
 
 export type MediaMonthGroup = {
   key: string;
@@ -28,7 +29,7 @@ export function groupMediaByMonth(
 }
 
 function monthLabel(key: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

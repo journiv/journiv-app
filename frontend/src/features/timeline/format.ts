@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 export function formatMomentDateTime(
   value: string,
   timezone: string,
@@ -12,7 +14,7 @@ export function formatMomentDateTime(
 
 export function excerpt(
   value: string | null | undefined,
-  fallback = "No narrative yet",
+  fallback = i18n._(msg`No narrative yet`),
 ) {
   const text = value?.trim() || fallback;
   return text.length > 140 ? `${text.slice(0, 137).trimEnd()}…` : text;

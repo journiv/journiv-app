@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
   useMutation,
@@ -39,7 +42,10 @@ import {
 import "./drafts.css";
 
 function draftName(item: DraftItem) {
-  return item.title ?? (item.text ? truncate(item.text, 80) : "Untitled draft");
+  return (
+    item.title ??
+    (item.text ? truncate(item.text, 80) : i18n._(msg`Untitled draft`))
+  );
 }
 
 /** Opens the ordinary editor; it shows a draft's Done as publishing it. */
@@ -64,23 +70,30 @@ function draftLink(item: DraftItem) {
 function storageNote(item: DraftItem) {
   if (!item.localKeys.length) return null;
   return item.server || item.unverified
-    ? "Writing only on this device"
-    : "Only on this device";
+    ? i18n._(msg`Writing only on this device`)
+    : i18n._(msg`Only on this device`);
 }
 
 function deleteErrorMessage(error: Error) {
   if (error instanceof DraftPublishedError)
-    return "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.";
+    return i18n._(
+      msg`This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.`,
+    );
   if (
     error instanceof DraftStorageError ||
     error instanceof RecordingStorageError
   )
-    return "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again.";
-  return "The draft couldn’t be deleted. Check your connection and try again.";
+    return i18n._(
+      msg`This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again.`,
+    );
+  return i18n._(
+    msg`The draft couldn’t be deleted. Check your connection and try again.`,
+  );
 }
 
 /** `/drafts` — every entry started and not finished (docs/features/drafts.md). */
 export function DraftsPage() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const journals = useJournalLookup();
   const user = useQuery(currentUserQuery());
@@ -153,8 +166,8 @@ export function DraftsPage() {
 
   return (
     <LibraryWorkspace
-      title="Drafts"
-      intro="Entries you started and haven’t added to a journal yet."
+      title={t`Drafts`}
+      intro={t`Entries you started and haven’t added to a journal yet.`}
       isLoading={loading}
     >
       {loading && <DraftsSkeleton />}
@@ -164,15 +177,15 @@ export function DraftsPage() {
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="Drafts could not be loaded"
+          title={t`Drafts could not be loaded`}
           description={
             items.length
-              ? "Only what could be loaded is shown below. Check your connection and try again."
-              : "Check your connection and try again."
+              ? t`Only what could be loaded is shown below. Check your connection and try again.`
+              : t`Check your connection and try again.`
           }
           action={
             <Button variant="secondary" onClick={() => drafts.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -183,14 +196,14 @@ export function DraftsPage() {
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="Writing on this device could not be read"
-          description="Drafts kept only in this browser may be missing from this list."
+          title={t`Writing on this device could not be read`}
+          description={t`Drafts kept only in this browser may be missing from this list.`}
           action={
             <Button
               variant="secondary"
               onClick={() => (userUnknown ? user : local).refetch()}
             >
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -203,15 +216,15 @@ export function DraftsPage() {
         items.length === 0 && (
           <StatusView
             icon={<FilePen size={20} />}
-            title="No drafts"
-            description="An entry you leave before pressing Done waits for you here."
+            title={t`No drafts`}
+            description={t`An entry you leave before pressing Done waits for you here.`}
           />
         )}
 
       {!loading && items.length > 0 && (
         <ul
           className="jv-lib-section__grid jv-drafts__list"
-          aria-label="Drafts"
+          aria-label={t`Drafts`}
         >
           {items.map((item) => {
             const journal = journals.get(item.journalId);
@@ -224,13 +237,13 @@ export function DraftsPage() {
                 meta={[
                   journal?.title,
                   storageNote(item),
-                  `Edited ${formatDateMedium(item.editedAt)}`,
+                  t`Edited ${formatDateMedium(item.editedAt)}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
                 actions={
                   <IconButton
-                    label={`Delete draft: ${draftName(item)}`}
+                    label={t`Delete draft: ${draftName(item)}`}
                     onClick={() => {
                       remove.reset();
                       setTarget(item);
@@ -252,7 +265,7 @@ export function DraftsPage() {
             onClick={() => drafts.fetchNextPage()}
             disabled={drafts.isFetchingNextPage}
           >
-            {drafts.isFetchingNextPage ? "Loading…" : "Load more"}
+            {drafts.isFetchingNextPage ? t`Loading…` : t`Load more`}
           </Button>
         </div>
       )}
@@ -265,15 +278,15 @@ export function DraftsPage() {
           }}
           title={
             target.title || target.text
-              ? `Delete “${draftName(target)}”?`
-              : "Delete this draft?"
+              ? t`Delete “${draftName(target)}”?`
+              : t`Delete this draft?`
           }
           description={
             target.server || target.unverified
-              ? "The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone."
-              : "This writing is only on this device and will be permanently removed. This cannot be undone."
+              ? t`The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone.`
+              : t`This writing is only on this device and will be permanently removed. This cannot be undone.`
           }
-          confirmLabel={remove.isPending ? "Deleting…" : "Delete draft"}
+          confirmLabel={remove.isPending ? t`Deleting…` : t`Delete draft`}
           destructive
           pending={remove.isPending}
           onConfirm={() => remove.mutate(target)}
@@ -293,11 +306,12 @@ export function DraftsPage() {
 }
 
 function DraftsSkeleton() {
+  const { t } = useLingui();
   return (
     <ul
       className="jv-lib-section__grid jv-drafts__list"
       role="status"
-      aria-label="Loading drafts"
+      aria-label={t`Loading drafts`}
     >
       {["a", "b", "c", "d"].map((key) => (
         <li className="jv-lib-row" key={key}>

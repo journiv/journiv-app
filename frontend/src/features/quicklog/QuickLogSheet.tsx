@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, ImagePlus, Loader2, RotateCw, X } from "lucide-react";
@@ -11,8 +12,8 @@ import { MomentDetailsPanel } from "../../components/journiv/MomentDetailsPanel"
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Textarea } from "../../components/ui/textarea";
-import { browserTimeZone } from "../../lib/datetime";
 import { cx } from "../../lib/cx";
+import { browserTimeZone } from "../../lib/datetime";
 import { useCompactViewport } from "../../lib/useCompactViewport";
 import { acceptAttribute } from "../editor/mediaUpload";
 import { useQuickLogMedia } from "./useQuickLogMedia";
@@ -43,6 +44,7 @@ export function QuickLogSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // Mood is the intended first interaction, so nothing here autofocuses — which
@@ -85,11 +87,11 @@ export function QuickLogSheet({
       return await quickLog.ensure();
     } catch {
       setError(
-        "Couldn't prepare this moment. Check your connection and retry.",
+        t`Couldn't prepare this moment. Check your connection and retry.`,
       );
       return null;
     }
-  }, [quickLog]);
+  }, [quickLog, t]);
 
   const media = useQuickLogMedia({
     ensureMoment: ensureMomentId,
@@ -147,7 +149,7 @@ export function QuickLogSheet({
       onOpenChange(false);
     },
     onError: () =>
-      setError("This moment couldn't be saved. Your details are still here."),
+      setError(t`This moment couldn't be saved. Your details are still here.`),
   });
 
   const continueFull = useMutation({
@@ -173,7 +175,7 @@ export function QuickLogSheet({
       });
     },
     onError: () =>
-      setError("Couldn't open the full editor. Your details are saved."),
+      setError(t`Couldn't open the full editor. Your details are saved.`),
   });
 
   const busy = commit.isPending || continueFull.isPending || discarding;
@@ -232,7 +234,7 @@ export function QuickLogSheet({
           onClick={() => requestClose(false)}
           disabled={busy}
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
       )}
       <Button
@@ -240,14 +242,14 @@ export function QuickLogSheet({
         onClick={() => continueFull.mutate()}
         disabled={!ready}
       >
-        {continueFull.isPending ? "Opening…" : "Continue as full entry"}
+        {continueFull.isPending ? t`Opening…` : t`Continue as full entry`}
       </Button>
       <Button
         variant="default"
         onClick={() => commit.mutate()}
         disabled={!ready}
       >
-        {commit.isPending ? "Saving…" : "Log moment"}
+        {commit.isPending ? t`Saving…` : t`Log moment`}
       </Button>
     </>
   );
@@ -257,8 +259,8 @@ export function QuickLogSheet({
       <AppAdaptiveDialog
         open={open}
         onOpenChange={requestClose}
-        title="Quick log"
-        description="Capture a moment now. Add the rest whenever you like."
+        title={t`Quick log`}
+        description={t`Capture a moment now. Add the rest whenever you like.`}
         size="md"
         dismissible={!busy}
         footer={footer}
@@ -283,7 +285,7 @@ export function QuickLogSheet({
           <div className="jv-quicklog__note">
             <div className="jv-quicklog__note-head">
               <label className="jv-label" htmlFor="quicklog-note">
-                Note
+                <Trans>Note</Trans>
               </label>
               <span
                 className={cx(
@@ -303,20 +305,22 @@ export function QuickLogSheet({
               }
               maxLength={NOTE_MAX}
               rows={3}
-              placeholder="Jot down what's happening…"
+              placeholder={t`Jot down what's happening…`}
               autoComplete="off"
               disabled={busy}
             />
             {atLimit && (
               <p className="jv-caption">
-                Need more room? Continue as full entry.
+                <Trans>Need more room? Continue as full entry.</Trans>
               </p>
             )}
           </div>
 
           <div className="jv-quicklog__media">
             <div className="jv-quicklog__media-head">
-              <span className="jv-label">Photos and video</span>
+              <span className="jv-label">
+                <Trans>Photos and video</Trans>
+              </span>
               <Button
                 variant="secondary"
                 size="sm"
@@ -327,7 +331,7 @@ export function QuickLogSheet({
                 disabled={busy}
               >
                 <ImagePlus aria-hidden="true" size={15} />
-                Add media
+                <Trans>Add media</Trans>
               </Button>
             </div>
             {media.items.length > 0 && (
@@ -374,7 +378,7 @@ export function QuickLogSheet({
                           size={16}
                         />
                         <span className="sr-only">
-                          Uploading {item.file.name}
+                          <Trans>Uploading {item.file.name}</Trans>
                         </span>
                       </span>
                     )}
@@ -383,16 +387,16 @@ export function QuickLogSheet({
                         type="button"
                         className="jv-quicklog__media-status jv-quicklog__media-retry"
                         onClick={() => media.retry(item.uploadId)}
-                        title={item.message ?? "Upload failed. Retry"}
+                        title={item.message ?? t`Upload failed. Retry`}
                       >
                         <RotateCw aria-hidden="true" size={15} />
                         <span className="sr-only">
-                          Retry upload for {item.file.name}
+                          <Trans>Retry upload for {item.file.name}</Trans>
                         </span>
                       </button>
                     )}
                     <IconButton
-                      label={`Remove ${item.file.name}`}
+                      label={t`Remove ${item.file.name}`}
                       size="sm"
                       className="jv-quicklog__media-remove"
                       onClick={() => media.remove(item.uploadId)}
@@ -439,9 +443,11 @@ export function QuickLogSheet({
                 size={16}
               />
               <span className="jv-quicklog__disclosure-text">
-                <span className="jv-label">Add details</span>
+                <span className="jv-label">
+                  <Trans>Add details</Trans>
+                </span>
                 <span className="jv-caption">
-                  activities, location, weather, people, tags
+                  <Trans>activities, location, weather, people, tags</Trans>
                 </span>
               </span>
             </summary>
@@ -469,14 +475,14 @@ export function QuickLogSheet({
       <AppConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title="Discard quick log?"
+        title={t`Discard quick log?`}
         description={
           media.items.some((item) => item.status === "done")
-            ? "The photos you added stay as a moment. The note and anything else is discarded."
-            : "This quick log won't be saved."
+            ? t`The photos you added stay as a moment. The note and anything else is discarded.`
+            : t`This quick log won't be saved.`
         }
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        confirmLabel={t`Discard`}
+        cancelLabel={t`Keep editing`}
         destructive
         onConfirm={finalizeDiscard}
       />

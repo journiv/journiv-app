@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { JOURNAL_COLORS } from "./journalColors";
 
 /**
@@ -33,5 +34,6 @@ export function argbFromHex(hex: string): number | null {
  */
 export const ENTITY_COLOR_PRESETS: ReadonlyArray<{
   hex: string;
-  label: string;
+  /** Translate where it is shown. */
+  label: MessageDescriptor;
 }> = JOURNAL_COLORS.map((color) => ({ hex: color.value, label: color.label }));

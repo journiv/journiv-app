@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 import { uuid } from "../../lib/uuid";
@@ -150,7 +152,9 @@ export function useQuickLogMedia({
       const momentId = await ensureMoment();
       if (generation !== cancellationGeneration.current) return;
       if (!momentId) {
-        setError("Couldn't prepare this moment for media. Try again.");
+        setError(
+          i18n._(msg`Couldn't prepare this moment for media. Try again.`),
+        );
         return;
       }
       const queued: QuickLogMediaItem[] = files.map((file) => {

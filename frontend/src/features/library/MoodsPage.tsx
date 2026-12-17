@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -1024,7 +1025,7 @@ function MoodFormDialog({
                     checked={color.toLowerCase() === preset.hex.toLowerCase()}
                     onChange={() => setColor(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useState } from "react";
 import type { JournalResponse } from "../../api/generated/types.gen";
 import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
@@ -28,6 +29,7 @@ export function DeleteJournalDialog({
   deleting: boolean;
   failed: boolean;
 }) {
+  const { t } = useLingui();
   const inputId = useId();
   const [confirmText, setConfirmText] = useState("");
   useEffect(() => {
@@ -42,13 +44,13 @@ export function DeleteJournalDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete “${journal.title}”?`}
-      description="Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
+      title={t`Delete “${journal.title}”?`}
+      description={t`Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone.`}
       size="md"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="button"
@@ -58,7 +60,7 @@ export function DeleteJournalDialog({
               void onConfirm();
             }}
           >
-            {deleting ? "Deleting…" : "Delete journal"}
+            {deleting ? t`Deleting…` : t`Delete journal`}
           </Button>
         </>
       }
@@ -69,11 +71,13 @@ export function DeleteJournalDialog({
           onClick={onArchiveInstead}
           disabled={deleting}
         >
-          Archive instead
+          <Trans>Archive instead</Trans>
         </Button>
 
         <Label htmlFor={inputId}>
-          Type <strong>{journal.title}</strong> to confirm
+          <Trans>
+            Type <strong>{journal.title}</strong> to confirm
+          </Trans>
         </Label>
         <Input
           id={inputId}
@@ -84,7 +88,7 @@ export function DeleteJournalDialog({
 
         {failed && (
           <p className="text-sm text-destructive" role="alert">
-            The journal couldn’t be deleted. Try again.
+            <Trans>The journal couldn’t be deleted. Try again.</Trans>
           </p>
         )}
       </div>

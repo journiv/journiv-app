@@ -3,7 +3,9 @@
  * viewer's. `logged_date_tz` is the authoritative local calendar day and is what
  * the Timeline groups by. See DESIGN.md "Time and grouping".
  */
+import { t } from "@lingui/core/macro";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { formatLocale } from "../app/i18n/i18n";
 
 const viewerTimezone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -91,13 +93,13 @@ function dateTimeFormatter(
   const stableOptions = Object.entries(options).sort(([left], [right]) =>
     left.localeCompare(right),
   );
-  const key = JSON.stringify([timezone, stableOptions]);
+  const locale = formatLocale();
+  const key = JSON.stringify([locale ?? "", timezone, stableOptions]);
   let formatter = formatterCache.get(key);
   if (!formatter) {
-    // Every current caller uses the runtime-default locale (`undefined`), which
-    // is constant for the life of the page. If this helper gains an explicit
-    // locale parameter, that locale must become part of the cache key too.
-    formatter = new Intl.DateTimeFormat(undefined, {
+    // The locale follows the interface language (formatLocale), so it is
+    // part of the cache key.
+    formatter = new Intl.DateTimeFormat(locale, {
       ...options,
       timeZone: timezone,
     });
@@ -141,7 +143,7 @@ export function formatDayMedium(utc: string, timezone: string) {
  * have no timezone of their own, so the ambiguity rules in docs/domain/moments.md do not apply.
  */
 export function formatDateMedium(utc: string) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -181,12 +183,37 @@ export function dayGroupLabel(
   const viewer = viewerTimezone();
   const today = todayInTimezone(viewer, now);
   if (loggedTimezone === viewer) {
-    if (loggedDateTz === today) return "Today";
-    if (loggedDateTz === shiftIsoDate(today, -1)) return "Yesterday";
+    if (loggedDateTz === today) return t`Today`;
+    if (loggedDateTz === shiftIsoDate(today, -1)) return t`Yesterday`;
   }
   const thisYear = Number(today.slice(0, 4));
   const momentYear = Number(loggedDateTz.slice(0, 4));
   return momentYear === thisYear
     ? formatDayMedium(loggedAtUtc, loggedTimezone)
     : formatDayLong(loggedAtUtc, loggedTimezone);
+}
+
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 60 * 60_000],
+  ["month", 30 * 24 * 60 * 60_000],
+  ["day", 24 * 60 * 60_000],
+  ["hour", 60 * 60_000],
+  ["minute", 60_000],
+];
+
+/**
+ * How long ago (or until) `then` is, in the interface language: "5 minutes
+ * ago", "vor 5 Minuten". Under a minute is "less than a minute ago" (a
+ * past time; the offline bar only shows past syncs).
+ */
+export function formatRelativeTime(then: number, now = Date.now()): string {
+  const format = new Intl.RelativeTimeFormat(formatLocale(), {
+    numeric: "auto",
+  });
+  const elapsed = then - now;
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (Math.abs(elapsed) >= size)
+      return format.format(Math.round(elapsed / size), unit);
+  }
+  return t`less than a minute ago`;
 }

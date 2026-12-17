@@ -688,6 +688,9 @@ language is one file, `frontend/src/locales/<code>.po`: every entry is the
 English text (`msgid`) and its translation (`msgstr`). Anything left empty shows
 in English.
 
+**German** (`de.po`) is in progress and not offered yet. Its first draft
+uses the informal "du"; corrections from native speakers are very welcome.
+
 **To improve a language that exists:** edit its `.po` file, fill in or correct
 the `msgstr` lines, and keep placeholders such as `{count}` exactly as they
 are. Then run `npm run i18n:extract` in `frontend/`: it puts the file back in
@@ -697,7 +700,8 @@ rejects). Open a pull request with the result.
 **To add a language:** open an issue or a pull request that adds its code to
 `locales` in `frontend/lingui.config.ts` and to `LANGUAGES` in
 `frontend/src/app/i18n/languages.ts`, then run `npm run i18n:extract` in
-`frontend/` to create the file.
+`frontend/` to create the file. For the date picker, also add the language to
+`DAY_PICKER_LOCALES` in `frontend/src/features/editor/LocalizedCalendar.tsx`.
 
 To try a translation, run the frontend (`npm run dev` in `frontend/`) and pick
 the language in Settings → Appearance → Language.

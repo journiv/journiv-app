@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import type { MomentResponse } from "../api/generated/types.gen";
 
 /**
@@ -40,12 +42,6 @@ export function momentLeadText(moment: MomentResponse): string | null {
   return moment.entry?.content_plain_text?.trim() || null;
 }
 
-const MEDIA_NOUNS = {
-  image: ["photo", "photos"],
-  video: ["video", "videos"],
-  audio: ["audio clip", "audio clips"],
-} as const;
-
 /**
  * Counts are type-aware: not every attachment is a photo. When the Moment
  * carries more than one kind — or when the thumbnail list is unavailable so the
@@ -57,12 +53,17 @@ export function mediaCountLabel(moment: MomentResponse): string | null {
   if (count === 0) return null;
   const kinds = new Set((moment.media ?? []).map((item) => item.media_type));
   const only = kinds.size === 1 ? [...kinds][0] : null;
-  const nouns =
-    only && only in MEDIA_NOUNS
-      ? MEDIA_NOUNS[only as keyof typeof MEDIA_NOUNS]
-      : null;
-  const [singular, plural] = nouns ?? ["item", "items"];
-  return `${count} ${count === 1 ? singular : plural}`;
+  // Whole messages per kind, so each language picks its own plural forms.
+  switch (only) {
+    case "image":
+      return plural(count, { one: "# photo", other: "# photos" });
+    case "video":
+      return plural(count, { one: "# video", other: "# videos" });
+    case "audio":
+      return plural(count, { one: "# audio clip", other: "# audio clips" });
+    default:
+      return plural(count, { one: "# item", other: "# items" });
+  }
 }
 
 export type MomentLeadMedia =
@@ -109,9 +110,9 @@ export function momentKindLabel(
   moment: MomentResponse,
   kind = momentKind(moment),
 ): string | null {
-  if (kind === "note-only") return "Note";
+  if (kind === "note-only") return i18n._(msg`Note`);
   if (kind === "media-only") return mediaCountLabel(moment);
-  if (kind === "marker-only") return "No writing yet";
+  if (kind === "marker-only") return i18n._(msg`No writing yet`);
   return null;
 }
 

@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Link,
   useMatchRoute,
@@ -28,25 +31,22 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { signOut } from "../../api/auth/session";
 import type {
   JournalResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
-import { signOut } from "../../api/auth/session";
 import { useBootMode } from "../../app/offline/offlineMode";
-import { useTheme, type ThemeMode } from "../../app/theme";
+import { type ThemeMode, useTheme } from "../../app/theme";
+import { BrandMark } from "../../components/journiv/BrandMark";
+import { JournalDot } from "../../components/journiv/JournalBadge";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { BrandMark } from "../../components/journiv/BrandMark";
-import { JournalDot } from "../../components/journiv/JournalBadge";
+import { cx } from "../../lib/cx";
 import { groupJournals } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
-import { cx } from "../../lib/cx";
 import { startOidcLogout } from "../auth/oidc";
 import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
@@ -259,7 +259,7 @@ export function AppSidebar({
           ) : (
             <div className="jv-nav__account-text">
               <span className="jv-label jv-truncate">
-                {user?.name || "Journiv"}
+                {user?.name || t`Journiv`}
               </span>
               <span className="jv-caption jv-truncate">{user?.email}</span>
             </div>

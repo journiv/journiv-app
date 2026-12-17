@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type {
   ActivityResponse,
   MomentResponse,
@@ -31,6 +32,7 @@ export function MomentChips({
    *  does — a chip you are editing is not a navigation target. */
   scopeLinks?: boolean;
 }) {
+  const { t } = useLingui();
   const people = moment?.people ?? [];
   const tags = moment?.tags ?? [];
   // `mood_activity` can hold more than one link per activity (a Daylio-import
@@ -49,7 +51,7 @@ export function MomentChips({
   return (
     <div className={cx("jv-moment-chips", className)}>
       {people.length > 0 && (
-        <section className="jv-moment-chips__row" aria-label="People">
+        <section className="jv-moment-chips__row" aria-label={t`People`}>
           {people.map((person) => (
             <PersonChip
               key={person.id}
@@ -60,7 +62,7 @@ export function MomentChips({
         </section>
       )}
       {activities.length > 0 && (
-        <section className="jv-moment-chips__row" aria-label="Activities">
+        <section className="jv-moment-chips__row" aria-label={t`Activities`}>
           {activities.map((activity) => (
             <ActivityChip
               key={activity.id}
@@ -71,7 +73,7 @@ export function MomentChips({
         </section>
       )}
       {tags.length > 0 && (
-        <section className="jv-moment-chips__row" aria-label="Tags">
+        <section className="jv-moment-chips__row" aria-label={t`Tags`}>
           {tags.map((tag) => (
             <TagChip
               key={tag.id}
