@@ -1,13 +1,20 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { COLOR_VAR_SET, hasPartialBrandPair, type ThemeTokens } from "./types";
 
 export type ParseResult = {
   light: ThemeTokens;
   dark: ThemeTokens;
-  /** Human-readable notes for declarations that were dropped. */
-  notes: string[];
+  /** Notes for declarations that were dropped. Translate where shown. */
+  notes: MessageDescriptor[];
 };
 
-export class ThemeParseError extends Error {}
+/** `description` is the message to show, translated where it is shown. */
+export class ThemeParseError extends Error {
+  constructor(readonly description: MessageDescriptor) {
+    super("No recognised theme variables found");
+  }
+}
 
 /** Selectors we read light-mode tokens from. */
 const LIGHT_SELECTORS = new Set([":root", "html", ":host", "*"]);
@@ -161,7 +168,11 @@ export function isSafeThemeValue(value: string): boolean {
   return true;
 }
 
-function readTokens(body: string, into: ThemeTokens, notes: string[]): void {
+function readTokens(
+  body: string,
+  into: ThemeTokens,
+  notes: MessageDescriptor[],
+): void {
   for (const decl of splitDeclarations(body)) {
     const idx = decl.indexOf(":");
     if (idx < 0) continue;
@@ -170,12 +181,12 @@ function readTokens(body: string, into: ThemeTokens, notes: string[]): void {
     if (!rawName.startsWith("--")) continue;
     const name = rawName.slice(2);
     if (/^font(-|$)/.test(name)) {
-      notes.push(`Ignored --${name}: set fonts with the font pickers.`);
+      notes.push(msg`Ignored --${name}: set fonts with the font pickers.`);
       continue;
     }
     if (!COLOR_VAR_SET.has(name)) continue; // unknown var — silently skip
     if (!isSafeThemeValue(rawValue)) {
-      notes.push(`Dropped --${name}: unsupported value.`);
+      notes.push(msg`Dropped --${name}: unsupported value.`);
       continue;
     }
     into[name as keyof ThemeTokens] = rawValue;
@@ -188,7 +199,7 @@ function walk(
   blocks: Block[],
   light: ThemeTokens,
   dark: ThemeTokens,
-  notes: string[],
+  notes: MessageDescriptor[],
 ): void {
   for (const { prelude, body } of blocks) {
     if (prelude.startsWith("@")) {
@@ -220,7 +231,7 @@ export function parseThemeCss(input: string): ParseResult {
   const css = stripComments(input ?? "");
   const light: ThemeTokens = {};
   const dark: ThemeTokens = {};
-  const notes: string[] = [];
+  const notes: MessageDescriptor[] = [];
 
   walk(topLevelBlocks(css), light, dark, notes);
 
@@ -229,7 +240,11 @@ export function parseThemeCss(input: string): ParseResult {
     ["dark", dark],
   ] as const) {
     if (hasPartialBrandPair(tokens)) {
-      notes.push(`Ignored partial --brand pair in ${mode} mode.`);
+      notes.push(
+        mode === "light"
+          ? msg`Ignored partial --brand pair in light mode.`
+          : msg`Ignored partial --brand pair in dark mode.`,
+      );
       delete tokens.brand;
       delete tokens["brand-foreground"];
     }
@@ -237,7 +252,7 @@ export function parseThemeCss(input: string): ParseResult {
 
   if (Object.keys(light).length === 0 && Object.keys(dark).length === 0) {
     throw new ThemeParseError(
-      "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block.",
+      msg`No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block.`,
     );
   }
   return { light, dark, notes };

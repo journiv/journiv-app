@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { signOut } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
@@ -20,6 +21,7 @@ const DELETE_CONFIRMATION = "DELETE";
  * clears its session after receiving a successful deletion response.
  */
 export function AccountDeletionSection() {
+  const { t } = useLingui();
   const inputId = useId();
   const shouldAutoFocus = useOverlayAutoFocus();
   const [open, setOpen] = useState(false);
@@ -48,7 +50,7 @@ export function AccountDeletionSection() {
       // A failed response is not proof the account survived; the backend may
       // have completed deletion before an infrastructure failure was reported.
       setFailure(
-        "We couldn’t confirm that your account was deleted. Try signing in again before retrying.",
+        t`We couldn’t confirm that your account was deleted. Try signing in again before retrying.`,
       );
     } finally {
       setDeleting(false);
@@ -58,29 +60,31 @@ export function AccountDeletionSection() {
   return (
     <>
       <SettingsSection
-        title="Delete account"
-        intro="Permanently remove your account and everything stored in Journiv."
+        title={t`Delete account`}
+        intro={t`Permanently remove your account and everything stored in Journiv.`}
         footer={
           <Button
             type="button"
             variant="destructive"
             onClick={() => setOpen(true)}
           >
-            Delete account
+            <Trans>Delete account</Trans>
           </Button>
         }
       >
         <p className="jv-body text-muted-foreground">
-          This deletes your journals, entries, media, tags, moods, prompts, and
-          settings. This action cannot be undone.
+          <Trans>
+            This deletes your journals, entries, media, tags, moods, prompts,
+            and settings. This action cannot be undone.
+          </Trans>
         </p>
       </SettingsSection>
 
       <AppAdaptiveDialog
         open={open}
         onOpenChange={close}
-        title="Delete your account?"
-        description="This permanently deletes your Journiv account and everything stored in it. This action cannot be undone."
+        title={t`Delete your account?`}
+        description={t`This permanently deletes your Journiv account and everything stored in it. This action cannot be undone.`}
         size="md"
         dismissible={!deleting}
         footer={
@@ -91,7 +95,7 @@ export function AccountDeletionSection() {
               disabled={deleting}
               onClick={() => close(false)}
             >
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <Button
               type="button"
@@ -102,14 +106,16 @@ export function AccountDeletionSection() {
               {deleting && (
                 <Spinner data-icon="inline-start" aria-hidden="true" />
               )}
-              {deleting ? "Deleting…" : "Delete account"}
+              {deleting ? t`Deleting…` : t`Delete account`}
             </Button>
           </>
         }
       >
         <Field>
           <FieldLabel htmlFor={inputId}>
-            Type <strong>{DELETE_CONFIRMATION}</strong> to confirm
+            <Trans>
+              Type <strong>{DELETE_CONFIRMATION}</strong> to confirm
+            </Trans>
           </FieldLabel>
           <Input
             id={inputId}

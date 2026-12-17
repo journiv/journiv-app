@@ -1,22 +1,72 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { JobStatus } from "../../../api/generated/types.gen";
+import { formatNumber } from "../../../app/i18n/i18n";
 
 type ResultData = { [key: string]: unknown } | undefined;
 
-const CREATED_FIELDS: Array<[key: string, one: string, many: string]> = [
-  ["entries_created", "entry", "entries"],
-  ["journals_created", "journal", "journals"],
-  ["moments_created", "moment", "moments"],
-  ["media_files_imported", "media file", "media files"],
-  ["tags_created", "tag", "tags"],
-  ["people_created", "person", "people"],
-  ["moods_created", "mood", "moods"],
-  ["activities_created", "activity", "activities"],
-  ["goals_created", "goal", "goals"],
+/** A whole plural message per kind; `n` is the count, formatted. */
+type CountText = (count: number, n: string) => string;
+
+const CREATED_FIELDS: Array<[key: string, text: CountText]> = [
+  [
+    "entries_created",
+    (count, n) => plural(count, { one: `${n} entry`, other: `${n} entries` }),
+  ],
+  [
+    "journals_created",
+    (count, n) =>
+      plural(count, { one: `${n} journal`, other: `${n} journals` }),
+  ],
+  [
+    "moments_created",
+    (count, n) => plural(count, { one: `${n} moment`, other: `${n} moments` }),
+  ],
+  [
+    "media_files_imported",
+    (count, n) =>
+      plural(count, { one: `${n} media file`, other: `${n} media files` }),
+  ],
+  [
+    "tags_created",
+    (count, n) => plural(count, { one: `${n} tag`, other: `${n} tags` }),
+  ],
+  [
+    "people_created",
+    (count, n) => plural(count, { one: `${n} person`, other: `${n} people` }),
+  ],
+  [
+    "moods_created",
+    (count, n) => plural(count, { one: `${n} mood`, other: `${n} moods` }),
+  ],
+  [
+    "activities_created",
+    (count, n) =>
+      plural(count, { one: `${n} activity`, other: `${n} activities` }),
+  ],
+  [
+    "goals_created",
+    (count, n) => plural(count, { one: `${n} goal`, other: `${n} goals` }),
+  ],
 ];
 
-const SKIPPED_FIELDS: Array<[key: string, one: string, many: string]> = [
-  ["entries_skipped", "entry skipped", "entries skipped"],
-  ["media_files_skipped", "media file skipped", "media files skipped"],
+const SKIPPED_FIELDS: Array<[key: string, text: CountText]> = [
+  [
+    "entries_skipped",
+    (count, n) =>
+      plural(count, {
+        one: `${n} entry skipped`,
+        other: `${n} entries skipped`,
+      }),
+  ],
+  [
+    "media_files_skipped",
+    (count, n) =>
+      plural(count, {
+        one: `${n} media file skipped`,
+        other: `${n} media files skipped`,
+      }),
+  ],
 ];
 
 function num(value: unknown): number {
@@ -26,10 +76,10 @@ function num(value: unknown): number {
 
 function line(data: ResultData, fields: typeof CREATED_FIELDS): string[] {
   return fields
-    .map(([key, one, many]) => {
+    .map(([key, text]) => {
       const n = num(data?.[key]);
       if (n <= 0) return null;
-      return `${n.toLocaleString()} ${n === 1 ? one : many}`;
+      return text(n, formatNumber(n));
     })
     .filter((v): v is string => v !== null);
 }
@@ -52,6 +102,7 @@ export function ImportResultSummary({
   processed: number;
   total: number;
 }) {
+  const { t } = useLingui();
   const created = line(resultData, CREATED_FIELDS);
   const skipped = line(resultData, SKIPPED_FIELDS);
   const categories = (resultData?.warning_categories ?? {}) as Record<
@@ -70,8 +121,8 @@ export function ImportResultSummary({
     <div className="jv-backup-result" role="status">
       <p className="jv-backup-result__headline">
         {status === "partial"
-          ? "Import finished — some items were skipped."
-          : "Import complete."}
+          ? t`Import finished — some items were skipped.`
+          : t`Import complete.`}
       </p>
 
       {created.length > 0 ? (
@@ -82,8 +133,9 @@ export function ImportResultSummary({
         </ul>
       ) : (
         <p className="jv-caption">
-          {processed.toLocaleString()} of {total.toLocaleString()} items
-          processed.
+          <Trans>
+            {formatNumber(processed)} of {formatNumber(total)} items processed.
+          </Trans>
         </p>
       )}
 
@@ -94,14 +146,16 @@ export function ImportResultSummary({
       {warningCount > 0 ? (
         <details className="jv-backup-warnings">
           <summary>
-            View {warningCount.toLocaleString()}{" "}
-            {warningCount === 1 ? "warning" : "warnings"}
+            {plural(warningCount, {
+              one: `View ${formatNumber(warningCount)} warning`,
+              other: `View ${formatNumber(warningCount)} warnings`,
+            })}
           </summary>
           {categoryEntries.length > 0 ? (
             <ul className="jv-backup-warnings__categories">
               {categoryEntries.map(([label, count]) => (
                 <li key={label}>
-                  {label} — {num(count).toLocaleString()}
+                  {label} — {formatNumber(num(count))}
                 </li>
               ))}
             </ul>
@@ -113,7 +167,9 @@ export function ImportResultSummary({
               ))}
               {uniqueMessages.length > 100 ? (
                 <li className="jv-caption">
-                  … and {(uniqueMessages.length - 100).toLocaleString()} more.
+                  <Trans>
+                    … and {formatNumber(uniqueMessages.length - 100)} more.
+                  </Trans>
                 </li>
               ) : null}
             </ul>

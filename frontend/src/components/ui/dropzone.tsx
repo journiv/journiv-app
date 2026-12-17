@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { UploadIcon, XIcon } from "lucide-react";
 import type * as React from "react";
 import { useRef, useState } from "react";
@@ -119,7 +120,10 @@ export function Dropzone({
     >
       <UploadIcon aria-hidden="true" className="size-5 text-muted-foreground" />
       <span className="text-sm">
-        Drop a file here or <span className="text-brand underline">browse</span>
+        <Trans>
+          Drop a file here or{" "}
+          <span className="text-brand underline">browse</span>
+        </Trans>
       </span>
       {hint ? (
         <span className="text-xs text-muted-foreground">{hint}</span>

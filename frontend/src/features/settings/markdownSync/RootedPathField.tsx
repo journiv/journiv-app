@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CheckIcon } from "lucide-react";
 import { FieldError } from "../../../components/ui/field";
 import {
@@ -31,12 +32,15 @@ export function RootedPathField({
   error?: string;
   touched?: boolean;
 }) {
+  const { t } = useLingui();
   const invalid = Boolean(touched && error);
   return (
     <div className="jv-rooted-path-field">
       <InputGroup>
         <InputGroupAddon>
-          <InputGroupText>Sync folder /</InputGroupText>
+          <InputGroupText>
+            <Trans>Sync folder /</Trans>
+          </InputGroupText>
         </InputGroupAddon>
         <InputGroupInput
           id={id}
@@ -45,7 +49,7 @@ export function RootedPathField({
           aria-invalid={invalid}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
-          placeholder="ObsidianVault/Journiv"
+          placeholder={t`ObsidianVault/Journiv`}
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
@@ -57,7 +61,7 @@ export function RootedPathField({
       ) : value.trim() && !error ? (
         <p className="jv-rooted-path-field__ok">
           <CheckIcon aria-hidden="true" size={14} />
-          Inside the allowed folder
+          <Trans>Inside the allowed folder</Trans>
         </p>
       ) : null}
     </div>
