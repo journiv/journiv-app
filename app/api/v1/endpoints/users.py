@@ -195,6 +195,13 @@ async def delete_current_user(
 
         log_user_action(current_user.email, "Deleted user", request_id="")
 
+        if user_service.vault_files_left_behind:
+            return DeleteResponse(
+                message=(
+                    "User account deleted. Some of its Markdown Sync files could not be removed "
+                    "from the sync folder; the server administrator can remove them."
+                )
+            )
         return DeleteResponse(message="User account deleted successfully")
 
     except Exception as e:

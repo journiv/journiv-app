@@ -6,6 +6,7 @@ import secrets
 import uuid
 from typing import Any, List, Optional, cast
 
+from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.attributes import QueryableAttribute
@@ -13,6 +14,7 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import (
     ConcurrentModificationError,
+    EntryNotDraftError,
     EntryNotFoundError,
     JournalNotFoundError,
     MediaNotFoundError,
@@ -583,13 +585,43 @@ class EntryService:
         log_info(f"Entry updated for user {user_id}: {entry.id}")
         return entry
 
-    def delete_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    def _lock_draft(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Make other requests wait to change this draft until commit.
+
+        Checks `is_draft` in the same statement that takes the lock, so an entry
+        published by another request is never mistaken for a draft. Writes the
+        row without changing it, because SQLite ignores SELECT ... FOR UPDATE.
+        """
+        locked = self.session.execute(
+            update(Entry)
+            .where(
+                col(Entry.id) == entry_id,
+                col(Entry.user_id) == user_id,
+                col(Entry.is_draft).is_(True),
+            )
+            .values(is_draft=Entry.is_draft)
+            .execution_options(synchronize_session=False)
+        )
+        if cast(Any, locked).rowcount == 0:
+            self.session.rollback()
+            # Raises EntryNotFoundError if it was deleted rather than published
+            self._get_owned_entry(entry_id, user_id)
+            raise EntryNotDraftError("Entry is not a draft")
+
+    def delete_entry(
+        self, entry_id: uuid.UUID, user_id: uuid.UUID, draft_only: bool = False
+    ) -> bool:
         """
         Hard delete an entry.
 
         Note: The associated Moment and its context (media, tags, mood, etc.) are NOT deleted.
         This effectively "reverts" a detailed entry back to a "Quick Log" (Moment without Entry).
+
+        With `draft_only`, raises EntryNotDraftError and deletes nothing if the
+        entry is no longer a draft.
         """
+        if draft_only:
+            self._lock_draft(entry_id, user_id)
         entry = self._get_owned_entry(entry_id, user_id)
 
         # Store related IDs before deleting the entry

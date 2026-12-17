@@ -1,11 +1,12 @@
+import { i18n } from "@lingui/core";
 import { ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { type CSSProperties, useId, useState } from "react";
-import { EntityGlyph } from "../../components/journiv/EntityGlyph";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
 } from "../../components/journiv/AppAdaptiveDialog";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
+import { EntityGlyph } from "../../components/journiv/EntityGlyph";
 import { Button } from "../../components/ui/button";
 import {
   Field,
@@ -52,8 +53,9 @@ function countLabel(count: number, singular: string, plural: string) {
  * One dialog, three views: the group list (rename / recolour / delete each,
  * plus New group), the appearance form, and a delete confirmation. Views swap
  * in place — no stacked large modals (docs/features/journals.md). Entity assignment is not
- * edited here: People owns many-to-many membership on each person, while an
- * Activity / Goal / Mood chooses its single optional group in its own form.
+ * edited here: People and Moods own many-to-many membership in their own forms
+ * and group menus, while an Activity / Goal chooses its single optional group
+ * in its own form.
  */
 export function GroupsManagerDialog({
   groups,
@@ -329,7 +331,7 @@ function GroupForm({
                     }
                     onChange={() => setColorHex(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
@@ -361,7 +363,7 @@ function GroupForm({
                     checked={icon === key}
                     onChange={() => setIcon(key)}
                   />
-                  <span className="sr-only">{label}</span>
+                  <span className="sr-only">{i18n._(label)}</span>
                   <Icon size={17} aria-hidden="true" />
                 </label>
               ))}

@@ -4,13 +4,14 @@ Provides comprehensive security headers for the Journiv web application.
 """
 from typing import Optional
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import Request
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.csp_config import get_csp_config
 
 
-class CSPMiddleware(BaseHTTPMiddleware):
+class CSPMiddleware:
     """
     Content Security Policy middleware for FastAPI.
 
@@ -18,18 +19,21 @@ class CSPMiddleware(BaseHTTPMiddleware):
     - Content Security Policy (CSP)
     - Other security headers (HSTS, X-Frame-Options, etc.)
     - Environment-specific configurations
+
+    This is plain ASGI middleware. Starlette's BaseHTTPMiddleware raises "No
+    response returned" when a client disconnects before a file starts sending.
     """
 
     def __init__(
         self,
-        app,
+        app: ASGIApp,
         environment: str = "development",
         enable_csp: bool = True,
         enable_hsts: bool = True,
         enable_csp_reporting: bool = False,
         csp_report_uri: Optional[str] = None,
     ):
-        super().__init__(app)
+        self.app = app
         self.environment = environment
         self.csp_config = get_csp_config(environment)
 
@@ -43,16 +47,23 @@ class CSPMiddleware(BaseHTTPMiddleware):
         if csp_report_uri is not None:
             self.csp_config._config["csp_report_uri"] = csp_report_uri
 
-    async def dispatch(self, request: Request, call_next):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Process request and add security headers."""
-        response = await call_next(request)
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        # Add security headers
-        self._add_security_headers(request, response)
+        request = Request(scope)
 
-        return response
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", [])
+                self._add_security_headers(request, MutableHeaders(scope=message))
+            await send(message)
 
-    def _add_security_headers(self, request: Request, response: Response):
+        await self.app(scope, receive, send_with_headers)
+
+    def _add_security_headers(self, request: Request, headers: MutableHeaders) -> None:
         """Add comprehensive security headers to the response."""
 
         # Get base URL for CSP policy
@@ -63,11 +74,22 @@ class CSPMiddleware(BaseHTTPMiddleware):
 
         # Add all security headers
         for header_name, header_value in security_headers.items():
-            response.headers[header_name] = header_value
+            headers[header_name] = header_value
+
+        # Files under /media are user-uploaded. Serve them so they can never run
+        # as script on the app origin (stored XSS), even if a crafted file was
+        # stored before imports were restricted. `sandbox` blocks script on a
+        # direct navigation; `<img>`/`<video>` embedding ignores a response's own
+        # CSP, so inline display still works.
+        if request.url.path.startswith("/media/"):
+            headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+            headers["X-Content-Type-Options"] = "nosniff"
+            headers["X-Frame-Options"] = "DENY"
+            return
 
         # Published embed pages must be frameable by third-party sites.
         if request.url.path.startswith("/pub/") and request.query_params.get("embed") == "1":
-            csp_value = response.headers.get("Content-Security-Policy")
+            csp_value = headers.get("Content-Security-Policy")
             if csp_value:
                 directives = []
                 for directive in csp_value.split(";"):
@@ -76,10 +98,10 @@ class CSPMiddleware(BaseHTTPMiddleware):
                         continue
                     directives.append(normalized)
                 directives.append("frame-ancestors *")
-                response.headers["Content-Security-Policy"] = "; ".join(directives)
+                headers["Content-Security-Policy"] = "; ".join(directives)
 
-            if "X-Frame-Options" in response.headers:
-                del response.headers["X-Frame-Options"]
+            if "X-Frame-Options" in headers:
+                del headers["X-Frame-Options"]
 
 
 def create_csp_middleware(

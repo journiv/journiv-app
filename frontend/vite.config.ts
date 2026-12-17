@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { lingui } from "@lingui/vite-plugin";
 import { VitePWA } from "vite-plugin-pwa";
 import { manifestShortcuts } from "./src/app/pwa/manifestShortcuts.ts";
 
@@ -25,6 +26,10 @@ export default defineConfig(({ mode }) => {
     base: "/",
     plugins: [
       react(),
+      // Compiles Lingui macros and imported .po catalogs
+      // (docs/architecture/i18n.md). A translation with broken syntax fails
+      // the build instead of quietly showing English.
+      lingui({ macroTransform: true, failOnCompileError: true }),
       tailwindcss(),
       VitePWA({
         // We register the worker explicitly in src/app/pwa/registerServiceWorker.ts,
@@ -99,7 +104,19 @@ export default defineConfig(({ mode }) => {
           // Install art, not shell: manifest screenshots are shown once, by
           // the browser's install dialog, while online. They are not worth
           // precaching into the offline shell.
-          globIgnores: ["**/pwa/screenshot-*"],
+          globIgnores: [
+            "**/pwa/screenshot-*",
+            // Atlas (Map) is a Plus, network-only surface: the offline route
+            // guard redirects /atlas to the cached timeline, so precaching
+            // its ~1 MB MapLibre chunk would cost every install for a screen
+            // it can never open offline. Chunk names come from the build
+            // (`atlas-*` is the MapLibre vendor chunk + its stylesheet);
+            // re-check `dist/service-worker.js` if they ever change.
+            // docs/features/pwa.md.
+            "**/atlas-*",
+            "**/Atlas*",
+            "**/maplibre-gl-worker-*",
+          ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           inlineWorkboxRuntime: true,
           cleanupOutdatedCaches: true,
@@ -137,6 +154,13 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+    // maplibre-gl v6's ESM build resolves its tile worker from a computed
+    // `new URL('./maplibre-gl-worker.mjs', import.meta.url)` that Vite's static
+    // analysis cannot see, so the worker is never emitted and the basemap
+    // renders background-only. `src/components/ui/map.tsx` instead imports the
+    // worker with `?worker&url` and calls `maplibregl.setWorkerUrl(...)`; that
+    // worker is an ES module, so the pool must build it as one.
+    worker: { format: "es" },
     resolve: {
       alias: { "@": srcDir },
     },

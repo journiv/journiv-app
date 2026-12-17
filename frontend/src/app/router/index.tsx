@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import {
   createRootRoute,
   createRoute,
@@ -10,19 +13,24 @@ import {
 import { BookOpenText, Compass, Library } from "lucide-react";
 import { Suspense } from "react";
 import { sessionStore } from "../../api/auth/session";
-import { getBootMode } from "../offline/offlineMode";
-import { StatusView } from "../../components/journiv/StatusView";
 import {
   DetailPaneFallback,
   ListPaneFallback,
   WorkspacePaneFallback,
 } from "../../components/journiv/RouteFallback";
+import { StatusView } from "../../components/journiv/StatusView";
+import {
+  validateAtlasSearch,
+  validatePlaceDetailSearch,
+} from "../../features/atlas/atlasSearch";
 import { LoginPage } from "../../features/auth/LoginPage";
 import { OidcFinishPage } from "../../features/auth/OidcFinishPage";
-import { SignUpPage } from "../../features/auth/SignUpPage";
 import { safeReturnTo } from "../../features/auth/returnTo";
+import { SignUpPage } from "../../features/auth/SignUpPage";
 import { AppShell } from "../../features/shell/AppShell";
 import { Workspace } from "../../features/shell/Workspace";
+import { getBootMode } from "../offline/offlineMode";
+import { crossFadePageChanges } from "./pageTransition";
 
 /**
  * `lazyRouteComponent` (not plain `React.lazy`) wraps every route-level chunk:
@@ -76,35 +84,49 @@ const InsightsPage = lazyRouteComponent(
   () => import("../../features/insights/InsightsPage"),
   "InsightsPage",
 );
+const AtlasPage = lazyRouteComponent(
+  () => import("../../features/atlas/AtlasPage"),
+  "AtlasPage",
+);
+const AtlasPlaceDetailPage = lazyRouteComponent(
+  () => import("../../features/atlas/AtlasPlaceDetailPage"),
+  "AtlasPlaceDetailPage",
+);
 const PromptLibraryPage = lazyRouteComponent(
   () => import("../../features/prompts/PromptLibraryPage"),
   "PromptLibraryPage",
 );
+const DraftsPage = lazyRouteComponent(
+  () => import("../../features/drafts/DraftsPage"),
+  "DraftsPage",
+);
 
 function NothingSelected() {
+  const { t } = useLingui();
   return (
     <div className="jv-pane-status">
       <StatusView
         icon={<BookOpenText size={22} />}
-        title="Nothing selected"
-        description="Choose a moment from the timeline to read it."
+        title={t`Nothing selected`}
+        description={t`Choose a moment from the timeline to read it.`}
       />
     </div>
   );
 }
 
 function JournalsIndex() {
+  const { t } = useLingui();
   return (
     <>
-      <Suspense fallback={<ListPaneFallback label="Loading journals…" />}>
+      <Suspense fallback={<ListPaneFallback label={t`Loading journals…`} />}>
         <JournalsPage />
       </Suspense>
-      <section className="jv-shell__page" aria-label="Journal detail">
+      <section className="jv-shell__page" aria-label={t`Journal detail`}>
         <div className="jv-pane-status">
           <StatusView
             icon={<Library size={22} />}
-            title="Your journals"
-            description="Open a journal to browse its moments, or create a new one."
+            title={t`Your journals`}
+            description={t`Open a journal to browse its moments, or create a new one.`}
           />
         </div>
       </section>
@@ -129,9 +151,10 @@ function SettingsBackground() {
 }
 
 function ReaderDetail() {
+  const { t } = useLingui();
   return (
     <Workspace>
-      <Suspense fallback={<DetailPaneFallback label="Loading entry…" />}>
+      <Suspense fallback={<DetailPaneFallback label={t`Loading entry…`} />}>
         <ReaderPage />
       </Suspense>
     </Workspace>
@@ -140,9 +163,10 @@ function ReaderDetail() {
 ReaderDetail.preload = ReaderPage.preload;
 
 function EditorDetail() {
+  const { t } = useLingui();
   return (
     <Workspace>
-      <Suspense fallback={<DetailPaneFallback label="Loading editor…" />}>
+      <Suspense fallback={<DetailPaneFallback label={t`Loading editor…`} />}>
         <EntryEditorPage />
       </Suspense>
     </Workspace>
@@ -223,12 +247,15 @@ const readerSearch = (
  */
 const editorSearch = (
   search: Record<string, unknown>,
-): { q: string; draft?: string; prompt?: string } => ({
+): { q: string; draft?: string; prompt?: string; fromDrafts?: true } => ({
   ...timelineSearch(search),
   draft:
     typeof search.draft === "string" && UUID.test(search.draft)
       ? search.draft
       : undefined,
+  // Set by the Drafts page. The draft was there before this session, so Cancel
+  // must not delete it (docs/features/drafts.md).
+  fromDrafts: search.fromDrafts === true || undefined,
   // A prompt to start the entry from (docs/features/prompts.md). The id becomes
   // a query key and, on save, the Moment's `prompt_id`, so it is shape-checked
   // for the same reason `draft` is.
@@ -263,8 +290,10 @@ const rootRoute = createRootRoute({
     <main className="jv-route-not-found">
       <StatusView
         icon={<Compass size={22} />}
-        title="Page not found"
-        description="The Journiv page you requested does not exist."
+        title={i18n._(msg`Page not found`)}
+        description={i18n._(
+          msg`The Journiv page you requested does not exist.`,
+        )}
       />
     </main>
   ),
@@ -462,8 +491,9 @@ const settingsTagsRedirectRoute = createRoute({
  *  not open a third pane (docs/features/library.md). So neither route carries `detailPane`
  *  and each renders one component. */
 function TagsRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Tags…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Tags…`} />}>
       <TagsPage />
     </Suspense>
   );
@@ -476,8 +506,9 @@ const libraryTagsRoute = createRoute({
   component: TagsRoute,
 });
 function TagDetailRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading tag…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading tag…`} />}>
       <TagDetailPage />
     </Suspense>
   );
@@ -488,6 +519,23 @@ const libraryTagRoute = createRoute({
   path: "/library/tags/$tagId",
   validateSearch: timelineSearch,
   component: TagDetailRoute,
+});
+/** Drafts uses the same wide one-component workspace as Library; opening one
+ *  goes to the ordinary editor route (docs/features/drafts.md). */
+function DraftsRoute() {
+  const { t } = useLingui();
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Drafts…`} />}>
+      <DraftsPage />
+    </Suspense>
+  );
+}
+DraftsRoute.preload = DraftsPage.preload;
+const draftsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/drafts",
+  validateSearch: timelineSearch,
+  component: DraftsRoute,
 });
 /** Insights is a wide analysis workspace like Library, but read-only: one
  *  component, no detail pane, no `Workspace`. `tab` selects the Overview / Mood /
@@ -513,8 +561,9 @@ const promptLibrarySearch = (
   tab: search.tab === "insights" ? "insights" : "discover",
 });
 function InsightsRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Insights…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Insights…`} />}>
       <InsightsPage />
     </Suspense>
   );
@@ -526,12 +575,49 @@ const insightsRoute = createRoute({
   validateSearch: insightsSearch,
   component: InsightsRoute,
 });
+/** Atlas (Map) — a Journiv Plus surface, and a wide Library-style workspace:
+ *  one component, no detail pane. Selecting a Moment routes to the ordinary
+ *  Reader; the map camera and filters ride in the URL (docs/features/atlas.md). */
+function AtlasRoute() {
+  const { t } = useLingui();
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Map…`} />}>
+      <AtlasPage />
+    </Suspense>
+  );
+}
+AtlasRoute.preload = AtlasPage.preload;
+const atlasRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/atlas",
+  validateSearch: validateAtlasSearch,
+  component: AtlasRoute,
+});
+/** One place opened up — a wide pushed detail like Tag detail, not a third
+ *  pane. Carries only the shared journal + date filters so the server can
+ *  re-resolve the opaque place key (docs/features/atlas.md). */
+function AtlasPlaceDetailRoute() {
+  const { t } = useLingui();
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading place…`} />}>
+      <AtlasPlaceDetailPage />
+    </Suspense>
+  );
+}
+AtlasPlaceDetailRoute.preload = AtlasPlaceDetailPage.preload;
+const atlasPlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/atlas/places/$placeKey",
+  validateSearch: validatePlaceDetailSearch,
+  component: AtlasPlaceDetailRoute,
+});
 /** The prompt library is a wide Library-style workspace: one component, no
  *  detail pane. Choosing a prompt opens `/timeline/new?prompt=` rather than a
  *  third pane (docs/features/prompts.md). */
 function PromptLibraryRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Prompts…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Prompts…`} />}>
       <PromptLibraryPage />
     </Suspense>
   );
@@ -544,8 +630,9 @@ const libraryPromptsRoute = createRoute({
   component: PromptLibraryRoute,
 });
 function PeopleRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading People…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading People…`} />}>
       <PeoplePage />
     </Suspense>
   );
@@ -558,8 +645,9 @@ const settingsPeopleRoute = createRoute({
   component: PeopleRoute,
 });
 function MoodsRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Moods…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Moods…`} />}>
       <MoodsPage />
     </Suspense>
   );
@@ -572,8 +660,11 @@ const settingsMoodsRoute = createRoute({
   component: MoodsRoute,
 });
 function ActivitiesRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Activities…" />}>
+    <Suspense
+      fallback={<WorkspacePaneFallback label={t`Loading Activities…`} />}
+    >
       <ActivitiesPage />
     </Suspense>
   );
@@ -586,8 +677,9 @@ const settingsActivitiesRoute = createRoute({
   component: ActivitiesRoute,
 });
 function GoalsRoute() {
+  const { t } = useLingui();
   return (
-    <Suspense fallback={<WorkspacePaneFallback label="Loading Goals…" />}>
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading Goals…`} />}>
       <GoalsPage />
     </Suspense>
   );
@@ -635,6 +727,13 @@ const settingsExportRoute = createRoute({
   path: "/settings/data/export",
   validateSearch: timelineSearch,
   staticData: { settings: "export" },
+  component: SettingsBackground,
+});
+const settingsMarkdownSyncRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/settings/data/markdown-sync",
+  validateSearch: timelineSearch,
+  staticData: { settings: "markdownSync" },
   component: SettingsBackground,
 });
 const settingsHelpRoute = createRoute({
@@ -710,6 +809,9 @@ const routeTree = rootRoute.addChildren([
     libraryTagRoute,
     libraryPromptsRoute,
     insightsRoute,
+    atlasRoute,
+    atlasPlaceRoute,
+    draftsRoute,
     settingsPeopleRoute,
     settingsMoodsRoute,
     settingsActivitiesRoute,
@@ -718,6 +820,7 @@ const routeTree = rootRoute.addChildren([
     settingsIntegrationProviderRoute,
     settingsImportRoute,
     settingsExportRoute,
+    settingsMarkdownSyncRoute,
     settingsHelpRoute,
     settingsAboutRoute,
     journalsIndexRoute,
@@ -728,11 +831,13 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     defaultPreload: "intent",
     ...(history ? { history } : {}),
   });
+  crossFadePageChanges(router);
+  return router;
 }
 
 export const router = createAppRouter();
@@ -755,6 +860,7 @@ declare module "@tanstack/react-router" {
       | "integrations"
       | "import"
       | "export"
+      | "markdownSync"
       | "help"
       | "about";
   }

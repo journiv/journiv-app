@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -132,11 +134,11 @@ export function useMomentScope(): MomentScope {
     return {
       kind,
       filters: {},
-      title: "All journals",
+      title: i18n._(msg`All journals`),
       glyph: null,
-      searchLabel: "Search all moments",
-      emptyTitle: "No moments yet",
-      emptyDescription: "Your timeline will fill up as you write.",
+      searchLabel: i18n._(msg`Search all moments`),
+      emptyTitle: i18n._(msg`No moments yet`),
+      emptyDescription: i18n._(msg`Your timeline will fill up as you write.`),
       isResolving: false,
       isError: false,
       refetch: () => undefined,
@@ -145,7 +147,7 @@ export function useMomentScope(): MomentScope {
 
   if (kind === "journal") {
     const journal = journals.data?.find((item) => item.id === id);
-    const title = journal?.title ?? "Journal";
+    const title = journal?.title ?? i18n._(msg`Journal`);
     return {
       kind,
       id,
@@ -155,9 +157,11 @@ export function useMomentScope(): MomentScope {
         journal && (journal.color || journal.icon) ? (
           <JournalDot journal={journal} className="jv-list-header__dot" />
         ) : null,
-      searchLabel: `Search ${title}`,
-      emptyTitle: "No moments yet",
-      emptyDescription: "Entries you write in this journal will appear here.",
+      searchLabel: i18n._(msg`Search ${title}`),
+      emptyTitle: i18n._(msg`No moments yet`),
+      emptyDescription: i18n._(
+        msg`Entries you write in this journal will appear here.`,
+      ),
       isResolving,
       isError,
       refetch: () => void journals.refetch(),
@@ -166,7 +170,7 @@ export function useMomentScope(): MomentScope {
 
   if (kind === "person") {
     const person = people.data?.find((item) => item.id === id);
-    const title = person?.name ?? "Person";
+    const title = person?.name ?? i18n._(msg`Person`);
     const initial = title.trim().charAt(0).toUpperCase() || "?";
     return {
       kind,
@@ -181,9 +185,11 @@ export function useMomentScope(): MomentScope {
           <AvatarFallback>{initial}</AvatarFallback>
         </Avatar>
       ),
-      searchLabel: `Search moments with ${title}`,
-      emptyTitle: `No moments with ${title} yet`,
-      emptyDescription: "Moments where you note this person will appear here.",
+      searchLabel: i18n._(msg`Search moments with ${title}`),
+      emptyTitle: i18n._(msg`No moments with ${title} yet`),
+      emptyDescription: i18n._(
+        msg`Moments where you note this person will appear here.`,
+      ),
       isResolving,
       isError,
       refetch: () => void people.refetch(),
@@ -192,16 +198,18 @@ export function useMomentScope(): MomentScope {
 
   if (kind === "tag") {
     const tag = tags.data?.find((item) => item.id === id);
-    const title = tag ? `#${tag.name}` : "Tag";
+    const title = tag ? `#${tag.name}` : i18n._(msg`Tag`);
     return {
       kind,
       id,
       filters: { tag_id: id },
       title,
       glyph: null,
-      searchLabel: `Search ${title} moments`,
-      emptyTitle: `No ${title} moments yet`,
-      emptyDescription: "Moments you give this tag will appear here.",
+      searchLabel: i18n._(msg`Search ${title} moments`),
+      emptyTitle: i18n._(msg`No ${title} moments yet`),
+      emptyDescription: i18n._(
+        msg`Moments you give this tag will appear here.`,
+      ),
       isResolving,
       isError,
       refetch: () => void tags.refetch(),
@@ -210,7 +218,7 @@ export function useMomentScope(): MomentScope {
 
   if (kind === "activity") {
     const activity = activities.data?.find((item) => item.id === id);
-    const title = activity?.name ?? "Activity";
+    const title = activity?.name ?? i18n._(msg`Activity`);
     return {
       kind,
       id,
@@ -219,9 +227,11 @@ export function useMomentScope(): MomentScope {
       glyph: activity ? (
         <EntityGlyph color={activity.color} icon={activity.icon} size={16} />
       ) : null,
-      searchLabel: `Search ${title} moments`,
-      emptyTitle: `No ${title} moments yet`,
-      emptyDescription: "Moments logging this activity will appear here.",
+      searchLabel: i18n._(msg`Search ${title} moments`),
+      emptyTitle: i18n._(msg`No ${title} moments yet`),
+      emptyDescription: i18n._(
+        msg`Moments logging this activity will appear here.`,
+      ),
       isResolving,
       isError,
       refetch: () => void activities.refetch(),
@@ -230,7 +240,7 @@ export function useMomentScope(): MomentScope {
 
   if (kind === "mood") {
     const mood = moods.data?.find((item) => item.id === id);
-    const title = mood?.name ?? "Mood";
+    const title = mood?.name ?? i18n._(msg`Mood`);
     return {
       kind,
       id,
@@ -239,9 +249,9 @@ export function useMomentScope(): MomentScope {
       glyph: mood ? (
         <EntityGlyph colorValue={mood.color_value} size={16} />
       ) : null,
-      searchLabel: `Search ${title} moments`,
-      emptyTitle: `No ${title} moments yet`,
-      emptyDescription: "Moments with this mood will appear here.",
+      searchLabel: i18n._(msg`Search ${title} moments`),
+      emptyTitle: i18n._(msg`No ${title} moments yet`),
+      emptyDescription: i18n._(msg`Moments with this mood will appear here.`),
       isResolving,
       isError,
       refetch: () => void moods.refetch(),
@@ -250,7 +260,7 @@ export function useMomentScope(): MomentScope {
 
   // goal
   const goal = goals.data?.find((item) => item.id === id);
-  const title = goal?.title ?? "Goal";
+  const title = goal?.title ?? i18n._(msg`Goal`);
   return {
     kind: "goal",
     id,
@@ -259,10 +269,11 @@ export function useMomentScope(): MomentScope {
     glyph: goal ? (
       <EntityGlyph colorValue={goal.color_value} icon={goal.icon} size={16} />
     ) : null,
-    searchLabel: `Search moments for ${title}`,
-    emptyTitle: `No moments for ${title} yet`,
-    emptyDescription:
-      "Moments a completed period of this goal is logged against will appear here.",
+    searchLabel: i18n._(msg`Search moments for ${title}`),
+    emptyTitle: i18n._(msg`No moments for ${title} yet`),
+    emptyDescription: i18n._(
+      msg`Moments a completed period of this goal is logged against will appear here.`,
+    ),
     isResolving,
     isError,
     refetch: () => void goals.refetch(),

@@ -63,6 +63,17 @@
   color: var(--muted-foreground);
 }
 
+/* The messages a partial job recorded (e.g. which journal was skipped and why),
+   under the result's stats. Plain notes, not chips: each is a sentence. */
+.jv-backup-result__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-4);
+  color: var(--muted-foreground);
+}
+
 /* The "choose journals" checklist. A capped scroll box so a long journal list
    doesn't push the Create action out of view; the rows are stock `Field`s. */
 .jv-backup-journals {

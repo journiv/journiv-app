@@ -11,7 +11,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.models.instance_detail import InstanceDetail
-from app.plus.exceptions import PlusNetworkError
+from app.core.exceptions import LicenseServerUnavailableError
+from app.plus.exceptions import PlusNetworkError, PlusRateLimitError, PlusServerError
 from app.schemas.license import LicenseInfoResponse, LicenseRegisterResponse
 from app.services.license_service import LicenseService
 
@@ -76,6 +77,48 @@ class TestLicenseRegistration:
             assert sample_instance.license_validated_at is not None
             mock_db_session.commit.assert_called_once()
             mock_cache.invalidate.assert_called_once_with(sample_instance.install_id)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "error",
+        [
+            PlusNetworkError("Network down"),
+            PlusServerError("boom"),
+            PlusRateLimitError("Rate limit exceeded", retry_after=60),
+        ],
+    )
+    async def test_get_license_info_raises_when_server_unreachable_with_license_installed(
+        self, mock_db_session, sample_instance, error
+    ):
+        """An outage is not "no license registered".
+
+        The endpoint maps a `None` result to 404, and the UI answers a 404 by
+        offering the registration form, so an installed license must never come
+        back as `None` just because the license server could not be reached.
+        """
+        service = LicenseService(mock_db_session)
+        service.get_instance = MagicMock(return_value=sample_instance)
+        sample_instance.signed_license = "base64_signed_license_here"
+
+        with patch('app.services.license_service.get_license_cache') as mock_cache_cls, \
+            patch('app.services.license_service.PlusServerClient') as mock_client_cls:
+            mock_cache_cls.return_value.get_info.return_value = None  # cold cache
+            mock_client_cls.return_value.get_license_info = AsyncMock(side_effect=error)
+
+            with pytest.raises(LicenseServerUnavailableError):
+                await service.get_license_info()
+
+    @pytest.mark.asyncio
+    async def test_get_license_info_returns_none_only_when_no_license_installed(
+        self, mock_db_session, sample_instance
+    ):
+        service = LicenseService(mock_db_session)
+        service.get_instance = MagicMock(return_value=sample_instance)
+        sample_instance.signed_license = None
+
+        with patch('app.services.license_service.PlusServerClient') as mock_client_cls:
+            assert await service.get_license_info() is None
+            mock_client_cls.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_get_license_info_fetches_from_server(

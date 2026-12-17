@@ -230,9 +230,17 @@ async def delete_user(
             f"deleted user {user_email}"
         )
 
+        if user_service.vault_files_left_behind:
+            detail = (
+                f"User {user_email} and their data in Journiv have been permanently deleted, but some of "
+                "their Markdown Sync files were left in the sync folder. The server log says which and why."
+            )
+        else:
+            detail = f"User {user_email} and all related data have been permanently deleted"
         return {
             "message": "User deleted successfully",
-            "detail": f"User {user_email} and all related data have been permanently deleted"
+            "detail": detail,
+            "sync_files_left_behind": bool(user_service.vault_files_left_behind),
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e

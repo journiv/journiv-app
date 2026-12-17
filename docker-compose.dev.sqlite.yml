@@ -17,7 +17,10 @@ x-dev-environment: &dev-environment
   ALLOW_INSECURE_COOKIE_AUTH_OVER_HTTP: "true"
 
 x-dev-common: &dev-common
-  build: .
+  build:
+    context: .
+    args:
+      INSTALL_DEV: "true"
   env_file:
     - .env
   volumes:
@@ -56,6 +59,7 @@ services:
     environment:
       <<: *dev-environment
       SERVICE_ROLE: celery-worker
+      JOURNIV_SYNC_ROOT: /data/sync
     restart: unless-stopped
     healthcheck:
       <<: *celery-healthcheck
@@ -73,6 +77,7 @@ services:
     environment:
       <<: *dev-environment
       SERVICE_ROLE: celery-beat
+      JOURNIV_SYNC_ROOT: /data/sync
       REDBEAT_REDIS_URL: redis://valkey:6379/2
     restart: unless-stopped
     deploy:
@@ -98,6 +103,7 @@ services:
     environment:
       <<: *dev-environment
       SERVICE_ROLE: app
+      JOURNIV_SYNC_ROOT: /data/sync
     deploy:
       resources:
         limits:
@@ -118,6 +124,7 @@ services:
     environment:
       <<: *dev-environment
       SERVICE_ROLE: admin-cli
+      JOURNIV_SYNC_ROOT: /data/sync
     # No healthcheck needed for idle container
     healthcheck:
       disable: true

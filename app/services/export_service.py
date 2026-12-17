@@ -4,11 +4,13 @@ Export service for creating Journiv data exports.
 Handles the business logic for exporting user data to ZIP archives.
 """
 import json
+import os
+import shutil
 import tempfile
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -33,13 +35,15 @@ from app.models import (
     Person,
     PersonGroup,
     PersonGroupLink,
+    Tag,
     User,
 )
-from app.models.enums import ExportType
+from app.models.enums import ExportFormat, ExportType
 from app.models.export_job import ExportJob
 from app.models.goal import GoalManualLog
 from app.models.moment import Moment, MomentMoodActivity
 from app.models.moment_person_link import MomentPersonLink
+from app.models.moment_tag_link import MomentTagLink
 from app.schemas.dto import (
     ActivityDTO,
     ActivityGroupDTO,
@@ -62,12 +66,34 @@ from app.schemas.dto import (
     PersonGroupDTO,
     UserSettingsDTO,
 )
+from app.services.markdown_vault.builder import MarkdownVaultBuilder
+from app.services.pdf_export import JournalPDFBuilder
 from app.utils.import_export import MediaHandler, ZipHandler, validate_export_data
 from app.utils.import_export.constants import ExportConfig
+
+MAX_EXPORT_WARNINGS = 50
+
+
+def cap_warnings(warnings: List[str], limit: int = MAX_EXPORT_WARNINGS) -> List[str]:
+    """The first `limit` warnings, plus a count of the rest, so a library with
+    thousands of unfetched Immich photos doesn't store thousands of lines."""
+    if len(warnings) <= limit:
+        return list(warnings)
+    return [*warnings[:limit], f"…and {len(warnings) - limit} more warnings like these."]
 
 
 class ExportService:
     """Service for creating data exports."""
+
+    # Files `cleanup_old_exports` expires. PDF exports leave a bare .pdf (one
+    # journal) or a .zip (several).
+    EXPORT_FILE_PATTERNS = (
+        "journiv_export_*.zip",
+        "journiv_markdown_vault_*.zip",
+        "journiv_pdf_export_*.zip",
+        "journiv_pdf_export_*.pdf",
+    )
+    PDF_WORK_DIR_PREFIX = "journiv_pdf_work_"
 
     def __init__(self, db: Session):
         """
@@ -89,6 +115,8 @@ class ExportService:
         export_type: ExportType,
         journal_ids: Optional[List[UUID]] = None,
         include_media: bool = True,
+        export_format: ExportFormat = ExportFormat.JOURNIV,
+        include_entryless: bool = False,
     ) -> ExportJob:
         """
         Create a new export job.
@@ -98,6 +126,8 @@ class ExportService:
             export_type: Type of export (FULL, JOURNAL)
             journal_ids: Specific journal IDs to export (for JOURNAL type)
             include_media: Whether to include media files
+            export_format: Output format (JOURNIV archive, MARKDOWN_VAULT or PDF)
+            include_entryless: PDF only; add a PDF of Moments without an entry
 
         Returns:
             Created ExportJob
@@ -119,6 +149,8 @@ class ExportService:
             export_type=export_type,
             journal_ids=[str(jid) for jid in journal_ids] if journal_ids else None,
             include_media=include_media,
+            export_format=export_format,
+            include_entryless=include_entryless,
         )
 
         self.db.add(export_job)
@@ -393,13 +425,24 @@ class ExportService:
         cutoff_ts = (utc_now() - timedelta(days=retention_days)).timestamp()
         removed = 0
 
-        for file_path in export_dir.glob("journiv_export_*.zip"):
+        for pattern in self.EXPORT_FILE_PATTERNS:
+            for file_path in export_dir.glob(pattern):
+                try:
+                    if file_path.stat().st_mtime < cutoff_ts:
+                        file_path.unlink(missing_ok=True)
+                        removed += 1
+                except Exception as exc:  # best-effort cleanup
+                    log_warning(f"Failed to delete export {file_path}: {exc}", file_path=str(file_path))
+
+        # A PDF render killed mid-flight (e.g. out of memory) never reaches its
+        # own cleanup and leaves its scratch directory behind.
+        for work_dir in export_dir.glob(f"{self.PDF_WORK_DIR_PREFIX}*"):
             try:
-                if file_path.stat().st_mtime < cutoff_ts:
-                    file_path.unlink(missing_ok=True)
+                if work_dir.is_dir() and work_dir.stat().st_mtime < cutoff_ts:
+                    shutil.rmtree(work_dir, ignore_errors=True)
                     removed += 1
             except Exception as exc:  # best-effort cleanup
-                log_warning(f"Failed to delete export {file_path}: {exc}", file_path=str(file_path))
+                log_warning(f"Failed to delete PDF work dir {work_dir}: {exc}", file_path=str(work_dir))
 
         if removed:
             log_info(f"Cleaned up {removed} expired export archives", removed=removed)
@@ -423,6 +466,176 @@ class ExportService:
             query = query.where(col(Entry.journal_id).in_(journal_uuids))
 
         return int(self.db.execute(query).scalar_one() or 0)
+
+    def count_moments(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+    ) -> int:
+        """
+        Count the Moments a Markdown vault export will include: every
+        Moment, not just those with an Entry.
+        """
+        query = select(func.count(Moment.id)).where(col(Moment.user_id) == user_id)
+
+        if export_type == ExportType.JOURNAL and journal_ids:
+            journal_uuids = [UUID(jid) for jid in journal_ids]
+            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+                col(Entry.journal_id).in_(journal_uuids)
+            )
+
+        return int(self.db.execute(query).scalar_one() or 0)
+
+    def create_markdown_vault_zip(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        cancellation_check: Optional[Callable[[], None]] = None,
+    ) -> tuple[Path, int, Dict[str, Any]]:
+        """
+        Build and zip a Markdown vault. Shares `export_dir`,
+        the cooperative-cancellation contract and the archive-naming pattern
+        with `create_export_zip`; the vault content itself comes from
+        `MarkdownVaultBuilder`.
+
+        Returns:
+            Tuple of (zip_path, file_size, stats)
+        """
+        user = self.db.execute(
+            select(User).where(col(User.id) == user_id)
+        ).unique().scalar_one_or_none()
+        if not user:
+            raise ValueError(f"User not found: {user_id}")
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        export_dir = Path(settings.export_dir)
+        export_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = utc_now().strftime("%Y%m%d_%H%M%S")
+        # Two exports can start in the same second; neither may overwrite the other.
+        zip_path = export_dir / f"journiv_markdown_vault_{user_id}_{timestamp}_{uuid4().hex[:8]}.zip"
+
+        builder = MarkdownVaultBuilder(
+            self,
+            user_id,
+            export_type=export_type,
+            journal_ids=journal_ids,
+            include_media=include_media,
+        )
+
+        file_size = self.zip_handler.create_vault_zip(
+            output_path=zip_path,
+            entries=builder.build(cancellation_check=cancellation_check),
+            cancellation_check=cancellation_check,
+        )
+
+        stats = {
+            # One note per Moment, including Moments without an entry.
+            "moment_count": builder.stats["note_count"],
+            "stub_count": builder.stats["stub_count"],
+            "media_count": builder.stats["media_count"],
+            "file_size": file_size,
+            "warnings": cap_warnings(builder.warnings),
+        }
+
+        log_info(
+            f"Created markdown vault ZIP: {zip_path} ({file_size} bytes)",
+            user_id=str(user_id),
+            file_size=file_size,
+            note_count=builder.stats["note_count"],
+        )
+        return zip_path, file_size, stats
+
+    def create_pdf_export(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        include_entryless: bool = False,
+        cancellation_check: Optional[Callable[[], None]] = None,
+        progress_callback: Optional[Callable[[int, int], None]] = None,
+    ) -> tuple[Path, int, Dict[str, Any]]:
+        """
+        Build one PDF per in-scope journal.
+
+        A single PDF is the job's file as-is; more than one is zipped. Raises
+        `PDFExportError` when nothing could be exported (every journal empty
+        or over the entry cap). When only some journals were skipped, the file
+        is still produced and `stats["skipped_journal_count"]` is non-zero so
+        the caller can end the job as partial.
+
+        Returns:
+            Tuple of (output_path, file_size, stats)
+        """
+        user = self.db.execute(
+            select(User).where(col(User.id) == user_id)
+        ).unique().scalar_one_or_none()
+        if not user:
+            raise ValueError(f"User not found: {user_id}")
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        export_dir = Path(settings.export_dir)
+        export_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = utc_now().strftime("%Y%m%d_%H%M%S")
+        # Two exports can start in the same second; neither may overwrite the other.
+        base_name = f"journiv_pdf_export_{user_id}_{timestamp}_{uuid4().hex[:8]}"
+
+        builder = JournalPDFBuilder(
+            self.db,
+            user_id,
+            export_type=export_type,
+            journal_ids=journal_ids,
+            include_media=include_media,
+            include_entryless=include_entryless,
+        )
+
+        # Scratch space lives beside the output so the final rename never
+        # crosses a filesystem, and is removed on success, failure or cancel.
+        with tempfile.TemporaryDirectory(dir=export_dir, prefix=self.PDF_WORK_DIR_PREFIX) as work:
+            pdfs = builder.build(
+                Path(work),
+                cancellation_check=cancellation_check,
+                progress_callback=progress_callback,
+            )
+
+            download_filename: Optional[str] = None
+            if len(pdfs) == 1:
+                output_path = export_dir / f"{base_name}.pdf"
+                os.replace(pdfs[0].path, output_path)
+                file_size = output_path.stat().st_size
+                # On disk the name is unique per job; the download carries the journal's.
+                download_filename = f"{pdfs[0].filename_stem}.pdf"
+            else:
+                output_path = export_dir / f"{base_name}.zip"
+                file_size = self.zip_handler.create_files_zip(
+                    output_path=output_path,
+                    files=[(f"{pdf.filename_stem}.pdf", pdf.path) for pdf in pdfs],
+                    cancellation_check=cancellation_check,
+                )
+
+        stats: Dict[str, Any] = {
+            **builder.stats,
+            "pdf_count": len(pdfs),
+            "file_size": file_size,
+            "warnings": cap_warnings(builder.warnings),
+        }
+        if download_filename:
+            stats["download_filename"] = download_filename
+
+        log_info(
+            f"Created PDF export: {output_path} ({file_size} bytes)",
+            user_id=str(user_id),
+            file_size=file_size,
+            pdf_count=len(pdfs),
+        )
+        return output_path, file_size, stats
 
     def _convert_journal_to_dto(self, journal: Journal) -> JournalDTO:
         """
@@ -579,6 +792,48 @@ class ExportService:
             "media_map": media_map,
             "entry_map": entry_map,
             "people_links_by_moment": people_links_by_moment,
+        }
+
+    def _build_tags_and_goals_prefetch(self, moment_ids: List[UUID]) -> dict:
+        """
+        Parallel prefetch for tags and goal logs, the two participating
+        tables `_build_moment_prefetch` does not cover — used by the
+        Markdown vault builder, which needs both per Moment. A fixed
+        number of narrow queries per chunk, never one per Moment.
+        """
+        if not moment_ids:
+            return {"tags_by_moment": {}, "goal_logs_by_moment": {}}
+
+        tag_links = (
+            self.db.execute(
+                select(MomentTagLink, Tag)
+                .join(Tag, col(Tag.id) == col(MomentTagLink.tag_id))
+                .where(col(MomentTagLink.moment_id).in_(moment_ids))
+            )
+            .all()
+        )
+        tags_by_moment: dict[UUID, list[Tag]] = {moment_id: [] for moment_id in moment_ids}
+        for link, tag in tag_links:
+            tags_by_moment[link.moment_id].append(tag)
+
+        goal_log_rows = (
+            self.db.execute(
+                select(GoalLog, Goal)
+                .join(Goal, col(Goal.id) == col(GoalLog.goal_id))
+                .where(col(GoalLog.moment_id).in_(moment_ids))
+            )
+            .all()
+        )
+        goal_logs_by_moment: dict[UUID, list[tuple[GoalLog, Goal]]] = {
+            moment_id: [] for moment_id in moment_ids
+        }
+        for goal_log, goal in goal_log_rows:
+            if goal_log.moment_id is not None:
+                goal_logs_by_moment[goal_log.moment_id].append((goal_log, goal))
+
+        return {
+            "tags_by_moment": tags_by_moment,
+            "goal_logs_by_moment": goal_logs_by_moment,
         }
 
     def _convert_moment_to_dto(
@@ -755,10 +1010,21 @@ class ExportService:
         """
         sanitized_path = None
         if media.file_path:
+            # Always give the DTO a safe in-zip path, even when the stored path
+            # escapes the media root: the collection pass then finds no file for
+            # it and records it in missing_media, rather than reading outside the
+            # root or silently dropping it from the count.
             sanitized_path = self._build_media_export_path(media)
-            # Ensure we don't try to resolve None or empty paths
-            actual_path = Path(settings.media_root) / media.file_path
-            self._media_export_map[sanitized_path] = actual_path
+            try:
+                actual_path = self._resolve_media_root_path(media.file_path)
+            except ValueError:
+                log_warning(
+                    "Media file path escaped media root during export; omitting",
+                    media_filename=media.original_filename,
+                    file_path=media.file_path,
+                )
+            else:
+                self._media_export_map[sanitized_path] = actual_path
 
         # Determine filename with fallback
         filename = media.original_filename
@@ -1210,7 +1476,17 @@ class ExportService:
 
                 source_path = self._media_export_map.get(media.file_path)
                 if not source_path:
-                    source_path = Path(settings.media_root) / media.file_path
+                    try:
+                        source_path = self._resolve_media_root_path(media.file_path)
+                    except ValueError:
+                        if media.file_path not in self._missing_media_files:
+                            self._missing_media_files.append(media.file_path)
+                        log_warning(
+                            "Media file path escaped media root during export; skipping",
+                            user_id=str(user_id),
+                            file_path=media.file_path,
+                        )
+                        continue
 
                 if source_path.exists():
                     media_files[media.file_path] = source_path

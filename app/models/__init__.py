@@ -23,6 +23,9 @@ from .person_external_identity import PersonExternalIdentity
 from .person_group import PersonGroup
 from .person_group_link import PersonGroupLink
 from .prompt import Prompt
+from .sync_run import SyncRun
+from .sync_target import SyncTarget
+from .sync_target_file import SyncTargetFile
 from .tag import Tag
 from .user import User, UserSettings
 
@@ -58,4 +61,7 @@ __all__ = [
     "MomentMoodActivity",
     "MoodGroup",
     "MoodGroupLink",
+    "SyncTarget",
+    "SyncRun",
+    "SyncTargetFile",
 ]

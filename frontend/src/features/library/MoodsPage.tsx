@@ -1,7 +1,9 @@
+import { i18n } from "@lingui/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronRight,
+  ListChecks,
   Menu,
   Pencil,
   Plus,
@@ -9,7 +11,13 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { api } from "../../api/client/api";
 import type {
   MoodCreate,
@@ -32,6 +40,7 @@ import { LibraryRow } from "../../components/journiv/LibraryRow";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
+import { Checkbox } from "../../components/ui/checkbox";
 import {
   Field,
   FieldDescription,
@@ -53,11 +62,33 @@ import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
 import { GroupsManagerDialog } from "./GroupsManagerDialog";
+import { MissingMoodGroupError, setMoodGroups } from "./moodGroupMembership";
 import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
 import { NativeSelect } from "../../components/ui/native-select";
 
-type MoodFormState = { mode: "create" } | { mode: "edit"; mood: MoodResponse };
+type MoodFormTarget =
+  | { mode: "create"; groupIds: string[] }
+  | {
+      mode: "edit";
+      mood: MoodResponse;
+      /** A group save was started and has not succeeded, so the server may
+       *  have any part of it: save the groups again even if they look
+       *  unchanged. */
+      groupsUnsaved?: boolean;
+      /** The same for the name, score and colour. */
+      definitionUnsaved?: boolean;
+    };
+
+/** `session` tells one opening of the form from the next, so a save that
+ *  finishes after its form was dismissed can't change or close a newer one. */
+type MoodFormState = MoodFormTarget & { session: number };
+
+/** What the mood form asks to save. Unset parts were left unchanged. */
+type MoodSave = {
+  definition?: MoodCreate | MoodUpdate;
+  groupIds?: string[];
+};
 
 function countLabel(count: number) {
   return `${count} ${count === 1 ? "mood" : "moods"}`;
@@ -195,8 +226,11 @@ export function MoodsPage() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [ungroupedOpen, setUngroupedOpen] = useState<boolean>();
   const [moodForm, setMoodForm] = useState<MoodFormState>();
+  const moodFormSession = useRef(0);
   const [deleteMoodTarget, setDeleteMoodTarget] = useState<MoodResponse>();
   const [deleteGroupTarget, setDeleteGroupTarget] =
+    useState<MoodGroupWithMoodsResponse>();
+  const [manageGroupTarget, setManageGroupTarget] =
     useState<MoodGroupWithMoodsResponse>();
   const [groupsManager, setGroupsManager] = useState<{
     initialGroup?: MoodGroupWithMoodsResponse;
@@ -210,20 +244,47 @@ export function MoodsPage() {
       qc.invalidateQueries({ queryKey: queryKeys.insights }),
     ]);
   };
-  const createMood = useMutation({
-    mutationFn: (body: MoodCreate) => api.createMood(body),
-    onSuccess: async () => {
-      setMoodForm(undefined);
+  const replaceMoodForm = (session: number, next?: MoodFormState) =>
+    setMoodForm((current) => (current?.session === session ? next : current));
+  const saveMood = useMutation({
+    mutationFn: async ({
+      state,
+      save,
+    }: {
+      state: MoodFormState;
+      save: MoodSave;
+    }) => {
+      let mood: MoodResponse;
+      if (state.mode === "create") {
+        mood = await api.createMood(save.definition as MoodCreate);
+      } else {
+        mood = state.mood;
+        if (save.definition) {
+          // A failed request may still have been saved: only its response was
+          // lost. Trying again must then send the fields even if they were put
+          // back to how the form opened.
+          replaceMoodForm(state.session, { ...state, definitionUnsaved: true });
+          mood = await api.updateMood(mood.id, save.definition);
+        }
+      }
+      if (!save.groupIds) return;
+      // The definition is saved from here on. If the groups fail, trying again
+      // must edit this mood, not create a second one, and must compare the
+      // fields with what was just saved.
+      replaceMoodForm(state.session, {
+        mode: "edit",
+        mood,
+        groupsUnsaved: true,
+        session: state.session,
+      });
+      await setMoodGroups(mood.id, save.groupIds);
+    },
+    onSuccess: async (_, { state }) => {
+      replaceMoodForm(state.session, undefined);
       await refresh();
     },
-  });
-  const updateMood = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: MoodUpdate }) =>
-      api.updateMood(id, body),
-    onSuccess: async () => {
-      setMoodForm(undefined);
-      await refresh();
-    },
+    // A save can fail part-way, so show what the server actually has.
+    onError: () => void refresh(),
   });
   const removeMood = useMutation({
     mutationFn: (id: string) => api.deleteMood(id),
@@ -241,6 +302,23 @@ export function MoodsPage() {
       api.updateMoodGroup(id, body),
     onSuccess: refresh,
   });
+  const updateGroupMoods = useMutation({
+    mutationFn: ({
+      target,
+      change,
+    }: {
+      target: MoodGroupWithMoodsResponse;
+      change: Pick<MoodGroupUpdate, "add_mood_ids" | "remove_mood_ids">;
+    }) => api.updateMoodGroup(target.id, change),
+    onSuccess: async (_, { target }) => {
+      // Leave a dialog that was opened after this save alone.
+      setManageGroupTarget((current) =>
+        current === target ? undefined : current,
+      );
+      await refresh();
+    },
+    onError: () => void refresh(),
+  });
   const removeGroup = useMutation({
     mutationFn: (id: string) => api.deleteMoodGroup(id),
     onSuccess: async () => {
@@ -248,6 +326,17 @@ export function MoodsPage() {
       await refresh();
     },
   });
+
+  const openMoodForm = (target: MoodFormTarget) => {
+    saveMood.reset();
+    moodFormSession.current += 1;
+    setMoodForm({ ...target, session: moodFormSession.current });
+  };
+  const openManageMoods = (group: MoodGroupWithMoodsResponse) => {
+    updateGroupMoods.reset();
+    // A copy, so each opening is distinct even for the same group.
+    setManageGroupTarget({ ...group });
+  };
 
   const loadError = moodsResult.isError || groupsResult.isError;
   const normalizedSearch = search.trim().toLowerCase();
@@ -311,7 +400,7 @@ export function MoodsPage() {
           </Button>
           <Button
             variant="default"
-            onClick={() => setMoodForm({ mode: "create" })}
+            onClick={() => openMoodForm({ mode: "create", groupIds: [] })}
           >
             <Plus aria-hidden="true" size={16} />
             Add mood
@@ -358,7 +447,7 @@ export function MoodsPage() {
               action={
                 <Button
                   variant="default"
-                  onClick={() => setMoodForm({ mode: "create" })}
+                  onClick={() => openMoodForm({ mode: "create", groupIds: [] })}
                 >
                   <Plus aria-hidden="true" size={16} />
                   Add mood
@@ -388,6 +477,24 @@ export function MoodsPage() {
                           actions={[
                             {
                               kind: "command",
+                              id: "add-mood",
+                              label: "Add mood to group",
+                              icon: Plus,
+                              onSelect: () =>
+                                openMoodForm({
+                                  mode: "create",
+                                  groupIds: [group.id],
+                                }),
+                            },
+                            {
+                              kind: "command",
+                              id: "manage-moods",
+                              label: "Choose moods",
+                              icon: ListChecks,
+                              onSelect: () => openManageMoods(group),
+                            },
+                            {
+                              kind: "command",
                               id: "edit-group",
                               label: "Edit group",
                               icon: Pencil,
@@ -413,18 +520,29 @@ export function MoodsPage() {
                             <MoodListItem
                               key={mood.id}
                               mood={mood}
-                              onEdit={() => setMoodForm({ mode: "edit", mood })}
+                              onEdit={() =>
+                                openMoodForm({ mode: "edit", mood })
+                              }
                               onDelete={() => setDeleteMoodTarget(mood)}
                             />
                           ))}
                         </ul>
                       ) : (
                         <div className="jv-lib-section__empty">
-                          <span>
-                            {searching
-                              ? "No matching moods in this group."
-                              : "No moods in this group yet."}
-                          </span>
+                          {searching ? (
+                            <span>No matching moods in this group.</span>
+                          ) : (
+                            <>
+                              <span>No moods in this group yet.</span>
+                              <Button
+                                variant="outline"
+                                onClick={() => openManageMoods(group)}
+                              >
+                                <ListChecks aria-hidden="true" size={15} />
+                                Choose moods
+                              </Button>
+                            </>
+                          )}
                         </div>
                       )}
                     </GroupSection>
@@ -445,7 +563,7 @@ export function MoodsPage() {
                         <MoodListItem
                           key={mood.id}
                           mood={mood}
-                          onEdit={() => setMoodForm({ mode: "edit", mood })}
+                          onEdit={() => openMoodForm({ mode: "edit", mood })}
                           onDelete={() => setDeleteMoodTarget(mood)}
                         />
                       ))}
@@ -475,14 +593,29 @@ export function MoodsPage() {
 
       {moodForm && (
         <MoodFormDialog
+          key={moodForm.session}
           state={moodForm}
-          submitting={createMood.isPending || updateMood.isPending}
-          failed={createMood.isError || updateMood.isError}
+          groups={groups}
+          submitting={saveMood.isPending}
+          error={saveMood.error}
           onClose={() => setMoodForm(undefined)}
-          onSubmit={async (body) => {
-            if (moodForm.mode === "create")
-              await createMood.mutateAsync(body as MoodCreate);
-            else await updateMood.mutateAsync({ id: moodForm.mood.id, body });
+          onSubmit={async (save) => {
+            await saveMood.mutateAsync({ state: moodForm, save });
+          }}
+        />
+      )}
+      {manageGroupTarget && (
+        <ManageMoodsDialog
+          group={manageGroupTarget}
+          moods={moods}
+          submitting={updateGroupMoods.isPending}
+          failed={updateGroupMoods.isError}
+          onClose={() => setManageGroupTarget(undefined)}
+          onSubmit={async (change) => {
+            await updateGroupMoods.mutateAsync({
+              target: manageGroupTarget,
+              change,
+            });
           }}
         />
       )}
@@ -503,7 +636,8 @@ export function MoodsPage() {
           deleteFailed={removeGroup.isError}
           onClose={() => setGroupsManager(undefined)}
           onCreate={async (body) => {
-            await createGroup.mutateAsync({ ...body, position: groups.length });
+            // No position: the server then puts the group last.
+            await createGroup.mutateAsync(body);
           }}
           onUpdate={async (id, body) => {
             await updateGroup.mutateAsync({ id, body });
@@ -587,18 +721,167 @@ function MoodsSkeleton() {
   );
 }
 
-function MoodFormDialog({
-  state,
+/** Ids of the groups this mood is in, in directory order. */
+function groupIdsOf(groups: MoodGroupWithMoodsResponse[], moodId: string) {
+  return groups
+    .filter((group) => (group.moods ?? []).some((mood) => mood.id === moodId))
+    .map((group) => group.id);
+}
+
+function sameIds(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+function MembershipChecklist({
+  legend,
+  description,
+  items,
+  selected,
+  onChange,
+}: {
+  legend: string;
+  description?: string;
+  items: { id: string; name: string }[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const idPrefix = useId();
+  return (
+    <FieldSet className="jv-library-checklist jv-library-checklist--full">
+      <FieldLegend variant="label">{legend}</FieldLegend>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      {items.map((item) => {
+        const id = `${idPrefix}-${item.id}`;
+        return (
+          <Field key={item.id} orientation="horizontal">
+            <Checkbox
+              id={id}
+              checked={selected.includes(item.id)}
+              onCheckedChange={(checked) =>
+                onChange(
+                  checked === true
+                    ? [...selected, item.id]
+                    : selected.filter((other) => other !== item.id),
+                )
+              }
+            />
+            <FieldLabel htmlFor={id}>{item.name}</FieldLabel>
+          </Field>
+        );
+      })}
+    </FieldSet>
+  );
+}
+
+function ManageMoodsDialog({
+  group,
+  moods,
   submitting,
   failed,
   onClose,
   onSubmit,
 }: {
-  state: MoodFormState;
+  group: MoodGroupWithMoodsResponse;
+  moods: MoodResponse[];
   submitting: boolean;
   failed: boolean;
   onClose: () => void;
-  onSubmit: (body: MoodCreate | MoodUpdate) => Promise<void>;
+  onSubmit: (
+    change: Pick<MoodGroupUpdate, "add_mood_ids" | "remove_mood_ids">,
+  ) => Promise<void>;
+}) {
+  const formId = useId();
+  const initial = (group.moods ?? []).map((mood) => mood.id);
+  const [selected, setSelected] = useState(initial);
+  // Only what the user changed is sent, never the whole list: the group may
+  // have gained other moods since this dialog opened.
+  //
+  // A failed save may still have reached the server: only its response was lost.
+  // So every mood an earlier try named is sent again with its latest choice.
+  const [attempted, setAttempted] = useState<string[]>([]);
+  const added = moods
+    .map((mood) => mood.id)
+    .filter(
+      (id) =>
+        selected.includes(id) &&
+        (!initial.includes(id) || attempted.includes(id)),
+    );
+  const removed = [...new Set([...initial, ...attempted])].filter(
+    (id) => !selected.includes(id),
+  );
+  return (
+    <AppAdaptiveDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={`Choose moods for ${group.name}`}
+      description="A mood can belong to more than one group."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="default"
+            disabled={(!added.length && !removed.length) || submitting}
+          >
+            {submitting ? "Saving…" : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        className="jv-library-form"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (submitting) return;
+          setAttempted((ids) => [...new Set([...ids, ...added, ...removed])]);
+          try {
+            await onSubmit({
+              ...(added.length ? { add_mood_ids: added } : {}),
+              ...(removed.length ? { remove_mood_ids: removed } : {}),
+            });
+          } catch {
+            // Mutation state owns the on-screen failure.
+          }
+        }}
+      >
+        {moods.length ? (
+          <MembershipChecklist
+            legend="Moods"
+            items={[...moods].sort(comparePositionThenName)}
+            selected={selected}
+            onChange={setSelected}
+          />
+        ) : (
+          <p className="jv-caption">No moods yet.</p>
+        )}
+        {failed && (
+          <p className="jv-library__alert" role="alert">
+            The group’s moods could not be saved. Your changes are still here.
+          </p>
+        )}
+      </form>
+    </AppAdaptiveDialog>
+  );
+}
+
+function MoodFormDialog({
+  state,
+  groups,
+  submitting,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  state: MoodFormState;
+  groups: MoodGroupWithMoodsResponse[];
+  submitting: boolean;
+  error: Error | null;
+  onClose: () => void;
+  onSubmit: (save: MoodSave) => Promise<void>;
 }) {
   const mood = state.mode === "edit" ? state.mood : undefined;
   const formId = useId();
@@ -612,12 +895,31 @@ function MoodFormDialog({
   const [name, setName] = useState(initialName);
   const [score, setScore] = useState(initialScore);
   const [color, setColor] = useState(initialColor);
+  // Fixed when the form opens: a membership that changes elsewhere while it is
+  // open must not look like a choice made here.
+  const [initialGroupIds] = useState(() =>
+    mood ? groupIdsOf(groups, mood.id) : [],
+  );
+  const [chosenGroupIds, setGroupIds] = useState(
+    state.mode === "create" ? state.groupIds : initialGroupIds,
+  );
+  // A group deleted elsewhere has no checkbox left to untick.
+  const groupIds = chosenGroupIds.filter((id) =>
+    groups.some((group) => group.id === id),
+  );
   const trimmed = name.trim();
-  const dirty = mood
-    ? trimmed !== initialName ||
-      score !== initialScore ||
-      color !== initialColor
-    : Boolean(trimmed);
+  const definitionDirty =
+    !mood ||
+    (state.mode === "edit" && state.definitionUnsaved) ||
+    trimmed !== initialName ||
+    score !== initialScore ||
+    color !== initialColor;
+  // For a new mood, no choice means the server's default placement.
+  const groupsDirty =
+    state.mode === "create"
+      ? groupIds.length > 0
+      : state.groupsUnsaved || !sameIds(chosenGroupIds, initialGroupIds);
+  const dirty = definitionDirty || groupsDirty;
   const tint = (hex: string): CSSProperties =>
     ({ "--entity-accent": hex }) as CSSProperties;
 
@@ -626,7 +928,7 @@ function MoodFormDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={mood ? `Edit ${mood.name}` : "Add mood"}
-      description="Choose the name, feeling score and colour used in your journal."
+      description="Choose the name, feeling score, colour and groups used in your journal."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -651,10 +953,15 @@ function MoodFormDialog({
           if (!trimmed || submitting) return;
           try {
             await onSubmit({
-              name: trimmed,
-              score,
-              color_value: color ? argbFromHex(color) : null,
-              ...(!mood ? { icon: null } : {}),
+              definition: definitionDirty
+                ? {
+                    name: trimmed,
+                    score,
+                    color_value: color ? argbFromHex(color) : null,
+                    ...(!mood ? { icon: null } : {}),
+                  }
+                : undefined,
+              groupIds: groupsDirty ? groupIds : undefined,
             });
           } catch {
             // Mutation state owns the failure message; controlled values stay.
@@ -718,15 +1025,32 @@ function MoodFormDialog({
                     checked={color.toLowerCase() === preset.hex.toLowerCase()}
                     onChange={() => setColor(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
           </FieldSet>
+          {groups.length > 0 && (
+            <MembershipChecklist
+              legend="Groups"
+              description={
+                mood
+                  ? "A mood can belong to more than one group."
+                  : "A mood can belong to more than one group. If you choose none, it goes in the starter mood group."
+              }
+              items={groups}
+              selected={groupIds}
+              onChange={setGroupIds}
+            />
+          )}
         </FieldGroup>
-        {failed && (
+        {error && (
           <p className="jv-library__alert" role="alert">
-            The mood could not be saved. Your changes are still here.
+            {error instanceof MissingMoodGroupError
+              ? "A group you chose no longer exists. Check the groups and try again."
+              : mood
+                ? "Some changes could not be saved. They are still here, so you can try again."
+                : "The mood could not be saved. Your changes are still here."}
           </p>
         )}
       </form>

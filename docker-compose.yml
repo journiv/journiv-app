@@ -8,6 +8,16 @@
 #   SECRET_KEY      - Generate with: python -c "import secrets; print(secrets.token_urlsafe(32))"
 #   DOMAIN_NAME     - Needed when running in same-origin SPA mode (ENABLE_CORS=false).
 #   POSTGRES_PASSWORD - Must be provided in .env file.
+#
+# Optional: Markdown Sync (a Markdown copy of your journal, kept up to date in
+# a folder). Mount the same host folder into `app`, `celery-worker` and
+# `celery-beat`, and set JOURNIV_SYNC_ROOT on each:
+#   volumes:
+#     - ./data:/data
+#     - /path/on/host/JournivVault:/sync
+#   environment:
+#     JOURNIV_SYNC_ROOT: /sync
+# Unset (the default), the feature is unavailable.
 
 x-base-env: &base-env
   REDIS_URL: redis://valkey:6379/0
@@ -41,7 +51,7 @@ x-celery-common: &celery-common
     resources:
       limits:
         cpus: "1.0"
-        memory: 1g
+        memory: 512m
       reservations:
         memory: 256m
 
@@ -174,7 +184,7 @@ services:
       resources:
         limits:
           cpus: "2.0"
-          memory: 2g
+          memory: 1g
         reservations:
           memory: 512m
 

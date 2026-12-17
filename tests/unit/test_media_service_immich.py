@@ -16,8 +16,9 @@ def mock_session():
     return MagicMock(spec=Session)
 
 @pytest.fixture
-def mock_settings():
+def mock_settings(tmp_path):
     with patch("app.services.media_service.settings") as mock:
+        mock.media_root = str(tmp_path)
         mock.media_signed_url_ttl_seconds = 3600
         mock.media_thumbnail_signed_url_ttl_seconds = 3600
         yield mock

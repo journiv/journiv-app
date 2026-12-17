@@ -10,9 +10,9 @@ import { VIEWPORTS, type ViewportName } from "../viewports";
 
 const TOLERANCE = 1;
 
-/** Panes fade and lift into place on arrival (`jv-pane-enter`, a 2px
- *  translate); measuring mid-flight reports geometry that is off by that
- *  offset. Wait for the pane's own animation to finish before reading a box —
+/** A pane can still be animating when it is measured (a page change
+ *  cross-fades, and a skeleton fades in after its delay). Wait for the pane's
+ *  own animations to finish before reading a box —
  *  its own, not the document's: skeleton pulses run forever, and a cancelled
  *  animation rejects `finished`. */
 async function box(locator: Locator) {

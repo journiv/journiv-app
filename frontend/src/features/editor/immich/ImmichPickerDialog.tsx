@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef, useState } from "react";
 import type {
   ImportMode,
   IntegrationAssetResponse,
 } from "../../../api/generated/types.gen";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
-import { Button } from "../../../components/ui/button";
 import { StatusView } from "../../../components/journiv/StatusView";
+import { Button } from "../../../components/ui/button";
 import { Spinner } from "../../../components/ui/spinner";
 import {
   AssetGridPicker,
@@ -37,6 +39,7 @@ export function ImmichPickerDialog({
   onPickDevice: () => void;
   onPickImmich: (assets: IntegrationAssetResponse[]) => void;
 }) {
+  const { t } = useLingui();
   const usable = connection === "connected";
   const loading = connection === "loading";
   const [tab, setTab] = useState<Tab>(usable || loading ? "immich" : "device");
@@ -55,11 +58,11 @@ export function ImmichPickerDialog({
     }
   }, [open, usable, loading]);
 
-  const confirmLabel = useMemo(() => {
-    const n = selectedIds.length;
-    if (n === 0) return "Add";
-    return `Add ${n} ${n === 1 ? "item" : "items"}`;
-  }, [selectedIds.length]);
+  const confirmLabel = plural(selectedIds.length, {
+    0: "Add",
+    one: "Add # item",
+    other: "Add # items",
+  });
 
   const chooseDevice = () => {
     onOpenChange(false);
@@ -76,15 +79,15 @@ export function ImmichPickerDialog({
   const description =
     tab === "immich"
       ? importMode === "copy"
-        ? "Files you add are copied into Journiv."
-        : "Files stay in Immich; Journiv links to them."
-      : "Choose photos, videos or audio from this device.";
+        ? t`Files you add are copied into Journiv.`
+        : t`Files stay in Immich; Journiv links to them.`
+      : t`Choose photos, videos or audio from this device.`;
 
   const tabs = (
     <div
       className="jv-immich-picker__tabs"
       role="tablist"
-      aria-label="Media source"
+      aria-label={t`Media source`}
     >
       <button
         type="button"
@@ -93,7 +96,7 @@ export function ImmichPickerDialog({
         className="jv-immich-picker__tab"
         onClick={() => setTab("device")}
       >
-        This device
+        <Trans>This device</Trans>
       </button>
       <button
         type="button"
@@ -102,7 +105,7 @@ export function ImmichPickerDialog({
         className="jv-immich-picker__tab"
         onClick={() => setTab("immich")}
       >
-        Immich
+        <Trans>Immich</Trans>
       </button>
     </div>
   );
@@ -110,7 +113,7 @@ export function ImmichPickerDialog({
   const footer =
     tab === "device" ? (
       <Button variant="default" onClick={chooseDevice}>
-        Choose files
+        <Trans>Choose files</Trans>
       </Button>
     ) : usable ? (
       <AssetGridPickerFooter
@@ -125,7 +128,7 @@ export function ImmichPickerDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add media"
+      title={t`Add media`}
       description={description}
       headerExtra={tabs}
       footer={footer}
@@ -134,7 +137,9 @@ export function ImmichPickerDialog({
     >
       {tab === "device" ? (
         <p className="jv-body">
-          Photos, videos and audio on this device attach directly.
+          <Trans>
+            Photos, videos and audio on this device attach directly.
+          </Trans>
         </p>
       ) : usable ? (
         <AssetGridPicker
@@ -157,16 +162,16 @@ export function ImmichPickerDialog({
         <StatusView
           role="status"
           icon={<Spinner />}
-          title="Loading Immich connection…"
+          title={t`Loading Immich connection…`}
         />
       ) : (
         <StatusView
           title={
             connection === "error"
-              ? "Immich needs reconnecting"
-              : "Immich isn’t connected"
+              ? t`Immich needs reconnecting`
+              : t`Immich isn’t connected`
           }
-          description="Connect it in Settings → Integrations, then reopen this picker."
+          description={t`Connect it in Settings → Integrations, then reopen this picker.`}
         />
       )}
     </AppAdaptiveDialog>

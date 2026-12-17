@@ -2,6 +2,7 @@
 Database configuration and session management with dual database support.
 Supports SQLite (default) and PostgreSQL (optional override).
 """
+import asyncio
 import json
 import logging
 from contextlib import contextmanager
@@ -39,6 +40,8 @@ if database_type == "sqlite":
         "connect_args": {"check_same_thread": False},
         "poolclass": StaticPool if is_sqlite_memory else None,
     }
+    if not is_sqlite_memory:
+        engine_kwargs["max_overflow"] = -1  # Never block; see get_session()
 
     engine = create_engine(database_url, **engine_kwargs)
     logger.info(f"Configured SQLite engine ({'in-memory' if is_sqlite_memory else 'file-based'})")
@@ -65,7 +68,7 @@ elif database_type in {"postgres", "postgresql"}:
         "echo": False,
         "pool_pre_ping": True,
         "pool_size": 20,
-        "max_overflow": 10,
+        "max_overflow": -1,  # Never block; see get_session()
         "pool_recycle": 3600,  # Recycle connections every hour
     }
 
@@ -105,7 +108,8 @@ def create_db_and_tables():
 
         # Create Alembic config
         alembic_cfg = Config(str(PROJECT_ROOT / "alembic.ini"))
-        alembic_cfg.set_main_option("sqlalchemy.url", database_url)
+        # "%" is special in Alembic's config, and escaped passwords contain it
+        alembic_cfg.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
         # Run migrations
         command.upgrade(alembic_cfg, "head")
@@ -123,10 +127,26 @@ def create_db_and_tables():
             raise
 
 
-def get_session():
-    """Get database session."""
-    with Session(engine) as session:
-        yield session
+# Requests that may hold a database session at once, per web worker.
+MAX_REQUEST_SESSIONS = 20
+_request_session_slots = asyncio.Semaphore(MAX_REQUEST_SESSIONS)
+
+
+async def get_session():
+    """
+    Get database session for a request.
+
+    Most endpoints query the database on the event loop, so waiting there for a
+    free connection would also stop the requests that are about to return one.
+    Wait for a slot here instead, where other requests can keep running, and
+    let the pool open extra connections for code that uses its own session.
+
+    Use this as the only session dependency of a request: one that needs two
+    slots could wait forever.
+    """
+    async with _request_session_slots:
+        with Session(engine) as session:
+            yield session
 
 
 def _should_log_sql_requests() -> bool:

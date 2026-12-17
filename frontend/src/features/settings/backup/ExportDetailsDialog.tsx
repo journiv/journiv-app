@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { formatBytes } from "../../../lib/formatBytes";
+import { exportFormatLabel } from "./exportLabels";
 
 type ExportStat = {
   key: string;
@@ -21,6 +22,14 @@ type ExportStat = {
 const CONTENT_STATS: readonly ExportStat[] = [
   { key: "journal_count", label: "Journals", one: "journal", many: "journals" },
   { key: "entry_count", label: "Entries", one: "entry", many: "entries" },
+  // A Markdown vault has one note per moment, including moments without an entry.
+  { key: "moment_count", label: "Moments", one: "moment", many: "moments" },
+  {
+    key: "stub_count",
+    label: "Linked notes",
+    one: "linked note",
+    many: "linked notes",
+  },
   {
     key: "media_count",
     label: "Media files",
@@ -112,6 +121,27 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** The messages the job recorded, verbatim — what was skipped or why it stopped. */
+function NoteList({ title, notes }: { title: string; notes: string[] }) {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul
+          aria-label={title}
+          className="jv-body m-0 flex list-disc flex-col gap-2 pl-5"
+        >
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ExportDetailsDialog({
   job: incoming,
   onClose,
@@ -137,7 +167,9 @@ export function ExportDetailsDialog({
   });
   const resultSize = numberValue(resultData.file_size);
   const fileSize = job.file_size ?? resultSize;
-  const warningCount = new Set(job.warnings ?? []).size;
+  const warnings = [...new Set(job.warnings ?? [])];
+  const errors = job.errors ?? [];
+  const warningCount = warnings.length;
   const statusVariant = job.status === "failed" ? "destructive" : "secondary";
 
   return (
@@ -170,12 +202,13 @@ export function ExportDetailsDialog({
                   ? "Selected journals"
                   : "Everything"}
               </Fact>
+              <Fact label="Format">{exportFormatLabel(job.export_format)}</Fact>
               <Fact label="Created">{dateTime(job.created_at)}</Fact>
               <Fact label="Finished">{dateTime(job.completed_at)}</Fact>
               <Fact label="Media">
                 {job.include_media ? "Included" : "Not included"}
               </Fact>
-              <Fact label="Archive size">
+              <Fact label="File size">
                 {fileSize == null ? "Not available" : formatBytes(fileSize)}
               </Fact>
               <Fact label="Progress">
@@ -189,6 +222,11 @@ export function ExportDetailsDialog({
             </dl>
           </CardContent>
         </Card>
+
+        {errors.length > 0 ? <NoteList title="Errors" notes={errors} /> : null}
+        {warnings.length > 0 ? (
+          <NoteList title="Warnings" notes={warnings} />
+        ) : null}
 
         <Card size="sm">
           <CardHeader>

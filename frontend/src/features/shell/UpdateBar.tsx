@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { usePwaUpdate } from "../../app/pwa/usePwaUpdate";
@@ -12,6 +13,7 @@ import { useShell } from "./shellContext";
  * explicit confirmation, and never auto-reloads.
  */
 export function UpdateBar() {
+  const { t } = useLingui();
   const { updateReady, applyUpdate } = usePwaUpdate();
   const { hasUnsavedDraft } = useShell();
   const [dismissed, setDismissed] = useState(false);
@@ -31,14 +33,14 @@ export function UpdateBar() {
     <>
       <div className="jv-update-bar" role="status">
         <span className="text-sm text-foreground">
-          A new version of Journiv is ready.
+          <Trans>A new version of Journiv is ready.</Trans>
         </span>
         <div className="jv-update-bar__actions">
           <Button variant="outline" size="sm" onClick={restart}>
-            Restart to update
+            <Trans>Restart to update</Trans>
           </Button>
           <IconButton
-            label="Dismiss"
+            label={t`Dismiss`}
             variant="ghost"
             size="sm"
             onClick={() => setDismissed(true)}
@@ -50,9 +52,9 @@ export function UpdateBar() {
       <AppConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Restart to update?"
-        description="Restarting may discard unsaved changes. Save your entry first, or continue only if you are willing to lose them."
-        confirmLabel="Restart anyway"
+        title={t`Restart to update?`}
+        description={t`Restarting may discard unsaved changes. Save your entry first, or continue only if you are willing to lose them.`}
+        confirmLabel={t`Restart anyway`}
         onConfirm={() => {
           setConfirmOpen(false);
           void applyUpdate();

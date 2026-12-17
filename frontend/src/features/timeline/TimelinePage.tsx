@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -31,6 +32,7 @@ import { scopeSearchFrom, useMomentScope } from "./momentScope";
 import "./timeline.css";
 
 export function TimelinePage() {
+  const { t } = useLingui();
   const search = useSearch({ strict: false }) as {
     q?: string;
     person?: string;
@@ -86,18 +88,18 @@ export function TimelinePage() {
   const groups = groupMomentsByDay(moments);
 
   return (
-    <section className="jv-shell__list" aria-label="Timeline">
+    <section className="jv-shell__list" aria-label={t`Timeline`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
         title={<span className="jv-label jv-truncate">{scope.title}</span>}
         actions={
           QUICK_LOG_ENABLED ? (
-            <IconButton label="Quick log" onClick={shell.openQuickLog}>
+            <IconButton label={t`Quick log`} onClick={shell.openQuickLog}>
               <Zap aria-hidden="true" size={19} />
             </IconButton>
           ) : undefined
@@ -108,7 +110,7 @@ export function TimelinePage() {
         {scope.kind !== "all" && (
           <Link className="jv-scope-clear" to="/timeline" search={{ q: "" }}>
             <ArrowLeft aria-hidden="true" size={14} />
-            All moments
+            <Trans>All moments</Trans>
           </Link>
         )}
         <div className="jv-list-header__row">
@@ -120,7 +122,7 @@ export function TimelinePage() {
         </div>
         <SearchInput
           label={scope.searchLabel}
-          placeholder="Search"
+          placeholder={t`Search`}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onClear={() => setInput("")}
@@ -140,8 +142,8 @@ export function TimelinePage() {
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="Moments could not be loaded"
-            description="Check your connection and try again."
+            title={t`Moments could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button
                 variant="secondary"
@@ -150,7 +152,7 @@ export function TimelinePage() {
                   scope.refetch();
                 }}
               >
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -164,11 +166,11 @@ export function TimelinePage() {
           (search.q ? (
             <StatusView
               icon={<SearchX size={20} />}
-              title={`No moments match “${search.q}”`}
-              description="Try a shorter or different search."
+              title={t`No moments match “${search.q}”`}
+              description={t`Try a shorter or different search.`}
               action={
                 <Button variant="secondary" onClick={() => setInput("")}>
-                  Clear search
+                  <Trans>Clear search</Trans>
                 </Button>
               }
             />
@@ -198,7 +200,7 @@ export function TimelinePage() {
                       />
                     }
                   >
-                    Write your first entry
+                    <Trans>Write your first entry</Trans>
                   </Button>
                 ) : undefined
               }
@@ -229,7 +231,7 @@ export function TimelinePage() {
               onClick={() => data.fetchNextPage()}
               disabled={data.isFetchingNextPage || data.isPlaceholderData}
             >
-              {data.isFetchingNextPage ? "Loading…" : "Load more"}
+              {data.isFetchingNextPage ? t`Loading…` : t`Load more`}
             </Button>
           </div>
         )}
@@ -239,8 +241,13 @@ export function TimelinePage() {
 }
 
 function TimelineSkeleton() {
+  const { t } = useLingui();
   return (
-    <div className="jv-list__group" role="status" aria-label="Loading moments">
+    <div
+      className="jv-list__group"
+      role="status"
+      aria-label={t`Loading moments`}
+    >
       <div className="jv-list__day">
         <Skeleton height="0.8rem" width="7rem" />
       </div>

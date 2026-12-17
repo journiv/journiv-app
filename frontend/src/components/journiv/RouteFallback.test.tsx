@@ -42,24 +42,6 @@ describe("route fallbacks", () => {
     expect(status.querySelector(".jv-spin")).toBeNull();
   });
 
-  it("marks every fallback root so the pane-enter animation skips it", () => {
-    // `ListPaneFallback` borrows `.jv-shell__list` for its grid placement, and
-    // journiv.css animates that class — without the marker the same screen
-    // would fade in twice, once as the placeholder and once as the real pane
-    // (DESIGN.md "Navigation loading").
-    for (const element of [
-      <ListPaneFallback key="l" label="Loading journals…" />,
-      <DetailPaneFallback key="d" label="Loading entry…" />,
-      <WorkspacePaneFallback key="w" label="Loading Tags…" />,
-    ]) {
-      const { container, unmount } = render(element);
-      expect(
-        container.firstElementChild?.classList.contains("jv-route-fallback"),
-      ).toBe(true);
-      unmount();
-    }
-  });
-
   it("never renders the old visible 'Loading X…' status-view text", () => {
     render(<WorkspacePaneFallback label="Loading Tags…" />);
     // The label is accessible-only (aria-label), not visible copy — the

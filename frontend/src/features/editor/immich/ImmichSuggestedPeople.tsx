@@ -1,11 +1,12 @@
+import { Trans } from "@lingui/react/macro";
 import { Plus } from "lucide-react";
-import { Button } from "../../../components/ui/button";
-import { useImmichPeopleSuggestions } from "./useImmichPeopleSuggestions";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "../../../components/ui/avatar";
+import { Button } from "../../../components/ui/button";
+import { useImmichPeopleSuggestions } from "./useImmichPeopleSuggestions";
 
 /**
  * "Suggested from Immich" — a quiet strip at the top of the editor's People
@@ -38,9 +39,9 @@ export function ImmichSuggestedPeople({
   if (suggestions.isError) {
     return (
       <p className="jv-details__suggest-note jv-caption" role="status">
-        Couldn’t check Immich for people.{" "}
+        <Trans>Couldn’t check Immich for people.</Trans>{" "}
         <Button variant="link" size="sm" onClick={() => suggestions.refetch()}>
-          Retry
+          <Trans>Retry</Trans>
         </Button>
       </p>
     );
@@ -53,7 +54,9 @@ export function ImmichSuggestedPeople({
 
   return (
     <div className="jv-details__suggest">
-      <p className="jv-caption">Suggested from Immich</p>
+      <p className="jv-caption">
+        <Trans>Suggested from Immich</Trans>
+      </p>
       <div className="jv-details__suggest-chips">
         {people.map((person) => (
           <button
@@ -86,7 +89,7 @@ export function ImmichSuggestedPeople({
             disabled={busy}
             onClick={() => onAddAll(people.map((person) => person.id))}
           >
-            Add all
+            <Trans>Add all</Trans>
           </Button>
         )}
       </div>

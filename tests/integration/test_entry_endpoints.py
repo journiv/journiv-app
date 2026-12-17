@@ -457,3 +457,37 @@ def test_entry_includes_hydrated_content_delta_with_media(
     assert "/api/v1/media/" in list_image_op, "Hydrated URL in list endpoint is invalid"
     assert "sig=" in list_image_op, "Hydrated URL in list endpoint is missing signature"
 
+
+
+def test_draft_only_delete_refuses_a_published_entry(
+    api_client: JournivApiClient,
+    api_user: ApiUser,
+    journal_factory,
+):
+    """`draft_only` deletes a draft and answers 409 once it is published."""
+    token = api_user.access_token
+    journal = journal_factory()
+    entry = api_client.create_entry_with_moment(
+        token,
+        journal_id=journal["id"],
+        title="Unfinished",
+        content="Words.",
+        logged_date=date.today().isoformat(),
+    )
+    path = f"/entries/{entry['id']}"
+
+    def delete_draft(expected: int):
+        api_client.request(
+            "DELETE",
+            path,
+            token=token,
+            params={"draft_only": "true"},
+            expected=(expected,),
+        )
+
+    delete_draft(409)
+    assert api_client.get_entry(token, entry["id"])["title"] == "Unfinished"
+
+    api_client.update_entry(token, entry["id"], {"is_draft": True})
+    delete_draft(204)
+    delete_draft(404)

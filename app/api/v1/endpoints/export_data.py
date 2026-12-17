@@ -25,9 +25,14 @@ from app.schemas.dto import (
 )
 from app.schemas.media import MediaSignedUrlResponse
 from app.services.export_service import ExportService
+from app.services.pdf_service import build_content_disposition
 from app.tasks.export_tasks import process_export_job
 
 router = APIRouter(prefix="/export", tags=["import-export"])
+
+# A partial job (e.g. a PDF export that skipped an oversized journal) still
+# produced a file; its warnings explain what is missing.
+_DOWNLOADABLE_STATUSES = {JobStatus.COMPLETED, JobStatus.PARTIAL}
 
 
 def _get_download_url(request: Request, job_id: uuid.UUID) -> Optional[str]:
@@ -40,6 +45,55 @@ def _get_download_url(request: Request, job_id: uuid.UUID) -> Optional[str]:
         return str(request.url_for("download_export", job_id=str(job_id)))
     except Exception:
         return None
+
+
+def _job_status_response(job: ExportJob, request: Request) -> ExportJobStatusResponse:
+    return ExportJobStatusResponse(
+        id=str(job.id),
+        status=job.status.value,
+        progress=job.progress,
+        total_items=job.total_items,
+        processed_items=job.processed_items,
+        created_at=job.created_at,
+        completed_at=job.completed_at,
+        result_data=job.result_data,
+        errors=job.errors,
+        warnings=job.warnings,
+        export_type=job.export_type.value,
+        export_format=job.export_format.value,
+        include_media=job.include_media,
+        include_entryless=job.include_entryless,
+        file_path=None,  # Don't expose internal path
+        file_size=job.file_size,
+        download_url=(
+            _get_download_url(request, job.id)
+            if job.status in _DOWNLOADABLE_STATUSES
+            else None
+        ),
+    )
+
+
+def _export_file_response(job: ExportJob, file_path: Path) -> FileResponse:
+    """
+    Serve an export file with a content type taken from what was produced: a
+    single-journal PDF export is a bare .pdf, everything else a .zip.
+    """
+    if file_path.suffix.lower() == ".pdf":
+        # On disk the name is unique per job; the download carries the journal's.
+        result = job.result_data if isinstance(job.result_data, dict) else {}
+        download_name = result.get("download_filename") or file_path.name
+        return FileResponse(
+            path=file_path,
+            filename=file_path.name,
+            media_type="application/pdf",
+            headers={"Content-Disposition": build_content_disposition(str(download_name))},
+        )
+    return FileResponse(
+        path=file_path,
+        filename=file_path.name,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{file_path.name}"'},
+    )
 
 
 @router.post(
@@ -70,6 +124,13 @@ async def create_export(
     **Export Types:**
     - `full`: Export all user data (journals, entries, media, settings)
     - `journal`: Export specific journals (requires journal_ids)
+
+    **Export Formats:**
+    - `journiv`: re-importable archive (`.zip`)
+    - `markdown_vault`: Obsidian-compatible notes (`.zip`)
+    - `pdf`: one PDF per journal. A single journal downloads as a `.pdf`; more
+      than one are delivered in a `.zip`. A journal over the entry limit is
+      skipped and the job finishes as `partial` with a warning saying which.
     """
     # Pydantic already validates export_type as ExportType enum
     export_type = export_request.export_type
@@ -91,6 +152,8 @@ async def create_export(
             export_type=export_type,
             journal_ids=[uuid.UUID(jid) for jid in export_request.journal_ids] if export_request.journal_ids else None,
             include_media=export_request.include_media,
+            export_format=export_request.export_format,
+            include_entryless=export_request.include_entryless,
         )
 
         # Queue Celery task
@@ -108,23 +171,7 @@ async def create_export(
         )
 
         # Return job status
-        return ExportJobStatusResponse(
-            id=str(job.id),
-            status=job.status.value,
-            progress=job.progress,
-            total_items=job.total_items,
-            processed_items=job.processed_items,
-            created_at=job.created_at,
-            completed_at=job.completed_at,
-            result_data=job.result_data,
-            errors=job.errors,
-            warnings=job.warnings,
-            export_type=job.export_type.value,
-            include_media=job.include_media,
-            file_path=None,  # Don't expose internal path
-            file_size=job.file_size,
-            download_url=_get_download_url(request, job.id) if job.status == JobStatus.COMPLETED else None,
-        )
+        return _job_status_response(job, request)
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
@@ -169,23 +216,7 @@ async def get_export_status(
         if job.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="Not authorized to access this export job")
 
-        return ExportJobStatusResponse(
-            id=str(job.id),
-            status=job.status.value,
-            progress=job.progress,
-            total_items=job.total_items,
-            processed_items=job.processed_items,
-            created_at=job.created_at,
-            completed_at=job.completed_at,
-            result_data=job.result_data,
-            errors=job.errors,
-            warnings=job.warnings,
-            export_type=job.export_type.value,
-            include_media=job.include_media,
-            file_path=None,  # Don't expose internal path
-            file_size=job.file_size,
-            download_url=_get_download_url(request, job.id) if job.status == JobStatus.COMPLETED else None,
-        )
+        return _job_status_response(job, request)
 
     except HTTPException:
         raise
@@ -198,7 +229,7 @@ async def get_export_status(
     "/{job_id}/download",
     name="download_export",
     responses={
-        200: {"description": "Export file", "content": {"application/zip": {}}},
+        200: {"description": "Export file", "content": {"application/zip": {}, "application/pdf": {}}},
         401: {"description": "Not authenticated"},
         403: {"description": "Not authorized"},
         404: {"description": "Export job not found or file not ready"},
@@ -213,8 +244,9 @@ async def download_export(
     """
     Download completed export file.
 
-    Returns the ZIP archive containing the exported data and media files.
-    The file will be named `journiv_export_{timestamp}.zip`.
+    Returns the ZIP archive containing the exported data and media files, or,
+    for a PDF export of a single journal, that journal's PDF. A partial job
+    (some journals skipped) is downloadable too.
     """
     try:
         job = session.exec(select(ExportJob).where(ExportJob.id == job_id)).first()
@@ -226,8 +258,8 @@ async def download_export(
         if job.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="Not authorized to access this export")
 
-        # Check job is completed
-        if job.status != JobStatus.COMPLETED:
+        # Check job finished with a file
+        if job.status not in _DOWNLOADABLE_STATUSES:
             raise HTTPException(
                 status_code=404,
                 detail=f"Export not ready (status: {job.status.value})"
@@ -255,15 +287,7 @@ async def download_export(
             request_id=None
         )
 
-        # Return file
-        return FileResponse(
-            path=file_path,
-            filename=file_path.name,
-            media_type="application/zip",
-            headers={
-                "Content-Disposition": f'attachment; filename="{file_path.name}"'
-            }
-        )
+        return _export_file_response(job, file_path)
 
     except HTTPException:
         raise
@@ -318,7 +342,7 @@ async def sign_export_url(
     "/{job_id}/download/signed",
     name="download_export_signed",
     responses={
-        200: {"description": "Export file", "content": {"application/zip": {}}},
+        200: {"description": "Export file", "content": {"application/zip": {}, "application/pdf": {}}},
         403: {"description": "Invalid signature or expired"},
         404: {"description": "Export job not found or file not ready"},
         500: {"description": "Internal server error"},
@@ -362,7 +386,7 @@ async def download_export_signed(
         if job.user_id != uid:
             raise HTTPException(status_code=403, detail="Not authorized for this export")
 
-        if job.status != JobStatus.COMPLETED:
+        if job.status not in _DOWNLOADABLE_STATUSES:
             raise HTTPException(
                 status_code=404,
                 detail=f"Export not ready (status: {job.status.value})"
@@ -382,15 +406,7 @@ async def download_export_signed(
         if not file_path.exists():
             raise HTTPException(status_code=404, detail="Export file not found on disk")
 
-        # Return file
-        return FileResponse(
-            path=file_path,
-            filename=file_path.name,
-            media_type="application/zip",
-            headers={
-                "Content-Disposition": f'attachment; filename="{file_path.name}"'
-            }
-        )
+        return _export_file_response(job, file_path)
 
     except HTTPException:
         raise
@@ -450,26 +466,7 @@ async def list_exports(
 
         has_more = page_format == "page" and len(jobs) > limit
         jobs = jobs[:limit]
-        items = [
-            ExportJobStatusResponse(
-                id=str(job.id),
-                status=job.status.value,
-                progress=job.progress,
-                total_items=job.total_items,
-                processed_items=job.processed_items,
-                created_at=job.created_at,
-                completed_at=job.completed_at,
-                result_data=job.result_data,
-                errors=job.errors,
-                warnings=job.warnings,
-                export_type=job.export_type.value,
-                include_media=job.include_media,
-                file_path=None,
-                file_size=job.file_size,
-                download_url=_get_download_url(request, job.id) if job.status == JobStatus.COMPLETED else None,
-            )
-            for job in jobs
-        ]
+        items = [_job_status_response(job, request) for job in jobs]
 
         if page_format != "page":
             return items
@@ -611,20 +608,4 @@ async def cancel_export_job(
         request_id=None,
     )
 
-    return ExportJobStatusResponse(
-        id=str(job.id),
-        status=job.status.value,
-        progress=job.progress,
-        total_items=job.total_items,
-        processed_items=job.processed_items,
-        created_at=job.created_at,
-        completed_at=job.completed_at,
-        result_data=job.result_data,
-        errors=job.errors,
-        warnings=job.warnings,
-        export_type=job.export_type.value,
-        include_media=job.include_media,
-        file_path=None,
-        file_size=job.file_size,
-        download_url=None,
-    )
+    return _job_status_response(job, request)

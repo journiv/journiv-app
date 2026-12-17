@@ -13,6 +13,7 @@ from app.core.exceptions import (
     LicenseResetEmailMismatchError,
     LicenseResetInstallIdMismatchError,
     LicenseResetRateLimitedError,
+    LicenseServerUnavailableError,
 )
 from app.core.instance import get_instance_strict
 from app.core.license_cache import get_license_cache
@@ -146,6 +147,11 @@ class LicenseService:
 
         Returns:
             License info dict from server, or None if no license is registered
+
+        Raises:
+            LicenseServerUnavailableError: A license is installed but the license
+                server couldn't be reached or refused the request. This must not
+                be reported as "no license registered".
         """
         instance = self.get_instance()
 
@@ -176,7 +182,7 @@ class LicenseService:
 
         except (PlusNetworkError, PlusRegistrationError, PlusServerError) as e:
             logger.error(f"Failed to fetch license info from server: {e}")
-            return None
+            raise LicenseServerUnavailableError(str(e)) from e
 
     async def reset_license(
         self,

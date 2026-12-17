@@ -81,6 +81,20 @@ IndexedDB query cache (`src/app/offline/`), not Cache Storage. Verify this
 by pathname, not raw URL -- `Request.url` is absolute, so a
 `/^\/(api|media|pub)\//` test against it silently never matches.
 
+**Precache is everything the build emits, minus `workbox.globIgnores`.**
+The one deliberate exclusion besides install screenshots is the Atlas (Map)
+feature -- its MapLibre vendor chunk (`atlas-*`), tile worker
+(`maplibre-gl-worker-*`) and `Atlas*` page chunks. Atlas is a Plus,
+network-only surface outside the offline-restricted route whitelist
+(`/atlas` redirects to the cached timeline), so precaching about 1.5 MiB
+of it would cost every install for a screen it can never open offline. The
+trade-off: a page opened before a deploy that first opens Map *after* the
+deploy requests an old chunk hash the server no longer has, and the dynamic
+import fails -- unlike precached chunks, which the old worker keeps serving.
+The globs match build-generated chunk names, so check
+`dist/service-worker.js` for `atlas`/`maplibre` after any change to the map
+code-splitting.
+
 `/legacy/` keeps its own service worker at `/legacy/flutter_service_worker.js`,
 scoped to `/legacy/`. That more specific scope wins control there regardless
 of the root worker's registration; the root worker's own fetch handler must

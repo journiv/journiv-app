@@ -1,0 +1,297 @@
+{# Print stylesheet shared by pdf_export.html (one entry) and
+   journal_pdf_export.html (a whole journal). Change it here, not in either. #}
+    <style>
+        /* Print-optimized CSS for PDF export */
+        @page {
+            size: A4;
+            margin: 2cm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-size: 10pt;
+                color: #666;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'system-ui', -apple-system, BlinkMacSystemFont,
+                        'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.6;
+            color: #1a1a1a;
+            max-width: 100%;
+        }
+
+        /* Headings */
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 600;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            page-break-after: avoid;
+        }
+
+        h1 {
+            font-size: 24pt;
+            margin-top: 0;
+            border-bottom: 2px solid #333;
+            padding-bottom: 0.5em;
+        }
+
+        h2 {
+            font-size: 18pt;
+        }
+
+        h3 {
+            font-size: 14pt;
+        }
+
+        /* Paragraphs */
+        p {
+            margin-bottom: 1em;
+            orphans: 3;
+            widows: 3;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+
+        li {
+            margin-bottom: 0.3em;
+        }
+
+        /* Nested lists sit tighter than a fresh list block. */
+        li > ul,
+        li > ol {
+            margin-bottom: 0;
+        }
+
+        /* Task lists: no bullet, a checkbox drawn inline, completed items muted. */
+        ul.checklist {
+            list-style: none;
+            margin-left: 0;
+            padding-left: 0;
+        }
+
+        ul.checklist ul.checklist {
+            margin-left: 1.5em;
+        }
+
+        li.checklist-item {
+            list-style: none;
+        }
+
+        li.checklist-item > input[type="checkbox"] {
+            margin-right: 0.5em;
+            vertical-align: baseline;
+        }
+
+        li.checklist-item[data-checked="true"] {
+            color: #777;
+        }
+
+        /* Blockquotes */
+        blockquote {
+            border-left: 4px solid #ccc;
+            padding-left: 1em;
+            margin: 1em 0;
+            font-style: italic;
+            color: #555;
+        }
+
+        /* Code */
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f5f5f5;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 10pt;
+        }
+
+        pre {
+            background-color: #f5f5f5;
+            padding: 1em;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 1em 0;
+            page-break-inside: avoid;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Links */
+        a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+
+        a:after {
+            content: " (" attr(href) ")";
+            font-size: 9pt;
+            color: #666;
+        }
+
+        .media-link a:after,
+        .attachment-card a:after {
+            content: "";
+        }
+
+        /* Inline formatting */
+        strong {
+            font-weight: 600;
+        }
+
+        em {
+            font-style: italic;
+        }
+
+        /* Images and media */
+        img, video {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1em auto;
+            page-break-inside: avoid;
+        }
+
+        video {
+            border: 1px solid #ddd;
+        }
+
+        /* Metadata section */
+        .metadata {
+            font-size: 10pt;
+            color: #666;
+            margin-bottom: 2em;
+            padding-bottom: 1em;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metadata-item {
+            margin-bottom: 0.3em;
+        }
+
+        .metadata-label {
+            font-weight: 600;
+            margin-right: 0.5em;
+        }
+
+        /* Content wrapper */
+        .content {
+            margin-top: 1em;
+        }
+
+        .attachments {
+            margin: 0 0 2em 0;
+        }
+
+        .attachments h2 {
+            font-size: 14pt;
+            margin: 0 0 0.75em 0;
+        }
+
+        .attachments img {
+            margin: 0 0 1em 0;
+            border-radius: 8px;
+        }
+
+        .attachment-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 0.75em;
+            margin-bottom: 1em;
+            page-break-inside: avoid;
+        }
+
+        .attachment-card img {
+            margin-bottom: 0.75em;
+        }
+
+        .attachment-kind {
+            font-size: 9pt;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #666;
+            margin-bottom: 0.25em;
+        }
+
+        .attachment-label {
+            font-weight: 600;
+            margin-bottom: 0.25em;
+        }
+
+        .media-link {
+            margin-bottom: 1em;
+        }
+
+        .media-preview {
+            position: relative;
+            display: block;
+            margin: 1em 0;
+            text-decoration: none;
+            color: inherit;
+            page-break-inside: avoid;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+
+        .media-preview img {
+            display: block;
+            width: 100%;
+            margin: 0;
+            border-radius: 12px;
+        }
+
+        .media-preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.08), rgba(0,0,0,0.26));
+            border-radius: 12px;
+        }
+
+        .media-video-badge {
+            position: absolute;
+            right: 18px;
+            bottom: 18px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(17, 17, 17, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .media-video-glyph {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            font-size: 14pt;
+            line-height: 1;
+            color: #fff;
+            margin-left: -4px;
+            margin-top: -10px;
+        }
+
+        /* Page break utilities */
+        .page-break {
+            page-break-before: always;
+        }
+
+        /* Prevent orphans and widows */
+        h1, h2, h3, h4, h5, h6 {
+            page-break-after: avoid;
+        }
+
+        img, video, pre, blockquote {
+            page-break-inside: avoid;
+        }
+    </style>

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { SlidersHorizontal } from "lucide-react";
 import {
   MomentDetailsPanel,
@@ -30,13 +31,14 @@ export {
  * separate toolbar buttons would crowd the bar.
  */
 export function MomentDetailsPopover(props: MomentDetailsPanelProps) {
+  const { t } = useLingui();
   const { hasImmichMedia = false, ...panelProps } = props;
   return (
     <Popover>
       {/* No onPointerDown/preventDefault here: unlike the formatting buttons,
           the metadata popover does not depend on the editor selection. */}
       <PopoverTrigger
-        render={<IconButton label="Moment details" />}
+        render={<IconButton label={t`Moment details`} />}
         disabled={props.disabled}
       >
         <SlidersHorizontal aria-hidden="true" size={16} />
@@ -51,7 +53,9 @@ export function MomentDetailsPopover(props: MomentDetailsPanelProps) {
            reopen the popover instead of typing. */
         finalFocus={(closeType) => closeType === "keyboard"}
       >
-        <PopoverTitle className="jv-section-title">Moment details</PopoverTitle>
+        <PopoverTitle className="jv-section-title">
+          <Trans>Moment details</Trans>
+        </PopoverTitle>
         <MomentDetailsPanel
           {...panelProps}
           renderPeopleSuggestions={({

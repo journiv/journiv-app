@@ -9,6 +9,7 @@ import {
   normalizeMomentFilters,
   queryKeys,
   sameMomentScope,
+  type AtlasFilters,
   type CalendarFilters,
   type MediaFilters,
   type MomentFilters,
@@ -264,6 +265,39 @@ export const exportDownloadQuery = (id: string) =>
     staleTime: 0,
     retry: false,
   });
+/** The caller's Markdown Sync target(s) — at most one. `retry: false`: a 404
+ *  means the feature is unavailable on this instance, not a transient error. */
+export const syncTargetsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.syncTargets,
+    queryFn: () => api.syncTargets(),
+    retry: false,
+  });
+/** A target's live status. Polls only while a run is actually in flight, the
+ *  same rule as {@link exportJobQuery} — settled runs need no polling. */
+export const syncStatusQuery = (targetId: string) =>
+  queryOptions({
+    queryKey: queryKeys.syncStatus(targetId),
+    queryFn: () => api.syncStatus(targetId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.current_run?.status;
+      // Slowly while idle too, so a scheduled run shows up on an open page.
+      return status === "pending" || status === "running" ? 1500 : 30_000;
+    },
+  });
+/** Recent runs for the Activity section's history table. Same polling rule as
+ *  {@link exportJobsQuery}: only while a listed run is still active. */
+export const syncRunsQuery = (targetId: string) =>
+  queryOptions({
+    queryKey: queryKeys.syncRuns(targetId),
+    queryFn: () => api.syncRuns(targetId),
+    refetchInterval: (query) =>
+      query.state.data?.items.some(
+        (run) => run.status === "pending" || run.status === "running",
+      )
+        ? 3000
+        : false,
+  });
 export const tagSearchQuery = (q: string) =>
   queryOptions({
     queryKey: queryKeys.tagSearch(q),
@@ -357,6 +391,24 @@ export const mediaFormatsQuery = () =>
     queryKey: queryKeys.mediaFormats,
     queryFn: () => api.mediaFormats(),
     staleTime: 3_600_000,
+  });
+export const DRAFTS_PAGE_SIZE = 50;
+/**
+ * Draft entries (docs/features/drafts.md). The endpoint reports no total, so a
+ * full page is what says there may be another. Always refetched on arrival:
+ * drafts come and go in the editor, and on other devices.
+ */
+export const draftsQuery = () =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.drafts,
+    queryFn: ({ pageParam }) =>
+      api.drafts({ limit: DRAFTS_PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (page, pages) =>
+      page.length === DRAFTS_PAGE_SIZE
+        ? pages.length * DRAFTS_PAGE_SIZE
+        : undefined,
+    staleTime: 0,
   });
 export const momentQuery = (id: string) =>
   queryOptions({
@@ -524,4 +576,64 @@ export const mediaLibraryQuery = (filters: MediaFilters) =>
           }
         : undefined,
     staleTime: 60_000,
+  });
+
+/**
+ * Atlas (Map) — every located Moment for the active filter set, in one payload.
+ * The map holds the whole set in memory and clusters it locally (MapLibre /
+ * Supercluster); panning and zooming never refetch. Only a filter change (or an
+ * editor save that invalidates `["moments"]`) triggers a new request. A 403 is
+ * "no paid licence" — the caller renders the locked state, so `retryTransient`
+ * (which does not retry 4xx) is correct. `docs/features/atlas.md`.
+ */
+export const atlasPointsQuery = (filters: AtlasFilters) =>
+  queryOptions({
+    queryKey: queryKeys.atlasPoints(filters),
+    queryFn: () => api.atlasMap(filters),
+    staleTime: 60_000,
+    retry: retryTransient,
+  });
+
+/** Atlas → Places: named places and unnamed proximity buckets for the filter
+ *  set. Same gating and retry semantics as `atlasPointsQuery`. */
+export const atlasPlacesQuery = (filters: AtlasFilters) =>
+  queryOptions({
+    queryKey: queryKeys.atlasPlaces(filters),
+    queryFn: () => api.atlasPlaces(filters),
+    staleTime: 60_000,
+    retry: retryTransient,
+  });
+
+/**
+ * Atlas → one place opened up: the aggregate header plus a keyset-paginated,
+ * newest-first list of its Moments. The `journal`/date filters MUST be the same
+ * ones the Places list was built with — the server re-resolves the opaque key
+ * against that filtered set. A 404 (`ValueError` server-side) means the key no
+ * longer resolves; the caller shows a "place not found" state.
+ */
+export const atlasPlaceDetailInfiniteQuery = (
+  placeKey: string,
+  filters: AtlasFilters,
+) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.atlasPlaceDetail(placeKey, filters),
+    queryFn: ({ pageParam }) =>
+      api.atlasPlaceDetail(placeKey, {
+        ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+        ...(filters.start_date ? { start_date: filters.start_date } : {}),
+        ...(filters.end_date ? { end_date: filters.end_date } : {}),
+        ...(pageParam ?? {}),
+      }),
+    initialPageParam: undefined as
+      | { cursor_logged_at_utc?: string; cursor_id?: string }
+      | undefined,
+    getNextPageParam: (page) =>
+      page.next_cursor_logged_at_utc && page.next_cursor_id
+        ? {
+            cursor_logged_at_utc: page.next_cursor_logged_at_utc,
+            cursor_id: page.next_cursor_id,
+          }
+        : undefined,
+    staleTime: 60_000,
+    retry: retryTransient,
   });

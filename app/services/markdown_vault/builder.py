@@ -1,0 +1,734 @@
+"""
+Markdown vault builder.
+
+Iterates a user's in-scope Moments in bounded chunks and emits
+`VaultZipEntry` values for the whole vault: README, `Journiv.base`, stub
+notes, and Moment notes with their media. It writes no files itself.
+"""
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Set
+from uuid import UUID
+
+from sqlalchemy import or_
+from sqlmodel import col, select
+
+from app.core.config import settings
+from app.core.time_utils import to_local, utc_now
+from app.models.entry import Entry
+from app.models.enums import ExportType
+from app.models.journal import Journal
+from app.models.moment import Moment
+from app.models.moment_person_link import MomentPersonLink
+from app.models.moment_tag_link import MomentTagLink
+from app.models.person import Person
+from app.models.tag import Tag
+from app.services.markdown_vault import naming, stubs
+from app.services.markdown_vault.bases import build_journiv_base
+from app.services.markdown_vault.delta_markdown import (
+    render_delta_to_markdown,
+    render_plain_text_as_markdown,
+)
+from app.services.markdown_vault.fingerprint import (
+    EntityFingerprintRef,
+    GoalLogFingerprintInput,
+    MediaFingerprintInput,
+    MomentFingerprintInput,
+    compute_fingerprint,
+    resolve_media_content_identity,
+)
+from app.services.markdown_vault.frontmatter import (
+    GoalRef,
+    MomentFrontmatterInput,
+    WikilinkRef,
+)
+from app.services.markdown_vault.media import (
+    MediaNamingInput,
+    build_media_filename_resolver,
+    is_immich_link_only,
+    media_vault_path,
+    resolve_media_filenames,
+)
+from app.services.markdown_vault.note import (
+    MomentNoteInput,
+    TrailingMediaEntry,
+    build_moment_note,
+)
+from app.services.markdown_vault.readme import build_vault_readme
+from app.utils.import_export.zip_handler import VaultZipEntry
+
+if TYPE_CHECKING:
+    from app.services.export_service import ExportService
+
+MOMENT_CHUNK_SIZE = 500
+
+
+@dataclass(frozen=True)
+class EntityRefs:
+    """
+    The cheap (no Delta rendering, no media file I/O) part of a Moment's
+    frontmatter: every referenced entity resolved to its current name and
+    stub path, plus the location/weather/title fields read straight off the
+    row, as `MarkdownVaultBuilder._build_one_moment` uses it.
+    """
+    title: Optional[str]
+    people: List[WikilinkRef] = field(default_factory=list)
+    tags: List[WikilinkRef] = field(default_factory=list)
+    moods: List[WikilinkRef] = field(default_factory=list)
+    activities: List[WikilinkRef] = field(default_factory=list)
+    primary_mood: Optional[WikilinkRef] = None
+    goals: List[GoalRef] = field(default_factory=list)
+    journal: Optional[WikilinkRef] = None
+    prompt_text: Optional[str] = None
+    location_label: Optional[str] = None
+    location_name: Optional[str] = None
+    weather: Optional[str] = None
+    temperature_c: Optional[float] = None
+
+
+def resolve_entity_refs(
+    *,
+    moment: Moment,
+    entry: Optional[Entry],
+    tags_for_moment: list,
+    goal_logs_for_moment: list,
+    people_ids_for_moment: list,
+    mood_activity_links: list,
+    person_by_id: Dict[UUID, Person],
+    people_paths: Dict[UUID, str],
+    tag_paths: Dict[UUID, str],
+    journal_by_id: Dict[UUID, Journal],
+    journal_paths: Dict[UUID, str],
+    prefetch: dict,
+) -> EntityRefs:
+    people_refs = [
+        WikilinkRef(person_id, person_by_id[person_id].name, people_paths[person_id])
+        for person_id in people_ids_for_moment
+        if person_id in person_by_id
+    ]
+    # A tag created after the export started has no note; leave it out like
+    # a person who is not in `person_by_id`.
+    tag_refs = [
+        WikilinkRef(tag.id, tag.name, tag_paths[tag.id])
+        for tag in tags_for_moment
+        if tag.id in tag_paths
+    ]
+
+    moods: List[WikilinkRef] = []
+    activities: List[WikilinkRef] = []
+    for link in mood_activity_links:
+        if link.mood_id:
+            mood = prefetch["mood_map"].get(link.mood_id)
+            if mood:
+                moods.append(WikilinkRef(mood.id, mood.name, ""))
+        if link.activity_id:
+            activity = prefetch["activity_map"].get(link.activity_id)
+            if activity:
+                activities.append(WikilinkRef(activity.id, activity.name, ""))
+
+    primary_mood_ref = None
+    if moment.primary_mood_id:
+        mood = prefetch["mood_map"].get(moment.primary_mood_id)
+        if mood:
+            primary_mood_ref = WikilinkRef(mood.id, mood.name, "")
+
+    goal_refs = [GoalRef(goal.id, goal.title) for _log, goal in goal_logs_for_moment]
+
+    journal_ref = None
+    if entry is not None:
+        journal = journal_by_id.get(entry.journal_id)
+        if journal is not None:
+            journal_ref = WikilinkRef(journal.id, journal.title, journal_paths[journal.id])
+
+    prompt_text = moment.prompt.text if moment.prompt else None
+
+    location_json = moment.location_json if isinstance(moment.location_json, dict) else {}
+    location_label = None
+    for key in ("name", "locality", "admin_area", "country"):
+        value = location_json.get(key)
+        if isinstance(value, str) and value.strip():
+            location_label = value.strip()
+            break
+    location_name = location_json.get("name") if isinstance(location_json.get("name"), str) else None
+
+    weather_json = moment.weather_json if isinstance(moment.weather_json, dict) else {}
+    weather = weather_json.get("condition") or moment.weather_summary
+    temperature_c = weather_json.get("temp_c")
+
+    title = entry.title if entry is not None else None
+
+    return EntityRefs(
+        title=title,
+        people=people_refs,
+        tags=tag_refs,
+        moods=moods,
+        activities=activities,
+        primary_mood=primary_mood_ref,
+        goals=goal_refs,
+        journal=journal_ref,
+        prompt_text=prompt_text,
+        location_label=location_label,
+        location_name=location_name,
+        weather=weather,
+        temperature_c=temperature_c,
+    )
+
+
+class MarkdownVaultBuilder:
+    """Builds the Markdown vault entries for one export run."""
+
+    def __init__(
+        self,
+        export_service: "ExportService",
+        user_id: UUID,
+        *,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]] = None,
+        include_media: bool = True,
+        include_immich_originals: bool = True,
+        generate_stubs: bool = True,
+        generate_base: bool = True,
+        generate_readme: bool = True,
+        include_drafts: bool = True,
+        include_archived: bool = True,
+        include_entryless: bool = True,
+    ) -> None:
+        self.export_service = export_service
+        self.db = export_service.db
+        self.user_id = user_id
+        self.export_type = export_type
+        self.journal_ids = [UUID(jid) for jid in journal_ids] if journal_ids else None
+        self.include_media = include_media
+        self.include_immich_originals = include_immich_originals
+        self.generate_stubs = generate_stubs
+        self.generate_base = generate_base
+        self.generate_readme = generate_readme
+        # Markdown Sync's scope switches; an export always includes everything.
+        self.include_drafts = include_drafts
+        self.include_archived = include_archived
+        self.include_entryless = include_entryless
+
+        self.warnings: List[str] = []
+        self.stats: Dict[str, Any] = {"note_count": 0, "stub_count": 0, "media_count": 0}
+
+        self._prepared = False
+        self.people: List[Person] = []
+        self.tags: List[Tag] = []
+        self.journals: List[Journal] = []
+        self.person_by_id: Dict[UUID, Person] = {}
+        self.journal_by_id: Dict[UUID, Journal] = {}
+        self.people_paths: Dict[UUID, str] = {}
+        self.tag_paths: Dict[UUID, str] = {}
+        self.journal_paths: Dict[UUID, str] = {}
+        self.moment_paths: Dict[UUID, str] = {}
+
+    def prepare(self) -> None:
+        """
+        Resolve People/Tags/Journals, their stub paths, and every in-scope
+        Moment's note path, caching them as instance state. `build()` calls
+        this itself.
+        """
+        if self._prepared:
+            return
+        self.people, self.tags, self.journals = self._load_entities()
+        self.person_by_id = {p.id: p for p in self.people}
+        self.journal_by_id = {j.id: j for j in self.journals}
+        self.people_paths = naming.resolve_stub_paths(
+            [naming.StubNamingInput(p.id, p.name) for p in self.people], folder="People"
+        )
+        self.tag_paths = naming.resolve_stub_paths(
+            [naming.StubNamingInput(t.id, t.name) for t in self.tags], folder="Tags"
+        )
+        self.journal_paths = naming.resolve_stub_paths(
+            [naming.StubNamingInput(j.id, j.title) for j in self.journals], folder="Journals"
+        )
+        self.moment_paths = self._resolve_moment_paths()
+        self._prepared = True
+
+    # -- scope and entity loading ------------------------------------------
+
+    def _scoped_moment_query(self):
+        """The in-scope Moments' id, time and timezone, and their Entry's title."""
+        query = select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title).where(
+            col(Moment.user_id) == self.user_id
+        )
+        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
+                col(Entry.journal_id).in_(self.journal_ids)
+            )
+        else:
+            query = query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        if not self.include_entryless:
+            query = query.where(col(Entry.id).is_not(None))
+        if not self.include_drafts:
+            query = query.where(or_(col(Entry.id).is_(None), col(Entry.is_draft).is_(False)))
+        if not self.include_archived:
+            query = query.outerjoin(Journal, col(Journal.id) == col(Entry.journal_id)).where(
+                or_(col(Journal.id).is_(None), col(Journal.is_archived).is_(False))
+            )
+        return query
+
+    def moment_ids_still_in_scope(self, moment_ids: List[UUID]) -> Set[UUID]:
+        """
+        Of `moment_ids`, those still in scope now: a Moment can become a
+        draft, or its journal archived, after the run listed it.
+        """
+        if not moment_ids:
+            return set()
+        query = self._scoped_moment_query().where(col(Moment.id).in_(moment_ids))
+        return {row[0] for row in self.db.execute(query).all()}
+
+    def _resolve_moment_paths(self) -> Dict[UUID, str]:
+        """
+        One narrow pass over every in-scope Moment (id, occurred timestamp,
+        timezone, and its Entry's title), so the basename collision rule
+        (FORMAT.md §2) can be applied across the whole scope before any chunk
+        is rendered — never one chunk deciding a path that a later chunk
+        could collide with unnoticed. The title comes from the same query,
+        not an IN list of every id, which databases cap at tens of thousands.
+        """
+        rows = self.db.execute(self._scoped_moment_query()).all()
+        if not rows:
+            return {}
+
+        naming_inputs = []
+        for moment_id, logged_at_utc, logged_timezone, title in rows:
+            local_dt = to_local(logged_at_utc, logged_timezone)
+            naming_inputs.append(
+                naming.MomentNamingInput(
+                    moment_id=moment_id,
+                    occurred_date=local_dt.date(),
+                    occurred_time=local_dt.time(),
+                    title=title or None,
+                )
+            )
+        return naming.resolve_moment_paths(naming_inputs)
+
+    def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
+        """
+        The media file to copy into the vault, or None with a warning when the
+        stored path is missing, leaves the media folder, or sits in another
+        user's folder. Stored paths come from imports too, so they are checked.
+        """
+        if not media.file_path:
+            self.warnings.append(f"Moment {moment_id}: media {media.id} has no file and was left out.")
+            return None
+        media_root = Path(settings.media_root).resolve()
+        resolved = (media_root / media.file_path).resolve()
+        if not resolved.is_relative_to(media_root):
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} is outside the media folder and was left out."
+            )
+            return None
+        # Media lives in {user_id}/..., except in old installs' shared folders.
+        top_folder = resolved.relative_to(media_root).parts[:1]
+        try:
+            folder_user_id = UUID(top_folder[0]) if top_folder else None
+        except ValueError:
+            folder_user_id = None
+        if folder_user_id is not None and folder_user_id != self.user_id:
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} belongs to another user and was left out."
+            )
+            return None
+        if not resolved.is_file():
+            self.warnings.append(
+                f"Moment {moment_id}: media {media.id} is missing from disk and was left out."
+            )
+            return None
+        return resolved
+
+    def _load_entities(self):
+        people_query = select(Person).where(col(Person.user_id) == self.user_id)
+        tags_query = select(Tag).where(col(Tag.user_id) == self.user_id)
+        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+            # A journal's vault names only the people and tags its Moments
+            # use, so sharing it doesn't reveal the rest of the user's list.
+            scoped_ids = (
+                select(Moment.id)
+                .join(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(col(Moment.user_id) == self.user_id, col(Entry.journal_id).in_(self.journal_ids))
+            )
+            people_query = people_query.where(
+                col(Person.id).in_(
+                    select(MomentPersonLink.person_id).where(col(MomentPersonLink.moment_id).in_(scoped_ids))
+                )
+            )
+            tags_query = tags_query.where(
+                col(Tag.id).in_(
+                    select(MomentTagLink.tag_id).where(col(MomentTagLink.moment_id).in_(scoped_ids))
+                )
+            )
+        people = list(self.db.execute(people_query).scalars().all())
+        tags = list(self.db.execute(tags_query).scalars().all())
+        journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if not self.include_archived:
+            journals_query = journals_query.where(col(Journal.is_archived).is_(False))
+        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+            journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
+        journals = list(self.db.execute(journals_query).scalars().all())
+        return people, tags, journals
+
+    # -- fingerprinting (Markdown Sync) ----------------------------------------------
+
+    @staticmethod
+    def _media_source_available(media) -> bool:
+        if not media.file_path:
+            return False
+        try:
+            return (Path(settings.media_root) / media.file_path).is_file()
+        except OSError:
+            return False
+
+    @staticmethod
+    def _stat_media_source(media) -> Optional[tuple]:
+        """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
+        if not media.file_path:
+            return None
+        try:
+            stat_result = (Path(settings.media_root) / media.file_path).stat()
+        except OSError:
+            return None
+        return (stat_result.st_size, stat_result.st_mtime_ns)
+
+    def compute_moment_fingerprint(
+        self,
+        *,
+        moment: Moment,
+        entry: Optional[Entry],
+        media_rows: list,
+        tags_for_moment: list,
+        goal_logs_for_moment: list,
+        people_ids_for_moment: list,
+        mood_activity_links: list,
+        prefetch: dict,
+        config_generation: int,
+    ) -> str:
+        """
+        The render-input fingerprint Markdown Sync uses to skip unchanged Moments.
+        Reads only already-loaded rows and, for a media row with no
+        checksum, `stat`s its source file — it never calls the Delta
+        renderer or resolves/copies media, which is what makes fingerprinting
+        cheap enough to run before deciding whether to render at all.
+        """
+        refs = resolve_entity_refs(
+            moment=moment,
+            entry=entry,
+            tags_for_moment=tags_for_moment,
+            goal_logs_for_moment=goal_logs_for_moment,
+            people_ids_for_moment=people_ids_for_moment,
+            mood_activity_links=mood_activity_links,
+            person_by_id=self.person_by_id,
+            people_paths=self.people_paths,
+            tag_paths=self.tag_paths,
+            journal_by_id=self.journal_by_id,
+            journal_paths=self.journal_paths,
+            prefetch=prefetch,
+        )
+
+        media_inputs = tuple(
+            MediaFingerprintInput(
+                media_id=media.id,
+                media_type=media.media_type.value,
+                file_path=media.file_path,
+                display_path=media.display_path,
+                original_filename=media.original_filename,
+                mime_type=media.mime_type,
+                alt_text=media.alt_text,
+                upload_status=media.upload_status.value,
+                external_provider=media.external_provider,
+                external_asset_id=media.external_asset_id,
+                content_identity=resolve_media_content_identity(
+                    checksum=media.checksum,
+                    source_stat=(
+                        self._stat_media_source(media) if not media.checksum else None
+                    ),
+                    external_asset_id=media.external_asset_id,
+                    external_created_at=media.external_created_at,
+                ),
+                source_available=self._media_source_available(media),
+            )
+            for media in media_rows
+        )
+
+        def _entity_ref(ref: WikilinkRef) -> EntityFingerprintRef:
+            return EntityFingerprintRef(ref.entity_id, ref.name, ref.stub_path)
+
+        def _optional_entity_ref(ref: Optional[WikilinkRef]) -> Optional[EntityFingerprintRef]:
+            return _entity_ref(ref) if ref else None
+
+        fingerprint_input = MomentFingerprintInput(
+            moment_id=moment.id,
+            logged_at_utc=moment.logged_at_utc,
+            logged_date_tz=moment.logged_date_tz,
+            logged_timezone=moment.logged_timezone,
+            note=moment.note,
+            primary_mood_id=moment.primary_mood_id,
+            prompt_id=moment.prompt_id,
+            is_pinned=moment.is_pinned,
+            media_count=moment.media_count,
+            latitude=moment.latitude,
+            longitude=moment.longitude,
+            location_json=moment.location_json if isinstance(moment.location_json, dict) else None,
+            weather_json=moment.weather_json if isinstance(moment.weather_json, dict) else None,
+            weather_summary=moment.weather_summary,
+            entry_id=entry.id if entry is not None else None,
+            entry_title=entry.title if entry is not None else None,
+            entry_journal_id=entry.journal_id if entry is not None else None,
+            entry_is_draft=entry.is_draft if entry is not None else None,
+            entry_content_delta=entry.content_delta if entry is not None else None,
+            media=media_inputs,
+            people=tuple(_entity_ref(r) for r in refs.people),
+            tags=tuple(_entity_ref(r) for r in refs.tags),
+            moods=tuple(_entity_ref(r) for r in refs.moods),
+            activities=tuple(_entity_ref(r) for r in refs.activities),
+            journal=_optional_entity_ref(refs.journal),
+            primary_mood=_optional_entity_ref(refs.primary_mood),
+            goal_logs=tuple(
+                GoalLogFingerprintInput(
+                    goal_log_id=log.id,
+                    goal_id=goal.id,
+                    goal_title=goal.title,
+                    count=log.count,
+                    status=log.status.value,
+                )
+                for log, goal in goal_logs_for_moment
+            ),
+            prompt_text=refs.prompt_text,
+            config_generation=config_generation,
+        )
+        return compute_fingerprint(fingerprint_input)
+
+    # -- top-level build -----------------------------------------------------
+
+    def build(self, *, cancellation_check: Optional[Callable[[], None]] = None) -> Iterator[VaultZipEntry]:
+        generated_at = utc_now()
+
+        if self.generate_readme:
+            yield VaultZipEntry(path="README.md", content=build_vault_readme(generated_at=generated_at))
+
+        if self.generate_base:
+            try:
+                yield VaultZipEntry(path="Journiv.base", content=build_journiv_base())
+            except Exception as exc:  # isolated, failure-tolerant (FORMAT.md §8)
+                self.warnings.append(f"Could not generate Journiv.base: {exc}")
+
+        self.prepare()
+
+        if self.generate_stubs:
+            for person in self.people:
+                yield VaultZipEntry(
+                    path=self.people_paths[person.id],
+                    content=stubs.build_person_stub(
+                        stubs.PersonStubInput(person.id, person.name, person.nickname)
+                    ),
+                )
+                self.stats["stub_count"] += 1
+            for tag in self.tags:
+                yield VaultZipEntry(
+                    path=self.tag_paths[tag.id],
+                    content=stubs.build_tag_stub(stubs.TagStubInput(tag.id, tag.name)),
+                )
+                self.stats["stub_count"] += 1
+            for journal in self.journals:
+                yield VaultZipEntry(
+                    path=self.journal_paths[journal.id],
+                    content=stubs.build_journal_stub(stubs.JournalStubInput(journal.id, journal.title)),
+                )
+                self.stats["stub_count"] += 1
+
+        moment_ids_ordered = sorted(self.moment_paths.keys(), key=lambda moment_id: str(moment_id))
+
+        if cancellation_check is not None:
+            cancellation_check()
+
+        for chunk_start in range(0, len(moment_ids_ordered), MOMENT_CHUNK_SIZE):
+            chunk_ids = moment_ids_ordered[chunk_start : chunk_start + MOMENT_CHUNK_SIZE]
+            yield from self._build_chunk(chunk_ids, cancellation_check=cancellation_check)
+            if cancellation_check is not None:
+                cancellation_check()
+
+    # -- per-chunk / per-moment rendering -------------------------------------
+
+    def _build_chunk(
+        self,
+        chunk_ids: List[UUID],
+        *,
+        cancellation_check: Optional[Callable[[], None]],
+    ) -> Iterator[VaultZipEntry]:
+        moments = list(
+            self.db.execute(select(Moment).where(col(Moment.id).in_(chunk_ids))).scalars().all()
+        )
+        prefetch = self.export_service._build_moment_prefetch(moments, include_media=True)
+        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids)
+
+        media_since_check = 0
+        for moment in moments:
+            entry = prefetch["entry_map"].get(moment.id)
+            media_rows = sorted(
+                prefetch["media_map"].get(moment.id, []), key=lambda m: str(m.id)
+            )
+            tags_for_moment = extra["tags_by_moment"].get(moment.id, [])
+            goal_logs_for_moment = extra["goal_logs_by_moment"].get(moment.id, [])
+            people_ids_for_moment = prefetch["people_links_by_moment"].get(moment.id, [])
+            mood_activity_links = prefetch["links_by_moment"].get(moment.id, [])
+
+            note_entry, media_entries = self._build_one_moment(
+                moment=moment,
+                entry=entry,
+                media_rows=media_rows,
+                tags_for_moment=tags_for_moment,
+                goal_logs_for_moment=goal_logs_for_moment,
+                people_ids_for_moment=people_ids_for_moment,
+                mood_activity_links=mood_activity_links,
+                moment_path=self.moment_paths[moment.id],
+                prefetch=prefetch,
+            )
+            yield note_entry
+            self.stats["note_count"] += 1
+
+            for media_entry in media_entries:
+                yield media_entry
+                self.stats["media_count"] += 1
+                media_since_check += 1
+                if cancellation_check is not None and media_since_check % 25 == 0:
+                    cancellation_check()
+
+    def _build_one_moment(
+        self,
+        *,
+        moment: Moment,
+        entry: Optional[Entry],
+        media_rows: list,
+        tags_for_moment: list,
+        goal_logs_for_moment: list,
+        people_ids_for_moment: list,
+        mood_activity_links: list,
+        moment_path: str,
+        prefetch: dict,
+    ):
+        local_dt = to_local(moment.logged_at_utc, moment.logged_timezone)
+
+        # -- media: resolve filenames within this Moment's folder, stream files --
+        media_zip_entries: List[VaultZipEntry] = []
+        filenames_by_id: Dict[str, str] = {}
+        all_media_entries: List[TrailingMediaEntry] = []
+
+        if self.include_media and media_rows:
+            resolvable = [
+                m for m in media_rows if not is_immich_link_only(
+                    external_provider=m.external_provider, file_path=m.file_path
+                )
+            ]
+            resolved_names = resolve_media_filenames(
+                [
+                    MediaNamingInput(
+                        media_id=m.id, original_filename=m.original_filename, mime_type=m.mime_type
+                    )
+                    for m in resolvable
+                ]
+            )
+            for media in media_rows:
+                if is_immich_link_only(external_provider=media.external_provider, file_path=media.file_path):
+                    label = media.original_filename or f"{media.media_type.value} from Immich"
+                    all_media_entries.append(
+                        TrailingMediaEntry(
+                            str(media.id),
+                            unavailable_label=f"{label} (Immich original not included)",
+                        )
+                    )
+                    self.warnings.append(
+                        f"Moment {moment.id}: Immich-linked media {media.id} has no local file "
+                        "and was not embedded; original was not fetched."
+                    )
+                    continue
+
+                filename = resolved_names.get(media.id)
+                if filename is None:
+                    continue
+                source_path = self._local_media_path(moment.id, media)
+                if source_path is None:
+                    continue
+                filenames_by_id[str(media.id)] = filename
+                vault_path = media_vault_path(moment.id, filename)
+                all_media_entries.append(TrailingMediaEntry(str(media.id), vault_path=vault_path))
+                media_zip_entries.append(VaultZipEntry(path=vault_path, source_path=source_path))
+
+        # -- body: Delta prose, or plain note text, or nothing --
+        embedded_media_ids: frozenset = frozenset()
+        body_markdown = ""
+        suppress = {"image", "video", "audio"} if not self.include_media else None
+        if entry is not None and entry.content_delta:
+            resolver = build_media_filename_resolver(filenames_by_id)
+            delta_result = render_delta_to_markdown(
+                entry.content_delta,
+                moment_id=moment.id,
+                media_filename_resolver=resolver,
+                suppress_media_types=suppress,
+            )
+            body_markdown = delta_result.markdown
+            embedded_media_ids = delta_result.embedded_media_ids
+            self.warnings.extend(delta_result.warnings)
+        elif moment.note:
+            body_markdown = render_plain_text_as_markdown(moment.note)
+
+        if not self.include_media:
+            all_media_entries = []
+            media_zip_entries = []
+
+        refs = resolve_entity_refs(
+            moment=moment,
+            entry=entry,
+            tags_for_moment=tags_for_moment,
+            goal_logs_for_moment=goal_logs_for_moment,
+            people_ids_for_moment=people_ids_for_moment,
+            mood_activity_links=mood_activity_links,
+            person_by_id=self.person_by_id,
+            people_paths=self.people_paths,
+            tag_paths=self.tag_paths,
+            journal_by_id=self.journal_by_id,
+            journal_paths=self.journal_paths,
+            prefetch=prefetch,
+        )
+
+        frontmatter_input = MomentFrontmatterInput(
+            moment_id=moment.id,
+            entry_id=entry.id if entry is not None else None,
+            journal=refs.journal,
+            title=refs.title,
+            occurred_at=local_dt,
+            occurred_date=local_dt.date(),
+            timezone=moment.logged_timezone,
+            primary_mood=refs.primary_mood,
+            moods=refs.moods,
+            activities=refs.activities,
+            people=refs.people,
+            tags=refs.tags,
+            goals=refs.goals,
+            prompt_id=moment.prompt_id,
+            prompt_text=refs.prompt_text,
+            location_label=refs.location_label,
+            location_name=refs.location_name,
+            latitude=moment.latitude,
+            longitude=moment.longitude,
+            weather=refs.weather,
+            temperature_c=refs.temperature_c,
+            pinned=moment.is_pinned,
+            is_draft=entry.is_draft if entry is not None else None,
+            media_count=moment.media_count,
+            created_at=moment.created_at,
+            updated_at=moment.updated_at,
+        )
+
+        note_content = build_moment_note(
+            MomentNoteInput(
+                frontmatter=frontmatter_input,
+                title=refs.title,
+                occurred_at=local_dt,
+                body_markdown=body_markdown,
+                embedded_media_ids=embedded_media_ids,
+                all_media=tuple(all_media_entries),
+            )
+        )
+
+        return VaultZipEntry(path=moment_path, content=note_content), media_zip_entries

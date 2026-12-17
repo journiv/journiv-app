@@ -182,8 +182,13 @@ test.describe("reader media viewer", () => {
     await expect(page).toHaveURL(
       `/timeline/${second.id}?media=${secondMediaId}`,
     );
+    // The first Moment's viewer is still open until the reader takes the new
+    // parameters, so wait for the second photo: Escape pressed before then
+    // closes the first viewer by going back.
     await expect(
-      page.getByRole("dialog", { name: "Media viewer" }),
+      page
+        .getByRole("dialog", { name: "Media viewer" })
+        .getByText("second-viewer.png"),
     ).toBeVisible();
 
     await page.keyboard.press("Escape");

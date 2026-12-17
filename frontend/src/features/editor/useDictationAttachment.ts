@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
@@ -47,11 +49,9 @@ export type DictationUploaded = {
   item: DictationUploadItem;
 };
 
-const PREPARE_FAILED_MESSAGE =
-  "Couldn’t prepare this entry for the voice note. It is kept on this device — try again.";
+const PREPARE_FAILED_MESSAGE = msg`Couldn’t prepare this entry for the voice note. It is kept on this device — try again.`;
 
-const TOO_LARGE_MESSAGE =
-  "This voice note is larger than this server accepts. It is kept on this device.";
+const TOO_LARGE_MESSAGE = msg`This voice note is larger than this server accepts. It is kept on this device.`;
 
 export function useDictationAttachment({
   ensureDraft,
@@ -142,7 +142,7 @@ export function useDictationAttachment({
           status: "failed",
           message:
             caught instanceof MediaUploadError && caught.kind === "too-large"
-              ? TOO_LARGE_MESSAGE
+              ? i18n._(TOO_LARGE_MESSAGE)
               : uploadErrorMessage(caught),
         });
       }
@@ -176,7 +176,7 @@ export function useDictationAttachment({
       if (!draft) {
         patch(item.uploadId, {
           status: "failed",
-          message: PREPARE_FAILED_MESSAGE,
+          message: i18n._(PREPARE_FAILED_MESSAGE),
         });
         return false;
       }
@@ -196,7 +196,10 @@ export function useDictationAttachment({
         return;
       }
       if (!draft) {
-        patch(uploadId, { status: "failed", message: PREPARE_FAILED_MESSAGE });
+        patch(uploadId, {
+          status: "failed",
+          message: i18n._(PREPARE_FAILED_MESSAGE),
+        });
         return;
       }
       patch(uploadId, { status: "uploading", message: undefined, progress: 0 });

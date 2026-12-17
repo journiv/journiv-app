@@ -50,6 +50,7 @@ const instanceConfig: InstanceConfigResponse = {
   disable_signup: false,
   oidc_enabled: false,
   oidc_only: false,
+  map_style_url: "https://tiles.openfreemap.org/styles/liberty",
   plus: {
     available: false,
     tier: "member",

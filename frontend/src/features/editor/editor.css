@@ -153,6 +153,12 @@
   margin-top: var(--space-4);
 }
 
+.jv-editor__cancel-error {
+  flex: none;
+  width: auto;
+  margin: var(--space-2) var(--space-4) 0;
+}
+
 .jv-editor__upload-error {
   display: flex;
   align-items: center;

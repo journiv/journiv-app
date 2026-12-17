@@ -1,13 +1,14 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CalendarDays } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   browserTimeZone,
   formatDayLong,
@@ -20,8 +21,8 @@ import {
 // react-day-picker is a chunk of its own — it is only needed once the popover
 // is open, and keeping it out of the editor's mount path keeps the editor light.
 const Calendar = lazy(() =>
-  import("@/components/ui/calendar").then((module) => ({
-    default: module.Calendar,
+  import("./LocalizedCalendar").then((module) => ({
+    default: module.LocalizedCalendar,
   })),
 );
 
@@ -65,6 +66,7 @@ export function EntryDateControl({
   disabled = false,
   error,
 }: EntryDateControlProps) {
+  const { t } = useLingui();
   const parts = wallTimePartsInZone(loggedAtUtc, loggedTimezone);
   const zoneDiffers = loggedTimezone !== browserTimeZone();
   const dayLabel = formatDayLong(loggedAtUtc, loggedTimezone);
@@ -84,7 +86,7 @@ export function EntryDateControl({
     <Popover>
       <PopoverTrigger
         className="jv-date-control__trigger jv-meta"
-        aria-label="Change entry date and time"
+        aria-label={t`Change entry date and time`}
         disabled={disabled || busy}
       >
         <span>
@@ -94,12 +96,12 @@ export function EntryDateControl({
       </PopoverTrigger>
       <PopoverContent align="start" className="jv-date-control__popover">
         <PopoverTitle className="jv-section-title">
-          Entry date &amp; time
+          <Trans>Entry date &amp; time</Trans>
         </PopoverTitle>
 
         <div className="jv-date-control__field">
           <span className="jv-label" id="entry-date-calendar-label">
-            Date
+            <Trans>Date</Trans>
           </span>
           <Suspense fallback={<Skeleton height="16.5rem" width="100%" />}>
             <Calendar
@@ -127,7 +129,7 @@ export function EntryDateControl({
 
         <div className="jv-date-control__field">
           <label className="jv-label" htmlFor="entry-date-time">
-            Time
+            <Trans>Time</Trans>
           </label>
           <input
             id="entry-date-time"
@@ -166,7 +168,7 @@ export function EntryDateControl({
               })
             }
           >
-            Reset to now
+            <Trans>Reset to now</Trans>
           </Button>
         </div>
       </PopoverContent>

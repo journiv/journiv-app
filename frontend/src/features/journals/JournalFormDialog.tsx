@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { CSSProperties } from "react";
 import { useEffect, useId, useState } from "react";
 import type {
@@ -38,6 +39,7 @@ export function JournalFormDialog({
   submitting: boolean;
   failed: boolean;
 }) {
+  const { t } = useLingui();
   const editing = Boolean(journal);
   const formId = useId();
   const titleId = useId();
@@ -81,17 +83,17 @@ export function JournalFormDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? "Edit journal" : "New journal"}
+      title={editing ? t`Edit journal` : t`New journal`}
       description={
         editing
-          ? "Change the name, description or appearance."
-          : "Journals group the moments you write."
+          ? t`Change the name, description or appearance.`
+          : t`Journals group the moments you write.`
       }
       size="md"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -100,16 +102,18 @@ export function JournalFormDialog({
             disabled={submitting}
           >
             {submitting
-              ? "Saving…"
+              ? t`Saving…`
               : editing
-                ? "Save changes"
-                : "Create journal"}
+                ? t`Save changes`
+                : t`Create journal`}
           </Button>
         </>
       }
     >
       <form id={formId} className="jv-jform" onSubmit={submit}>
-        <Label htmlFor={titleId}>Title</Label>
+        <Label htmlFor={titleId}>
+          <Trans>Title</Trans>
+        </Label>
         <Input
           id={titleId}
           value={title}
@@ -125,11 +129,13 @@ export function JournalFormDialog({
             id={`${titleId}-error`}
             role="alert"
           >
-            Give the journal a title.
+            <Trans>Give the journal a title.</Trans>
           </p>
         )}
 
-        <Label htmlFor={descId}>Description</Label>
+        <Label htmlFor={descId}>
+          <Trans>Description</Trans>
+        </Label>
         <Textarea
           id={descId}
           className="jv-jform__textarea"
@@ -140,7 +146,9 @@ export function JournalFormDialog({
         />
 
         <fieldset className="jv-jform__group">
-          <legend>Colour</legend>
+          <legend>
+            <Trans>Colour</Trans>
+          </legend>
           <div className="jv-jform__swatches">
             <label className="jv-jform__swatch jv-jform__swatch--none">
               <input
@@ -150,7 +158,9 @@ export function JournalFormDialog({
                 checked={color === ""}
                 onChange={() => setColor("")}
               />
-              <span className="sr-only">No colour</span>
+              <span className="sr-only">
+                <Trans>No colour</Trans>
+              </span>
             </label>
             {JOURNAL_COLORS.map((option) => (
               <label
@@ -165,14 +175,16 @@ export function JournalFormDialog({
                   checked={color === option.value}
                   onChange={() => setColor(option.value)}
                 />
-                <span className="sr-only">{option.label}</span>
+                <span className="sr-only">{t(option.label)}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
         <fieldset className="jv-jform__group">
-          <legend>Icon</legend>
+          <legend>
+            <Trans>Icon</Trans>
+          </legend>
           <div className="jv-jform__icons">
             <label className="jv-jform__icon jv-jform__icon--none">
               <input
@@ -182,7 +194,7 @@ export function JournalFormDialog({
                 checked={icon === ""}
                 onChange={() => setIcon("")}
               />
-              None
+              <Trans>None</Trans>
             </label>
             {JOURNAL_ICONS.map(({ key, label, Icon }) => (
               <label
@@ -197,7 +209,7 @@ export function JournalFormDialog({
                   checked={icon === key}
                   onChange={() => setIcon(key)}
                 />
-                <span className="sr-only">{label}</span>
+                <span className="sr-only">{t(label)}</span>
                 <Icon size={17} aria-hidden="true" />
               </label>
             ))}
@@ -207,8 +219,8 @@ export function JournalFormDialog({
         {failed && (
           <p className="text-sm text-destructive" role="alert">
             {editing
-              ? "The change couldn’t be saved. Try again."
-              : "The journal couldn’t be created. Try again."}
+              ? t`The change couldn’t be saved. Try again.`
+              : t`The journal couldn’t be created. Try again.`}
           </p>
         )}
       </form>

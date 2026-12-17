@@ -1,0 +1,2706 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-16 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pseudo\n"
+
+#. placeholder {0}: selectedIds.length
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
+msgstr ""
+
+#. placeholder {0}: journal.entry_count
+#: src/features/journals/JournalRow.tsx
+msgid "{0, plural, one {{entries} entry} other {{entries} entries}}"
+msgstr ""
+
+#. placeholder {0}: journal.total_words
+#: src/features/journals/JournalRow.tsx
+msgid "{0, plural, one {{words} word} other {{words} words}}"
+msgstr ""
+
+#. placeholder {0}: item.moment_count ?? 0
+#: src/features/calendar/CalendarPane.tsx
+msgid "{0, plural, one {# moment} other {# moments}}"
+msgstr ""
+
+#. placeholder {0}: Math.max(1, Math.ceil(live.remainingMs / 1000))
+#: src/features/editor/DictationBar.tsx
+msgid "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
+msgstr ""
+
+#. placeholder {0}: journal.title
+#: src/features/journals/JournalRow.tsx
+msgid "{0} actions"
+msgstr ""
+
+#. placeholder {0}: newlyCompleted.length
+#. placeholder {1}: newlyCompleted .map((goal) => goal.title) .join(", ")
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "{0} goals completed: {1}"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
+msgstr ""
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# audio clip} other {# audio clips}}"
+msgstr ""
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# item} other {# items}}"
+msgstr ""
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# photo} other {# photos}}"
+msgstr ""
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# video} other {# videos}}"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "{date} at {time}"
+msgstr ""
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "{elapsed} of {total}"
+msgstr ""
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "{elapsed} of unknown length"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
+msgstr ""
+
+#: src/features/editor/uploadPlaceholder.ts
+msgid "{kind, select, image {Couldn’t upload this photo} video {Couldn’t upload this video} audio {Couldn’t upload this audio} other {Couldn’t upload this file}}"
+msgstr ""
+
+#: src/features/editor/uploadPlaceholder.ts
+msgid "{kind, select, image {Processing photo} video {Processing video} audio {Processing audio} other {Processing file}}"
+msgstr ""
+
+#: src/features/editor/uploadPlaceholder.ts
+msgid "{kind, select, image {Upload failed for photo} video {Upload failed for video} audio {Upload failed for audio} other {Upload failed for file}}"
+msgstr ""
+
+#: src/features/editor/uploadPlaceholder.ts
+msgid "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "{omittedTransientUploads, plural, one {A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.} other {# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.}}"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "{omittedUploads, plural, one {A file was still uploading and is not part of this draft. Attach it again after recovering.} other {# files were still uploading and are not part of this draft. Attach them again after recovering.}}"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "{readMinutes} min read"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "{selectedCount} selected"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "{selectedCount} selected (max {maxSelection})"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
+msgstr ""
+
+#: src/features/shell/UpdateBar.tsx
+msgid "A new version of Journiv is ready."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "A private place for the moments you want to remember."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "A voice note that hasn’t been added yet will be discarded."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Account created"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Account creation isn’t available on this Journiv instance."
+msgstr ""
+
+#: src/components/journiv/MomentChips.tsx
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Activities"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activities couldn't be saved. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activities didn't load"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "activities, location, weather, people, tags"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Activity"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Add"
+msgstr ""
+
+#. placeholder {0}: journal.title
+#: src/features/journals/JournalRow.tsx
+msgid "Add {0} to favourites"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Add a location to fetch weather automatically."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Add a tag"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Add activities in Library to track them here."
+msgstr ""
+
+#: src/features/editor/immich/ImmichSuggestedPeople.tsx
+msgid "Add all"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Add an entry whenever you are ready."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Add details"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Add link"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Add media"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Add or edit link"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Add people in the mobile app to tag them here."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Add photo, video or audio"
+msgstr ""
+
+#: src/features/editor/immich/immichAssetSource.ts
+msgid "Add photos or videos in Immich and they’ll show up here."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Add to entry"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Added to entry"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Adding voice note to this moment"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Adding your voice note to this moment"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Adding…"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/shell/AppSidebar.tsx
+#: src/features/timeline/momentScope.tsx
+msgid "All journals"
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "All moments"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Already have an account? <0>Return to sign in</0>"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Already have an account? <0>Sign in</0>"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Amber"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "An entry you leave before pressing Done waits for you here."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Anchor"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Applies to this device only. Untranslated text shows in English."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Apply"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Archive"
+msgstr ""
+
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Archive instead"
+msgstr ""
+
+#. placeholder {0}: archived.length
+#: src/features/journals/JournalsPage.tsx
+msgid "Archived ({0})"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Attached to this moment"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Attachment"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Audio clip"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Baby"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Back"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Back to timeline"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Back without changes"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Bicycle"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Blockquote"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Blue"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Bold"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Bold (__bold__ also works)"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Bookmarked book"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Brain"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Briefcase"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Bullet list"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Bulleted list (* also works)"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Calendar"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Calendar heart"
+msgstr ""
+
+#: src/components/journiv/ListViewSwitch.tsx
+msgid "Calendar view"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Camera"
+msgstr ""
+
+#: src/features/editor/immich/immichAssetSource.ts
+msgid "Can’t reach Immich"
+msgstr ""
+
+#: src/components/journiv/AppConfirmDialog.tsx
+#: src/features/editor/EditorToolbar.tsx
+#: src/features/editor/EntryEditorPage.tsx
+#: src/features/journals/DeleteJournalDialog.tsx
+#: src/features/journals/JournalFormDialog.tsx
+#: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/reader/NewEntryPlaceholder.tsx
+msgid "Cancel"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Cancel recording"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Capture a moment now. Add the rest whenever you like."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Cat"
+msgstr ""
+
+#: src/features/editor/EntryDateControl.tsx
+msgid "Change entry date and time"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Change the name, description or appearance."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Check your account details and try again."
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/journals/JournalsPage.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Check your connection and try again."
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Checked-off item"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Checking how this Journiv instance accepts sign-ins…"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Checking sign up"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Checking sign-in options"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Checking whether this instance accepts new accounts…"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Checklist"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Checklist item"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Choose a Journal"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Choose a Journal before adding details"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Choose a Journal before adding media"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Choose a Journal before saving"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Choose a moment from the timeline to read it."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Choose an active Journal before saving"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Choose files"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Choose photos, videos or audio from this device."
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "Clear"
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Clear search"
+msgstr ""
+
+#: src/features/shell/AppShell.tsx
+msgid "Close navigation"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Coffee"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Colour"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Compass"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+msgid "Completing sign in"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Confirm password"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Confirm your password."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Connect it in Settings → Integrations, then reopen this picker."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Continue as full entry"
+msgstr ""
+
+#: src/features/auth/oidc.tsx
+msgid "Continue with single sign-on"
+msgstr ""
+
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "Could not add media from Immich. Try again."
+msgstr ""
+
+#: src/features/editor/useMediaAttachments.ts
+msgid "Could not add that media. Try again."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Could not prepare this entry for details. Try again."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Could not prepare this entry for media. Try again."
+msgstr ""
+
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "Couldn’t add this item from Immich. Retry, or remove it from the entry."
+msgstr ""
+
+#: src/features/editor/immich/ImmichSuggestedPeople.tsx
+msgid "Couldn’t check Immich for people."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Couldn’t delete the voice note. Try again."
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Couldn’t download PDF. Try again."
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "Couldn't get your location. Search for a place instead."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Couldn't open the full editor. Your details are saved."
+msgstr ""
+
+#: src/features/editor/useDictationAttachment.ts
+msgid "Couldn’t prepare this entry for the voice note. It is kept on this device — try again."
+msgstr ""
+
+#: src/features/quicklog/useQuickLogMedia.ts
+msgid "Couldn't prepare this moment for media. Try again."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Couldn't prepare this moment. Check your connection and retry."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Couldn't search for that place. Try again."
+msgstr ""
+
+#: src/features/journals/JournalsPage.tsx
+msgid "Create a journal to group the moments you write."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Create account"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Create journal"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Create or access your account"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Create your account"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Creating account…"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Cyan"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Dark theme"
+msgstr ""
+
+#: src/features/editor/EntryDateControl.tsx
+msgid "Date"
+msgstr ""
+
+#. placeholder {0}: draftName(target)
+#. placeholder {0}: journal.title
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Delete “{0}”?"
+msgstr ""
+
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "Delete “{entryTitle}”?"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete draft"
+msgstr ""
+
+#. placeholder {0}: draftName(item)
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete draft: {0}"
+msgstr ""
+
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "Delete entry"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete entry (needs a connection)"
+msgstr ""
+
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "Delete entry?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete entry…"
+msgstr ""
+
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Delete journal"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete this draft?"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Delete this voice note?"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Delete voice note"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Delete…"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/journals/DeleteJournalDialog.tsx
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "Deleting…"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Description"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Detecting…"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Discard"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Discard draft"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Discard quick log?"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Discard the changes you just made? The draft itself stays in Drafts."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Discard this entry? The writing will not be kept on this device either."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Discard this voice note?"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Discard voice note"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+#: src/features/shell/UpdateBar.tsx
+msgid "Dismiss"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Dog"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Done"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Download PDF"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Downloading PDF…"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Draft"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Drafts"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Drafts could not be loaded"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Drafts kept only in this browser may be missing from this list."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Dumbbell"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Edit"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Edit appearance"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Edit journal"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Edit link"
+msgstr ""
+
+#. placeholder {0}: formatDateMedium(item.editedAt)
+#: src/features/drafts/DraftsPage.tsx
+msgid "Edited {0}"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Editor actions"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+#: src/features/auth/SignUpPage.tsx
+msgid "Email"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Emerald"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Enter a password."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Enter your name."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Entries you started and haven’t added to a journal yet."
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Entries you write in this journal will appear here."
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Entry actions"
+msgstr ""
+
+#: src/features/editor/QuillSurface.tsx
+msgid "Entry body"
+msgstr ""
+
+#: src/features/editor/QuillSurface.tsx
+msgid "Entry content"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Entry content could not be loaded"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Entry could not be saved. Your text is still here; try again."
+msgstr ""
+
+#: src/features/editor/EntryDateControl.tsx
+msgid "Entry date & time"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Entry title"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+msgid "Establishing your Journiv session…"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Every change here is saved to your journal."
+msgstr ""
+
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Feather"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Fetch for this location"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Fetching…"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Files stay in Immich; Journiv links to them."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Files you add are copied into Journiv."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Filter activities"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Filter people"
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "Finding your location took too long. Try again."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Flower"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Footprints"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Fuchsia"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Give the journal a title."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Globe"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Goal"
+msgstr ""
+
+#. placeholder {0}: newlyCompleted[0].title
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Goal completed — {0}"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Goals"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Graduation cap"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Gray"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Green"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Heading (## and ### for smaller headings)"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Heading {level}"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Heart"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Heartbeat"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Hide"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "House"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Icon"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Immich"
+msgstr ""
+
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "Immich didn’t return this item. Retry, or remove it from the entry."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Immich isn’t connected"
+msgstr ""
+
+#: src/features/editor/immich/immichAssetSource.ts
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "Immich item"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Immich needs reconnecting"
+msgstr ""
+
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "Immich needs reconnecting in Settings → Integrations."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Indent list item"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Indigo"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Insert"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Insights"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Interface language"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "It may have been deleted, or the link may be out of date."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Italic"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Italic (_italic_ also works)"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Jot down what's happening…"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+#: src/features/timeline/momentScope.tsx
+msgid "Journal"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Journal detail"
+msgstr ""
+
+#: src/features/journals/JournalsPage.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Journals"
+msgstr ""
+
+#: src/features/journals/JournalsPage.tsx
+msgid "Journals could not be loaded"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Journals group the moments you write."
+msgstr ""
+
+#: src/components/journiv/BrandMark.tsx
+#: src/features/auth/AuthCard.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Journiv"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Journiv couldn’t check the sign-in methods available on this instance."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Journiv couldn’t check whether this instance accepts new accounts."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page."
+msgstr ""
+
+#: src/features/shell/AppShell.tsx
+msgid "Journiv navigation"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Keep editing"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Keep recording"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Keep voice note"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Keeping a copy on this device… Press Done to save it to your journal."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Kept on this device on {when}, and never saved to your journal."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Kept on this device, and never saved to your journal."
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Language"
+msgstr ""
+
+#. placeholder {0}: formatDateMedium(journal.last_entry_at)
+#: src/features/journals/JournalRow.tsx
+msgid "Last entry {0}"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Leaf"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Leave without saving to your journal? Your writing is kept on this device."
+msgstr ""
+
+#: src/lib/datetime.ts
+msgid "less than a minute ago"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Library"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Light theme"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Lightbulb"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Lime"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Link"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Link the selected text using http, https, or mailto."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Link URL"
+msgstr ""
+
+#: src/components/journiv/ListViewSwitch.tsx
+msgid "List view"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Load more"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Activities…"
+msgstr ""
+
+#: src/features/shell/Workspace.tsx
+msgid "Loading calendar…"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Loading drafts"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Drafts…"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Loading editor"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading editor…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading entry…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Goals…"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Loading Immich connection…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Insights…"
+msgstr ""
+
+#: src/features/journals/JournalsPage.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Loading journals"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading journals…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Map…"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+#: src/features/media/MediaPane.tsx
+msgid "Loading media"
+msgstr ""
+
+#: src/features/shell/Workspace.tsx
+msgid "Loading media…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Loading moment"
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Loading moments"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Moods…"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "Loading more…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading People…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading place…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Prompts…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading tag…"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Loading Tags…"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Loading…"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Location"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Location couldn't be saved. Try again."
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "Location permission was denied. You can search for a place instead."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Location saved, but weather couldn't be fetched. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Location saved."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Log moment"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Log out"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Map"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Map pin"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Markdown shortcuts"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Match system theme"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Media"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Media could not be loaded"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Media couldn’t be loaded"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "Media library"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Media source"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Media unavailable"
+msgstr ""
+
+#: src/components/journiv/ListViewSwitch.tsx
+msgid "Media view"
+msgstr ""
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Media viewer"
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
+msgstr ""
+
+#: src/features/shell/Workspace.tsx
+msgid "Moment detail"
+msgstr ""
+
+#: src/features/editor/MomentDetailsPopover.tsx
+msgid "Moment details"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment not found"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Moments a completed period of this goal is logged against will appear here."
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Moments could not be loaded"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Moments logging this activity will appear here."
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Moments where you note this person will appear here."
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Moments with this mood will appear here."
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Moments you give this tag will appear here."
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "Month"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/timeline/momentScope.tsx
+msgid "Mood"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Mood couldn't be saved. Try again."
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Moods"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Moods are managed in the mobile app's settings."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Moods didn't load"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Moon"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "More actions"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Mountain"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Move down"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Move up"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Music note"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Name"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Need more room? Continue as full entry."
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Nest a list item; Shift+Tab moves it back out"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Neutral"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "New entries need a connection"
+msgstr ""
+
+#: src/features/reader/NewEntryPlaceholder.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "New entry"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+#: src/features/journals/JournalsPage.tsx
+msgid "New journal"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "New to Journiv? <0>Create an account</0>"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "Next month"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "No {title} moments yet"
+msgstr ""
+
+#. placeholder {0}: filter.trim()
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No activities matched “{0}”."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No activities yet"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "No changes"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "No colour"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "No drafts"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "No entries yet"
+msgstr ""
+
+#: src/features/journals/JournalsPage.tsx
+msgid "No journals yet"
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "No microphone was found on this device."
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "No moments for {title} yet"
+msgstr ""
+
+#. placeholder {0}: search.q
+#: src/features/timeline/TimelinePage.tsx
+msgid "No moments match “{0}”"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "No moments with {title} yet"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "No moments yet"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No moods yet"
+msgstr ""
+
+#: src/features/timeline/format.ts
+msgid "No narrative yet"
+msgstr ""
+
+#. placeholder {0}: filter.trim()
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No people matched “{0}”."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No people yet"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "No photos yet"
+msgstr ""
+
+#. placeholder {0}: query.trim()
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "No places matched “{0}”."
+msgstr ""
+
+#: src/features/editor/QuillReader.tsx
+msgid "No plain-text preview is available."
+msgstr ""
+
+#: src/lib/moment.ts
+msgid "No writing yet"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/journals/JournalFormDialog.tsx
+msgid "None"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Not saved"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+#: src/lib/moment.ts
+msgid "Note"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Notebook"
+msgstr ""
+
+#: src/features/editor/immich/immichAssetSource.ts
+msgid "Nothing in your Immich library yet"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Nothing selected"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Nothing to save yet. Press Done to add this entry to your journal."
+msgstr ""
+
+#: src/features/editor/useDictation.ts
+msgid "Nothing was recorded."
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "Nothing written this day"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Nothing written yet"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Numbered list (start with 1.)"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "On this moment"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Only on this device"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Only what could be loaded is shown below. Check your connection and try again."
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Open a journal to browse its moments, or create a new one."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Open book"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+#: src/features/journals/JournalsPage.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Open navigation"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Open video full screen"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Opening…"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+#: src/features/auth/SignUpPage.tsx
+msgid "or"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Or type it, e.g. Clear 14°C"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Orange"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Ordered list"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Outdent list item"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Page not found"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Palette"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+#: src/features/auth/SignUpPage.tsx
+msgid "Password"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Password sign up is disabled"
+msgstr ""
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "Pause {label}"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Pen"
+msgstr ""
+
+#: src/components/journiv/MomentChips.tsx
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/shell/AppSidebar.tsx
+#: src/lib/journalIcons.ts
+msgid "People"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "People couldn't be saved. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "People didn't load"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Person"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Photo"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Photo unavailable"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Photos and video"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Photos and videos added to this journal's entries will appear here."
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Photos and videos you add to entries will appear here."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Photos, videos and audio on this device attach directly."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Pine tree"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Pink"
+msgstr ""
+
+#: src/features/timeline/MomentListItem.tsx
+msgid "Pinned"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Plane"
+msgstr ""
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "Play {label}"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Preparing your PDF…"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "Previous month"
+msgstr ""
+
+#: src/features/shell/AppShell.tsx
+msgid "Primary navigation"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Processing"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Processing recording"
+msgstr ""
+
+#: src/features/editor/uploadPlaceholder.ts
+msgid "Processing…"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Prompts"
+msgstr ""
+
+#: src/features/reader/NewEntryPlaceholder.tsx
+msgid "Prototype route"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Purple"
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/shell/AppSidebar.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Quick log"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Quote"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Reached this server’s upload limit."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recording"
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "Recording couldn’t start. Try again."
+msgstr ""
+
+#: src/features/editor/useDictation.ts
+msgid "Recording stopped at the largest size this server accepts. It’s being added to this moment."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recording time"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Recording unavailable"
+msgstr ""
+
+#: src/features/editor/useDictation.ts
+msgid "Recording was interrupted. What was captured is being added to this moment."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+#: src/features/editor/DraftRecovery.tsx
+msgid "Recover"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recover unfinished voice note ({duration}) from {date}?"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recover unfinished voice note ({duration})?"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recover unfinished voice note from {date}?"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Recover unfinished voice note?"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Red"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Redo"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/editor/EditorToolbar.tsx
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Remove"
+msgstr ""
+
+#. placeholder {0}: item.file.name
+#. placeholder {0}: tag.name
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Remove {0}"
+msgstr ""
+
+#. placeholder {0}: journal.title
+#: src/features/journals/JournalRow.tsx
+msgid "Remove {0} from favourites"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Remove audio"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Remove photo"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Remove video"
+msgstr ""
+
+#: src/features/journals/JournalRow.tsx
+msgid "Rename"
+msgstr ""
+
+#: src/features/editor/EntryDateControl.tsx
+msgid "Reset to now"
+msgstr ""
+
+#: src/features/shell/UpdateBar.tsx
+msgid "Restart anyway"
+msgstr ""
+
+#: src/features/shell/UpdateBar.tsx
+msgid "Restart to update"
+msgstr ""
+
+#: src/features/shell/UpdateBar.tsx
+msgid "Restart to update?"
+msgstr ""
+
+#: src/features/shell/UpdateBar.tsx
+msgid "Restarting may discard unsaved changes. Save your entry first, or continue only if you are willing to lose them."
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+#: src/features/editor/DictationBar.tsx
+#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/immich/immichAssetSource.ts
+#: src/features/editor/immich/ImmichSuggestedPeople.tsx
+#: src/features/reader/ReaderPage.tsx
+msgid "Retry"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Retry journals"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Retry or discard the voice note before saving"
+msgstr ""
+
+#. placeholder {0}: item.file.name
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Retry upload for {0}"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Retrying…"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+#: src/features/auth/SignUpPage.tsx
+msgid "Return to sign in"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+msgid "Return to sign in to start a new, secure connection with your identity provider."
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Rose"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Same as this browser"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Save"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Save anyway"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Save changes"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Saved"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Saved on this device as you write. Press Done to save it to your journal."
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Saved on this device, not in your journal yet. Press Done to save it."
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Saving this entry to your journal."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/SaveStatus.tsx
+#: src/features/journals/JournalFormDialog.tsx
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Saving…"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Search"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Search {title}"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Search {title} moments"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Search all moments"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Search for a place"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Search moments for {title}"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Search moments with {title}"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Searching…"
+msgstr ""
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "Seek {label}"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "Select photos and videos to add"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Select text before applying a link."
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Settings"
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "Sharing your location needs a secure (https) connection. Search for a place instead."
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Show"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign in"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Sign in failed. Check your email and password."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Sign in to continue to your journal."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Sign in unavailable"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+msgid "Sign in wasn’t completed"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign up is disabled"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign up unavailable"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Signing in…"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Sky blue"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Slate"
+msgstr ""
+
+#: src/features/editor/QuillReader.tsx
+msgid "Some formatting or media in this entry cannot be displayed yet."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Sparkles"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Sprout"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Star"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Stone"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Stop"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Stop the recording before saving"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Stopping…"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Strike"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Strikethrough"
+msgstr ""
+
+#: src/features/editor/immich/ImmichSuggestedPeople.tsx
+msgid "Suggested from Immich"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Suggestions unavailable."
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Sun"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Tag"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Tag couldn't be added. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Tag couldn't be removed. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentChips.tsx
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/shell/AppSidebar.tsx
+msgid "Tags"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Target"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Teal"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Tent"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "That date couldn’t be saved. Try again."
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "That day's moments could not be loaded"
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "That file couldn’t be read."
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "That file is too large to upload."
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "That file type isn’t supported."
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "That language couldn’t be loaded. Reload the page, then choose it again."
+msgstr ""
+
+#: src/features/editor/useDictation.ts
+msgid "That recording couldn’t be read back."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "The audio you have recorded so far will be deleted. This can’t be undone."
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "The calendar could not be loaded"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "The change couldn’t be saved. Try again."
+msgstr ""
+
+#: src/features/editor/immich/immichAssetSource.ts
+msgid "The connection may need reconnecting in Settings → Integrations."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "The draft couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
+#: src/features/reader/NewEntryPlaceholder.tsx
+msgid "The editor arrives in Phase C. This first-class route validates the browser and mobile navigation state without creating server data."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "The editor could not be loaded"
+msgstr ""
+
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "The entry couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
+#: src/features/editor/useDictation.ts
+msgid "The full voice note couldn’t be read. Try recovering the copy shown below."
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "The journal couldn’t be created. Try again."
+msgstr ""
+
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "The journal couldn’t be deleted. Try again."
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "The Journiv page you requested does not exist."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "The passwords don’t match."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "The photos you added stay as a moment. The note and anything else is discarded."
+msgstr ""
+
+#: src/features/reader/NewEntryPlaceholder.tsx
+msgid "The selected journal context is preserved."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing below is stored on this device, shown here as it was left. Journiv cannot reach the server to restore the photos or recordings in it, so editing stays closed until it can — opening without them and saving would remove them from this entry. Try again once you are back online."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone."
+msgstr ""
+
+#: src/features/reader/DeleteEntryDialog.tsx
+msgid "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Theme"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "These attachments appear with this moment. Add any you also want in the entry."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "This browser can’t keep a safety copy while you record. Keep this page open until the recording is added."
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "This browser can’t record audio here."
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "This browser can't share your location. Search for a place instead."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "This browser won’t keep a local copy. Press Done before leaving this page."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "This device"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "This entry cannot be edited here yet"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "This entry has also changed somewhere else since then. Recovering replaces that newer version — the two are not combined."
+msgstr ""
+
+#: src/features/editor/immich/useImmichAttachments.ts
+msgid "This entry is no longer available."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
+msgstr ""
+
+#: src/features/editor/mediaProcessingPoll.ts
+msgid "This file couldn’t be processed. Retry, or remove it from the entry."
+msgstr ""
+
+#: src/features/editor/mediaProcessingPoll.ts
+msgid "This file is still being processed. Keep writing — reload the entry later to check, or retry now."
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "This is a draft. Press Done to add it to your journal."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "This Journiv instance is not accepting new accounts. An administrator can enable sign up in the server configuration and restart Journiv."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "This Journiv instance uses single sign-on. Continue with your identity provider to access your journal."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
+msgstr ""
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "This media couldn’t be loaded."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "This moment couldn't be saved. Your details are still here."
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment has photos but no writing"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment is a note"
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "This moment is no longer available."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "This quick log won't be saved."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "This removes the recording from this moment permanently."
+msgstr ""
+
+#: src/features/editor/useDictationAttachment.ts
+msgid "This voice note is larger than this server accepts. It is kept on this device."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
+msgstr ""
+
+#: src/features/editor/EntryDateControl.tsx
+msgid "Time"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Timeline"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Title"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+#: src/lib/datetime.ts
+msgid "Today"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Too many account creation attempts. Wait a moment and try again."
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Try a shorter or different search."
+msgstr ""
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+#: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/auth/LoginPage.tsx
+#: src/features/auth/SignUpPage.tsx
+#: src/features/calendar/CalendarPane.tsx
+#: src/features/drafts/DraftsPage.tsx
+#: src/features/editor/DraftRecovery.tsx
+#: src/features/editor/EntryEditorPage.tsx
+#: src/features/journals/JournalsPage.tsx
+#: src/features/media/AssetGridPicker.tsx
+#: src/features/media/MediaPane.tsx
+#: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/TimelinePage.tsx
+msgid "Try again"
+msgstr ""
+
+#. placeholder {0}: journal.title
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Type <0>{0}</0> to confirm"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Type these while writing and Journiv formats the text for you. Undo once to get the characters back."
+msgstr ""
+
+#. placeholder {0}: journal.title
+#: src/features/journals/JournalRow.tsx
+msgid "Unarchive {0}"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "Unavailable"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Underline"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Undo"
+msgstr ""
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Unsaved"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Untitled"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Untitled draft"
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "Upload cancelled."
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "Upload failed. Check your connection and try again."
+msgstr ""
+
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Upload failed. Retry"
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "Upload failed. Try again in a moment."
+msgstr ""
+
+#. placeholder {0}: item.file.name
+#: src/features/quicklog/QuickLogSheet.tsx
+msgid "Uploading {0}"
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Use a unique password you don’t use elsewhere."
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Use an http, https, or mailto link."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Use current location"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Utensils"
+msgstr ""
+
+#: src/features/media/MediaPane.tsx
+msgid "Video"
+msgstr ""
+
+#: src/features/editor/QuillReader.tsx
+msgid "View image"
+msgstr ""
+
+#. placeholder {0}: img.alt
+#: src/features/editor/QuillReader.tsx
+msgid "View image: {0}"
+msgstr ""
+
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "View photo"
+msgstr ""
+
+#. placeholder {0}: item.alt_text
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "View photo: {0}"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Views"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Violet"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+#: src/features/editor/EditorToolbar.tsx
+msgid "Voice note"
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "Voice notes need a secure connection. Open Journiv over HTTPS (or on localhost) to record."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Wait for the voice note to finish uploading before saving"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Wait for uploads to finish before saving"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "Waiting for the microphone…"
+msgstr ""
+
+#: src/lib/journalIcons.ts
+msgid "Waves"
+msgstr ""
+
+#: src/features/auth/OidcFinishPage.tsx
+msgid "We couldn’t complete single sign-on. The link may have expired or already been used."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "We couldn’t create that account. Check your details or sign in if you already have one."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "We couldn’t create your account. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Weather"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Weather couldn't be fetched. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Weather couldn't be saved. Try again."
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Weather summary"
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Welcome back"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Write"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Write about this moment"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Write about this moment…"
+msgstr ""
+
+#: src/features/editor/EditorToolbar.tsx
+msgid "Write from a prompt"
+msgstr ""
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Write your first entry"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Writing on this device could not be read"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Writing only on this device"
+msgstr ""
+
+#: src/features/calendar/CalendarPane.tsx
+msgid "Year"
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Yellow"
+msgstr ""
+
+#: src/lib/datetime.ts
+msgid "Yesterday"
+msgstr ""
+
+#: src/features/media/AssetGridPicker.tsx
+msgid "You can add up to {maxSelection} at a time. Deselect one to choose another."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "You have unsaved changes to this entry"
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "You have writing that was never saved"
+msgstr ""
+
+#: src/features/shell/OfflineBar.tsx
+msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
+msgstr ""
+
+#: src/features/shell/OfflineBar.tsx
+msgid "You’re offline. Showing cached content. New entries and edits are unavailable until you’re back online."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Your draft is safe, but its attachments need a connection"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Your journals"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Your location couldn't be saved. Try again."
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "Your location isn't available right now. Try again, or search for a place."
+msgstr ""
+
+#: src/features/editor/mediaUpload.ts
+msgid "Your session expired. Sign in and try again."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "Your stored draft"
+msgstr ""
+
+#: src/features/timeline/momentScope.tsx
+msgid "Your timeline will fill up as you write."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your unsaved writing for this entry is still stored on this device and will be offered back once Journiv can be reached."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your writing is still here, and it is kept on this device if you leave."
+msgstr ""
+
+#: src/lib/journalColors.ts
+msgid "Zinc"
+msgstr ""

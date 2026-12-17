@@ -29,9 +29,10 @@ import { AppSettingsPage } from "./app/AppSettingsPage";
 import { IntegrationsPage } from "./integrations/IntegrationsPage";
 import { ImportPage } from "./backup/ImportPage";
 import { ExportPage } from "./backup/ExportPage";
+import { MarkdownSyncPage } from "./markdownSync/MarkdownSyncPage";
 import { HelpPage } from "./support/HelpPage";
 import { AboutPage } from "./support/AboutPage";
-import { currentUserQuery } from "../../api/query/options";
+import { currentUserQuery, instanceConfigQuery } from "../../api/query/options";
 import { UsersPage } from "./admin/UsersPage";
 import { UpdatesLicensePage } from "./admin/UpdatesLicensePage";
 import "./settings.css";
@@ -137,6 +138,9 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
   const [saveState, setSaveState] = useState<SettingsSaveState | null>(null);
   const currentUser = useQuery(currentUserQuery());
   const isAdmin = currentUser.data?.role === "admin";
+  const instanceConfig = useQuery(instanceConfigQuery());
+  const markdownSyncAvailable =
+    instanceConfig.data?.markdown_sync_available === true;
 
   const setDirty = useCallback((next: boolean) => {
     dirtyRef.current = next;
@@ -260,13 +264,19 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
               </div>
 
               <div className="jv-settings__nav">
-                <SettingsNavigation isAdmin={isAdmin} />
+                <SettingsNavigation
+                  isAdmin={isAdmin}
+                  markdownSyncAvailable={markdownSyncAvailable}
+                />
               </div>
 
               <div className="jv-settings__content">
                 <div className="jv-settings__scroll">
                   {section === "index" && (
-                    <SettingsNavigation isAdmin={isAdmin} />
+                    <SettingsNavigation
+                      isAdmin={isAdmin}
+                      markdownSyncAvailable={markdownSyncAvailable}
+                    />
                   )}
                   {section === "profile" && <ProfilePage />}
                   {section === "security" && <SecurityPage />}
@@ -279,6 +289,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
                   )}
                   {section === "import" && <ImportPage />}
                   {section === "export" && <ExportPage />}
+                  {section === "markdownSync" && <MarkdownSyncPage />}
                   {section === "help" && <HelpPage />}
                   {section === "about" && <AboutPage />}
                 </div>

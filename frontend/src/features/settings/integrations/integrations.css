@@ -101,32 +101,6 @@
   }
 }
 
-/* ---- status pill ------------------------------------------------------------ */
-/* Dot plus label — never colour alone (DESIGN.md). */
-
-.jv-status-pill {
-  gap: var(--space-1);
-}
-
-.jv-status-pill__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--muted-foreground);
-}
-
-.jv-status-pill__dot--ok {
-  background: var(--success);
-}
-
-.jv-status-pill__dot--warn {
-  background: var(--destructive);
-}
-
-.jv-status-pill__dot--muted {
-  background: var(--muted-foreground);
-}
-
 /* ---- back link ------------------------------------------------------------- */
 /* Desktop-only: on compact widths the modal top bar already carries the back
    chevron (SettingsModal). */
