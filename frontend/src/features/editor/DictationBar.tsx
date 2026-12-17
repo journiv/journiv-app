@@ -1,13 +1,13 @@
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Loader2, Mic, Square, TriangleAlert, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import { formatLocale } from "../../app/i18n/i18n";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { WaveformBars } from "../../components/journiv/media/WaveformBars";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
-import { formatLocale } from "../../app/i18n/i18n";
 import { formatDuration } from "./dictationFormat";
 import type { RecordingSession } from "./recordingRepository";
 import type { useDictation } from "./useDictation";
@@ -295,7 +295,11 @@ function RecordingRow({
       {live.lowTime && live.remainingMs !== null && (
         <span className="jv-dictation__hint" role="status">
           {live.remainingMs > 0
-            ? `About ${Math.max(1, Math.ceil(live.remainingMs / 1000))} seconds left before this server’s upload limit.`
+            ? plural(Math.max(1, Math.ceil(live.remainingMs / 1000)), {
+                one: "About # second left before this server’s upload limit.",
+                other:
+                  "About # seconds left before this server’s upload limit.",
+              })
             : t`Reached this server’s upload limit.`}
         </span>
       )}

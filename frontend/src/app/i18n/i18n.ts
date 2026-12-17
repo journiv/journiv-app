@@ -63,6 +63,16 @@ export function formatLocale(): string | undefined {
   return active === SOURCE_LANGUAGE || active === "pseudo" ? undefined : active;
 }
 
+/**
+ * A number in the same locale as dates: the browser's own in English (so a
+ * de-DE browser keeps "1.234"), otherwise the interface language. Use it for
+ * counts that can reach the thousands; Lingui's `#` always uses the interface
+ * language.
+ */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat(formatLocale()).format(value);
+}
+
 /** Makes English active at once. Call before first render. */
 export function activateEnglish(): void {
   applyLanguage(SOURCE_LANGUAGE, englishMessages);

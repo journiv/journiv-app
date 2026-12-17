@@ -411,7 +411,7 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
         description:
           newlyCompleted.length === 1
             ? t`Goal completed — ${newlyCompleted[0].title}`
-            : `${newlyCompleted.length} goals completed: ${newlyCompleted
+            : t`${newlyCompleted.length} goals completed: ${newlyCompleted
                 .map((goal) => goal.title)
                 .join(", ")}`,
       });

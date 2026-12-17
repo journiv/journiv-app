@@ -700,7 +700,8 @@ rejects). Open a pull request with the result.
 **To add a language:** open an issue or a pull request that adds its code to
 `locales` in `frontend/lingui.config.ts` and to `LANGUAGES` in
 `frontend/src/app/i18n/languages.ts`, then run `npm run i18n:extract` in
-`frontend/` to create the file.
+`frontend/` to create the file. For the date picker, also add the language to
+`DAY_PICKER_LOCALES` in `frontend/src/features/editor/LocalizedCalendar.tsx`.
 
 To try a translation, run the frontend (`npm run dev` in `frontend/`) and pick
 the language in Settings → Appearance → Language.

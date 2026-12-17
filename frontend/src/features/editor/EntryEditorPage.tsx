@@ -94,6 +94,7 @@ import { useKeyboardInset } from "./useKeyboardInset";
 import { useLocalDraft } from "./useLocalDraft";
 import { useMediaAttachments } from "./useMediaAttachments";
 import "./editor.css";
+import { formatNumber } from "../../app/i18n/i18n";
 
 // `acceptAttribute` moved to ./mediaUpload (Quick Log shares it). Re-exported so
 // existing importers — and editorFormats.test.tsx — keep their import path.
@@ -109,8 +110,7 @@ export { acceptAttribute } from "./mediaUpload";
  * at the exact moment it matters. (These are the in-app prompts only; the
  * browser writes its own text for a reload or a closed tab.)
  */
-const LEAVE_CONFIRMATION =
-  "Leave without saving to your journal? Your writing is kept on this device.";
+const LEAVE_CONFIRMATION = msg`Leave without saving to your journal? Your writing is kept on this device.`;
 const CANCEL_CONFIRMATION = msg`Discard this entry? The writing will not be kept on this device either.`;
 /** A reopened draft outlives Cancel: only this session's edits are dropped. */
 const CANCEL_DRAFT_CONFIRMATION = msg`Discard the changes you just made? The draft itself stays in Drafts.`;
@@ -918,10 +918,10 @@ function EntryEditorForm({
       return (
         !allowNavigationRef.current &&
         dirty &&
-        !window.confirm(LEAVE_CONFIRMATION)
+        !window.confirm(t(LEAVE_CONFIRMATION))
       );
     },
-    [dirty],
+    [dirty, t],
   );
   useBlocker({
     shouldBlockFn: shouldBlock,
@@ -1054,7 +1054,7 @@ function EntryEditorForm({
       setError(
         caught instanceof Error && caught.message
           ? caught.message
-          : "Entry could not be saved. Your text is still here; try again.",
+          : t`Entry could not be saved. Your text is still here; try again.`,
       );
     },
   });
@@ -1066,9 +1066,12 @@ function EntryEditorForm({
   // meaningful past a minute's worth of words, so it is dropped for short notes.
   const wordCount = editorState.wordCount;
   const readMinutes = Math.round(wordCount / 200);
+  const formattedWordCount = formatNumber(wordCount);
   const wordCountText =
-    plural(wordCount, { one: "# word", other: "# words" }) +
-    (readMinutes >= 1 ? ` · ${t`${readMinutes} min read`}` : "");
+    plural(wordCount, {
+      one: `${formattedWordCount} word`,
+      other: `${formattedWordCount} words`,
+    }) + (readMinutes >= 1 ? ` · ${t`${readMinutes} min read`}` : "");
   // The count and the people/tag chips share one footer unit below the prose, so
   // the count is never a stray line. The footer is absent entirely until there
   // is writing to count or a chip to show — a blank entry stays pure canvas.

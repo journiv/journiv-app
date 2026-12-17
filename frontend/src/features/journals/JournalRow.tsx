@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { JournalResponse } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
@@ -23,10 +24,18 @@ import { formatDateMedium } from "../../lib/datetime";
 
 function countsLine(journal: JournalResponse): string {
   if (journal.entry_count <= 0) return i18n._(msg`No entries yet`);
-  // `#` is the count, formatted for the interface language.
+  // Formatted like dates (formatNumber), not with Lingui's `#`.
+  const entries = formatNumber(journal.entry_count);
+  const words = formatNumber(journal.total_words);
   return [
-    plural(journal.entry_count, { one: "# entry", other: "# entries" }),
-    plural(journal.total_words, { one: "# word", other: "# words" }),
+    plural(journal.entry_count, {
+      one: `${entries} entry`,
+      other: `${entries} entries`,
+    }),
+    plural(journal.total_words, {
+      one: `${words} word`,
+      other: `${words} words`,
+    }),
   ].join(" · ");
 }
 
@@ -101,7 +110,7 @@ export function JournalRow({
     {
       kind: "command",
       id: "delete",
-      label: "Delete…",
+      label: t`Delete…`,
       icon: Trash2,
       destructive: true,
       separatorBefore: true,

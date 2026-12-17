@@ -29,7 +29,9 @@ function writtenWhen(record: EditorDraftV1) {
   const when = new Date(record.modifiedAt);
   if (Number.isNaN(when.getTime())) return null;
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  return `${formatDateMedium(record.modifiedAt)} at ${formatTimeOfDay(record.modifiedAt, timezone)}`;
+  const date = formatDateMedium(record.modifiedAt);
+  const time = formatTimeOfDay(record.modifiedAt, timezone);
+  return i18n._(msg`${date} at ${time}`);
 }
 
 /**
@@ -38,7 +40,9 @@ function writtenWhen(record: EditorDraftV1) {
  */
 function confirmDiscard() {
   return window.confirm(
-    "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal.",
+    i18n._(
+      msg`Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal.`,
+    ),
   );
 }
 
@@ -152,13 +156,13 @@ export function DraftMediaUnreachable({
         icon={<CloudOff size={22} />}
         title={t`Your draft is safe, but its attachments need a connection`}
         description={
-          <>
+          <Trans>
             The writing below is stored on this device, shown here as it was
             left. Journiv cannot reach the server to restore the photos or
             recordings in it, so editing stays closed until it can — opening
             without them and saving would remove them from this entry. Try again
             once you are back online.
-          </>
+          </Trans>
         }
         action={
           <>
@@ -209,7 +213,9 @@ export function localDraftFailureMessage(status: DraftStatus): string | null {
       // Nothing was stored, and the line must not imply otherwise. This entry
       // holds something a draft cannot represent, and a partial copy would lose
       // it on recovery.
-      return "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page.";
+      return i18n._(
+        msg`Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page.`,
+      );
     default:
       return null;
   }

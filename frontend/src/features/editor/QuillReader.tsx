@@ -97,15 +97,19 @@ export function QuillReader({
 
     const stampImages = () => {
       for (const img of host.querySelectorAll<HTMLImageElement>("img")) {
-        if (img.dataset.jvActivatable) continue;
-        img.dataset.jvActivatable = "true";
-        img.setAttribute("role", "button");
-        img.setAttribute("tabindex", "0");
-        if (!img.hasAttribute("aria-label")) {
-          img.setAttribute(
-            "aria-label",
-            img.alt ? t`View image: ${img.alt}` : t`View image`,
-          );
+        if (!img.dataset.jvActivatable) {
+          img.dataset.jvActivatable = "true";
+          img.setAttribute("role", "button");
+          img.setAttribute("tabindex", "0");
+          // Only a label this effect wrote is refreshed on a language change;
+          // one the document brought with it is left alone.
+          if (!img.hasAttribute("aria-label")) img.dataset.jvOwnLabel = "true";
+        }
+        if (img.dataset.jvOwnLabel) {
+          const label = img.alt ? t`View image: ${img.alt}` : t`View image`;
+          if (img.getAttribute("aria-label") !== label) {
+            img.setAttribute("aria-label", label);
+          }
         }
       }
     };

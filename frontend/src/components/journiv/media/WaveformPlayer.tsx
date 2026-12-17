@@ -253,7 +253,10 @@ function WaveformControls({
     if (handled) event.preventDefault();
   };
 
-  const clock = `${formatClock(time)} of ${duration > 0 ? formatClock(duration) : "unknown length"}`;
+  const elapsed = formatClock(time);
+  const total = formatClock(duration);
+  const clock =
+    duration > 0 ? t`${elapsed} of ${total}` : t`${elapsed} of unknown length`;
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: role="group" names a cluster of controls; <fieldset> is a form construct and wrong here.

@@ -175,7 +175,7 @@ export function JournalFormDialog({
                   checked={color === option.value}
                   onChange={() => setColor(option.value)}
                 />
-                <span className="sr-only">{option.label}</span>
+                <span className="sr-only">{t(option.label)}</span>
               </label>
             ))}
           </div>
@@ -209,7 +209,7 @@ export function JournalFormDialog({
                   checked={icon === key}
                   onChange={() => setIcon(key)}
                 />
-                <span className="sr-only">{label}</span>
+                <span className="sr-only">{t(label)}</span>
                 <Icon size={17} aria-hidden="true" />
               </label>
             ))}

@@ -271,7 +271,7 @@ function MediaItem({
           className="jv-media__open"
           onClick={onOpen}
           aria-label={
-            item.alt_text ? `View photo: ${item.alt_text}` : t`View photo`
+            item.alt_text ? t`View photo: ${item.alt_text}` : t`View photo`
           }
         >
           {picture}

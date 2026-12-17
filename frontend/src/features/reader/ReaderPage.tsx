@@ -396,12 +396,12 @@ export function ReaderPage() {
               {hasWriting ? (
                 <>
                   <Pencil aria-hidden="true" size={15} />
-                  Edit
+                  <Trans>Edit</Trans>
                 </>
               ) : (
                 <>
                   <NotebookPen aria-hidden="true" size={15} />
-                  Write
+                  <Trans>Write</Trans>
                 </>
               )}
             </Button>

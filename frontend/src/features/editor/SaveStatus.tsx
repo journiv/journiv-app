@@ -47,7 +47,7 @@ function describe({
   if (saving) {
     return {
       tone: "saving",
-      label: "Saving…",
+      label: i18n._(msg`Saving…`),
       detail: i18n._(msg`Saving this entry to your journal.`),
       icon: <Spinner aria-hidden="true" className="size-3.5" />,
     };

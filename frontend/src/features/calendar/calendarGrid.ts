@@ -47,13 +47,19 @@ export function monthLabel(month: string): string {
   }).format(noon(`${month}-01`));
 }
 
-/** Long month names in the active locale, index 0 = January. */
-export const MONTH_NAMES: string[] = Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat(formatLocale(), {
+/**
+ * Long month names in the active locale, index 0 = January. A function, not a
+ * constant, so the names follow a language switch.
+ */
+export function monthNames(): string[] {
+  const format = new Intl.DateTimeFormat(formatLocale(), {
     month: "long",
     timeZone: "UTC",
-  }).format(noon(`2021-${String(i + 1).padStart(2, "0")}-01`)),
-);
+  });
+  return Array.from({ length: 12 }, (_, i) =>
+    format.format(noon(`2021-${String(i + 1).padStart(2, "0")}-01`)),
+  );
+}
 
 /** `{ year, monthIndex }` (0-based month) for a `YYYY-MM` key. */
 export function monthParts(month: string): {

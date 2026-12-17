@@ -5,9 +5,9 @@ import {
   formatDayHeading,
   gridRange,
   isMonthKey,
-  MONTH_NAMES,
   monthKeyOf,
   monthLabel,
+  monthNames,
   monthParts,
   shiftMonth,
   yearOptions,
@@ -74,9 +74,9 @@ describe("calendarGrid", () => {
   });
 
   it("names all twelve months in order", () => {
-    expect(MONTH_NAMES).toHaveLength(12);
-    expect(MONTH_NAMES[0]).toMatch(/january/i);
-    expect(MONTH_NAMES[11]).toMatch(/december/i);
+    expect(monthNames()).toHaveLength(12);
+    expect(monthNames()[0]).toMatch(/january/i);
+    expect(monthNames()[11]).toMatch(/december/i);
   });
 
   it("lists years ascending from 1970 through next year, widened to the selection", () => {

@@ -36,9 +36,9 @@ import {
   formatDayHeading,
   gridRange,
   isMonthKey,
-  MONTH_NAMES,
   monthKeyOf,
   monthLabel,
+  monthNames,
   monthParts,
   shiftMonth,
   weekdayLabels,
@@ -147,7 +147,7 @@ export function CalendarPane() {
                 goToMonth(monthKeyOf(year, Number(event.target.value)))
               }
             >
-              {MONTH_NAMES.map((name, index) => (
+              {monthNames().map((name, index) => (
                 <option key={name} value={index}>
                   {name}
                 </option>

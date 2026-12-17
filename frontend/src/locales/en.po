@@ -14,27 +14,66 @@ msgstr "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
 
 #. placeholder {0}: journal.entry_count
 #: src/features/journals/JournalRow.tsx
-msgid "{0, plural, one {# entry} other {# entries}}"
-msgstr "{0, plural, one {# entry} other {# entries}}"
+msgid "{0, plural, one {{entries} entry} other {{entries} entries}}"
+msgstr "{0, plural, one {{entries} entry} other {{entries} entries}}"
+
+#. placeholder {0}: journal.total_words
+#: src/features/journals/JournalRow.tsx
+msgid "{0, plural, one {{words} word} other {{words} words}}"
+msgstr "{0, plural, one {{words} word} other {{words} words}}"
 
 #. placeholder {0}: item.moment_count ?? 0
 #: src/features/calendar/CalendarPane.tsx
 msgid "{0, plural, one {# moment} other {# moments}}"
 msgstr "{0, plural, one {# moment} other {# moments}}"
 
-#. placeholder {0}: journal.total_words
-#: src/features/journals/JournalRow.tsx
-msgid "{0, plural, one {# word} other {# words}}"
-msgstr "{0, plural, one {# word} other {# words}}"
+#. placeholder {0}: Math.max(1, Math.ceil(live.remainingMs / 1000))
+#: src/features/editor/DictationBar.tsx
+msgid "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
+msgstr "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
 
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
 msgid "{0} actions"
 msgstr "{0} actions"
 
+#. placeholder {0}: newlyCompleted.length
+#. placeholder {1}: newlyCompleted .map((goal) => goal.title) .join(", ")
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "{0} goals completed: {1}"
+msgstr "{0} goals completed: {1}"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
 msgstr "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# audio clip} other {# audio clips}}"
+msgstr "{count, plural, one {# audio clip} other {# audio clips}}"
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# item} other {# items}}"
+msgstr "{count, plural, one {# item} other {# items}}"
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# photo} other {# photos}}"
+msgstr "{count, plural, one {# photo} other {# photos}}"
+
+#: src/lib/moment.ts
+msgid "{count, plural, one {# video} other {# videos}}"
+msgstr "{count, plural, one {# video} other {# videos}}"
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "{date} at {time}"
+msgstr "{date} at {time}"
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "{elapsed} of {total}"
+msgstr "{elapsed} of {total}"
+
+#: src/components/journiv/media/WaveformPlayer.tsx
+msgid "{elapsed} of unknown length"
+msgstr "{elapsed} of unknown length"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
@@ -81,8 +120,8 @@ msgid "{unresolvedMediaCount, plural, one {One attachment is no longer available
 msgstr "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "{wordCount, plural, one {# word} other {# words}}"
-msgstr "{wordCount, plural, one {# word} other {# words}}"
+msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
+msgstr "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
 
 #: src/features/shell/UpdateBar.tsx
 msgid "A new version of Journiv is ready."
@@ -227,9 +266,17 @@ msgstr "Already have an account? <0>Return to sign in</0>"
 msgid "Already have an account? <0>Sign in</0>"
 msgstr "Already have an account? <0>Sign in</0>"
 
+#: src/lib/journalColors.ts
+msgid "Amber"
+msgstr "Amber"
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "An entry you leave before pressing Done waits for you here."
 msgstr "An entry you leave before pressing Done waits for you here."
+
+#: src/lib/journalIcons.ts
+msgid "Anchor"
+msgstr "Anchor"
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Applies to this device only. Untranslated text shows in English."
@@ -264,6 +311,10 @@ msgstr "Attachment"
 msgid "Audio clip"
 msgstr "Audio clip"
 
+#: src/lib/journalIcons.ts
+msgid "Baby"
+msgstr "Baby"
+
 #: src/features/reader/ReaderPage.tsx
 msgid "Back"
 msgstr "Back"
@@ -276,9 +327,17 @@ msgstr "Back to timeline"
 msgid "Back without changes"
 msgstr "Back without changes"
 
+#: src/lib/journalIcons.ts
+msgid "Bicycle"
+msgstr "Bicycle"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Blockquote"
 msgstr "Blockquote"
+
+#: src/lib/journalColors.ts
+msgid "Blue"
+msgstr "Blue"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Bold"
@@ -287,6 +346,18 @@ msgstr "Bold"
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Bold (__bold__ also works)"
 msgstr "Bold (__bold__ also works)"
+
+#: src/lib/journalIcons.ts
+msgid "Bookmarked book"
+msgstr "Bookmarked book"
+
+#: src/lib/journalIcons.ts
+msgid "Brain"
+msgstr "Brain"
+
+#: src/lib/journalIcons.ts
+msgid "Briefcase"
+msgstr "Briefcase"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Bullet list"
@@ -301,9 +372,17 @@ msgstr "Bulleted list (* also works)"
 msgid "Calendar"
 msgstr "Calendar"
 
+#: src/lib/journalIcons.ts
+msgid "Calendar heart"
+msgstr "Calendar heart"
+
 #: src/components/journiv/ListViewSwitch.tsx
 msgid "Calendar view"
 msgstr "Calendar view"
+
+#: src/lib/journalIcons.ts
+msgid "Camera"
+msgstr "Camera"
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Can’t reach Immich"
@@ -326,6 +405,10 @@ msgstr "Cancel recording"
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Capture a moment now. Add the rest whenever you like."
 msgstr "Capture a moment now. Add the rest whenever you like."
+
+#: src/lib/journalIcons.ts
+msgid "Cat"
+msgstr "Cat"
 
 #: src/features/editor/EntryDateControl.tsx
 msgid "Change entry date and time"
@@ -419,9 +502,17 @@ msgstr "Clear search"
 msgid "Close navigation"
 msgstr "Close navigation"
 
+#: src/lib/journalIcons.ts
+msgid "Coffee"
+msgstr "Coffee"
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Colour"
 msgstr "Colour"
+
+#: src/lib/journalIcons.ts
+msgid "Compass"
+msgstr "Compass"
 
 #: src/features/auth/OidcFinishPage.tsx
 msgid "Completing sign in"
@@ -479,6 +570,10 @@ msgstr "Couldn’t delete the voice note. Try again."
 msgid "Couldn’t download PDF. Try again."
 msgstr "Couldn’t download PDF. Try again."
 
+#: src/lib/geolocation.ts
+msgid "Couldn't get your location. Search for a place instead."
+msgstr "Couldn't get your location. Search for a place instead."
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Couldn't open the full editor. Your details are saved."
 msgstr "Couldn't open the full editor. Your details are saved."
@@ -522,6 +617,10 @@ msgstr "Create your account"
 #: src/features/auth/SignUpPage.tsx
 msgid "Creating account…"
 msgstr "Creating account…"
+
+#: src/lib/journalColors.ts
+msgid "Cyan"
+msgstr "Cyan"
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Dark theme"
@@ -579,6 +678,10 @@ msgstr "Delete this voice note?"
 msgid "Delete voice note"
 msgstr "Delete voice note"
 
+#: src/features/journals/JournalRow.tsx
+msgid "Delete…"
+msgstr "Delete…"
+
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
@@ -614,6 +717,10 @@ msgstr "Discard the changes you just made? The draft itself stays in Drafts."
 msgid "Discard this entry? The writing will not be kept on this device either."
 msgstr "Discard this entry? The writing will not be kept on this device either."
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
+msgstr "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
+
 #: src/features/editor/DictationBar.tsx
 msgid "Discard this voice note?"
 msgstr "Discard this voice note?"
@@ -626,6 +733,10 @@ msgstr "Discard voice note"
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
+
+#: src/lib/journalIcons.ts
+msgid "Dog"
+msgstr "Dog"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Done"
@@ -656,6 +767,14 @@ msgstr "Drafts could not be loaded"
 msgid "Drafts kept only in this browser may be missing from this list."
 msgstr "Drafts kept only in this browser may be missing from this list."
 
+#: src/lib/journalIcons.ts
+msgid "Dumbbell"
+msgstr "Dumbbell"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Edit"
+msgstr "Edit"
+
 #: src/features/journals/JournalRow.tsx
 msgid "Edit appearance"
 msgstr "Edit appearance"
@@ -681,6 +800,10 @@ msgstr "Editor actions"
 #: src/features/auth/SignUpPage.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/lib/journalColors.ts
+msgid "Emerald"
+msgstr "Emerald"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Enter a password."
@@ -718,6 +841,10 @@ msgstr "Entry content"
 msgid "Entry content could not be loaded"
 msgstr "Entry content could not be loaded"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Entry could not be saved. Your text is still here; try again."
+msgstr "Entry could not be saved. Your text is still here; try again."
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Entry date & time"
 msgstr "Entry date & time"
@@ -738,6 +865,10 @@ msgstr "Every change here is saved to your journal."
 msgid "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
 msgstr "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
 
+#: src/lib/journalIcons.ts
+msgid "Feather"
+msgstr "Feather"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Fetch for this location"
 msgstr "Fetch for this location"
@@ -745,6 +876,10 @@ msgstr "Fetch for this location"
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Fetching…"
 msgstr "Fetching…"
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Files stay in Immich; Journiv links to them."
+msgstr "Files stay in Immich; Journiv links to them."
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Files you add are copied into Journiv."
@@ -758,9 +893,29 @@ msgstr "Filter activities"
 msgid "Filter people"
 msgstr "Filter people"
 
+#: src/lib/geolocation.ts
+msgid "Finding your location took too long. Try again."
+msgstr "Finding your location took too long. Try again."
+
+#: src/lib/journalIcons.ts
+msgid "Flower"
+msgstr "Flower"
+
+#: src/lib/journalIcons.ts
+msgid "Footprints"
+msgstr "Footprints"
+
+#: src/lib/journalColors.ts
+msgid "Fuchsia"
+msgstr "Fuchsia"
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Give the journal a title."
 msgstr "Give the journal a title."
+
+#: src/lib/journalIcons.ts
+msgid "Globe"
+msgstr "Globe"
 
 #: src/features/timeline/momentScope.tsx
 msgid "Goal"
@@ -775,6 +930,18 @@ msgstr "Goal completed — {0}"
 msgid "Goals"
 msgstr "Goals"
 
+#: src/lib/journalIcons.ts
+msgid "Graduation cap"
+msgstr "Graduation cap"
+
+#: src/lib/journalColors.ts
+msgid "Gray"
+msgstr "Gray"
+
+#: src/lib/journalColors.ts
+msgid "Green"
+msgstr "Green"
+
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Heading (## and ### for smaller headings)"
 msgstr "Heading (## and ### for smaller headings)"
@@ -783,9 +950,21 @@ msgstr "Heading (## and ### for smaller headings)"
 msgid "Heading {level}"
 msgstr "Heading {level}"
 
+#: src/lib/journalIcons.ts
+msgid "Heart"
+msgstr "Heart"
+
+#: src/lib/journalIcons.ts
+msgid "Heartbeat"
+msgstr "Heartbeat"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Hide"
 msgstr "Hide"
+
+#: src/lib/journalIcons.ts
+msgid "House"
+msgstr "House"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Icon"
@@ -819,6 +998,10 @@ msgstr "Immich needs reconnecting in Settings → Integrations."
 #: src/features/editor/EditorToolbar.tsx
 msgid "Indent list item"
 msgstr "Indent list item"
+
+#: src/lib/journalColors.ts
+msgid "Indigo"
+msgstr "Indigo"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Insert"
@@ -880,6 +1063,10 @@ msgstr "Journals group the moments you write."
 msgid "Journiv"
 msgstr "Journiv"
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
+msgstr "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
+
 #: src/features/auth/LoginPage.tsx
 msgid "Journiv couldn’t check the sign-in methods available on this instance."
 msgstr "Journiv couldn’t check the sign-in methods available on this instance."
@@ -930,6 +1117,14 @@ msgstr "Language"
 msgid "Last entry {0}"
 msgstr "Last entry {0}"
 
+#: src/lib/journalIcons.ts
+msgid "Leaf"
+msgstr "Leaf"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Leave without saving to your journal? Your writing is kept on this device."
+msgstr "Leave without saving to your journal? Your writing is kept on this device."
+
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
 msgstr "less than a minute ago"
@@ -941,6 +1136,14 @@ msgstr "Library"
 #: src/features/shell/AppSidebar.tsx
 msgid "Light theme"
 msgstr "Light theme"
+
+#: src/lib/journalIcons.ts
+msgid "Lightbulb"
+msgstr "Lightbulb"
+
+#: src/lib/journalColors.ts
+msgid "Lime"
+msgstr "Lime"
 
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Link"
@@ -1076,6 +1279,10 @@ msgstr "Location"
 msgid "Location couldn't be saved. Try again."
 msgstr "Location couldn't be saved. Try again."
 
+#: src/lib/geolocation.ts
+msgid "Location permission was denied. You can search for a place instead."
+msgstr "Location permission was denied. You can search for a place instead."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Location saved, but weather couldn't be fetched. Try again."
 msgstr "Location saved, but weather couldn't be fetched. Try again."
@@ -1095,6 +1302,10 @@ msgstr "Log out"
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr "Map"
+
+#: src/lib/journalIcons.ts
+msgid "Map pin"
+msgstr "Map pin"
 
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/MarkdownHelpDialog.tsx
@@ -1203,9 +1414,17 @@ msgstr "Moods are managed in the mobile app's settings."
 msgid "Moods didn't load"
 msgstr "Moods didn't load"
 
+#: src/lib/journalIcons.ts
+msgid "Moon"
+msgstr "Moon"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "More actions"
 msgstr "More actions"
+
+#: src/lib/journalIcons.ts
+msgid "Mountain"
+msgstr "Mountain"
 
 #: src/features/journals/JournalRow.tsx
 msgid "Move down"
@@ -1214,6 +1433,10 @@ msgstr "Move down"
 #: src/features/journals/JournalRow.tsx
 msgid "Move up"
 msgstr "Move up"
+
+#: src/lib/journalIcons.ts
+msgid "Music note"
+msgstr "Music note"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Name"
@@ -1226,6 +1449,10 @@ msgstr "Need more room? Continue as full entry."
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Nest a list item; Shift+Tab moves it back out"
 msgstr "Nest a list item; Shift+Tab moves it back out"
+
+#: src/lib/journalColors.ts
+msgid "Neutral"
+msgstr "Neutral"
 
 #: src/features/shell/AppSidebar.tsx
 msgid "New entries need a connection"
@@ -1333,6 +1560,10 @@ msgstr "No places matched “{0}”."
 msgid "No plain-text preview is available."
 msgstr "No plain-text preview is available."
 
+#: src/lib/moment.ts
+msgid "No writing yet"
+msgstr "No writing yet"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/journals/JournalFormDialog.tsx
 msgid "None"
@@ -1343,8 +1574,13 @@ msgid "Not saved"
 msgstr "Not saved"
 
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/lib/moment.ts
 msgid "Note"
 msgstr "Note"
+
+#: src/lib/journalIcons.ts
+msgid "Notebook"
+msgstr "Notebook"
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
@@ -1390,6 +1626,10 @@ msgstr "Only what could be loaded is shown below. Check your connection and try 
 msgid "Open a journal to browse its moments, or create a new one."
 msgstr "Open a journal to browse its moments, or create a new one."
 
+#: src/lib/journalIcons.ts
+msgid "Open book"
+msgstr "Open book"
+
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/journals/JournalsPage.tsx
 #: src/features/media/MediaPane.tsx
@@ -1414,6 +1654,10 @@ msgstr "or"
 msgid "Or type it, e.g. Clear 14°C"
 msgstr "Or type it, e.g. Clear 14°C"
 
+#: src/lib/journalColors.ts
+msgid "Orange"
+msgstr "Orange"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Ordered list"
 msgstr "Ordered list"
@@ -1425,6 +1669,10 @@ msgstr "Outdent list item"
 #: src/app/router/index.tsx
 msgid "Page not found"
 msgstr "Page not found"
+
+#: src/lib/journalIcons.ts
+msgid "Palette"
+msgstr "Palette"
 
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
@@ -1439,9 +1687,14 @@ msgstr "Password sign up is disabled"
 msgid "Pause {label}"
 msgstr "Pause {label}"
 
+#: src/lib/journalIcons.ts
+msgid "Pen"
+msgstr "Pen"
+
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/lib/journalIcons.ts
 msgid "People"
 msgstr "People"
 
@@ -1481,9 +1734,21 @@ msgstr "Photos and videos you add to entries will appear here."
 msgid "Photos, videos and audio on this device attach directly."
 msgstr "Photos, videos and audio on this device attach directly."
 
+#: src/lib/journalIcons.ts
+msgid "Pine tree"
+msgstr "Pine tree"
+
+#: src/lib/journalColors.ts
+msgid "Pink"
+msgstr "Pink"
+
 #: src/features/timeline/MomentListItem.tsx
 msgid "Pinned"
 msgstr "Pinned"
+
+#: src/lib/journalIcons.ts
+msgid "Plane"
+msgstr "Plane"
 
 #: src/components/journiv/media/WaveformPlayer.tsx
 msgid "Play {label}"
@@ -1520,6 +1785,10 @@ msgstr "Prompts"
 #: src/features/reader/NewEntryPlaceholder.tsx
 msgid "Prototype route"
 msgstr "Prototype route"
+
+#: src/lib/journalColors.ts
+msgid "Purple"
+msgstr "Purple"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -1579,6 +1848,10 @@ msgstr "Recover unfinished voice note from {date}?"
 #: src/features/editor/DictationBar.tsx
 msgid "Recover unfinished voice note?"
 msgstr "Recover unfinished voice note?"
+
+#: src/lib/journalColors.ts
+msgid "Red"
+msgstr "Red"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Redo"
@@ -1673,6 +1946,10 @@ msgstr "Return to sign in"
 msgid "Return to sign in to start a new, secure connection with your identity provider."
 msgstr "Return to sign in to start a new, secure connection with your identity provider."
 
+#: src/lib/journalColors.ts
+msgid "Rose"
+msgstr "Rose"
+
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Same as this browser"
 msgstr "Same as this browser"
@@ -1706,6 +1983,7 @@ msgid "Saving this entry to your journal."
 msgstr "Saving this entry to your journal."
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/SaveStatus.tsx
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Saving…"
@@ -1760,6 +2038,10 @@ msgstr "Select text before applying a link."
 msgid "Settings"
 msgstr "Settings"
 
+#: src/lib/geolocation.ts
+msgid "Sharing your location needs a secure (https) connection. Search for a place instead."
+msgstr "Sharing your location needs a secure (https) connection. Search for a place instead."
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Show"
 msgstr "Show"
@@ -1797,9 +2079,33 @@ msgstr "Sign up unavailable"
 msgid "Signing in…"
 msgstr "Signing in…"
 
+#: src/lib/journalColors.ts
+msgid "Sky blue"
+msgstr "Sky blue"
+
+#: src/lib/journalColors.ts
+msgid "Slate"
+msgstr "Slate"
+
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."
 msgstr "Some formatting or media in this entry cannot be displayed yet."
+
+#: src/lib/journalIcons.ts
+msgid "Sparkles"
+msgstr "Sparkles"
+
+#: src/lib/journalIcons.ts
+msgid "Sprout"
+msgstr "Sprout"
+
+#: src/lib/journalIcons.ts
+msgid "Star"
+msgstr "Star"
+
+#: src/lib/journalColors.ts
+msgid "Stone"
+msgstr "Stone"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Stop"
@@ -1829,6 +2135,10 @@ msgstr "Suggested from Immich"
 msgid "Suggestions unavailable."
 msgstr "Suggestions unavailable."
 
+#: src/lib/journalIcons.ts
+msgid "Sun"
+msgstr "Sun"
+
 #: src/features/timeline/momentScope.tsx
 msgid "Tag"
 msgstr "Tag"
@@ -1846,6 +2156,18 @@ msgstr "Tag couldn't be removed. Try again."
 #: src/features/shell/AppSidebar.tsx
 msgid "Tags"
 msgstr "Tags"
+
+#: src/lib/journalIcons.ts
+msgid "Target"
+msgstr "Target"
+
+#: src/lib/journalColors.ts
+msgid "Teal"
+msgstr "Teal"
+
+#: src/lib/journalIcons.ts
+msgid "Tent"
+msgstr "Tent"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "That date couldn’t be saved. Try again."
@@ -1886,6 +2208,10 @@ msgstr "The calendar could not be loaded"
 #: src/features/journals/JournalFormDialog.tsx
 msgid "The change couldn’t be saved. Try again."
 msgstr "The change couldn’t be saved. Try again."
+
+#: src/features/editor/immich/immichAssetSource.ts
+msgid "The connection may need reconnecting in Settings → Integrations."
+msgstr "The connection may need reconnecting in Settings → Integrations."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "The draft couldn’t be deleted. Check your connection and try again."
@@ -1935,6 +2261,10 @@ msgstr "The selected journal context is preserved."
 msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
 msgstr "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing below is stored on this device, shown here as it was left. Journiv cannot reach the server to restore the photos or recordings in it, so editing stays closed until it can — opening without them and saving would remove them from this entry. Try again once you are back online."
+msgstr "The writing below is stored on this device, shown here as it was left. Journiv cannot reach the server to restore the photos or recordings in it, so editing stays closed until it can — opening without them and saving would remove them from this entry. Try again once you are back online."
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone."
 msgstr "The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone."
@@ -1958,6 +2288,10 @@ msgstr "This browser can’t keep a safety copy while you record. Keep this page
 #: src/features/editor/useDictationRecorder.ts
 msgid "This browser can’t record audio here."
 msgstr "This browser can’t record audio here."
+
+#: src/lib/geolocation.ts
+msgid "This browser can't share your location. Search for a place instead."
+msgstr "This browser can't share your location. Search for a place instead."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "This browser won’t keep a local copy. Press Done before leaving this page."
@@ -2164,6 +2498,10 @@ msgstr "Use an http, https, or mailto link."
 msgid "Use current location"
 msgstr "Use current location"
 
+#: src/lib/journalIcons.ts
+msgid "Utensils"
+msgstr "Utensils"
+
 #: src/features/media/MediaPane.tsx
 msgid "Video"
 msgstr "Video"
@@ -2181,9 +2519,18 @@ msgstr "View image: {0}"
 msgid "View photo"
 msgstr "View photo"
 
+#. placeholder {0}: item.alt_text
+#: src/components/journiv/MomentMediaGallery.tsx
+msgid "View photo: {0}"
+msgstr "View photo: {0}"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Views"
 msgstr "Views"
+
+#: src/lib/journalColors.ts
+msgid "Violet"
+msgstr "Violet"
 
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EditorToolbar.tsx
@@ -2205,6 +2552,10 @@ msgstr "Wait for uploads to finish before saving"
 #: src/features/editor/DictationBar.tsx
 msgid "Waiting for the microphone…"
 msgstr "Waiting for the microphone…"
+
+#: src/lib/journalIcons.ts
+msgid "Waves"
+msgstr "Waves"
 
 #: src/features/auth/OidcFinishPage.tsx
 msgid "We couldn’t complete single sign-on. The link may have expired or already been used."
@@ -2239,6 +2590,10 @@ msgid "Welcome back"
 msgstr "Welcome back"
 
 #: src/features/reader/ReaderPage.tsx
+msgid "Write"
+msgstr "Write"
+
+#: src/features/reader/ReaderPage.tsx
 msgid "Write about this moment"
 msgstr "Write about this moment"
 
@@ -2265,6 +2620,10 @@ msgstr "Writing only on this device"
 #: src/features/calendar/CalendarPane.tsx
 msgid "Year"
 msgstr "Year"
+
+#: src/lib/journalColors.ts
+msgid "Yellow"
+msgstr "Yellow"
 
 #: src/lib/datetime.ts
 msgid "Yesterday"
@@ -2314,6 +2673,10 @@ msgstr "Your journals"
 msgid "Your location couldn't be saved. Try again."
 msgstr "Your location couldn't be saved. Try again."
 
+#: src/lib/geolocation.ts
+msgid "Your location isn't available right now. Try again, or search for a place."
+msgstr "Your location isn't available right now. Try again, or search for a place."
+
 #: src/features/editor/mediaUpload.ts
 msgid "Your session expired. Sign in and try again."
 msgstr "Your session expired. Sign in and try again."
@@ -2333,3 +2696,7 @@ msgstr "Your unsaved writing for this entry is still stored on this device and w
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your writing is still here, and it is kept on this device if you leave."
 msgstr "Your writing is still here, and it is kept on this device if you leave."
+
+#: src/lib/journalColors.ts
+msgid "Zinc"
+msgstr "Zinc"

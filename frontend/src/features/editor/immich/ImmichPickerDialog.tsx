@@ -80,7 +80,7 @@ export function ImmichPickerDialog({
     tab === "immich"
       ? importMode === "copy"
         ? t`Files you add are copied into Journiv.`
-        : "Files stay in Immich; Journiv links to them."
+        : t`Files stay in Immich; Journiv links to them.`
       : t`Choose photos, videos or audio from this device.`;
 
   const tabs = (
