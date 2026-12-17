@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+import { formatNumber } from "../../../app/i18n/i18n";
 import {
   Progress,
   ProgressLabel,
@@ -32,7 +34,9 @@ export function JobProgress({
       </Progress>
       {total > 0 ? (
         <p className="jv-backup-progress__count">
-          {processed.toLocaleString()} of {total.toLocaleString()} items
+          <Trans>
+            {formatNumber(processed)} of {formatNumber(total)} items
+          </Trans>
         </p>
       ) : null}
     </div>

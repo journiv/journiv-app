@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { IntegrationStatusResponse } from "../../../api/generated/types.gen";
 import {
   StatusPill,
@@ -21,8 +24,9 @@ export function IntegrationStatusPill({
   /** The status request itself failed — we cannot say connected or not. */
   unavailable?: boolean;
 }) {
+  const { t } = useLingui();
   const { label, tone } = unavailable
-    ? { label: "Status unavailable", tone: "muted" as StatusPillTone }
+    ? { label: t`Status unavailable`, tone: "muted" as StatusPillTone }
     : resolve(configured, status);
   return <StatusPill tone={tone} label={label} />;
 }
@@ -31,10 +35,12 @@ function resolve(
   configured: boolean,
   status: IntegrationStatusResponse | undefined,
 ): { label: string; tone: StatusPillTone } {
-  if (!configured) return { label: "Not available", tone: "muted" };
+  if (!configured) return { label: i18n._(msg`Not available`), tone: "muted" };
   const state = immichConnectionState(status);
-  if (!state.connected) return { label: "Not connected", tone: "muted" };
-  if (state.hasError) return { label: "Attention needed", tone: "warn" };
-  if (!state.active) return { label: "Paused", tone: "muted" };
-  return { label: "Connected", tone: "ok" };
+  if (!state.connected)
+    return { label: i18n._(msg`Not connected`), tone: "muted" };
+  if (state.hasError)
+    return { label: i18n._(msg`Attention needed`), tone: "warn" };
+  if (!state.active) return { label: i18n._(msg`Paused`), tone: "muted" };
+  return { label: i18n._(msg`Connected`), tone: "ok" };
 }

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
   useMutation,
@@ -39,6 +40,8 @@ import { exportDownloadLabel } from "./exportLabels";
 import { JobProgress } from "./JobProgress";
 import { RecentJobsTable } from "./RecentJobsTable";
 import "./backup.css";
+import { plural } from "@lingui/core/macro";
+import { formatNumber } from "../../../app/i18n/i18n";
 
 function num(value: unknown): number | null {
   const n = Number(value);
@@ -46,6 +49,7 @@ function num(value: unknown): number | null {
 }
 
 export function ExportPage() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const [format, setFormat] = useState<ExportFormat>("journiv");
   const [scope, setScope] = useState<ExportType>("full");
@@ -156,8 +160,8 @@ export function ExportPage() {
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Export"
-        intro="Create a portable archive in the background. Nothing downloads until you choose the download action."
+        title={t`Export`}
+        intro={t`Create a portable archive in the background. Nothing downloads until you choose the download action.`}
         footer={
           jobId && !failed && !cancelled && !ready ? undefined : (
             <Button
@@ -173,12 +177,12 @@ export function ExportPage() {
               {create.isPending ? (
                 <Spinner aria-hidden="true" data-icon="inline-start" />
               ) : null}
-              {create.isPending ? "Starting…" : "Create export"}
+              {create.isPending ? t`Starting…` : t`Create export`}
             </Button>
           )
         }
       >
-        <SettingsRow label="Format">
+        <SettingsRow label={t`Format`}>
           <FieldSet>
             <RadioGroup
               name="export-format"
@@ -190,9 +194,14 @@ export function ExportPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="export-format-journiv" value="journiv" />
                   <FieldContent>
-                    <FieldTitle>Journiv archive (.zip)</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Journiv archive (.zip)</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Complete data.json plus media. Re-importable into Journiv.
+                      <Trans>
+                        Complete data.json plus media. Re-importable into
+                        Journiv.
+                      </Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -204,10 +213,14 @@ export function ExportPage() {
                     value="markdown_vault"
                   />
                   <FieldContent>
-                    <FieldTitle>Markdown vault (.zip)</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Markdown vault (.zip)</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      One Markdown file per Moment with media. Open it as an
-                      Obsidian vault.
+                      <Trans>
+                        One Markdown file per Moment with media. Open it as an
+                        Obsidian vault.
+                      </Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -216,12 +229,16 @@ export function ExportPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="export-format-pdf" value="pdf" />
                   <FieldContent>
-                    <FieldTitle>PDF</FieldTitle>
+                    <FieldTitle>
+                      <Trans>PDF</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      A readable, printable document with a cover and every
-                      entry, one PDF per journal. Several journals download as a
-                      .zip. Very large journals may be skipped, and the export
-                      will tell you which.
+                      <Trans>
+                        A readable, printable document with a cover and every
+                        entry, one PDF per journal. Several journals download as
+                        a .zip. Very large journals may be skipped, and the
+                        export will tell you which.
+                      </Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -230,7 +247,7 @@ export function ExportPage() {
           </FieldSet>
         </SettingsRow>
 
-        <SettingsRow label="Scope">
+        <SettingsRow label={t`Scope`}>
           <FieldSet>
             <RadioGroup
               name="export-scope"
@@ -242,9 +259,11 @@ export function ExportPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="export-scope-full" value="full" />
                   <FieldContent>
-                    <FieldTitle>Everything</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Everything</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Every journal, entry, and its metadata.
+                      <Trans>Every journal, entry, and its metadata.</Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -253,9 +272,11 @@ export function ExportPage() {
                 <Field orientation="horizontal">
                   <RadioGroupItem id="export-scope-journal" value="journal" />
                   <FieldContent>
-                    <FieldTitle>Choose journals</FieldTitle>
+                    <FieldTitle>
+                      <Trans>Choose journals</Trans>
+                    </FieldTitle>
                     <FieldDescription>
-                      Export only the journals you select.
+                      <Trans>Export only the journals you select.</Trans>
                     </FieldDescription>
                   </FieldContent>
                 </Field>
@@ -265,9 +286,13 @@ export function ExportPage() {
 
           {scope === "journal" ? (
             journals.isLoading ? (
-              <p className="jv-caption">Loading journals…</p>
+              <p className="jv-caption">
+                <Trans>Loading journals…</Trans>
+              </p>
             ) : groups.active.length + groups.archived.length === 0 ? (
-              <p className="jv-caption">You have no journals to export.</p>
+              <p className="jv-caption">
+                <Trans>You have no journals to export.</Trans>
+              </p>
             ) : (
               <FieldSet className="jv-backup-journals">
                 {[...groups.active, ...groups.archived].map((journal) => (
@@ -289,8 +314,8 @@ export function ExportPage() {
                           {journal.title}
                           {journal.is_archived ? (
                             <span className="jv-backup-journals__archived">
-                              {" "}
-                              · Archived
+                              {" · "}
+                              <Trans>Archived</Trans>
                             </span>
                           ) : null}
                         </FieldTitle>
@@ -304,12 +329,12 @@ export function ExportPage() {
         </SettingsRow>
 
         <SettingsRow
-          label="Include media"
+          label={t`Include media`}
           htmlFor="export-media"
           description={
             format === "pdf"
-              ? "Embeds photos in the PDF. Turn off for a smaller, text-only document."
-              : "Adds original photos and files to the archive."
+              ? t`Embeds photos in the PDF. Turn off for a smaller, text-only document.`
+              : t`Adds original photos and files to the archive.`
           }
           inline
         >
@@ -323,9 +348,9 @@ export function ExportPage() {
 
         {offersEntryless ? (
           <SettingsRow
-            label="Include Moments without an entry"
+            label={t`Include Moments without an entry`}
             htmlFor="export-entryless"
-            description="Adds a separate PDF of Moments you logged without writing an entry."
+            description={t`Adds a separate PDF of Moments you logged without writing an entry.`}
             inline
           >
             <Switch
@@ -342,14 +367,16 @@ export function ExportPage() {
 
       {create.isError ? (
         <p className="jv-settings__alert" role="alert">
-          The export couldn’t be started. Use Create export to try again.
+          <Trans>
+            The export couldn’t be started. Use Create export to try again.
+          </Trans>
         </p>
       ) : null}
 
       {trackedId && inProgress && tracked.data ? (
         <div className="jv-backup-jobpanel">
           <JobProgress
-            label="Preparing export"
+            label={t`Preparing export`}
             progress={tracked.data.progress}
             processed={tracked.data.processed_items}
             total={tracked.data.total_items}
@@ -359,7 +386,7 @@ export function ExportPage() {
             disabled={cancel.isPending}
             onClick={() => setConfirmingCancel(true)}
           >
-            {cancel.isPending ? "Cancelling…" : "Cancel"}
+            {cancel.isPending ? t`Cancelling…` : t`Cancel`}
           </Button>
         </div>
       ) : null}
@@ -372,15 +399,15 @@ export function ExportPage() {
             cancel.reset();
           }
         }}
-        title="Cancel this export?"
-        description="The job stops and no archive is produced."
-        confirmLabel="Cancel job"
+        title={t`Cancel this export?`}
+        description={t`The job stops and no archive is produced.`}
+        confirmLabel={t`Cancel job`}
         pending={cancel.isPending}
         onConfirm={() => cancel.mutate()}
       >
         {cancel.isError ? (
           <p className="jv-settings__alert" role="alert">
-            It couldn’t be cancelled. Try again.
+            <Trans>It couldn’t be cancelled. Try again.</Trans>
           </p>
         ) : undefined}
       </AppConfirmDialog>
@@ -389,38 +416,48 @@ export function ExportPage() {
         <div className="jv-backup-result" role="status">
           <p className="jv-backup-result__headline">
             {status === "partial"
-              ? "Your export is ready — some items were skipped."
-              : "Your export is ready."}
+              ? t`Your export is ready — some items were skipped.`
+              : t`Your export is ready.`}
           </p>
           <ul className="jv-backup-result__stats">
             {journalCount != null ? (
               <li>
-                {journalCount.toLocaleString()}{" "}
-                {journalCount === 1 ? "journal" : "journals"}
+                {plural(journalCount, {
+                  one: `${formatNumber(journalCount)} journal`,
+                  other: `${formatNumber(journalCount)} journals`,
+                })}
               </li>
             ) : null}
             {entryCount != null ? (
               <li>
-                {entryCount.toLocaleString()}{" "}
-                {entryCount === 1 ? "entry" : "entries"}
+                {plural(entryCount, {
+                  one: `${formatNumber(entryCount)} entry`,
+                  other: `${formatNumber(entryCount)} entries`,
+                })}
               </li>
             ) : null}
             {momentCount != null ? (
               <li>
-                {momentCount.toLocaleString()}{" "}
-                {momentCount === 1 ? "moment" : "moments"}
+                {plural(momentCount, {
+                  one: `${formatNumber(momentCount)} moment`,
+                  other: `${formatNumber(momentCount)} moments`,
+                })}
               </li>
             ) : null}
             {stubCount != null ? (
               <li>
-                {stubCount.toLocaleString()}{" "}
-                {stubCount === 1 ? "linked note" : "linked notes"}
+                {plural(stubCount, {
+                  one: `${formatNumber(stubCount)} linked note`,
+                  other: `${formatNumber(stubCount)} linked notes`,
+                })}
               </li>
             ) : null}
             {tracked.data?.include_media && mediaCount != null ? (
               <li>
-                {mediaCount.toLocaleString()}{" "}
-                {mediaCount === 1 ? "media file" : "media files"}
+                {plural(mediaCount, {
+                  one: `${formatNumber(mediaCount)} media file`,
+                  other: `${formatNumber(mediaCount)} media files`,
+                })}
               </li>
             ) : null}
             {tracked.data?.file_size ? (
@@ -428,14 +465,14 @@ export function ExportPage() {
             ) : null}
             {missingMedia != null && missingMedia > 0 ? (
               <li className="jv-backup-result__warn">
-                {missingMedia.toLocaleString()} media missing
+                <Trans>{formatNumber(missingMedia)} media missing</Trans>
               </li>
             ) : null}
           </ul>
           {resultWarnings.length > 0 ? (
             <ul
               className="jv-backup-result__notes"
-              aria-label="Export warnings"
+              aria-label={t`Export warnings`}
             >
               {resultWarnings.map((warning) => (
                 <li key={warning}>{warning}</li>
@@ -450,53 +487,57 @@ export function ExportPage() {
             >
               {tracked.data
                 ? exportDownloadLabel(tracked.data)
-                : "Download archive"}
+                : t`Download archive`}
             </Button>
           ) : link.isError ? (
             <p className="jv-settings__alert" role="alert">
-              The download link couldn’t be prepared.{" "}
+              <Trans>The download link couldn’t be prepared.</Trans>{" "}
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => void link.refetch()}
               >
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             </p>
           ) : (
-            <p className="jv-caption">Preparing download…</p>
+            <p className="jv-caption">
+              <Trans>Preparing download…</Trans>
+            </p>
           )}
         </div>
       ) : null}
 
       {jobId && failed ? (
         <p className="jv-settings__alert" role="alert">
-          The export couldn’t be completed.{" "}
+          <Trans>The export couldn’t be completed.</Trans>{" "}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setDetailsOpen(true)}
           >
-            View details
+            <Trans>View details</Trans>
           </Button>{" "}
           <Button variant="ghost" size="sm" onClick={() => setJobId("")}>
-            Create a new export
+            <Trans>Create a new export</Trans>
           </Button>
         </p>
       ) : null}
 
       {jobId && cancelled ? (
         <p className="jv-caption" role="status">
-          Export cancelled.{" "}
+          <Trans>Export cancelled.</Trans>{" "}
           <Button variant="ghost" size="sm" onClick={() => setJobId("")}>
-            Create a new export
+            <Trans>Create a new export</Trans>
           </Button>
         </p>
       ) : null}
 
       {!jobId && runningFromHistory && tracked.data && inProgress ? (
         <p className="jv-caption" role="status">
-          An export is already running. It will appear below when it finishes.
+          <Trans>
+            An export is already running. It will appear below when it finishes.
+          </Trans>
         </p>
       ) : null}
 

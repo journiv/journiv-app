@@ -7,10 +7,27 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid ":root { --primary: oklch(…); } .dark { … }"
+msgstr ":root { --primary: oklch(…); } .dark { … }"
+
+#. placeholder {0}: formatNumber(uniqueMessages.length - 100)
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "… and {0} more."
+msgstr "… and {0} more."
+
 #. placeholder {0}: selectedIds.length
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
 msgstr "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
+
+#. placeholder {0}: existingTarget.note_count
+#. placeholder {1}: formatNumber(existingTarget.note_count)
+#. placeholder {2}: formatNumber(existingTarget.note_count)
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "{0, plural, one {{1} note} other {{2} notes}}"
+msgstr "{0, plural, one {{1} note} other {{2} notes}}"
 
 #. placeholder {0}: journal.entry_count
 #: src/features/journals/JournalRow.tsx
@@ -22,6 +39,11 @@ msgstr "{0, plural, one {{entries} entry} other {{entries} entries}}"
 msgid "{0, plural, one {{words} word} other {{words} words}}"
 msgstr "{0, plural, one {{words} word} other {{words} words}}"
 
+#. placeholder {0}: filtered.length
+#: src/features/settings/admin/UsersPage.tsx
+msgid "{0, plural, one {# account} other {# accounts}}"
+msgstr "{0, plural, one {# account} other {# accounts}}"
+
 #. placeholder {0}: item.moment_count ?? 0
 #: src/features/calendar/CalendarPane.tsx
 msgid "{0, plural, one {# moment} other {# moments}}"
@@ -32,10 +54,46 @@ msgstr "{0, plural, one {# moment} other {# moments}}"
 msgid "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
 msgstr "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
 
+#. placeholder {0}: notes.length
+#. placeholder {1}: notes.join(" ")
+#. placeholder {2}: notes.join(" ")
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "{0, plural, one {Applied. # declaration skipped: {1}} other {Applied. # declarations skipped: {2}}}"
+msgstr "{0, plural, one {Applied. # declaration skipped: {1}} other {Applied. # declarations skipped: {2}}}"
+
+#. placeholder {0}: tracked.data.processed_items
+#. placeholder {1}: formatNumber(tracked.data.processed_items)
+#. placeholder {2}: formatNumber(tracked.data.processed_items)
+#: src/features/settings/backup/ImportPage.tsx
+msgid "{0, plural, one {Import cancelled. {1} item was already imported before it stopped and was kept — review it in your journals.} other {Import cancelled. {2} items were already imported before it stopped and were kept — review them in your journals.}}"
+msgstr "{0, plural, one {Import cancelled. {1} item was already imported before it stopped and was kept — review it in your journals.} other {Import cancelled. {2} items were already imported before it stopped and were kept — review them in your journals.}}"
+
+#. placeholder {0}: existingTarget?.note_count ?? 0
+#. placeholder {1}: formatNumber(existingTarget?.note_count ?? 0)
+#. placeholder {2}: formatNumber(existingTarget?.note_count ?? 0)
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "{0, plural, one {This rewrites all {1} note and may take a while.} other {This rewrites all {2} notes and may take a while.}}"
+msgstr "{0, plural, one {This rewrites all {1} note and may take a while.} other {This rewrites all {2} notes and may take a while.}}"
+
+#. placeholder {0}: version.data.latest_version
+#: src/features/settings/support/AboutPage.tsx
+msgid "{0} · update available"
+msgstr "{0} · update available"
+
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
 msgid "{0} actions"
 msgstr "{0} actions"
+
+#. placeholder {0}: user.name
+#: src/features/settings/admin/UsersPage.tsx
+msgid "{0} couldn’t be activated. Try again."
+msgstr "{0} couldn’t be activated. Try again."
+
+#. placeholder {0}: user.name
+#: src/features/settings/admin/UsersPage.tsx
+msgid "{0} couldn’t be deactivated. Try again."
+msgstr "{0} couldn’t be deactivated. Try again."
 
 #. placeholder {0}: newlyCompleted.length
 #. placeholder {1}: newlyCompleted .map((goal) => goal.title) .join(", ")
@@ -43,9 +101,151 @@ msgstr "{0} actions"
 msgid "{0} goals completed: {1}"
 msgstr "{0} goals completed: {1}"
 
+#. placeholder {0}: formatNumber(config.data.import_export_max_file_size_mb)
+#: src/features/settings/support/AboutPage.tsx
+msgid "{0} MB"
+msgstr "{0} MB"
+
+#. placeholder {0}: formatBytes(existingTarget.media_bytes)
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "{0} media"
+msgstr "{0} media"
+
+#. placeholder {0}: formatNumber(missingMedia)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{0} media missing"
+msgstr "{0} media missing"
+
+#. placeholder {0}: formatNumber(job.processed_items)
+#. placeholder {0}: formatNumber(processed)
+#. placeholder {0}: formatNumber(run.processed_items)
+#. placeholder {1}: formatNumber(job.total_items)
+#. placeholder {1}: formatNumber(run.total_items)
+#. placeholder {1}: formatNumber(total)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/JobProgress.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "{0} of {1} items"
+msgstr "{0} of {1} items"
+
+#. placeholder {0}: formatNumber(processed)
+#. placeholder {1}: formatNumber(total)
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{0} of {1} items processed."
+msgstr "{0} of {1} items processed."
+
+#. placeholder {0}: provider.name
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+msgid "{0} setup guide"
+msgstr "{0} setup guide"
+
+#. placeholder {0}: formatNumber(safePage * PAGE_SIZE + 1)
+#. placeholder {1}: formatNumber( Math.min((safePage + 1) * PAGE_SIZE, filtered.length), )
+#. placeholder {2}: formatNumber(filtered.length)
+#: src/features/settings/admin/UsersPage.tsx
+msgid "{0}–{1} of {2}"
+msgstr "{0}–{1} of {2}"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
 msgstr "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{count, plural, one {{n} activity group} other {{n} activity groups}}"
+msgstr "{count, plural, one {{n} activity group} other {{n} activity groups}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} activity} other {{n} activities}}"
+msgstr "{count, plural, one {{n} activity} other {{n} activities}}"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} entry skipped} other {{n} entries skipped}}"
+msgstr "{count, plural, one {{n} entry skipped} other {{n} entries skipped}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} entry} other {{n} entries}}"
+msgstr "{count, plural, one {{n} entry} other {{n} entries}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{count, plural, one {{n} goal category} other {{n} goal categories}}"
+msgstr "{count, plural, one {{n} goal category} other {{n} goal categories}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{count, plural, one {{n} goal log} other {{n} goal logs}}"
+msgstr "{count, plural, one {{n} goal log} other {{n} goal logs}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} goal} other {{n} goals}}"
+msgstr "{count, plural, one {{n} goal} other {{n} goals}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} journal} other {{n} journals}}"
+msgstr "{count, plural, one {{n} journal} other {{n} journals}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "{count, plural, one {{n} linked note} other {{n} linked notes}}"
+msgstr "{count, plural, one {{n} linked note} other {{n} linked notes}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "{count, plural, one {{n} media file missing} other {{n} media files missing}}"
+msgstr "{count, plural, one {{n} media file missing} other {{n} media files missing}}"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} media file skipped} other {{n} media files skipped}}"
+msgstr "{count, plural, one {{n} media file skipped} other {{n} media files skipped}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} media file} other {{n} media files}}"
+msgstr "{count, plural, one {{n} media file} other {{n} media files}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} moment} other {{n} moments}}"
+msgstr "{count, plural, one {{n} moment} other {{n} moments}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{count, plural, one {{n} mood group} other {{n} mood groups}}"
+msgstr "{count, plural, one {{n} mood group} other {{n} mood groups}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} mood} other {{n} moods}}"
+msgstr "{count, plural, one {{n} mood} other {{n} moods}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{count, plural, one {{n} people group} other {{n} people groups}}"
+msgstr "{count, plural, one {{n} people group} other {{n} people groups}}"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} person} other {{n} people}}"
+msgstr "{count, plural, one {{n} person} other {{n} people}}"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{count, plural, one {{n} tag} other {{n} tags}}"
+msgstr "{count, plural, one {{n} tag} other {{n} tags}}"
 
 #: src/lib/moment.ts
 msgid "{count, plural, one {# audio clip} other {# audio clips}}"
@@ -63,6 +263,10 @@ msgstr "{count, plural, one {# photo} other {# photos}}"
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# video} other {# videos}}"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "{created, plural, one {{n} entry} other {{n} entries}}"
+msgstr "{created, plural, one {{n} entry} other {{n} entries}}"
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{date} at {time}"
 msgstr "{date} at {time}"
@@ -74,6 +278,18 @@ msgstr "{elapsed} of {total}"
 #: src/components/journiv/media/WaveformPlayer.tsx
 msgid "{elapsed} of unknown length"
 msgstr "{elapsed} of unknown length"
+
+#. placeholder {0}: formatNumber(entryCount)
+#. placeholder {1}: formatNumber(entryCount)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{entryCount, plural, one {{0} entry} other {{1} entries}}"
+msgstr "{entryCount, plural, one {{0} entry} other {{1} entries}}"
+
+#. placeholder {0}: formatNumber(journalCount)
+#. placeholder {1}: formatNumber(journalCount)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{journalCount, plural, one {{0} journal} other {{1} journals}}"
+msgstr "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
@@ -95,6 +311,22 @@ msgstr "{kind, select, image {Upload failed for photo} video {Upload failed for 
 msgid "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
 msgstr "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
 
+#. placeholder {0}: formatNumber(mediaCount)
+#. placeholder {1}: formatNumber(mediaCount)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{mediaCount, plural, one {{0} media file} other {{1} media files}}"
+msgstr "{mediaCount, plural, one {{0} media file} other {{1} media files}}"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "{minutes, plural, one {# minute} other {# minutes}}"
+msgstr "{minutes, plural, one {# minute} other {# minutes}}"
+
+#. placeholder {0}: formatNumber(momentCount)
+#. placeholder {1}: formatNumber(momentCount)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{momentCount, plural, one {{0} moment} other {{1} moments}}"
+msgstr "{momentCount, plural, one {{0} moment} other {{1} moments}}"
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{omittedTransientUploads, plural, one {A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.} other {# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.}}"
 msgstr "{omittedTransientUploads, plural, one {A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.} other {# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.}}"
@@ -103,9 +335,17 @@ msgstr "{omittedTransientUploads, plural, one {A file is still uploading and is 
 msgid "{omittedUploads, plural, one {A file was still uploading and is not part of this draft. Attach it again after recovering.} other {# files were still uploading and are not part of this draft. Attach them again after recovering.}}"
 msgstr "{omittedUploads, plural, one {A file was still uploading and is not part of this draft. Attach it again after recovering.} other {# files were still uploading and are not part of this draft. Attach them again after recovering.}}"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "{processed} of {total}"
+msgstr "{processed} of {total}"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{readMinutes} min read"
 msgstr "{readMinutes} min read"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr "{seconds, plural, one {# second} other {# seconds}}"
 
 #: src/features/media/AssetGridPicker.tsx
 msgid "{selectedCount} selected"
@@ -115,13 +355,53 @@ msgstr "{selectedCount} selected"
 msgid "{selectedCount} selected (max {maxSelection})"
 msgstr "{selectedCount} selected (max {maxSelection})"
 
+#. placeholder {0}: formatNumber(stubCount)
+#. placeholder {1}: formatNumber(stubCount)
+#: src/features/settings/backup/ExportPage.tsx
+msgid "{stubCount, plural, one {{0} linked note} other {{1} linked notes}}"
+msgstr "{stubCount, plural, one {{0} linked note} other {{1} linked notes}}"
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
 msgstr "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
 
+#. placeholder {0}: formatNumber(warningCount)
+#. placeholder {1}: formatNumber(warningCount)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "{warningCount, plural, one {{0} warning} other {{1} warnings}}"
+msgstr "{warningCount, plural, one {{0} warning} other {{1} warnings}}"
+
+#. placeholder {0}: formatNumber(warningCount)
+#. placeholder {1}: formatNumber(warningCount)
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "{warningCount, plural, one {View {0} warning} other {View {1} warnings}}"
+msgstr "{warningCount, plural, one {View {0} warning} other {View {1} warnings}}"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
 msgstr "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "12-hour"
+msgstr "12-hour"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "24-hour"
+msgstr "24-hour"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "A .zip archive for the selected source."
+msgstr "A .zip archive for the selected source."
+
+#. placeholder {0}: config.data.import_export_max_file_size_mb
+#: src/features/settings/backup/ImportPage.tsx
+msgid "A .zip archive, up to {0} MB."
+msgstr "A .zip archive, up to {0} MB."
+
+#: src/features/settings/backup/importSources.ts
+msgid "A .zip created by Journiv’s own export, containing data.json."
+msgstr "A .zip created by Journiv’s own export, containing data.json."
 
 #: src/features/shell/UpdateBar.tsx
 msgid "A new version of Journiv is ready."
@@ -131,6 +411,14 @@ msgstr "A new version of Journiv is ready."
 msgid "A private place for the moments you want to remember."
 msgstr "A private place for the moments you want to remember."
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "A readable, printable document with a cover and every entry, one PDF per journal. Several journals download as a .zip. Very large journals may be skipped, and the export will tell you which."
+msgstr "A readable, printable document with a cover and every entry, one PDF per journal. Several journals download as a .zip. Very large journals may be skipped, and the export will tell you which."
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
+msgstr "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 msgstr "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
@@ -138,6 +426,26 @@ msgstr "A voice note that hasn’t been added yet stays on this device and is of
 #: src/features/editor/EntryEditorPage.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr "A voice note that hasn’t been added yet will be discarded."
+
+#: src/features/settings/settingsNav.ts
+msgid "About"
+msgstr "About"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "About couldn’t be loaded"
+msgstr "About couldn’t be loaded"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "About Journiv"
+msgstr "About Journiv"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Accent colour"
+msgstr "Accent colour"
+
+#: src/features/settings/settingsNav.ts
+msgid "Account"
+msgstr "Account"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Account created"
@@ -147,8 +455,34 @@ msgstr "Account created"
 msgid "Account creation isn’t available on this Journiv instance."
 msgstr "Account creation isn’t available on this Journiv instance."
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Account theme"
+msgstr "Account theme"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Accounts with their role, status and last activity; each row also carries the account's email and sign-in method"
+msgstr "Accounts with their role, status and last activity; each row also carries the account's email and sign-in method"
+
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Actions"
+msgstr "Actions"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Activate"
+msgstr "Activate"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/support/AboutPage.tsx
+msgid "Active"
+msgstr "Active"
+
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Activities"
 msgstr "Activities"
@@ -165,9 +499,15 @@ msgstr "Activities didn't load"
 msgid "activities, location, weather, people, tags"
 msgstr "activities, location, weather, people, tags"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "Activity"
 msgstr "Activity"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Activity groups"
+msgstr "Activity groups"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
@@ -177,6 +517,10 @@ msgstr "Add"
 #: src/features/journals/JournalRow.tsx
 msgid "Add {0} to favourites"
 msgstr "Add {0} to favourites"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Add a Journiv Plus license to this installation."
+msgstr "Add a Journiv Plus license to this installation."
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add a location to fetch weather automatically."
@@ -201,6 +545,14 @@ msgstr "Add an entry whenever you are ready."
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Add details"
 msgstr "Add details"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Add Journiv to this device for a faster launch, its own icon, and no browser chrome."
+msgstr "Add Journiv to this device for a faster launch, its own icon, and no browser chrome."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Add Journiv to this device's home screen or app list for a faster launch and no browser chrome."
+msgstr "Add Journiv to this device's home screen or app list for a faster launch and no browser chrome."
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Add link"
@@ -227,9 +579,18 @@ msgstr "Add photo, video or audio"
 msgid "Add photos or videos in Immich and they’ll show up here."
 msgstr "Add photos or videos in Immich and they’ll show up here."
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Add the Discord ID associated with your Plus membership, if you have one."
+msgstr "Add the Discord ID associated with your Plus membership, if you have one."
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Add to entry"
 msgstr "Add to entry"
+
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Add user"
+msgstr "Add user"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Added to entry"
@@ -246,6 +607,39 @@ msgstr "Adding your voice note to this moment"
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Adding…"
 msgstr "Adding…"
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+msgid "Additional providers are on the way."
+msgstr "Additional providers are on the way."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Adds a separate PDF of Moments you logged without writing an entry."
+msgstr "Adds a separate PDF of Moments you logged without writing an entry."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Adds original photos and files to the archive."
+msgstr "Adds original photos and files to the archive."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Admin email"
+msgstr "Admin email"
+
+#: src/features/settings/settingsNav.ts
+msgid "Administration"
+msgstr "Administration"
+
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Administrator"
+msgstr "Administrator"
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Administrators can manage every Journiv account."
+msgstr "Administrators can manage every Journiv account."
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Airy — canvas gap, no frame"
+msgstr "Airy — canvas gap, no frame"
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/media/MediaPane.tsx
@@ -270,13 +664,54 @@ msgstr "Already have an account? <0>Sign in</0>"
 msgid "Amber"
 msgstr "Amber"
 
+#: src/features/settings/integrations/IntegrationsPage.tsx
+msgid "An administrator has not configured an Immich server."
+msgstr "An administrator has not configured an Immich server."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "An administrator has not mounted a sync destination for this instance."
+msgstr "An administrator has not mounted a sync destination for this instance."
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "An entry you leave before pressing Done waits for you here."
 msgstr "An entry you leave before pressing Done waits for you here."
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "An export is already running. It will appear below when it finishes."
+msgstr "An export is already running. It will appear below when it finishes."
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "An import is already running. It will appear below when it finishes."
+msgstr "An import is already running. It will appear below when it finishes."
+
 #: src/lib/journalIcons.ts
 msgid "Anchor"
 msgstr "Anchor"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "API key"
+msgstr "API key"
+
+#: src/features/settings/settingsNav.ts
+msgid "App"
+msgstr "App"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Appearance couldn’t be loaded"
+msgstr "Appearance couldn’t be loaded"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Appearance saved."
+msgstr "Appearance saved."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Appearance settings couldn’t be saved. Your changes are still here."
+msgstr "Appearance settings couldn’t be saved. Your changes are still here."
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Applies to this device only. Untranslated text shows in English."
@@ -286,18 +721,39 @@ msgstr "Applies to this device only. Untranslated text shows in English."
 msgid "Apply"
 msgstr "Apply"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Apply theme"
+msgstr "Apply theme"
+
 #: src/features/journals/JournalRow.tsx
 msgid "Archive"
 msgstr "Archive"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Archive file"
+msgstr "Archive file"
 
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Archive instead"
 msgstr "Archive instead"
 
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Archived"
+msgstr "Archived"
+
 #. placeholder {0}: archived.length
 #: src/features/journals/JournalsPage.tsx
 msgid "Archived ({0})"
 msgstr "Archived ({0})"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "At least 8 characters, including a letter and a number."
+msgstr "At least 8 characters, including a letter and a number."
+
+#: src/features/settings/integrations/providers.ts
+msgid "Attach photos and videos from your Immich library while writing."
+msgstr "Attach photos and videos from your Immich library while writing."
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Attached to this moment"
@@ -307,9 +763,30 @@ msgstr "Attached to this moment"
 msgid "Attachment"
 msgstr "Attachment"
 
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Attention needed"
+msgstr "Attention needed"
+
 #: src/features/media/MediaPane.tsx
 msgid "Audio clip"
 msgstr "Audio clip"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Automatic checks are off"
+msgstr "Automatic checks are off"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Automatic checks are off. You can still check manually."
+msgstr "Automatic checks are off. You can still check manually."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Automatic version checking"
+msgstr "Automatic version checking"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Automatic version checking couldn’t be updated. Try again."
+msgstr "Automatic version checking couldn’t be updated. Try again."
 
 #: src/lib/journalIcons.ts
 msgid "Baby"
@@ -318,6 +795,15 @@ msgstr "Baby"
 #: src/features/reader/ReaderPage.tsx
 msgid "Back"
 msgstr "Back"
+
+#: src/features/settings/integrations/IntegrationsPage.tsx
+#: src/features/settings/SettingsModal.tsx
+msgid "Back to integrations"
+msgstr "Back to integrations"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Back to settings"
+msgstr "Back to settings"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Back to timeline"
@@ -359,6 +845,10 @@ msgstr "Brain"
 msgid "Briefcase"
 msgstr "Briefcase"
 
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+msgstr "Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Bullet list"
 msgstr "Bullet list"
@@ -395,12 +885,55 @@ msgstr "Can’t reach Immich"
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
+#: src/features/settings/admin/DeleteUserDialog.tsx
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Cancel"
 msgstr "Cancel"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Cancel export"
+msgstr "Cancel export"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Cancel import"
+msgstr "Cancel import"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Cancel job"
+msgstr "Cancel job"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Cancel recording"
 msgstr "Cancel recording"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Cancel this export?"
+msgstr "Cancel this export?"
+
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Cancel this import?"
+msgstr "Cancel this import?"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Cancelled"
+msgstr "Cancelled"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Cancelling…"
+msgstr "Cancelling…"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Capture a moment now. Add the rest whenever you like."
@@ -410,13 +943,41 @@ msgstr "Capture a moment now. Add the rest whenever you like."
 msgid "Cat"
 msgstr "Cat"
 
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Category totals are available after the import finishes."
+msgstr "Category totals are available after the import finishes."
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Change entry date and time"
 msgstr "Change entry date and time"
 
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Change password"
+msgstr "Change password"
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Change the name, description or appearance."
 msgstr "Change the name, description or appearance."
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Change the password you use to sign in to Journiv."
+msgstr "Change the password you use to sign in to Journiv."
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Changes"
+msgstr "Changes"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Changing…"
+msgstr "Changing…"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Check for updates"
+msgstr "Check for updates"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Check now"
+msgstr "Check now"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Check your account details and try again."
@@ -426,9 +987,18 @@ msgstr "Check your account details and try again."
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/journals/JournalsPage.tsx
 #: src/features/media/MediaPane.tsx
+#: src/features/settings/appearance/AppearancePage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/integrations/IntegrationsPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/support/AboutPage.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Check your connection and try again."
 msgstr "Check your connection and try again."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Checked {lastChecked}"
+msgstr "Checked {lastChecked}"
 
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Checked-off item"
@@ -450,6 +1020,10 @@ msgstr "Checking sign-in options"
 msgid "Checking whether this instance accepts new accounts…"
 msgstr "Checking whether this instance accepts new accounts…"
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Checklist"
 msgstr "Checklist"
@@ -457,6 +1031,18 @@ msgstr "Checklist"
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Checklist item"
 msgstr "Checklist item"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Checks the release service immediately. It may be rate limited."
+msgstr "Checks the release service immediately. It may be rate limited."
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Choose a .zip archive (or a .daylio file for Daylio)."
+msgstr "Choose a .zip archive (or a .daylio file for Daylio)."
+
+#: src/features/settings/markdownSync/pathValidation.ts
+msgid "Choose a folder inside the sync directory."
+msgstr "Choose a folder inside the sync directory."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Choose a Journal"
@@ -486,21 +1072,46 @@ msgstr "Choose an active Journal before saving"
 msgid "Choose files"
 msgstr "Choose files"
 
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Choose journals"
+msgstr "Choose journals"
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Choose photos, videos or audio from this device."
 msgstr "Choose photos, videos or audio from this device."
 
 #: src/features/media/AssetGridPicker.tsx
+#: src/features/settings/app/AppSettingsPage.tsx
 msgid "Clear"
 msgstr "Clear"
 
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Clear offline data"
+msgstr "Clear offline data"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Clear offline data?"
+msgstr "Clear offline data?"
+
+#: src/features/settings/admin/UsersPage.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Clear search"
 msgstr "Clear search"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Close"
+msgstr "Close"
+
 #: src/features/shell/AppShell.tsx
 msgid "Close navigation"
 msgstr "Close navigation"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Close settings"
+msgstr "Close settings"
 
 #: src/lib/journalIcons.ts
 msgid "Coffee"
@@ -510,25 +1121,96 @@ msgstr "Coffee"
 msgid "Colour"
 msgstr "Colour"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
+msgstr "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
+
 #: src/lib/journalIcons.ts
 msgid "Compass"
 msgstr "Compass"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Complete data.json plus media. Re-importable into Journiv."
+msgstr "Complete data.json plus media. Re-importable into Journiv."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Completed"
+msgstr "Completed"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Completed with warnings"
+msgstr "Completed with warnings"
 
 #: src/features/auth/OidcFinishPage.tsx
 msgid "Completing sign in"
 msgstr "Completing sign in"
 
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Config change"
+msgstr "Config change"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Configuration change"
+msgstr "Configuration change"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Confirm new password"
+msgstr "Confirm new password"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Confirm password"
 msgstr "Confirm password"
+
+#: src/features/settings/security/usePasswordForm.ts
+msgid "Confirm your new password."
+msgstr "Confirm your new password."
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Confirm your password."
 msgstr "Confirm your password."
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Connect"
+msgstr "Connect"
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Connect it in Settings → Integrations, then reopen this picker."
 msgstr "Connect it in Settings → Integrations, then reopen this picker."
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+msgid "Connect Journiv to services you already run. Photos and videos you attach from a connected provider are handled by its import mode."
+msgstr "Connect Journiv to services you already run. Photos and videos you attach from a connected provider are handled by its import mode."
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Connect Journiv to the Immich server this instance provides. Once connected you can attach photos and videos from your Immich library while writing."
+msgstr "Connect Journiv to the Immich server this instance provides. Once connected you can attach photos and videos from your Immich library while writing."
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+msgid "Connected"
+msgstr "Connected"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Connected (paused)"
+msgstr "Connected (paused)"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Connecting…"
+msgstr "Connecting…"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Content totals are available after the export finishes."
+msgstr "Content totals are available after the export finishes."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Contents"
+msgstr "Contents"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Continue as full entry"
@@ -537,6 +1219,18 @@ msgstr "Continue as full entry"
 #: src/features/auth/oidc.tsx
 msgid "Continue with single sign-on"
 msgstr "Continue with single sign-on"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Copy into Journiv"
+msgstr "Copy into Journiv"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Copy into the vault"
+msgstr "Copy into the vault"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Copy the current colours as a shadcn / tweakcn block."
+msgstr "Copy the current colours as a shadcn / tweakcn block."
 
 #: src/features/editor/immich/useImmichAttachments.ts
 msgid "Could not add media from Immich. Try again."
@@ -561,6 +1255,10 @@ msgstr "Couldn’t add this item from Immich. Retry, or remove it from the entry
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Couldn’t check Immich for people."
 msgstr "Couldn’t check Immich for people."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Couldn’t complete {lastChecked}"
+msgstr "Couldn’t complete {lastChecked}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Couldn’t delete the voice note. Try again."
@@ -594,13 +1292,41 @@ msgstr "Couldn't prepare this moment. Check your connection and retry."
 msgid "Couldn't search for that place. Try again."
 msgstr "Couldn't search for that place. Try again."
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Couldn’t start a sync. Try again."
+msgstr "Couldn’t start a sync. Try again."
+
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
 msgstr "Create a journal to group the moments you write."
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Create a key in Immich under Account Settings → API Keys."
+msgstr "Create a key in Immich under Account Settings → API Keys."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Create a local account that signs in with email and password."
+msgstr "Create a local account that signs in with email and password."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Create a new export"
+msgstr "Create a new export"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Create a portable archive in the background. Nothing downloads until you choose the download action."
+msgstr "Create a portable archive in the background. Nothing downloads until you choose the download action."
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Create account"
 msgstr "Create account"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Create accounts and manage access to this Journiv instance."
+msgstr "Create accounts and manage access to this Journiv instance."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Create export"
+msgstr "Create export"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Create journal"
@@ -610,25 +1336,85 @@ msgstr "Create journal"
 msgid "Create or access your account"
 msgstr "Create or access your account"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Create the first account for this instance."
+msgstr "Create the first account for this instance."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Create user"
+msgstr "Create user"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Create your account"
 msgstr "Create your account"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Created"
+msgstr "Created"
+
+#. placeholder {0}: accountDate(user.created_at)
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Created {0}"
+msgstr "Created {0}"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Creating account…"
 msgstr "Creating account…"
 
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Current password"
+msgstr "Current password"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "Current version"
+msgstr "Current version"
+
 #: src/lib/journalColors.ts
 msgid "Cyan"
 msgstr "Cyan"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Daily"
+msgstr "Daily"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Dark"
+msgstr "Dark"
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Dark theme"
 msgstr "Dark theme"
 
+#: src/features/settings/settingsNav.ts
+msgid "Data & backup"
+msgstr "Data & backup"
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Date"
 msgstr "Date"
+
+#: src/features/settings/backup/importSources.ts
+msgid "Day One → Settings → Import/Export → Export JSON, then upload that .zip."
+msgstr "Day One → Settings → Import/Export → Export JSON, then upload that .zip."
+
+#: src/features/settings/backup/importSources.ts
+msgid "Daylio → More → Backup & restore → Export. Upload the .daylio file inside a .zip."
+msgstr "Daylio → More → Backup & restore → Export. Upload the .daylio file inside a .zip."
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Deactivate"
+msgstr "Deactivate"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Default (current)"
+msgstr "Default (current)"
+
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Delete"
+msgstr "Delete"
 
 #. placeholder {0}: draftName(target)
 #. placeholder {0}: journal.title
@@ -640,6 +1426,15 @@ msgstr "Delete “{0}”?"
 #: src/features/reader/DeleteEntryDialog.tsx
 msgid "Delete “{entryTitle}”?"
 msgstr "Delete “{entryTitle}”?"
+
+#. placeholder {0}: user.name
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Delete {0}?"
+msgstr "Delete {0}?"
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Delete account"
+msgstr "Delete account"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete draft"
@@ -662,21 +1457,49 @@ msgstr "Delete entry?"
 msgid "Delete entry…"
 msgstr "Delete entry…"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Delete export"
+msgstr "Delete export"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Delete import record"
+msgstr "Delete import record"
+
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Delete journal"
 msgstr "Delete journal"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Delete the Markdown copy"
+msgstr "Delete the Markdown copy"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete this draft?"
 msgstr "Delete this draft?"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Delete this export?"
+msgstr "Delete this export?"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Delete this import record?"
+msgstr "Delete this import record?"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete this voice note?"
 msgstr "Delete this voice note?"
 
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Delete user"
+msgstr "Delete user"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete voice note"
 msgstr "Delete voice note"
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Delete your account?"
+msgstr "Delete your account?"
 
 #: src/features/journals/JournalRow.tsx
 msgid "Delete…"
@@ -685,6 +1508,8 @@ msgstr "Delete…"
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
+#: src/features/settings/admin/DeleteUserDialog.tsx
+#: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Deleting…"
 msgstr "Deleting…"
 
@@ -692,9 +1517,22 @@ msgstr "Deleting…"
 msgid "Description"
 msgstr "Description"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Destination"
+msgstr "Destination"
+
+#: src/features/settings/profile/TimezoneField.tsx
+msgid "Detected on this device: {detected}"
+msgstr "Detected on this device: {detected}"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Detecting…"
 msgstr "Detecting…"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/support/AboutPage.tsx
+msgid "Disabled"
+msgstr "Disabled"
 
 #: src/features/editor/DictationBar.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -729,22 +1567,61 @@ msgstr "Discard this voice note?"
 msgid "Discard voice note"
 msgstr "Discard voice note"
 
+#: src/features/settings/SettingsModal.tsx
+msgid "Discard your unsaved changes?"
+msgstr "Discard your unsaved changes?"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Disconnect Immich?"
+msgstr "Disconnect Immich?"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Discord ID"
+msgstr "Discord ID"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Discord ID (optional)"
+msgstr "Discord ID (optional)"
+
 #: src/features/editor/DictationBar.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Display name"
+msgstr "Display name"
+
 #: src/lib/journalIcons.ts
 msgid "Dog"
 msgstr "Dog"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Don’t include"
+msgstr "Don’t include"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Done"
 msgstr "Done"
 
+#: src/features/settings/backup/exportLabels.ts
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Download archive"
+msgstr "Download archive"
+
 #: src/features/reader/ReaderPage.tsx
+#: src/features/settings/backup/exportLabels.ts
 msgid "Download PDF"
 msgstr "Download PDF"
+
+#: src/features/settings/backup/exportLabels.ts
+msgid "Download PDFs (.zip)"
+msgstr "Download PDFs (.zip)"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Downloading PDF…"
@@ -767,11 +1644,16 @@ msgstr "Drafts could not be loaded"
 msgid "Drafts kept only in this browser may be missing from this list."
 msgstr "Drafts kept only in this browser may be missing from this list."
 
+#: src/components/ui/dropzone.tsx
+msgid "Drop a file here or <0>browse</0>"
+msgstr "Drop a file here or <0>browse</0>"
+
 #: src/lib/journalIcons.ts
 msgid "Dumbbell"
 msgstr "Dumbbell"
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/settings/admin/UsersPage.tsx
 msgid "Edit"
 msgstr "Edit"
 
@@ -787,6 +1669,10 @@ msgstr "Edit journal"
 msgid "Edit link"
 msgstr "Edit link"
 
+#: src/features/settings/admin/UserForm.tsx
+msgid "Edit user"
+msgstr "Edit user"
+
 #. placeholder {0}: formatDateMedium(item.editedAt)
 #: src/features/drafts/DraftsPage.tsx
 msgid "Edited {0}"
@@ -796,26 +1682,77 @@ msgstr "Edited {0}"
 msgid "Editor actions"
 msgstr "Editor actions"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Editor font"
+msgstr "Editor font"
+
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/profile/ProfilePage.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Email can’t be changed from here."
+msgstr "Email can’t be changed from here."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Embeds photos in the PDF. Turn off for a smaller, text-only document."
+msgstr "Embeds photos in the PDF. Turn off for a smaller, text-only document."
 
 #: src/lib/journalColors.ts
 msgid "Emerald"
 msgstr "Emerald"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/support/AboutPage.tsx
+msgid "Enabled"
+msgstr "Enabled"
+
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Enter a display name."
+msgstr "Enter a display name."
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Enter a password."
 msgstr "Enter a password."
 
+#: src/features/settings/admin/UserForm.tsx
+msgid "Enter a temporary password."
+msgstr "Enter a temporary password."
+
 #: src/features/auth/SignUpPage.tsx
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/admin/UserForm.tsx
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Enter an accent colour."
+msgstr "Enter an accent colour."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Enter the license key beginning with lic_."
+msgstr "Enter the license key beginning with lic_."
+
+#: src/features/settings/security/usePasswordForm.ts
+msgid "Enter your current password."
+msgstr "Enter your current password."
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Enter your name."
 msgstr "Enter your name."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Entries"
+msgstr "Entries"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Entries skipped"
+msgstr "Entries skipped"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Entries you started and haven’t added to a journal yet."
@@ -853,9 +1790,26 @@ msgstr "Entry date & time"
 msgid "Entry title"
 msgstr "Entry title"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Errors"
+msgstr "Errors"
+
 #: src/features/auth/OidcFinishPage.tsx
 msgid "Establishing your Journiv session…"
 msgstr "Establishing your Journiv session…"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Every 15 minutes"
+msgstr "Every 15 minutes"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Every 5 minutes"
+msgstr "Every 5 minutes"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Every 6 hours"
+msgstr "Every 6 hours"
 
 #: src/features/editor/SaveStatus.tsx
 msgid "Every change here is saved to your journal."
@@ -864,6 +1818,71 @@ msgstr "Every change here is saved to your journal."
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
 msgstr "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Every journal, entry, and its metadata."
+msgstr "Every journal, entry, and its metadata."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Everything"
+msgstr "Everything"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Expired"
+msgstr "Expired"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Expires"
+msgstr "Expires"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Export"
+msgstr "Export"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Export cancelled."
+msgstr "Export cancelled."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Export contents"
+msgstr "Export contents"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Export details"
+msgstr "Export details"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Export only the journals you select."
+msgstr "Export only the journals you select."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Export overview"
+msgstr "Export overview"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Export theme"
+msgstr "Export theme"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Export warnings"
+msgstr "Export warnings"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Exports you create appear here."
+msgstr "Exports you create appear here."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Failed"
+msgstr "Failed"
 
 #: src/lib/journalIcons.ts
 msgid "Feather"
@@ -876,6 +1895,10 @@ msgstr "Fetch for this location"
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Fetching…"
 msgstr "Fetching…"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "File size"
+msgstr "File size"
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Files stay in Immich; Journiv links to them."
@@ -893,9 +1916,23 @@ msgstr "Filter activities"
 msgid "Filter people"
 msgstr "Filter people"
 
+#: src/features/settings/support/HelpPage.tsx
+msgid "Find guidance or report a problem to the Journiv project."
+msgstr "Find guidance or report a problem to the Journiv project."
+
 #: src/lib/geolocation.ts
 msgid "Finding your location took too long. Try again."
 msgstr "Finding your location took too long. Try again."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Finished"
+msgstr "Finished"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Flat tint (current)"
+msgstr "Flat tint (current)"
 
 #: src/lib/journalIcons.ts
 msgid "Flower"
@@ -905,9 +1942,22 @@ msgstr "Flower"
 msgid "Footprints"
 msgstr "Footprints"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Format"
+msgstr "Format"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Friday"
+msgstr "Friday"
+
 #: src/lib/journalColors.ts
 msgid "Fuchsia"
 msgstr "Fuchsia"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Full rebuild"
+msgstr "Full rebuild"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Give the journal a title."
@@ -921,11 +1971,23 @@ msgstr "Globe"
 msgid "Goal"
 msgstr "Goal"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Goal categories"
+msgstr "Goal categories"
+
 #. placeholder {0}: newlyCompleted[0].title
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Goal completed — {0}"
 msgstr "Goal completed — {0}"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Goal logs"
+msgstr "Goal logs"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Goals"
 msgstr "Goals"
@@ -941,6 +2003,10 @@ msgstr "Gray"
 #: src/lib/journalColors.ts
 msgid "Green"
 msgstr "Green"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Hairlines — hard seams"
+msgstr "Hairlines — hard seams"
 
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Heading (## and ### for smaller headings)"
@@ -958,21 +2024,47 @@ msgstr "Heart"
 msgid "Heartbeat"
 msgstr "Heartbeat"
 
+#: src/features/settings/settingsNav.ts
+#: src/features/settings/support/HelpPage.tsx
+msgid "Help & feedback"
+msgstr "Help & feedback"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Hide"
 msgstr "Hide"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "History couldn’t be loaded"
+msgstr "History couldn’t be loaded"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Hourly"
+msgstr "Hourly"
+
 #: src/lib/journalIcons.ts
 msgid "House"
 msgstr "House"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "How you appear in Journiv, and the timezone new moments are stamped with."
+msgstr "How you appear in Journiv, and the timezone new moments are stamped with."
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Icon"
 msgstr "Icon"
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
+#: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Immich"
 msgstr "Immich"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Immich album for linked media couldn’t be prepared:"
+msgstr "Immich album for linked media couldn’t be prepared:"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Immich couldn’t be disconnected. Try again."
+msgstr "Immich couldn’t be disconnected. Try again."
 
 #: src/features/editor/immich/useImmichAttachments.ts
 msgid "Immich didn’t return this item. Retry, or remove it from the entry."
@@ -981,6 +2073,10 @@ msgstr "Immich didn’t return this item. Retry, or remove it from the entry."
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Immich isn’t connected"
 msgstr "Immich isn’t connected"
+
+#: src/features/settings/integrations/IntegrationsPage.tsx
+msgid "Immich isn’t enabled on this instance"
+msgstr "Immich isn’t enabled on this instance"
 
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/useImmichAttachments.ts
@@ -995,9 +2091,110 @@ msgstr "Immich needs reconnecting"
 msgid "Immich needs reconnecting in Settings → Integrations."
 msgstr "Immich needs reconnecting in Settings → Integrations."
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Immich reported a connection problem. Re-enter your API key and reconnect."
+msgstr "Immich reported a connection problem. Re-enter your API key and reconnect."
+
+#. placeholder {0}: status.external_user_id
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Immich user {0}"
+msgstr "Immich user {0}"
+
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Import"
+msgstr "Import"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Import archive"
+msgstr "Import archive"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Import cancelled before anything was imported."
+msgstr "Import cancelled before anything was imported."
+
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "Import complete."
+msgstr "Import complete."
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Import contents"
+msgstr "Import contents"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Import details"
+msgstr "Import details"
+
+#: src/features/settings/backup/ImportResultSummary.tsx
+msgid "Import finished — some items were skipped."
+msgstr "Import finished — some items were skipped."
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "Import limit"
+msgstr "Import limit"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Import mode"
+msgstr "Import mode"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Import overview"
+msgstr "Import overview"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Import theme"
+msgstr "Import theme"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Importing"
+msgstr "Importing"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Imports you run appear here."
+msgstr "Imports you run appear here."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/support/AboutPage.tsx
+msgid "Inactive"
+msgstr "Inactive"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Include archived journals"
+msgstr "Include archived journals"
+
+#: src/features/settings/security/usePasswordForm.ts
+msgid "Include at least one letter and one number."
+msgstr "Include at least one letter and one number."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Include drafts"
+msgstr "Include drafts"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Include media"
+msgstr "Include media"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Include Moments without an entry"
+msgstr "Include Moments without an entry"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Included"
+msgstr "Included"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Incremental"
+msgstr "Incremental"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Indent list item"
 msgstr "Indent list item"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Independent files — editing or deleting one in the vault never touches Journiv’s media."
+msgstr "Independent files — editing or deleting one in the vault never touches Journiv’s media."
 
 #: src/lib/journalColors.ts
 msgid "Indigo"
@@ -1007,9 +2204,57 @@ msgstr "Indigo"
 msgid "Insert"
 msgstr "Insert"
 
+#: src/features/settings/markdownSync/RootedPathField.tsx
+msgid "Inside the allowed folder"
+msgstr "Inside the allowed folder"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Insights"
 msgstr "Insights"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Install"
+msgstr "Install"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Install & offline"
+msgstr "Install & offline"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Install Journiv"
+msgstr "Install Journiv"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Installed version"
+msgstr "Installed version"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Installing needs a secure (HTTPS) connection to this Journiv instance."
+msgstr "Installing needs a secure (HTTPS) connection to this Journiv instance."
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+#: src/features/settings/integrations/IntegrationsPage.tsx
+msgid "Instance capabilities are unavailable."
+msgstr "Instance capabilities are unavailable."
+
+#: src/features/settings/integrations/IntegrationsPage.tsx
+msgid "Integration status couldn’t be loaded"
+msgstr "Integration status couldn’t be loaded"
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Integrations"
+msgstr "Integrations"
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+#: src/features/settings/integrations/IntegrationsPage.tsx
+msgid "Integrations couldn’t be loaded"
+msgstr "Integrations couldn’t be loaded"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Interface feel (experiment)"
+msgstr "Interface feel (experiment)"
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Interface language"
@@ -1018,6 +2263,16 @@ msgstr "Interface language"
 #: src/features/editor/EntryEditorPage.tsx
 msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
 msgstr "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "It couldn’t be cancelled. Try again."
+msgstr "It couldn’t be cancelled. Try again."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "It couldn’t be deleted. Try again."
+msgstr "It couldn’t be deleted. Try again."
 
 #: src/features/reader/ReaderPage.tsx
 msgid "It may have been deleted, or the link may be out of date."
@@ -1045,6 +2300,8 @@ msgid "Journal detail"
 msgstr "Journal detail"
 
 #: src/features/journals/JournalsPage.tsx
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Journals"
 msgstr "Journals"
@@ -1057,15 +2314,39 @@ msgstr "Journals could not be loaded"
 msgid "Journals group the moments you write."
 msgstr "Journals group the moments you write."
 
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone."
+msgstr "Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone."
+
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone. You will be signed out."
+msgstr "Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone. You will be signed out."
+
 #: src/components/journiv/BrandMark.tsx
 #: src/features/auth/AuthCard.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Journiv"
 msgstr "Journiv"
 
+#: src/features/settings/backup/exportLabels.ts
+msgid "Journiv archive"
+msgstr "Journiv archive"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Journiv archive (.zip)"
+msgstr "Journiv archive (.zip)"
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
 msgstr "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Journiv checks for updates automatically."
+msgstr "Journiv checks for updates automatically."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Journiv couldn’t check for updates. The cached version details are still shown above."
+msgstr "Journiv couldn’t check for updates. The cached version details are still shown above."
 
 #: src/features/auth/LoginPage.tsx
 msgid "Journiv couldn’t check the sign-in methods available on this instance."
@@ -1079,9 +2360,45 @@ msgstr "Journiv couldn’t check whether this instance accepts new accounts."
 msgid "Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page."
 msgstr "Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page."
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Journiv downloads a copy of each attached file into its own storage."
+msgstr "Journiv downloads a copy of each attached file into its own storage."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Journiv is installed on this device."
+msgstr "Journiv is installed on this device."
+
 #: src/features/shell/AppShell.tsx
 msgid "Journiv navigation"
 msgstr "Journiv navigation"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Journiv owns everything under this folder and nothing outside it."
+msgstr "Journiv owns everything under this folder and nothing outside it."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Journiv Plus"
+msgstr "Journiv Plus"
+
+#: src/features/settings/support/HelpPage.tsx
+msgid "Journiv project"
+msgstr "Journiv project"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Journiv stores a reference. Photos and videos stay in Immich and are streamed on demand."
+msgstr "Journiv stores a reference. Photos and videos stay in Immich and are streamed on demand."
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Journiv will stop accessing this provider. Entries that already link Immich media keep working; copied media is unaffected."
+msgstr "Journiv will stop accessing this provider. Entries that already link Immich media keep working; copied media is unaffected."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Journiv.base"
+msgstr "Journiv.base"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault."
+msgstr "Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Keep editing"
@@ -1090,6 +2407,10 @@ msgstr "Keep editing"
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr "Keep recording"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Keep this installation informed about Journiv releases."
+msgstr "Keep this installation informed about Journiv releases."
 
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -1112,14 +2433,42 @@ msgstr "Kept on this device, and never saved to your journal."
 msgid "Language"
 msgstr "Language"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Last active"
+msgstr "Last active"
+
+#. placeholder {0}: accountDate(user.last_login_at)
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Last active {0}"
+msgstr "Last active {0}"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Last check"
+msgstr "Last check"
+
 #. placeholder {0}: formatDateMedium(journal.last_entry_at)
 #: src/features/journals/JournalRow.tsx
 msgid "Last entry {0}"
 msgstr "Last entry {0}"
 
+#. placeholder {0}: new Date(status.last_synced_at).toLocaleString(formatLocale())
+#. placeholder {0}: new Intl.DateTimeFormat(formatLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(existingTarget.last_success_at))
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Last synced {0}"
+msgstr "Last synced {0}"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "Latest version"
+msgstr "Latest version"
+
 #: src/lib/journalIcons.ts
 msgid "Leaf"
 msgstr "Leaf"
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Leave blank to keep the existing password."
+msgstr "Leave blank to keep the existing password."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Leave without saving to your journal? Your writing is kept on this device."
@@ -1132,6 +2481,38 @@ msgstr "less than a minute ago"
 #: src/features/shell/AppSidebar.tsx
 msgid "Library"
 msgstr "Library"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License details couldn’t be loaded. Check the connection and try again."
+msgstr "License details couldn’t be loaded. Check the connection and try again."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License key"
+msgstr "License key"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License registered. Refreshing its installation details…"
+msgstr "License registered. Refreshing its installation details…"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License registration couldn’t be completed. Check the connection and try again."
+msgstr "License registration couldn’t be completed. Check the connection and try again."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License registration is temporarily rate limited. Try again later."
+msgstr "License registration is temporarily rate limited. Try again later."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "License type"
+msgstr "License type"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Lifetime"
+msgstr "Lifetime"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Light"
+msgstr "Light"
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Light theme"
@@ -1149,6 +2530,10 @@ msgstr "Lime"
 msgid "Link"
 msgstr "Link"
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Link originals"
+msgstr "Link originals"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Link the selected text using http, https, or mailto."
 msgstr "Link the selected text using http, https, or mailto."
@@ -1157,15 +2542,35 @@ msgstr "Link the selected text using http, https, or mailto."
 msgid "Link URL"
 msgstr "Link URL"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Link when possible"
+msgstr "Link when possible"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Linked notes"
+msgstr "Linked notes"
+
 #: src/components/journiv/ListViewSwitch.tsx
 msgid "List view"
 msgstr "List view"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Lively — tint + shadow + lift"
+msgstr "Lively — tint + shadow + lift"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour."
+msgstr "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour."
 
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Load more"
 msgstr "Load more"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Load older jobs"
+msgstr "Load older jobs"
 
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
@@ -1213,6 +2618,8 @@ msgid "Loading journals"
 msgstr "Loading journals"
 
 #: src/app/router/index.tsx
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Loading journals…"
 msgstr "Loading journals…"
 
@@ -1253,9 +2660,17 @@ msgstr "Loading People…"
 msgid "Loading place…"
 msgstr "Loading place…"
 
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Loading profile"
+msgstr "Loading profile"
+
 #: src/app/router/index.tsx
 msgid "Loading Prompts…"
 msgstr "Loading Prompts…"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Loading security settings"
+msgstr "Loading security settings"
 
 #: src/app/router/index.tsx
 msgid "Loading tag…"
@@ -1265,8 +2680,13 @@ msgstr "Loading tag…"
 msgid "Loading Tags…"
 msgstr "Loading Tags…"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Loading users"
+msgstr "Loading users"
+
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/media/MediaPane.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Loading…"
 msgstr "Loading…"
@@ -1299,6 +2719,14 @@ msgstr "Log moment"
 msgid "Log out"
 msgstr "Log out"
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Manage release checks for this Journiv installation."
+msgstr "Manage release checks for this Journiv installation."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Manual only"
+msgstr "Manual only"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr "Map"
@@ -1312,14 +2740,49 @@ msgstr "Map pin"
 msgid "Markdown shortcuts"
 msgstr "Markdown shortcuts"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Markdown sync"
+msgstr "Markdown sync"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Markdown sync couldn’t be loaded"
+msgstr "Markdown sync couldn’t be loaded"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Markdown sync couldn’t be saved. Your changes are still here."
+msgstr "Markdown sync couldn’t be saved. Your changes are still here."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Markdown sync is turned off. Turn it on above to sync."
+msgstr "Markdown sync is turned off. Turn it on above to sync."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Markdown sync isn’t enabled on this instance"
+msgstr "Markdown sync isn’t enabled on this instance"
+
+#: src/features/settings/backup/exportLabels.ts
+msgid "Markdown vault"
+msgstr "Markdown vault"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Markdown vault (.zip)"
+msgstr "Markdown vault (.zip)"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Match system theme"
 msgstr "Match system theme"
 
 #: src/features/media/MediaPane.tsx
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Media"
 msgstr "Media"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Media copied"
+msgstr "Media copied"
 
 #: src/features/media/MediaPane.tsx
 msgid "Media could not be loaded"
@@ -1329,9 +2792,22 @@ msgstr "Media could not be loaded"
 msgid "Media couldn’t be loaded"
 msgstr "Media couldn’t be loaded"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Media files"
+msgstr "Media files"
+
 #: src/features/media/AssetGridPicker.tsx
 msgid "Media library"
 msgstr "Media library"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Media linked"
+msgstr "Media linked"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Media skipped"
+msgstr "Media skipped"
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Media source"
@@ -1353,6 +2829,14 @@ msgstr "Media viewer"
 msgid "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
 msgstr "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Missing media"
+msgstr "Missing media"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Mode"
+msgstr "Mode"
+
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
 msgstr "Moment detail"
@@ -1364,6 +2848,11 @@ msgstr "Moment details"
 #: src/features/reader/ReaderPage.tsx
 msgid "Moment not found"
 msgstr "Moment not found"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Moments"
+msgstr "Moments"
 
 #: src/features/timeline/momentScope.tsx
 msgid "Moments a completed period of this goal is logged against will appear here."
@@ -1389,6 +2878,10 @@ msgstr "Moments with this mood will appear here."
 msgid "Moments you give this tag will appear here."
 msgstr "Moments you give this tag will appear here."
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Monday"
+msgstr "Monday"
+
 #: src/features/calendar/CalendarPane.tsx
 msgid "Month"
 msgstr "Month"
@@ -1402,6 +2895,13 @@ msgstr "Mood"
 msgid "Mood couldn't be saved. Try again."
 msgstr "Mood couldn't be saved. Try again."
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "Mood groups"
+msgstr "Mood groups"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Moods"
 msgstr "Moods"
@@ -1422,6 +2922,10 @@ msgstr "Moon"
 msgid "More actions"
 msgstr "More actions"
 
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+msgid "More integrations"
+msgstr "More integrations"
+
 #: src/lib/journalIcons.ts
 msgid "Mountain"
 msgstr "Mountain"
@@ -1429,6 +2933,10 @@ msgstr "Mountain"
 #: src/features/journals/JournalRow.tsx
 msgid "Move down"
 msgstr "Move down"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Move it to Deleted/"
+msgstr "Move it to Deleted/"
 
 #: src/features/journals/JournalRow.tsx
 msgid "Move up"
@@ -1454,6 +2962,14 @@ msgstr "Nest a list item; Shift+Tab moves it back out"
 msgid "Neutral"
 msgstr "Neutral"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Never"
+msgstr "Never"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Never signed in"
+msgstr "Never signed in"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "New entries need a connection"
 msgstr "New entries need a connection"
@@ -1468,9 +2984,18 @@ msgstr "New entry"
 msgid "New journal"
 msgstr "New journal"
 
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/security/SecurityPage.tsx
+msgid "New password"
+msgstr "New password"
+
 #: src/features/auth/LoginPage.tsx
 msgid "New to Journiv? <0>Create an account</0>"
 msgstr "New to Journiv? <0>Create an account</0>"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Next"
+msgstr "Next"
 
 #: src/features/calendar/CalendarPane.tsx
 msgid "Next month"
@@ -1489,6 +3014,10 @@ msgstr "No activities matched “{0}”."
 msgid "No activities yet"
 msgstr "No activities yet"
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are."
+msgstr "No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are."
+
 #: src/features/editor/SaveStatus.tsx
 msgid "No changes"
 msgstr "No changes"
@@ -1496,6 +3025,10 @@ msgstr "No changes"
 #: src/features/journals/JournalFormDialog.tsx
 msgid "No colour"
 msgstr "No colour"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "No custom colours yet."
+msgstr "No custom colours yet."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "No drafts"
@@ -1505,9 +3038,25 @@ msgstr "No drafts"
 msgid "No entries yet"
 msgstr "No entries yet"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "No exports yet"
+msgstr "No exports yet"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "No imports yet"
+msgstr "No imports yet"
+
 #: src/features/journals/JournalsPage.tsx
 msgid "No journals yet"
 msgstr "No journals yet"
+
+#: src/features/settings/profile/TimezoneField.tsx
+msgid "No matching time zone"
+msgstr "No matching time zone"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "No matching users"
+msgstr "No matching users"
 
 #: src/features/editor/useDictationRecorder.ts
 msgid "No microphone was found on this device."
@@ -1560,6 +3109,18 @@ msgstr "No places matched “{0}”."
 msgid "No plain-text preview is available."
 msgstr "No plain-text preview is available."
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "No tier reported"
+msgstr "No tier reported"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "No update information yet"
+msgstr "No update information yet"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "No users"
+msgstr "No users"
+
 #: src/lib/moment.ts
 msgid "No writing yet"
 msgstr "No writing yet"
@@ -1569,9 +3130,43 @@ msgstr "No writing yet"
 msgid "None"
 msgstr "None"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Not available"
+msgstr "Not available"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Not checked yet"
+msgstr "Not checked yet"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+msgid "Not connected"
+msgstr "Not connected"
+
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+msgid "Not enabled on this instance."
+msgstr "Not enabled on this instance."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Not finished"
+msgstr "Not finished"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Not included"
+msgstr "Not included"
+
 #: src/features/editor/SaveStatus.tsx
 msgid "Not saved"
 msgstr "Not saved"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Not yet synced"
+msgstr "Not yet synced"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/lib/moment.ts
@@ -1581,6 +3176,30 @@ msgstr "Note"
 #: src/lib/journalIcons.ts
 msgid "Notebook"
 msgstr "Notebook"
+
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Notes deleted"
+msgstr "Notes deleted"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Notes moved"
+msgstr "Notes moved"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Notes only — no media in the vault."
+msgstr "Notes only — no media in the vault."
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Notes skipped"
+msgstr "Notes skipped"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Notes written"
+msgstr "Notes written"
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
@@ -1610,9 +3229,45 @@ msgstr "Nothing written yet"
 msgid "Numbered list (start with 1.)"
 msgstr "Numbered list (start with 1.)"
 
+#: src/features/settings/markdownSync/RootedPathField.tsx
+msgid "ObsidianVault/Journiv"
+msgstr "ObsidianVault/Journiv"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline data couldn’t be cleared. Check that this browser allows site storage, then try again."
+msgstr "Offline data couldn’t be cleared. Check that this browser allows site storage, then try again."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading"
+msgstr "Offline reading"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again."
+msgstr "Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
+msgstr "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "oklch(0.55 0.19 269) or #4a5bd6"
+msgstr "oklch(0.55 0.19 269) or #4a5bd6"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "On iPhone or iPad: tap Share, then Add to Home Screen."
+msgstr "On iPhone or iPad: tap Share, then Add to Home Screen."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
+msgstr "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "On this moment"
 msgstr "On this moment"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "One Markdown file per Moment with media. Open it as an Obsidian vault."
+msgstr "One Markdown file per Moment with media. Open it as an Obsidian vault."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only on this device"
@@ -1666,6 +3321,12 @@ msgstr "Ordered list"
 msgid "Outdent list item"
 msgstr "Outdent list item"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Overview"
+msgstr "Overview"
+
 #: src/app/router/index.tsx
 msgid "Page not found"
 msgstr "Page not found"
@@ -1674,8 +3335,19 @@ msgstr "Page not found"
 msgid "Palette"
 msgstr "Palette"
 
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Pane separation"
+msgstr "Pane separation"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Partial"
+msgstr "Partial"
+
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/security/SecurityPage.tsx
 msgid "Password"
 msgstr "Password"
 
@@ -1683,9 +3355,21 @@ msgstr "Password"
 msgid "Password sign up is disabled"
 msgstr "Password sign up is disabled"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above."
+msgstr "Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above."
+
 #: src/components/journiv/media/WaveformPlayer.tsx
 msgid "Pause {label}"
 msgstr "Pause {label}"
+
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+msgid "Paused"
+msgstr "Paused"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "PDF"
+msgstr "PDF"
 
 #: src/lib/journalIcons.ts
 msgid "Pen"
@@ -1693,6 +3377,8 @@ msgstr "Pen"
 
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/lib/journalIcons.ts
 msgid "People"
@@ -1706,9 +3392,30 @@ msgstr "People couldn't be saved. Try again."
 msgid "People didn't load"
 msgstr "People didn't load"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "People groups"
+msgstr "People groups"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "People, Tags and Journal notes"
+msgstr "People, Tags and Journal notes"
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Permanently remove your account and everything stored in Journiv."
+msgstr "Permanently remove your account and everything stored in Journiv."
+
 #: src/features/timeline/momentScope.tsx
 msgid "Person"
 msgstr "Person"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Personal information"
+msgstr "Personal information"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Personalize"
+msgstr "Personalize"
 
 #: src/features/media/MediaPane.tsx
 msgid "Photo"
@@ -1754,9 +3461,25 @@ msgstr "Plane"
 msgid "Play {label}"
 msgstr "Play {label}"
 
+#: src/features/settings/support/AboutPage.tsx
+msgid "Plus license"
+msgstr "Plus license"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Preparing download…"
+msgstr "Preparing download…"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Preparing export"
+msgstr "Preparing export"
+
 #: src/features/reader/ReaderPage.tsx
 msgid "Preparing your PDF…"
 msgstr "Preparing your PDF…"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Previous"
+msgstr "Previous"
 
 #: src/features/calendar/CalendarPane.tsx
 msgid "Previous month"
@@ -1765,6 +3488,10 @@ msgstr "Previous month"
 #: src/features/shell/AppShell.tsx
 msgid "Primary navigation"
 msgstr "Primary navigation"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Primitives"
+msgstr "Primitives"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Processing"
@@ -1778,6 +3505,20 @@ msgstr "Processing recording"
 msgid "Processing…"
 msgstr "Processing…"
 
+#: src/features/settings/settingsNav.ts
+msgid "Profile"
+msgstr "Profile"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Profile saved."
+msgstr "Profile saved."
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Progress"
+msgstr "Progress"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Prompts"
 msgstr "Prompts"
@@ -1786,9 +3527,21 @@ msgstr "Prompts"
 msgid "Prototype route"
 msgstr "Prototype route"
 
+#: src/features/settings/settingsNav.ts
+msgid "Providers"
+msgstr "Providers"
+
 #: src/lib/journalColors.ts
 msgid "Purple"
 msgstr "Purple"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Queued"
+msgstr "Queued"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -1800,9 +3553,50 @@ msgstr "Quick log"
 msgid "Quote"
 msgstr "Quote"
 
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Re-enter an Immich API key to restore the connection."
+msgstr "Re-enter an Immich API key to restore the connection."
+
 #: src/features/editor/DictationBar.tsx
 msgid "Reached this server’s upload limit."
 msgstr "Reached this server’s upload limit."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Reader and editor prose only."
+msgstr "Reader and editor prose only."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "README"
+msgstr "README"
+
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Rebuild"
+msgstr "Rebuild"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Rebuild the vault?"
+msgstr "Rebuild the vault?"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Rebuild vault"
+msgstr "Rebuild vault"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Rebuilding vault"
+msgstr "Rebuilding vault"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Recent exports"
+msgstr "Recent exports"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Recent imports"
+msgstr "Recent imports"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Recently viewed entries are kept on this device so you can read them without a connection. Turning this off erases them."
+msgstr "Recently viewed entries are kept on this device so you can read them without a connection. Turning this off erases them."
 
 #: src/features/editor/DictationBar.tsx
 msgid "Recording"
@@ -1857,6 +3651,22 @@ msgstr "Red"
 msgid "Redo"
 msgstr "Redo"
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Register a license"
+msgstr "Register a license"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Register license"
+msgstr "Register license"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Registered email"
+msgstr "Registered email"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Registering…"
+msgstr "Registering…"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -1887,9 +3697,25 @@ msgstr "Remove photo"
 msgid "Remove video"
 msgstr "Remove video"
 
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Removes every entry cached on this device for offline reading. This does not affect your journal on the server."
+msgstr "Removes every entry cached on this device for offline reading. This does not affect your journal on the server."
+
 #: src/features/journals/JournalRow.tsx
 msgid "Rename"
 msgstr "Rename"
+
+#: src/features/settings/support/HelpPage.tsx
+msgid "Report an issue"
+msgstr "Report an issue"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Reset"
+msgstr "Reset"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Reset to Journiv default"
+msgstr "Reset to Journiv default"
 
 #: src/features/editor/EntryDateControl.tsx
 msgid "Reset to now"
@@ -1910,6 +3736,10 @@ msgstr "Restart to update?"
 #: src/features/shell/UpdateBar.tsx
 msgid "Restarting may discard unsaved changes. Save your entry first, or continue only if you are willing to lose them."
 msgstr "Restarting may discard unsaved changes. Save your entry first, or continue only if you are willing to lose them."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Result"
+msgstr "Result"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 #: src/features/editor/DictationBar.tsx
@@ -1946,13 +3776,50 @@ msgstr "Return to sign in"
 msgid "Return to sign in to start a new, secure connection with your identity provider."
 msgstr "Return to sign in to start a new, secure connection with your identity provider."
 
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Role"
+msgstr "Role"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Roomy — rounder, more padding"
+msgstr "Roomy — rounder, more padding"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Roomy rounds the corner radius a little further and gives text inputs, textareas and selects more breathing room."
+msgstr "Roomy rounds the corner radius a little further and gives text inputs, textareas and selects more breathing room."
+
 #: src/lib/journalColors.ts
 msgid "Rose"
 msgstr "Rose"
 
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Row hover"
+msgstr "Row hover"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Run changes"
+msgstr "Run changes"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Run overview"
+msgstr "Run overview"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Running"
+msgstr "Running"
+
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Same as this browser"
 msgstr "Same as this browser"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Saturday"
+msgstr "Saturday"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Save"
@@ -1963,8 +3830,15 @@ msgid "Save anyway"
 msgstr "Save anyway"
 
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Save changes"
 msgstr "Save changes"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Save settings"
+msgstr "Save settings"
 
 #: src/features/editor/SaveStatus.tsx
 msgid "Saved"
@@ -1978,6 +3852,10 @@ msgstr "Saved on this device as you write. Press Done to save it to your journal
 msgid "Saved on this device, not in your journal yet. Press Done to save it."
 msgstr "Saved on this device, not in your journal yet. Press Done to save it."
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Saves space on the same device; falls back to copying across devices. A linked photo is the same file as Journiv’s, so editing it in the vault changes it in Journiv too. Switching back to Copy replaces the links."
+msgstr "Saves space on the same device; falls back to copying across devices. A linked photo is the same file as Journiv’s, so editing it in the vault changes it in Journiv too. Switching back to Copy replaces the links."
+
 #: src/features/editor/SaveStatus.tsx
 msgid "Saving this entry to your journal."
 msgstr "Saving this entry to your journal."
@@ -1986,8 +3864,26 @@ msgstr "Saving this entry to your journal."
 #: src/features/editor/SaveStatus.tsx
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Saving…"
 msgstr "Saving…"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Schedule"
+msgstr "Schedule"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Scheduled"
+msgstr "Scheduled"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Scope"
+msgstr "Scope"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/timeline/TimelinePage.tsx
@@ -2006,6 +3902,10 @@ msgstr "Search {title} moments"
 msgid "Search all moments"
 msgstr "Search all moments"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Search by name, email, role or provider…"
+msgstr "Search by name, email, role or provider…"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Search for a place"
 msgstr "Search for a place"
@@ -2018,9 +3918,21 @@ msgstr "Search moments for {title}"
 msgid "Search moments with {title}"
 msgstr "Search moments with {title}"
 
+#: src/features/settings/profile/TimezoneField.tsx
+msgid "Search time zones…"
+msgstr "Search time zones…"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Search users"
+msgstr "Search users"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Searching…"
 msgstr "Searching…"
+
+#: src/features/settings/settingsNav.ts
+msgid "Security"
+msgstr "Security"
 
 #: src/components/journiv/media/WaveformPlayer.tsx
 msgid "Seek {label}"
@@ -2034,9 +3946,27 @@ msgstr "Select photos and videos to add"
 msgid "Select text before applying a link."
 msgstr "Select text before applying a link."
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Selected journals"
+msgstr "Selected journals"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Server"
+msgstr "Server"
+
+#: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Settings changed"
+msgstr "Settings changed"
+
+#: src/features/settings/SettingsNavigation.tsx
+msgid "Settings sections"
+msgstr "Settings sections"
 
 #: src/lib/geolocation.ts
 msgid "Sharing your location needs a secure (https) connection. Search for a place instead."
@@ -2045,6 +3975,10 @@ msgstr "Sharing your location needs a secure (https) connection. Search for a pl
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Show"
 msgstr "Show"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Shown in the sidebar and against this account."
+msgstr "Shown in the sidebar and against this account."
 
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
@@ -2075,9 +4009,21 @@ msgstr "Sign up is disabled"
 msgid "Sign up unavailable"
 msgstr "Sign up unavailable"
 
+#: src/features/settings/support/AboutPage.tsx
+msgid "Sign-up"
+msgstr "Sign-up"
+
 #: src/features/auth/LoginPage.tsx
 msgid "Signing in…"
 msgstr "Signing in…"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "Single sign-on"
+msgstr "Single sign-on"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Size"
+msgstr "Size"
 
 #: src/lib/journalColors.ts
 msgid "Sky blue"
@@ -2087,9 +4033,29 @@ msgstr "Sky blue"
 msgid "Slate"
 msgstr "Slate"
 
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Soft — faded seams (current)"
+msgstr "Soft — faded seams (current)"
+
+#: src/features/settings/appearance/UiExperimentSection.tsx
+msgid "Soft is the shipped faded seam. Hairlines forces the old hard --border seam back. Airy removes the shell frame entirely and separates the panes with a strip of canvas — the 'floating panes' look the design system rejected."
+msgstr "Soft is the shipped faded seam. Hairlines forces the old hard --border seam back. Airy removes the shell frame entirely and separates the panes with a strip of canvas — the 'floating panes' look the design system rejected."
+
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."
 msgstr "Some formatting or media in this entry cannot be displayed yet."
+
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/profile/ProfilePage.tsx
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Something went wrong reaching the server."
+msgstr "Something went wrong reaching the server."
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/ImportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Source"
+msgstr "Source"
 
 #: src/lib/journalIcons.ts
 msgid "Sparkles"
@@ -2102,6 +4068,39 @@ msgstr "Sprout"
 #: src/lib/journalIcons.ts
 msgid "Star"
 msgstr "Star"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Start another import"
+msgstr "Start another import"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Start import"
+msgstr "Start import"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Started"
+msgstr "Started"
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Starting…"
+msgstr "Starting…"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/features/settings/integrations/IntegrationStatusPill.tsx
+msgid "Status unavailable"
+msgstr "Status unavailable"
 
 #: src/lib/journalColors.ts
 msgid "Stone"
@@ -2116,8 +4115,13 @@ msgid "Stop the recording before saving"
 msgstr "Stop the recording before saving"
 
 #: src/features/editor/DictationBar.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Stopping…"
 msgstr "Stopping…"
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Storage used"
+msgstr "Storage used"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Strike"
@@ -2126,6 +4130,14 @@ msgstr "Strike"
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Strikethrough"
 msgstr "Strikethrough"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Stub notes so wikilinks in a Moment note resolve to something."
+msgstr "Stub notes so wikilinks in a Moment note resolve to something."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Subscription"
+msgstr "Subscription"
 
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Suggested from Immich"
@@ -2138,6 +4150,67 @@ msgstr "Suggestions unavailable."
 #: src/lib/journalIcons.ts
 msgid "Sun"
 msgstr "Sun"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Sunday"
+msgstr "Sunday"
+
+#: src/features/settings/settingsNav.ts
+msgid "Support"
+msgstr "Support"
+
+#: src/features/settings/markdownSync/RootedPathField.tsx
+msgid "Sync folder /"
+msgstr "Sync folder /"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Sync now"
+msgstr "Sync now"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Sync only the journals you select."
+msgstr "Sync only the journals you select."
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Sync run details"
+msgstr "Sync run details"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Sync started. New Immich items appear as it runs."
+msgstr "Sync started. New Immich items appear as it runs."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Synced"
+msgstr "Synced"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Synced with warnings"
+msgstr "Synced with warnings"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Syncing"
+msgstr "Syncing"
+
+#. placeholder {0}: formatNumber(currentRun.processed_items)
+#. placeholder {1}: formatNumber(currentRun.total_items)
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Syncing · {0} of {1}"
+msgstr "Syncing · {0} of {1}"
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "Syncing…"
+msgstr "Syncing…"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "System"
+msgstr "System"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "System font"
+msgstr "System font"
 
 #: src/features/timeline/momentScope.tsx
 msgid "Tag"
@@ -2153,6 +4226,7 @@ msgstr "Tag couldn't be removed. Try again."
 
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Tags"
 msgstr "Tags"
@@ -2165,9 +4239,25 @@ msgstr "Target"
 msgid "Teal"
 msgstr "Teal"
 
+#: src/features/settings/support/HelpPage.tsx
+msgid "Temporarily switch back to the previous Journiv interface."
+msgstr "Temporarily switch back to the previous Journiv interface."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Temporary password"
+msgstr "Temporary password"
+
 #: src/lib/journalIcons.ts
 msgid "Tent"
 msgstr "Tent"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Text size"
+msgstr "Text size"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "That couldn’t be started. Try again."
+msgstr "That couldn’t be started. Try again."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "That date couldn’t be saved. Try again."
@@ -2181,6 +4271,10 @@ msgstr "That day's moments could not be loaded"
 msgid "That file couldn’t be read."
 msgstr "That file couldn’t be read."
 
+#: src/features/settings/backup/ImportPage.tsx
+msgid "That file is {fileSize}. The maximum is {maxMegabytes} MB."
+msgstr "That file is {fileSize}. The maximum is {maxMegabytes} MB."
+
 #: src/features/editor/mediaUpload.ts
 msgid "That file is too large to upload."
 msgstr "That file is too large to upload."
@@ -2189,6 +4283,14 @@ msgstr "That file is too large to upload."
 msgid "That file type isn’t supported."
 msgstr "That file type isn’t supported."
 
+#: src/features/settings/markdownSync/pathValidation.ts
+msgid "That folder is outside the allowed sync directory."
+msgstr "That folder is outside the allowed sync directory."
+
+#: src/features/settings/markdownSync/pathValidation.ts
+msgid "That folder name is not allowed."
+msgstr "That folder name is not allowed."
+
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "That language couldn’t be loaded. Reload the page, then choose it again."
 msgstr "That language couldn’t be loaded. Reload the page, then choose it again."
@@ -2196,6 +4298,14 @@ msgstr "That language couldn’t be loaded. Reload the page, then choose it agai
 #: src/features/editor/useDictation.ts
 msgid "That recording couldn’t be read back."
 msgstr "That recording couldn’t be read back."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "That theme couldn’t be read."
+msgstr "That theme couldn’t be read."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The archive file and this job record are removed. Your journal data is untouched."
+msgstr "The archive file and this job record are removed. Your journal data is untouched."
 
 #: src/features/editor/DictationBar.tsx
 msgid "The audio you have recorded so far will be deleted. This can’t be undone."
@@ -2213,6 +4323,18 @@ msgstr "The change couldn’t be saved. Try again."
 msgid "The connection may need reconnecting in Settings → Integrations."
 msgstr "The connection may need reconnecting in Settings → Integrations."
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "The contents and settings recorded for this export."
+msgstr "The contents and settings recorded for this export."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "The download link couldn’t be prepared."
+msgstr "The download link couldn’t be prepared."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The download link couldn’t be prepared. Try again."
+msgstr "The download link couldn’t be prepared. Try again."
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "The draft couldn’t be deleted. Check your connection and try again."
 msgstr "The draft couldn’t be deleted. Check your connection and try again."
@@ -2229,9 +4351,52 @@ msgstr "The editor could not be loaded"
 msgid "The entry couldn’t be deleted. Check your connection and try again."
 msgstr "The entry couldn’t be deleted. Check your connection and try again."
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "The export couldn’t be completed."
+msgstr "The export couldn’t be completed."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "The export couldn’t be started. Use Create export to try again."
+msgstr "The export couldn’t be started. Use Create export to try again."
+
 #: src/features/editor/useDictation.ts
 msgid "The full voice note couldn’t be read. Try recovering the copy shown below."
 msgstr "The full voice note couldn’t be read. Try recovering the copy shown below."
+
+#: src/features/settings/integrations/ImmichConnectForm.tsx
+msgid "The Immich connection couldn’t be saved. Your entered value is still here."
+msgstr "The Immich connection couldn’t be saved. Your entered value is still here."
+
+#. placeholder {0}: formatNumber(tracked.data.processed_items)
+#. placeholder {1}: formatNumber(tracked.data.total_items)
+#: src/features/settings/backup/ImportPage.tsx
+msgid "The import couldn’t be completed after {0} of {1} items. Your existing journal data was not removed."
+msgstr "The import couldn’t be completed after {0} of {1} items. Your existing journal data was not removed."
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "The import couldn’t be completed. Your existing journal data was not removed."
+msgstr "The import couldn’t be completed. Your existing journal data was not removed."
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "The import couldn’t be started. Check the file and use Start import to try again."
+msgstr "The import couldn’t be started. Check the file and use Start import to try again."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The job record is removed. The entries this import created are kept."
+msgstr "The job record is removed. The entries this import created are kept."
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The job stops and no archive is produced."
+msgstr "The job stops and no archive is produced."
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "The job stops at its next checkpoint. Anything already imported is kept."
+msgstr "The job stops at its next checkpoint. Anything already imported is kept."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The job stops at its next checkpoint. Anything already written by an import is kept."
+msgstr "The job stops at its next checkpoint. Anything already written by an import is kept."
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "The journal couldn’t be created. Try again."
@@ -2245,6 +4410,15 @@ msgstr "The journal couldn’t be deleted. Try again."
 msgid "The Journiv page you requested does not exist."
 msgstr "The Journiv page you requested does not exist."
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "The Journiv Plus license server couldn’t be reached. Your license is unchanged. Try again in a little while."
+msgstr "The Journiv Plus license server couldn’t be reached. Your license is unchanged. Try again in a little while."
+
+#. placeholder {0}: existingTarget.last_error
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "The last run failed: {0}"
+msgstr "The last run failed: {0}"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "The passwords don’t match."
 msgstr "The passwords don’t match."
@@ -2253,9 +4427,30 @@ msgstr "The passwords don’t match."
 msgid "The photos you added stay as a moment. The note and anything else is discarded."
 msgstr "The photos you added stay as a moment. The note and anything else is discarded."
 
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "The rebuild couldn’t be started. Try again."
+msgstr "The rebuild couldn’t be started. Try again."
+
+#. placeholder {0}: retryDuration(cooldown.seconds)
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "The release service is rate limiting this installation. Try again in {0}."
+msgstr "The release service is rate limiting this installation. Try again in {0}."
+
 #: src/features/reader/NewEntryPlaceholder.tsx
 msgid "The selected journal context is preserved."
 msgstr "The selected journal context is preserved."
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "The settings and recorded totals for this import."
+msgstr "The settings and recorded totals for this import."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "The sync couldn’t be cancelled. Try again."
+msgstr "The sync couldn’t be cancelled. Try again."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "The user can change it later from Security."
+msgstr "The user can change it later from Security."
 
 #: src/features/editor/DictationBar.tsx
 msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
@@ -2277,9 +4472,41 @@ msgstr "The writing in this entry will be permanently removed. Photos, moods, ta
 msgid "Theme"
 msgstr "Theme"
 
+#: src/features/settings/settingsNav.ts
+msgid "Theme & time"
+msgstr "Theme & time"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Theme applied."
+msgstr "Theme applied."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "These are account defaults. The sidebar theme control remains a per-device override."
+msgstr "These are account defaults. The sidebar theme control remains a per-device override."
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "These attachments appear with this moment. Add any you also want in the entry."
 msgstr "These attachments appear with this moment. Add any you also want in the entry."
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "These changes couldn’t be saved. Try again."
+msgstr "These changes couldn’t be saved. Try again."
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "This account couldn’t be created. The email may already be in use."
+msgstr "This account couldn’t be created. The email may already be in use."
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "This account couldn’t be deleted. Try again."
+msgstr "This account couldn’t be deleted. Try again."
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "This account signs in through an external identity provider, so there is no Journiv password to change."
+msgstr "This account signs in through an external identity provider, so there is no Journiv password to change."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "This account signs in through OIDC. Password reset is not available here."
+msgstr "This account signs in through OIDC. Password reset is not available here."
 
 #: src/features/editor/DictationBar.tsx
 msgid "This browser can’t keep a safety copy while you record. Keep this page open until the recording is added."
@@ -2293,6 +4520,14 @@ msgstr "This browser can’t record audio here."
 msgid "This browser can't share your location. Search for a place instead."
 msgstr "This browser can't share your location. Search for a place instead."
 
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "This browser doesn't currently offer installing Journiv."
+msgstr "This browser doesn't currently offer installing Journiv."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "This browser doesn't report storage usage."
+msgstr "This browser doesn't report storage usage."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "This browser won’t keep a local copy. Press Done before leaving this page."
 msgstr "This browser won’t keep a local copy. Press Done before leaving this page."
@@ -2301,9 +4536,17 @@ msgstr "This browser won’t keep a local copy. Press Done before leaving this p
 msgid "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
 msgstr "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
 
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "This deletes your journals, entries, media, tags, moods, prompts, and settings. This action cannot be undone."
+msgstr "This deletes your journals, entries, media, tags, moods, prompts, and settings. This action cannot be undone."
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "This device"
 msgstr "This device"
+
+#: src/features/settings/security/usePasswordForm.ts
+msgid "This doesn’t match the new password."
+msgstr "This doesn’t match the new password."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline."
@@ -2349,6 +4592,14 @@ msgstr "This Journiv instance uses single sign-on. Continue with your identity p
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "This license couldn’t be registered. Check the key and email, then try again."
+msgstr "This license couldn’t be registered. Check the key and email, then try again."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "This license is registered to the current installation."
+msgstr "This license is registered to the current installation."
+
 #: src/components/journiv/media/MediaViewerImpl.tsx
 msgid "This media couldn’t be loaded."
 msgstr "This media couldn’t be loaded."
@@ -2369,6 +4620,10 @@ msgstr "This moment is a note"
 msgid "This moment is no longer available."
 msgstr "This moment is no longer available."
 
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "This permanently deletes your Journiv account and everything stored in it. This action cannot be undone."
+msgstr "This permanently deletes your Journiv account and everything stored in it. This action cannot be undone."
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
 msgstr "This quick log won't be saved."
@@ -2385,14 +4640,30 @@ msgstr "This voice note is larger than this server accepts. It is kept on this d
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
 msgstr "This writing is only on this device and will be permanently removed. This cannot be undone."
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Thursday"
+msgstr "Thursday"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Tier"
+msgstr "Tier"
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Time"
 msgstr "Time"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Time format"
+msgstr "Time format"
 
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Timeline"
 msgstr "Timeline"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Timezone"
+msgstr "Timezone"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
@@ -2406,6 +4677,14 @@ msgstr "Today"
 #: src/features/auth/SignUpPage.tsx
 msgid "Too many account creation attempts. Wait a moment and try again."
 msgstr "Too many account creation attempts. Wait a moment and try again."
+
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Trigger"
+msgstr "Trigger"
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Triggered by"
+msgstr "Triggered by"
 
 #: src/features/timeline/TimelinePage.tsx
 msgid "Try a shorter or different search."
@@ -2423,14 +4702,56 @@ msgstr "Try a shorter or different search."
 #: src/features/media/AssetGridPicker.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/reader/ReaderPage.tsx
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/appearance/AppearancePage.tsx
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/settings/integrations/IntegrationsCatalogue.tsx
+#: src/features/settings/integrations/IntegrationsPage.tsx
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/profile/ProfilePage.tsx
+#: src/features/settings/security/SecurityPage.tsx
+#: src/features/settings/support/AboutPage.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Try again"
 msgstr "Try again"
 
+#. placeholder {0}: retryDuration(cooldown.seconds)
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Try again in {0}"
+msgstr "Try again in {0}"
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Try another name, email, role or provider."
+msgstr "Try another name, email, role or provider."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Tuesday"
+msgstr "Tuesday"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Turn off"
+msgstr "Turn off"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Turn off Markdown sync?"
+msgstr "Turn off Markdown sync?"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Turn on Markdown sync"
+msgstr "Turn on Markdown sync"
+
 #. placeholder {0}: journal.title
+#. placeholder {0}: user.email
 #: src/features/journals/DeleteJournalDialog.tsx
+#: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Type <0>{0}</0> to confirm"
 msgstr "Type <0>{0}</0> to confirm"
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Type <0>{DELETE_CONFIRMATION}</0> to confirm"
+msgstr "Type <0>{DELETE_CONFIRMATION}</0> to confirm"
 
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Type these while writing and Journiv formats the text for you. Undo once to get the characters back."
@@ -2465,6 +4786,34 @@ msgstr "Untitled"
 msgid "Untitled draft"
 msgstr "Untitled draft"
 
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Up to date"
+msgstr "Up to date"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Update available"
+msgstr "Update available"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Update available: {latestVersion}"
+msgstr "Update available: {latestVersion}"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Update check complete."
+msgstr "Update check complete."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Update status"
+msgstr "Update status"
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Update this account without leaving Settings."
+msgstr "Update this account without leaving Settings."
+
+#: src/features/settings/settingsNav.ts
+msgid "Updates & license"
+msgstr "Updates & license"
+
 #: src/features/editor/mediaUpload.ts
 msgid "Upload cancelled."
 msgstr "Upload cancelled."
@@ -2486,6 +4835,10 @@ msgstr "Upload failed. Try again in a moment."
 msgid "Uploading {0}"
 msgstr "Uploading {0}"
 
+#: src/features/settings/backup/ImportPage.tsx
+msgid "Uploading…"
+msgstr "Uploading…"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Use a unique password you don’t use elsewhere."
 msgstr "Use a unique password you don’t use elsewhere."
@@ -2494,17 +4847,93 @@ msgstr "Use a unique password you don’t use elsewhere."
 msgid "Use an http, https, or mailto link."
 msgstr "Use an http, https, or mailto link."
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6."
+msgstr "Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6."
+
+#: src/features/settings/admin/UserForm.tsx
+msgid "Use at least 8 characters with a letter and a number."
+msgstr "Use at least 8 characters with a letter and a number."
+
+#: src/features/settings/security/usePasswordForm.ts
+msgid "Use at least 8 characters."
+msgstr "Use at least 8 characters."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Use current location"
 msgstr "Use current location"
+
+#: src/features/settings/profile/TimezoneField.tsx
+msgid "Use detected: {detected}"
+msgstr "Use detected: {detected}"
+
+#: src/features/settings/support/HelpPage.tsx
+msgid "Use legacy interface"
+msgstr "Use legacy interface"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Used for new moments unless your device reports a different one."
+msgstr "Used for new moments unless your device reports a different one."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Used for the brand button, the selection rail, the focus ring and links in prose. Light and dark get different lightnesses of the same hue so text on the accent stays readable in both."
+msgstr "Used for the brand button, the selection rail, the focus ring and links in prose. Light and dark get different lightnesses of the same hue so text on the accent stays readable in both."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Used in the reader and editor. May differ from the system font."
+msgstr "Used in the reader and editor. May differ from the system font."
+
+#: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/admin/UsersPage.tsx
+msgid "User"
+msgstr "User"
+
+#: src/features/settings/admin/UsersPage.tsx
+#: src/features/settings/settingsNav.ts
+msgid "Users"
+msgstr "Users"
 
 #: src/lib/journalIcons.ts
 msgid "Utensils"
 msgstr "Utensils"
 
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "Verify"
+msgstr "Verify"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Verify vault"
+msgstr "Verify vault"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Verifying vault"
+msgstr "Verifying vault"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Version checking"
+msgstr "Version checking"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Version management couldn’t be loaded. Check the connection and try again."
+msgstr "Version management couldn’t be loaded. Check the connection and try again."
+
 #: src/features/media/MediaPane.tsx
 msgid "Video"
 msgstr "Video"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "View changelog"
+msgstr "View changelog"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "View details"
+msgstr "View details"
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "View export details"
+msgstr "View export details"
 
 #: src/features/editor/QuillReader.tsx
 msgid "View image"
@@ -2515,6 +4944,10 @@ msgstr "View image"
 msgid "View image: {0}"
 msgstr "View image: {0}"
 
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "View import details"
+msgstr "View import details"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "View photo"
 msgstr "View photo"
@@ -2523,6 +4956,19 @@ msgstr "View photo"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "View photo: {0}"
 msgstr "View photo: {0}"
+
+#: src/features/settings/markdownSync/SyncRunsTable.tsx
+msgid "View sync run details"
+msgstr "View sync run details"
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "View the license registered to this installation."
+msgstr "View the license registered to this installation."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+#: src/features/settings/support/AboutPage.tsx
+msgid "View update"
+msgstr "View update"
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Views"
@@ -2553,6 +4999,12 @@ msgstr "Wait for uploads to finish before saving"
 msgid "Waiting for the microphone…"
 msgstr "Waiting for the microphone…"
 
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "Warnings"
+msgstr "Warnings"
+
 #: src/lib/journalIcons.ts
 msgid "Waves"
 msgstr "Waves"
@@ -2561,6 +5013,10 @@ msgstr "Waves"
 msgid "We couldn’t complete single sign-on. The link may have expired or already been used."
 msgstr "We couldn’t complete single sign-on. The link may have expired or already been used."
 
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "We couldn’t confirm that your account was deleted. Try signing in again before retrying."
+msgstr "We couldn’t confirm that your account was deleted. Try signing in again before retrying."
+
 #: src/features/auth/SignUpPage.tsx
 msgid "We couldn’t create that account. Check your details or sign in if you already have one."
 msgstr "We couldn’t create that account. Check your details or sign in if you already have one."
@@ -2568,6 +5024,18 @@ msgstr "We couldn’t create that account. Check your details or sign in if you 
 #: src/features/auth/SignUpPage.tsx
 msgid "We couldn’t create your account. Try again."
 msgstr "We couldn’t create your account. Try again."
+
+#: src/features/settings/admin/UsersPage.tsx
+msgid "We couldn’t load users"
+msgstr "We couldn’t load users"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "We couldn’t load your profile"
+msgstr "We couldn’t load your profile"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "We couldn’t load your security settings"
+msgstr "We couldn’t load your security settings"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Weather"
@@ -2585,9 +5053,37 @@ msgstr "Weather couldn't be saved. Try again."
 msgid "Weather summary"
 msgstr "Weather summary"
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Wednesday"
+msgstr "Wednesday"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Week starts on"
+msgstr "Week starts on"
+
 #: src/features/auth/LoginPage.tsx
 msgid "Welcome back"
 msgstr "Welcome back"
+
+#: src/features/settings/support/AboutPage.tsx
+msgid "What this Journiv instance reports about itself."
+msgstr "What this Journiv instance reports about itself."
+
+#: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
+msgid "What this run did and reported."
+msgstr "What this run did and reported."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "What to sync"
+msgstr "What to sync"
+
+#: src/features/settings/backup/ImportDetailsDialog.tsx
+msgid "What was imported"
+msgstr "What was imported"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "When a Moment is deleted in Journiv"
+msgstr "When a Moment is deleted in Journiv"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Write"
@@ -2629,6 +5125,10 @@ msgstr "Yellow"
 msgid "Yesterday"
 msgstr "Yesterday"
 
+#: src/features/settings/admin/UsersPage.tsx
+msgid "You"
+msgstr "You"
+
 #: src/features/media/AssetGridPicker.tsx
 msgid "You can add up to {maxSelection} at a time. Deselect one to choose another."
 msgstr "You can add up to {maxSelection} at a time. Deselect one to choose another."
@@ -2637,6 +5137,14 @@ msgstr "You can add up to {maxSelection} at a time. Deselect one to choose anoth
 msgid "You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
 msgstr "You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "You have no journals to export."
+msgstr "You have no journals to export."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "You have no journals to sync."
+msgstr "You have no journals to sync."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "You have unsaved changes to this entry"
 msgstr "You have unsaved changes to this entry"
@@ -2644,6 +5152,10 @@ msgstr "You have unsaved changes to this entry"
 #: src/features/editor/DraftRecovery.tsx
 msgid "You have writing that was never saved"
 msgstr "You have writing that was never saved"
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
+msgstr "You sign in to Journiv through your identity provider. Manage your password with that provider."
 
 #: src/features/shell/OfflineBar.tsx
 msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
@@ -2661,13 +5173,37 @@ msgstr "Your account is ready, but we couldn’t sign you in automatically. Sign
 msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
 msgstr "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
 
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Your changes couldn’t be saved. Check your connection and try again."
+msgstr "Your changes couldn’t be saved. Check your connection and try again."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your draft is safe, but its attachments need a connection"
 msgstr "Your draft is safe, but its attachments need a connection"
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Your export is ready — some items were skipped."
+msgstr "Your export is ready — some items were skipped."
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Your export is ready."
+msgstr "Your export is ready."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
+msgstr "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
+
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "Your import jobs, newest first. View what each run brought in, or remove a record."
+msgstr "Your import jobs, newest first. View what each run brought in, or remove a record."
+
 #: src/app/router/index.tsx
 msgid "Your journals"
 msgstr "Your journals"
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Your journals couldn’t be loaded."
+msgstr "Your journals couldn’t be loaded."
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Your location couldn't be saved. Try again."
@@ -2677,9 +5213,21 @@ msgstr "Your location couldn't be saved. Try again."
 msgid "Your location isn't available right now. Try again, or search for a place."
 msgstr "Your location isn't available right now. Try again, or search for a place."
 
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Your password couldn’t be changed. Check your current password and try again."
+msgstr "Your password couldn’t be changed. Check your current password and try again."
+
+#: src/features/settings/security/SecurityPage.tsx
+msgid "Your password has been changed."
+msgstr "Your password has been changed."
+
 #: src/features/editor/mediaUpload.ts
 msgid "Your session expired. Sign in and try again."
 msgstr "Your session expired. Sign in and try again."
+
+#: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+msgid "Your settings changed since then. They apply at the next sync."
+msgstr "Your settings changed since then. They apply at the next sync."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your stored draft"
@@ -2700,3 +5248,7 @@ msgstr "Your writing is still here, and it is kept on this device if you leave."
 #: src/lib/journalColors.ts
 msgid "Zinc"
 msgstr "Zinc"
+
+#: src/features/settings/backup/ImportPage.tsx
+msgid "ZIP archive"
+msgstr "ZIP archive"

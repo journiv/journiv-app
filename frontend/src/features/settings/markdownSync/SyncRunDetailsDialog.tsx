@@ -1,5 +1,9 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import type { SyncRunResponse } from "../../../api/generated/types.gen";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
@@ -11,33 +15,33 @@ import {
 } from "../../../components/ui/card";
 
 const STATUS_LABEL = {
-  pending: "Queued",
-  running: "Running",
-  completed: "Completed",
-  partial: "Completed with warnings",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  pending: msg`Queued`,
+  running: msg`Running`,
+  completed: msg`Completed`,
+  partial: msg`Completed with warnings`,
+  failed: msg`Failed`,
+  cancelled: msg`Cancelled`,
 } as const;
 
 const TRIGGER_LABEL = {
-  scheduled: "Scheduled",
-  manual: "Sync now",
-  rebuild: "Rebuild vault",
-  verify: "Verify vault",
-  config_change: "Configuration change",
+  scheduled: msg`Scheduled`,
+  manual: msg`Sync now`,
+  rebuild: msg`Rebuild vault`,
+  verify: msg`Verify vault`,
+  config_change: msg`Configuration change`,
 } as const;
 
 const MODE_LABEL = {
-  incremental: "Incremental",
-  full: "Full rebuild",
-  verify: "Verify",
+  incremental: msg`Incremental`,
+  full: msg`Full rebuild`,
+  verify: msg`Verify`,
 } as const;
 
 function dateTime(value: string | null | undefined): string {
-  if (!value) return "Not finished";
+  if (!value) return i18n._(msg`Not finished`);
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not available";
-  return new Intl.DateTimeFormat(undefined, {
+  if (Number.isNaN(date.getTime())) return i18n._(msg`Not available`);
+  return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -63,6 +67,7 @@ export function SyncRunDetailsDialog({
   run: SyncRunResponse | null;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   const [run, setRun] = useState(incoming);
   if (incoming && incoming !== run) setRun(incoming);
   const open = incoming !== null;
@@ -77,34 +82,38 @@ export function SyncRunDetailsDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      title="Sync run details"
-      description="What this run did and reported."
+      title={t`Sync run details`}
+      description={t`What this run did and reported.`}
       size="md"
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Close
+          <Trans>Close</Trans>
         </Button>
       }
     >
       <div className="flex flex-col gap-4">
         <Card size="sm">
           <CardHeader>
-            <CardTitle>Overview</CardTitle>
+            <CardTitle>
+              <Trans>Overview</Trans>
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-2 gap-4" aria-label="Run overview">
-              <Fact label="Status">
+            <dl className="grid grid-cols-2 gap-4" aria-label={t`Run overview`}>
+              <Fact label={t`Status`}>
                 <Badge variant={statusVariant}>
-                  {STATUS_LABEL[run.status]}
+                  {t(STATUS_LABEL[run.status])}
                 </Badge>
               </Fact>
-              <Fact label="Triggered by">{TRIGGER_LABEL[run.trigger]}</Fact>
-              <Fact label="Mode">{MODE_LABEL[run.mode]}</Fact>
-              <Fact label="Started">{dateTime(run.started_at)}</Fact>
-              <Fact label="Finished">{dateTime(run.completed_at)}</Fact>
-              <Fact label="Progress">
+              <Fact label={t`Triggered by`}>
+                {t(TRIGGER_LABEL[run.trigger])}
+              </Fact>
+              <Fact label={t`Mode`}>{t(MODE_LABEL[run.mode])}</Fact>
+              <Fact label={t`Started`}>{dateTime(run.started_at)}</Fact>
+              <Fact label={t`Finished`}>{dateTime(run.completed_at)}</Fact>
+              <Fact label={t`Progress`}>
                 {run.total_items > 0
-                  ? `${run.processed_items.toLocaleString()} of ${run.total_items.toLocaleString()} items`
+                  ? t`${formatNumber(run.processed_items)} of ${formatNumber(run.total_items)} items`
                   : `${Math.round(run.progress)}%`}
               </Fact>
             </dl>
@@ -113,27 +122,29 @@ export function SyncRunDetailsDialog({
 
         <Card size="sm">
           <CardHeader>
-            <CardTitle>Changes</CardTitle>
+            <CardTitle>
+              <Trans>Changes</Trans>
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-2 gap-4" aria-label="Run changes">
-              <Fact label="Notes written">
-                {run.notes_written.toLocaleString()}
+            <dl className="grid grid-cols-2 gap-4" aria-label={t`Run changes`}>
+              <Fact label={t`Notes written`}>
+                {formatNumber(run.notes_written)}
               </Fact>
-              <Fact label="Notes skipped">
-                {run.notes_skipped.toLocaleString()}
+              <Fact label={t`Notes skipped`}>
+                {formatNumber(run.notes_skipped)}
               </Fact>
-              <Fact label="Notes moved">
-                {run.notes_moved.toLocaleString()}
+              <Fact label={t`Notes moved`}>
+                {formatNumber(run.notes_moved)}
               </Fact>
-              <Fact label="Notes deleted">
-                {run.notes_deleted.toLocaleString()}
+              <Fact label={t`Notes deleted`}>
+                {formatNumber(run.notes_deleted)}
               </Fact>
-              <Fact label="Media copied">
-                {run.media_copied.toLocaleString()}
+              <Fact label={t`Media copied`}>
+                {formatNumber(run.media_copied)}
               </Fact>
-              <Fact label="Media linked">
-                {run.media_linked.toLocaleString()}
+              <Fact label={t`Media linked`}>
+                {formatNumber(run.media_linked)}
               </Fact>
             </dl>
           </CardContent>
@@ -142,7 +153,9 @@ export function SyncRunDetailsDialog({
         {warnings.length > 0 || errors.length > 0 ? (
           <Card size="sm">
             <CardHeader>
-              <CardTitle>{errors.length > 0 ? "Errors" : "Warnings"}</CardTitle>
+              <CardTitle>
+                {errors.length > 0 ? t`Errors` : t`Warnings`}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="jv-body m-0 flex list-disc flex-col gap-1 pl-4">

@@ -1,5 +1,12 @@
-import { useId } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import {
+  currentUserQuery,
+  instanceConfigQuery,
+} from "../../../api/query/options";
+import { StatusView } from "../../../components/journiv/StatusView";
+import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
 import {
   Field,
@@ -10,23 +17,18 @@ import {
 } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
 import { Skeleton } from "../../../components/ui/skeleton";
-import { StatusView } from "../../../components/journiv/StatusView";
-import {
-  currentUserQuery,
-  instanceConfigQuery,
-} from "../../../api/query/options";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsSection } from "../SettingsSection";
-import { usePasswordForm } from "./usePasswordForm";
-import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { AccountDeletionSection } from "./AccountDeletionSection";
+import { usePasswordForm } from "./usePasswordForm";
 
 function SecuritySkeleton() {
+  const { t } = useLingui();
   return (
     <div
       className="jv-settings__skeleton"
       role="status"
-      aria-label="Loading security settings"
+      aria-label={t`Loading security settings`}
     >
       {[0, 1, 2].map((row) => (
         <div className="jv-settings__skeleton-row" key={row}>
@@ -39,14 +41,15 @@ function SecuritySkeleton() {
 }
 
 function PasswordForm({ email }: { email: string }) {
+  const { t } = useLingui();
   const form = usePasswordForm();
   useSettingsForm({
     dirty: form.dirty,
     pending: form.submitting,
     canSave: form.canSubmit,
     onSave: form.submit,
-    label: "Change password",
-    pendingLabel: "Changing…",
+    label: t`Change password`,
+    pendingLabel: t`Changing…`,
   });
 
   const currentId = useId();
@@ -70,12 +73,14 @@ function PasswordForm({ email }: { email: string }) {
       }}
     >
       <SettingsSection
-        title="Password"
-        intro="Change the password you use to sign in to Journiv."
+        title={t`Password`}
+        intro={t`Change the password you use to sign in to Journiv.`}
       >
         {form.succeeded && (
           <Alert role="status">
-            <AlertDescription>Your password has been changed.</AlertDescription>
+            <AlertDescription>
+              <Trans>Your password has been changed.</Trans>
+            </AlertDescription>
           </Alert>
         )}
 
@@ -93,7 +98,9 @@ function PasswordForm({ email }: { email: string }) {
 
         <FieldGroup className="jv-settings-form">
           <Field data-invalid={form.touched && Boolean(form.issues.current)}>
-            <FieldLabel htmlFor={currentId}>Current password</FieldLabel>
+            <FieldLabel htmlFor={currentId}>
+              <Trans>Current password</Trans>
+            </FieldLabel>
             <Input
               id={currentId}
               type="password"
@@ -112,7 +119,9 @@ function PasswordForm({ email }: { email: string }) {
           </Field>
 
           <Field data-invalid={form.touched && Boolean(form.issues.next)}>
-            <FieldLabel htmlFor={nextId}>New password</FieldLabel>
+            <FieldLabel htmlFor={nextId}>
+              <Trans>New password</Trans>
+            </FieldLabel>
             <Input
               id={nextId}
               type="password"
@@ -126,13 +135,17 @@ function PasswordForm({ email }: { email: string }) {
               }
             />
             <FieldDescription id={ruleId}>
-              At least 8 characters, including a letter and a number.
+              <Trans>
+                At least 8 characters, including a letter and a number.
+              </Trans>
             </FieldDescription>
             {fieldError(nextId, form.issues.next)}
           </Field>
 
           <Field data-invalid={form.touched && Boolean(form.issues.confirm)}>
-            <FieldLabel htmlFor={confirmId}>Confirm new password</FieldLabel>
+            <FieldLabel htmlFor={confirmId}>
+              <Trans>Confirm new password</Trans>
+            </FieldLabel>
             <Input
               id={confirmId}
               type="password"
@@ -153,8 +166,10 @@ function PasswordForm({ email }: { email: string }) {
 
         {form.failed && (
           <p role="alert" className="jv-settings__alert jv-body">
-            Your password couldn’t be changed. Check your current password and
-            try again.
+            <Trans>
+              Your password couldn’t be changed. Check your current password and
+              try again.
+            </Trans>
           </p>
         )}
       </SettingsSection>
@@ -165,14 +180,15 @@ function PasswordForm({ email }: { email: string }) {
 }
 
 function OidcNotice({ ssoEnabled }: { ssoEnabled: boolean }) {
+  const { t } = useLingui();
   return (
     <div className="jv-settings__body">
-      <SettingsSection title="Password">
+      <SettingsSection title={t`Password`}>
         <Alert>
           <AlertDescription>
             {ssoEnabled
-              ? "You sign in to Journiv through your identity provider. Manage your password with that provider."
-              : "This account signs in through an external identity provider, so there is no Journiv password to change."}
+              ? t`You sign in to Journiv through your identity provider. Manage your password with that provider.`
+              : t`This account signs in through an external identity provider, so there is no Journiv password to change.`}
           </AlertDescription>
         </Alert>
       </SettingsSection>
@@ -182,6 +198,7 @@ function OidcNotice({ ssoEnabled }: { ssoEnabled: boolean }) {
 }
 
 export function SecurityPage() {
+  const { t } = useLingui();
   const user = useQuery(currentUserQuery());
   const instance = useQuery(instanceConfigQuery());
 
@@ -191,11 +208,11 @@ export function SecurityPage() {
       <StatusView
         tone="danger"
         role="alert"
-        title="We couldn’t load your security settings"
-        description="Something went wrong reaching the server."
+        title={t`We couldn’t load your security settings`}
+        description={t`Something went wrong reaching the server.`}
         action={
           <Button variant="secondary" onClick={() => user.refetch()}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />

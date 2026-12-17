@@ -11,6 +11,9 @@
  * screen.
  */
 
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 export type SettingsRouteTo =
   | "/settings/profile"
   | "/settings/security"
@@ -40,13 +43,13 @@ export type SettingsNavItem = {
     | "markdownSync"
     | "help"
     | "about";
-  label: string;
+  label: MessageDescriptor;
   to: SettingsRouteTo;
 };
 
 export type SettingsNavGroup = {
   /** Quiet hierarchy label (sentence case — DESIGN.md). */
-  label: string;
+  label: MessageDescriptor;
   items: SettingsNavItem[];
   /** Administration is visible only after the shared current-user query says
    *  the viewer is an administrator. */
@@ -55,57 +58,65 @@ export type SettingsNavGroup = {
 
 export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
-    label: "Account",
+    label: msg`Account`,
     items: [
-      { id: "profile", label: "Profile", to: "/settings/profile" },
-      { id: "security", label: "Security", to: "/settings/security" },
+      { id: "profile", label: msg`Profile`, to: "/settings/profile" },
+      { id: "security", label: msg`Security`, to: "/settings/security" },
     ],
   },
   {
-    label: "Appearance",
+    label: msg`Appearance`,
     items: [
-      { id: "appearance", label: "Theme & time", to: "/settings/appearance" },
+      {
+        id: "appearance",
+        label: msg`Theme & time`,
+        to: "/settings/appearance",
+      },
     ],
   },
   {
-    label: "App",
-    items: [{ id: "app", label: "Install & offline", to: "/settings/app" }],
+    label: msg`App`,
+    items: [{ id: "app", label: msg`Install & offline`, to: "/settings/app" }],
   },
   {
-    label: "Integrations",
+    label: msg`Integrations`,
     items: [
-      { id: "integrations", label: "Providers", to: "/settings/integrations" },
+      {
+        id: "integrations",
+        label: msg`Providers`,
+        to: "/settings/integrations",
+      },
     ],
   },
   {
-    label: "Administration",
+    label: msg`Administration`,
     adminOnly: true,
     items: [
-      { id: "users", label: "Users", to: "/settings/admin/users" },
+      { id: "users", label: msg`Users`, to: "/settings/admin/users" },
       {
         id: "updatesLicense",
-        label: "Updates & license",
+        label: msg`Updates & license`,
         to: "/settings/admin/updates-license",
       },
     ],
   },
   {
-    label: "Data & backup",
+    label: msg`Data & backup`,
     items: [
-      { id: "import", label: "Import", to: "/settings/data/import" },
-      { id: "export", label: "Export", to: "/settings/data/export" },
+      { id: "import", label: msg`Import`, to: "/settings/data/import" },
+      { id: "export", label: msg`Export`, to: "/settings/data/export" },
       {
         id: "markdownSync",
-        label: "Markdown sync",
+        label: msg`Markdown sync`,
         to: "/settings/data/markdown-sync",
       },
     ],
   },
   {
-    label: "Support",
+    label: msg`Support`,
     items: [
-      { id: "help", label: "Help & feedback", to: "/settings/support/help" },
-      { id: "about", label: "About", to: "/settings/support/about" },
+      { id: "help", label: msg`Help & feedback`, to: "/settings/support/help" },
+      { id: "about", label: msg`About`, to: "/settings/support/about" },
     ],
   },
 ];

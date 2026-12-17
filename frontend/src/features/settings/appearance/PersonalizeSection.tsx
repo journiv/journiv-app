@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -22,6 +24,7 @@ import { SettingsRow, SettingsSection } from "../SettingsSection";
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
 
 export function PersonalizeSection() {
+  const { t } = useLingui();
   const p = usePersonalization();
   const accentId = useId();
   const [accentText, setAccentText] = useState(p.theme.light.brand ?? "");
@@ -45,27 +48,30 @@ export function PersonalizeSection() {
       p.importTheme({ light, dark });
       setImportNote(
         notes.length
-          ? `Applied. ${notes.length} declaration${notes.length === 1 ? "" : "s"} skipped: ${notes.join(" ")}`
-          : "Theme applied.",
+          ? plural(notes.length, {
+              one: `Applied. # declaration skipped: ${notes.join(" ")}`,
+              other: `Applied. # declarations skipped: ${notes.join(" ")}`,
+            })
+          : t`Theme applied.`,
       );
     } catch (err) {
       setImportError(
         err instanceof ThemeParseError
           ? err.message
-          : "That theme couldn’t be read.",
+          : t`That theme couldn’t be read.`,
       );
     }
   };
 
   return (
     <SettingsSection
-      title="Personalize"
-      intro="Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
+      title={t`Personalize`}
+      intro={t`Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults.`}
     >
       <SettingsRow
-        label="Accent colour"
+        label={t`Accent colour`}
         htmlFor={accentId}
-        description="Used for the brand button, the selection rail, the focus ring and links in prose. Light and dark get different lightnesses of the same hue so text on the accent stays readable in both."
+        description={t`Used for the brand button, the selection rail, the focus ring and links in prose. Light and dark get different lightnesses of the same hue so text on the accent stays readable in both.`}
       >
         <div className="jv-personalize__swatches">
           {ACCENT_PRESETS.map((preset) => (
@@ -88,14 +94,14 @@ export function PersonalizeSection() {
         </div>
         <Input
           id={accentId}
-          placeholder="oklch(0.55 0.19 269) or #4a5bd6"
+          placeholder={t`oklch(0.55 0.19 269) or #4a5bd6`}
           value={accentText}
           aria-invalid={accentError != null}
           onChange={(event) => setAccentText(event.target.value)}
           onBlur={() => {
             const value = accentText.trim();
             if (!value) {
-              setAccentError("Enter an accent colour.");
+              setAccentError(t`Enter an accent colour.`);
               return;
             }
             // A colour we cannot measure is refused rather than applied: this
@@ -104,7 +110,7 @@ export function PersonalizeSection() {
             setAccentError(
               p.setAccent(value)
                 ? null
-                : "Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6.",
+                : t`Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6.`,
             );
           }}
         />
@@ -115,7 +121,7 @@ export function PersonalizeSection() {
         )}
       </SettingsRow>
 
-      <SettingsRow label="System font" htmlFor="personalize-system-font">
+      <SettingsRow label={t`System font`} htmlFor="personalize-system-font">
         <NativeSelect
           id="personalize-system-font"
           value={p.theme.systemFont ?? "dm-sans"}
@@ -132,9 +138,9 @@ export function PersonalizeSection() {
       </SettingsRow>
 
       <SettingsRow
-        label="Editor font"
+        label={t`Editor font`}
         htmlFor="personalize-editor-font"
-        description="Used in the reader and editor. May differ from the system font."
+        description={t`Used in the reader and editor. May differ from the system font.`}
       >
         <NativeSelect
           id="personalize-editor-font"
@@ -152,14 +158,14 @@ export function PersonalizeSection() {
       </SettingsRow>
 
       <SettingsRow
-        label="Text size"
-        description="Reader and editor prose only."
+        label={t`Text size`}
+        description={t`Reader and editor prose only.`}
       >
         <ToggleGroup
           spacing={0}
           variant="outline"
           size="sm"
-          aria-label="Text size"
+          aria-label={t`Text size`}
           value={SIZE_STEPS.filter(
             (scale) => Math.abs(currentScale - scale) < 0.001,
           ).map(String)}
@@ -176,15 +182,15 @@ export function PersonalizeSection() {
       </SettingsRow>
 
       <SettingsRow
-        label="Import theme"
+        label={t`Import theme`}
         htmlFor="personalize-import"
-        description="Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above."
+        description={t`Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above.`}
       >
         <Textarea
           id="personalize-import"
           rows={4}
           value={importText}
-          placeholder=":root { --primary: oklch(…); } .dark { … }"
+          placeholder={t`:root { --primary: oklch(…); } .dark { … }`}
           onChange={(event) => setImportText(event.target.value)}
         />
         <div className="jv-personalize__import-actions">
@@ -193,7 +199,7 @@ export function PersonalizeSection() {
             disabled={!importText.trim()}
             onClick={applyImport}
           >
-            Apply theme
+            <Trans>Apply theme</Trans>
           </Button>
         </div>
         {importError && (
@@ -205,19 +211,19 @@ export function PersonalizeSection() {
       </SettingsRow>
 
       <SettingsRow
-        label="Export theme"
-        description="Copy the current colours as a shadcn / tweakcn block."
+        label={t`Export theme`}
+        description={t`Copy the current colours as a shadcn / tweakcn block.`}
       >
         <Textarea
           readOnly
           rows={4}
-          value={exportThemeCss(p.theme) || "No custom colours yet."}
+          value={exportThemeCss(p.theme) || t`No custom colours yet.`}
         />
       </SettingsRow>
 
-      <SettingsRow label="Reset">
+      <SettingsRow label={t`Reset`}>
         <Button variant="ghost" onClick={p.reset}>
-          Reset to Journiv default
+          <Trans>Reset to Journiv default</Trans>
         </Button>
       </SettingsRow>
     </SettingsSection>
