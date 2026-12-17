@@ -942,6 +942,10 @@ msgstr ""
 msgid "Green"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr ""
+
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Heading (## and ### for smaller headings)"
 msgstr ""
@@ -1660,6 +1664,10 @@ msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Ordered list"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -2587,6 +2595,10 @@ msgstr ""
 
 #: src/features/auth/LoginPage.tsx
 msgid "Welcome back"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Without a group"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx

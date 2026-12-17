@@ -942,6 +942,10 @@ msgstr "Gray"
 msgid "Green"
 msgstr "Green"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr "Grouped activities"
+
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Heading (## and ### for smaller headings)"
 msgstr "Heading (## and ### for smaller headings)"
@@ -1661,6 +1665,10 @@ msgstr "Orange"
 #: src/features/editor/EditorToolbar.tsx
 msgid "Ordered list"
 msgstr "Ordered list"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
+msgstr "Other activities"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Outdent list item"
@@ -2588,6 +2596,10 @@ msgstr "Weather summary"
 #: src/features/auth/LoginPage.tsx
 msgid "Welcome back"
 msgstr "Welcome back"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Without a group"
+msgstr "Without a group"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Write"
