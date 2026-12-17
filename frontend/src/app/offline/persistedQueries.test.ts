@@ -32,6 +32,7 @@ describe("shouldPersistQuery", () => {
       queryKeys.people,
       queryKeys.moods,
       queryKeys.activities,
+      queryKeys.activityGroups,
       queryKeys.goals,
       queryKeys.moments({}),
       queryKeys.moment("moment-1"),

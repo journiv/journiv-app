@@ -558,24 +558,46 @@ function ActivitiesSection({ moment, disabled, runWithMoment }: SectionProps) {
                   </fieldset>
                 ),
             )}
-            {unlistedActivities.length > 0 && (
-              <fieldset className="jv-details__activity-group">
-                <legend className="jv-caption">
-                  {activityGroups.isError
-                    ? t`Grouped activities`
-                    : t`Other activities`}
-                </legend>
-                {unlistedActivities.map((activity) => (
-                  <ActivityOption
-                    key={activity.id}
-                    activity={activity}
-                    selected={selected.has(activity.id)}
-                    disabled={busy}
-                    onToggle={toggle}
-                  />
-                ))}
-              </fieldset>
+            {activityGroups.isPending && !activities.isLoading && (
+              <div role="status" aria-label={t`Loading activity groups`}>
+                <Skeleton height="1.75rem" />
+              </div>
             )}
+            {activityGroups.isError && (
+              <StatusView
+                role="alert"
+                tone="danger"
+                title={t`Activity groups didn't load`}
+                action={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => activityGroups.refetch()}
+                  >
+                    <Trans>Try again</Trans>
+                  </Button>
+                }
+              />
+            )}
+            {unlistedActivities.length > 0 &&
+              (activityGroups.data !== undefined || activityGroups.isError) && (
+                <fieldset className="jv-details__activity-group">
+                  <legend className="jv-caption">
+                    {activityGroups.isError
+                      ? t`Grouped activities`
+                      : t`Other activities`}
+                  </legend>
+                  {unlistedActivities.map((activity) => (
+                    <ActivityOption
+                      key={activity.id}
+                      activity={activity}
+                      selected={selected.has(activity.id)}
+                      disabled={busy}
+                      onToggle={toggle}
+                    />
+                  ))}
+                </fieldset>
+              )}
             {ungroupedActivities.length > 0 && (
               <fieldset className="jv-details__activity-group">
                 <legend className="jv-caption">

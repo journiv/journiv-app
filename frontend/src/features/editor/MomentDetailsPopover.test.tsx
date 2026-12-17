@@ -17,6 +17,8 @@ import {
 vi.mock("../../api/client/api", () => ({
   api: {
     moods: vi.fn(),
+    activities: vi.fn(),
+    activityGroups: vi.fn(),
     people: vi.fn(),
     userSettings: vi.fn(),
     searchTags: vi.fn(),
@@ -94,6 +96,8 @@ beforeEach(() => {
       updated_at: "",
     },
   ] as never);
+  vi.mocked(api.activities).mockResolvedValue([] as never);
+  vi.mocked(api.activityGroups).mockResolvedValue([] as never);
   vi.mocked(api.people).mockResolvedValue([
     {
       id: "person-1",
@@ -142,6 +146,64 @@ describe("formatWeatherSummary", () => {
 });
 
 describe("MomentDetailsPanel", () => {
+  it("waits for activity groups before showing unlisted activities", async () => {
+    vi.mocked(api.activities).mockResolvedValue([
+      {
+        id: "activity-reading",
+        name: "Reading",
+        group_id: "group-writing",
+        position: 0,
+      },
+    ] as never);
+    let resolveGroups!: (
+      groups: { id: string; name: string; position: number }[],
+    ) => void;
+    vi.mocked(api.activityGroups).mockReturnValue(
+      new Promise<never[]>((resolve) => {
+        resolveGroups = (groups) => resolve(groups as never);
+      }) as never,
+    );
+
+    setup({ sections: ["activities"] });
+
+    expect(
+      await screen.findByRole("status", { name: "Loading activity groups" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Other activities")).toBeNull();
+
+    resolveGroups([{ id: "group-writing", name: "Writing", position: 0 }]);
+    expect(await screen.findByRole("group", { name: "Writing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reading" })).toBeTruthy();
+  });
+
+  it("shows a retryable group error while keeping activity controls available", async () => {
+    vi.mocked(api.activities).mockResolvedValue([
+      {
+        id: "activity-reading",
+        name: "Reading",
+        group_id: "group-writing",
+        position: 0,
+      },
+    ] as never);
+    vi.mocked(api.activityGroups)
+      .mockRejectedValueOnce(new Error("private server details"))
+      .mockResolvedValue([
+        { id: "group-writing", name: "Writing", position: 0 },
+      ] as never);
+
+    setup({ sections: ["activities"] });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Activity groups didn't load");
+    expect(screen.queryByText("private server details")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reading" })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("group", { name: "Writing" })).toBeTruthy();
+    expect(api.activityGroups).toHaveBeenCalledTimes(2);
+  });
+
   it("saves the primary mood through PUT /moments/{id}", async () => {
     const { onSaved } = setup();
     await userEvent.click(await screen.findByRole("button", { name: /Happy/ }));
