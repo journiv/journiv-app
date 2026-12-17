@@ -48,8 +48,11 @@ _LEADING_BLOCK_CHARS = set("#-+>=")
 _LEADING_ORDERED_RE = re.compile(r"^(\d+)([.)])")
 
 
-# "&copy;" or "&#169;" would be read as a character reference.
-_CHARACTER_REFERENCE_RE = re.compile(r"&(?=#?[A-Za-z0-9]+;)")
+# "&copy;" or "&#169;" would be read as a character reference. Text is
+# escaped one Delta op at a time, and two ops can join into one reference
+# ("A &" + "copy; B"), so an "&" is also escaped when the op ends before
+# its possible reference does.
+_CHARACTER_REFERENCE_RE = re.compile(r"&(?=#?[A-Za-z0-9]*(?:;|$))")
 
 
 def _escape_markdown_text(text: str) -> str:
