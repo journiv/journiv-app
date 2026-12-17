@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { IntegrationAssetResponse } from "../../../api/generated/types.gen";
@@ -8,11 +9,14 @@ import type {
 } from "../../media/assetGrid.types";
 import { isPickableImmichAsset } from "./useImmichAttachments";
 
-function toGridItem(asset: IntegrationAssetResponse): AssetGridItem {
+function toGridItem(
+  asset: IntegrationAssetResponse,
+  untitled: string,
+): AssetGridItem {
   return {
     id: asset.id,
     thumbUrl: asset.thumb_url,
-    label: asset.title ?? "Immich item",
+    label: asset.title ?? untitled,
     badge: asset.type === "VIDEO" ? "video" : null,
     // Duration isn't in the normalized asset yet (gap G2). A video badge with
     // no time is still a useful "this is a clip" marker.
@@ -31,6 +35,7 @@ export function useImmichAssetSource(enabled = true): {
   source: AssetGridSource;
   resolve: (ids: string[]) => IntegrationAssetResponse[];
 } {
+  const { t } = useLingui();
   const query = useInfiniteQuery({
     ...immichAssetsInfiniteQuery(),
     enabled,
@@ -45,10 +50,12 @@ export function useImmichAssetSource(enabled = true): {
     for (const asset of assets) map.set(asset.id, asset);
     return map;
   }, [assets]);
-  const items = useMemo(
-    () => assets.filter(isPickableImmichAsset).map(toGridItem),
-    [assets],
-  );
+  const items = useMemo(() => {
+    const untitled = t`Immich item`;
+    return assets
+      .filter(isPickableImmichAsset)
+      .map((asset) => toGridItem(asset, untitled));
+  }, [assets, t]);
 
   const source = useMemo<AssetGridSource>(
     () => ({
@@ -66,14 +73,13 @@ export function useImmichAssetSource(enabled = true): {
         },
       }),
       empty: {
-        title: "Nothing in your Immich library yet",
-        description: "Add photos or videos in Immich and they’ll show up here.",
+        title: t`Nothing in your Immich library yet`,
+        description: t`Add photos or videos in Immich and they’ll show up here.`,
       },
       error: {
-        title: "Can’t reach Immich",
-        description:
-          "The connection may need reconnecting in Settings → Integrations.",
-        retryLabel: "Retry",
+        title: t`Can’t reach Immich`,
+        description: t`The connection may need reconnecting in Settings → Integrations.`,
+        retryLabel: t`Retry`,
       },
     }),
     [
@@ -84,6 +90,7 @@ export function useImmichAssetSource(enabled = true): {
       query.isError,
       query.fetchNextPage,
       query.refetch,
+      t,
     ],
   );
 

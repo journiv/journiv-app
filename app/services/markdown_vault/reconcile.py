@@ -43,6 +43,7 @@ from app.services.markdown_vault.bases import build_journiv_base
 from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.services.markdown_vault.frontmatter import JOURNIV_SCHEMA_VERSION
 from app.services.markdown_vault.path_security import (
+    MANIFEST_DIRNAME,
     TEMP_FILE_SUFFIX,
     SyncPathError,
     acquire_vault_lock,
@@ -244,10 +245,6 @@ class SyncEngine:
     def _run(self) -> None:
         try:
             self.target_dir = self._validate_and_adopt()
-            try:
-                self._vault_lock = acquire_vault_lock(self.target_dir)
-            except SyncPathError as exc:
-                raise SyncConflictError(str(exc)) from exc
             self._cleanup_stale_temp_files()
             self._check()
 
@@ -279,7 +276,9 @@ class SyncEngine:
             finished = self._finish(
                 status=JobStatus.PARTIAL if warnings else JobStatus.COMPLETED,
                 progress=100,
-                result_data=counts,
+                # Output-affecting settings can't change during a run, so this
+                # is the generation it applied (read back by settings_pending_sync).
+                result_data={**counts, "config_generation": self.target.config_generation},
                 warnings=warnings or None,
                 completed_at=now,
                 only_if_not_cancelled=True,
@@ -414,6 +413,22 @@ class SyncEngine:
             raise SyncConflictError(str(exc)) from exc
 
         ensure_directory_tree(Path(self.sync_root).resolve(), target_dir)
+        # Take the writer lock before marking the folder as this target's,
+        # and only then check the run is still live: a worker that stalled
+        # after the adoption check must not claim a folder that was cleaned
+        # up, or handed to another sync, in the meantime.
+        manifest_dir = target_dir / MANIFEST_DIRNAME
+        try:
+            if not manifest_dir.exists() and not manifest_dir.is_symlink():
+                manifest_dir.mkdir()
+            self._vault_lock = acquire_vault_lock(target_dir)
+        except (SyncPathError, OSError) as exc:
+            raise SyncConflictError(str(exc)) from exc
+        self._check()
+        try:
+            check_folder_adoption(target_dir, self.target.id)
+        except SyncPathError as exc:
+            raise SyncConflictError(str(exc)) from exc
         manifest = read_manifest(target_dir)
         if (
             manifest is None

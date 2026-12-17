@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Bold,
   CircleHelp,
@@ -35,13 +37,13 @@ import {
 } from "../../components/ui/dialog";
 import { IconButton } from "../../components/ui/icon-button";
 import { Input } from "../../components/ui/input";
-import { useCompactViewport } from "../../lib/useCompactViewport";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "../../components/ui/popover";
+import { useCompactViewport } from "../../lib/useCompactViewport";
 import { MAX_LIST_INDENT } from "./deltaProfile";
 import { validateLinkUrl } from "./linkPolicy";
 import { MarkdownHelpDialog } from "./MarkdownHelpDialog";
@@ -93,9 +95,9 @@ type EditorToolbarProps = {
 
 /** Named for what is being removed, never a bare "Delete". */
 const REMOVE_LABELS = {
-  image: "Remove photo",
-  video: "Remove video",
-  audio: "Remove audio",
+  image: msg`Remove photo`,
+  video: msg`Remove video`,
+  audio: msg`Remove audio`,
 } as const;
 
 const keepEditorSelection = (event: PointerEvent<HTMLButtonElement>) => {
@@ -112,6 +114,7 @@ export function EditorToolbar({
   details,
   onPickPrompt,
 }: EditorToolbarProps) {
+  const { t } = useLingui();
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkValue, setLinkValue] = useState("");
   const [linkError, setLinkError] = useState("");
@@ -151,11 +154,11 @@ export function EditorToolbar({
   const applyLink = () => {
     const safeUrl = validateLinkUrl(linkValue);
     if (!safeUrl) {
-      setLinkError("Use an http, https, or mailto link.");
+      setLinkError(t`Use an http, https, or mailto link.`);
       return;
     }
     if (editor.current?.setLink(safeUrl)) setLinkOpen(false);
-    else setLinkError("Select text before applying a link.");
+    else setLinkError(t`Select text before applying a link.`);
   };
 
   const removeLink = () => {
@@ -171,7 +174,7 @@ export function EditorToolbar({
   const emphasisControls = (
     <>
       <ToolbarButton
-        label="Underline"
+        label={t`Underline`}
         pressed={state.formats.underline === true}
         disabled={disabled}
         onClick={() => toggleInline("underline")}
@@ -179,7 +182,7 @@ export function EditorToolbar({
         <Underline aria-hidden="true" size={16} />
       </ToolbarButton>
       <ToolbarButton
-        label="Strike"
+        label={t`Strike`}
         pressed={state.formats.strike === true}
         disabled={disabled}
         onClick={() => toggleInline("strike")}
@@ -194,7 +197,7 @@ export function EditorToolbar({
     return (
       <ToolbarButton
         key={level}
-        label={`Heading ${level}`}
+        label={t`Heading ${level}`}
         pressed={state.formats.header === level}
         disabled={disabled}
         onClick={() => toggleLine("header", level)}
@@ -206,7 +209,7 @@ export function EditorToolbar({
 
   const orderedListControl = (
     <ToolbarButton
-      label="Ordered list"
+      label={t`Ordered list`}
       pressed={state.formats.list === "ordered"}
       disabled={disabled}
       onClick={() => toggleLine("list", "ordered")}
@@ -219,14 +222,14 @@ export function EditorToolbar({
   const nestingControls = onListLine ? (
     <>
       <ToolbarButton
-        label="Outdent list item"
+        label={t`Outdent list item`}
         disabled={disabled || indentLevel === 0}
         onClick={() => editor.current?.indent(-1)}
       >
         <IndentDecrease aria-hidden="true" size={16} />
       </ToolbarButton>
       <ToolbarButton
-        label="Indent list item"
+        label={t`Indent list item`}
         disabled={disabled || indentLevel >= MAX_LIST_INDENT}
         onClick={() => editor.current?.indent(1)}
       >
@@ -237,7 +240,7 @@ export function EditorToolbar({
 
   const blockquoteControl = (
     <ToolbarButton
-      label="Blockquote"
+      label={t`Blockquote`}
       pressed={state.formats.blockquote === true}
       disabled={disabled}
       onClick={() => toggleLine("blockquote", true)}
@@ -249,14 +252,14 @@ export function EditorToolbar({
   const historyControls = (
     <>
       <ToolbarButton
-        label="Undo"
+        label={t`Undo`}
         disabled={disabled}
         onClick={() => editor.current?.undo()}
       >
         <Undo2 aria-hidden="true" size={16} />
       </ToolbarButton>
       <ToolbarButton
-        label="Redo"
+        label={t`Redo`}
         disabled={disabled}
         onClick={() => editor.current?.redo()}
       >
@@ -266,7 +269,10 @@ export function EditorToolbar({
   );
 
   const helpControl = (
-    <ToolbarButton label="Markdown shortcuts" onClick={() => setHelpOpen(true)}>
+    <ToolbarButton
+      label={t`Markdown shortcuts`}
+      onClick={() => setHelpOpen(true)}
+    >
       <CircleHelp aria-hidden="true" size={16} />
     </ToolbarButton>
   );
@@ -282,7 +288,7 @@ export function EditorToolbar({
           className="jv-toolbar__inner"
           ref={barRef}
           role="toolbar"
-          aria-label="Editor actions"
+          aria-label={t`Editor actions`}
         >
           {(onAddMedia ||
             dictation ||
@@ -298,11 +304,11 @@ export function EditorToolbar({
               <span
                 className="jv-toolbar__group"
                 role="group"
-                aria-label="Insert"
+                aria-label={t`Insert`}
               >
                 {onAddMedia && (
                   <ToolbarButton
-                    label="Add photo, video or audio"
+                    label={t`Add photo, video or audio`}
                     disabled={disabled}
                     onClick={onAddMedia}
                   >
@@ -311,7 +317,7 @@ export function EditorToolbar({
                 )}
                 {dictation && (
                   <ToolbarButton
-                    label="Voice note"
+                    label={t`Voice note`}
                     pressed={dictation.recording}
                     disabled={disabled}
                     onClick={dictation.onToggle}
@@ -324,7 +330,7 @@ export function EditorToolbar({
                 )}
                 {onPickPrompt && (
                   <ToolbarButton
-                    label="Write from a prompt"
+                    label={t`Write from a prompt`}
                     disabled={disabled}
                     onClick={onPickPrompt}
                   >
@@ -333,7 +339,7 @@ export function EditorToolbar({
                 )}
                 {state.selectedMedia && onRemoveMedia && (
                   <ToolbarButton
-                    label={REMOVE_LABELS[state.selectedMedia]}
+                    label={t(REMOVE_LABELS[state.selectedMedia])}
                     disabled={disabled}
                     onClick={onRemoveMedia}
                   >
@@ -345,7 +351,7 @@ export function EditorToolbar({
             </>
           )}
           <ToolbarButton
-            label="Bold"
+            label={t`Bold`}
             pressed={state.formats.bold === true}
             disabled={disabled}
             onClick={() => toggleInline("bold")}
@@ -353,7 +359,7 @@ export function EditorToolbar({
             <Bold aria-hidden="true" size={16} />
           </ToolbarButton>
           <ToolbarButton
-            label="Italic"
+            label={t`Italic`}
             pressed={state.formats.italic === true}
             disabled={disabled}
             onClick={() => toggleInline("italic")}
@@ -364,7 +370,7 @@ export function EditorToolbar({
           <span className="jv-toolbar__divider" aria-hidden="true" />
           {onBar.has("headings") && headingControls}
           <ToolbarButton
-            label="Bullet list"
+            label={t`Bullet list`}
             pressed={state.formats.list === "bullet"}
             disabled={disabled}
             onClick={() => toggleLine("list", "bullet")}
@@ -373,7 +379,7 @@ export function EditorToolbar({
           </ToolbarButton>
           {onBar.has("ordered") && orderedListControl}
           <ToolbarButton
-            label="Checklist"
+            label={t`Checklist`}
             pressed={checklistActive}
             disabled={disabled}
             onClick={() => toggleLine("list", "unchecked")}
@@ -384,7 +390,7 @@ export function EditorToolbar({
           {onBar.has("blockquote") && blockquoteControl}
           <span className="jv-toolbar__divider" aria-hidden="true" />
           <ToolbarButton
-            label={linkActive ? "Edit link" : "Add link"}
+            label={linkActive ? t`Edit link` : t`Add link`}
             pressed={linkActive}
             disabled={disabled || (!linkActive && state.selectionLength === 0)}
             onClick={openLink}
@@ -398,7 +404,7 @@ export function EditorToolbar({
             /* Everything the bar could not hold, in the order it would have had. */
             <Popover>
               <PopoverTrigger
-                render={<IconButton label="More actions" />}
+                render={<IconButton label={t`More actions`} />}
                 disabled={disabled}
                 /* Same as the formatting buttons: opening this must not take the
                  writer's selection with it. */
@@ -412,12 +418,12 @@ export function EditorToolbar({
                 className="jv-toolbar__more"
               >
                 <PopoverTitle className="jv-section-title">
-                  More actions
+                  <Trans>More actions</Trans>
                 </PopoverTitle>
                 <div
                   className="jv-toolbar__more-controls"
                   role="toolbar"
-                  aria-label="More actions"
+                  aria-label={t`More actions`}
                 >
                   {!onBar.has("nesting") && nestingControls}
                   {!onBar.has("headings") && headingControls}
@@ -438,9 +444,13 @@ export function EditorToolbar({
       <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add or edit link</DialogTitle>
+            <DialogTitle>
+              <Trans>Add or edit link</Trans>
+            </DialogTitle>
             <DialogDescription>
-              Link the selected text using http, https, or mailto.
+              <Trans>
+                Link the selected text using http, https, or mailto.
+              </Trans>
             </DialogDescription>
           </DialogHeader>
           <form
@@ -449,7 +459,9 @@ export function EditorToolbar({
               applyLink();
             }}
           >
-            <label htmlFor="editor-link-url">Link URL</label>
+            <label htmlFor="editor-link-url">
+              <Trans>Link URL</Trans>
+            </label>
             <Input
               id="editor-link-url"
               value={linkValue}
@@ -470,14 +482,14 @@ export function EditorToolbar({
               {linkActive && (
                 <Button type="button" variant="ghost" onClick={removeLink}>
                   <Unlink aria-hidden="true" size={17} />
-                  Remove
+                  <Trans>Remove</Trans>
                 </Button>
               )}
               <DialogClose render={<Button variant="ghost" />}>
-                Cancel
+                <Trans>Cancel</Trans>
               </DialogClose>
               <Button type="submit" variant="default">
-                Apply
+                <Trans>Apply</Trans>
               </Button>
             </div>
           </form>

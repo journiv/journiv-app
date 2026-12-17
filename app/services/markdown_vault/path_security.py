@@ -187,6 +187,10 @@ def check_folder_adoption(target_dir: Path, target_id: UUID) -> None:
     entries = list(target_dir.iterdir())
     if not entries:
         return
+    # Only Journiv's own metadata folder, without a manifest yet: a sync
+    # that took the folder's lock but stopped before marking it.
+    if len(entries) == 1 and entries[0].name == MANIFEST_DIRNAME and _is_bare_manifest_dir(entries[0]):
+        return
 
     manifest = read_manifest(target_dir)
     if manifest is not None and manifest.target_id == str(target_id):
@@ -196,6 +200,13 @@ def check_folder_adoption(target_dir: Path, target_id: UUID) -> None:
         "That folder already contains files Journiv did not put there. "
         "Choose an empty folder, or the folder Journiv previously synced to."
     )
+
+
+def _is_bare_manifest_dir(path: Path) -> bool:
+    if path.is_symlink() or not path.is_dir():
+        return False
+    return all(child.name == WRITER_LOCK_FILENAME and child.is_file() and not child.is_symlink()
+               for child in path.iterdir())
 
 
 def write_manifest(target_dir: Path, *, target_id: UUID, schema_version: int, generated_at: str) -> None:

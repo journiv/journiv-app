@@ -1,11 +1,12 @@
+import { i18n } from "@lingui/core";
 import { ChevronLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { type CSSProperties, useId, useState } from "react";
-import { EntityGlyph } from "../../components/journiv/EntityGlyph";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
 } from "../../components/journiv/AppAdaptiveDialog";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
+import { EntityGlyph } from "../../components/journiv/EntityGlyph";
 import { Button } from "../../components/ui/button";
 import {
   Field,
@@ -330,7 +331,7 @@ function GroupForm({
                     }
                     onChange={() => setColorHex(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
@@ -362,7 +363,7 @@ function GroupForm({
                     checked={icon === key}
                     onChange={() => setIcon(key)}
                   />
-                  <span className="sr-only">{label}</span>
+                  <span className="sr-only">{i18n._(label)}</span>
                   <Icon size={17} aria-hidden="true" />
                 </label>
               ))}

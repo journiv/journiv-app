@@ -1,11 +1,14 @@
+import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { FileQuestion, ImageOff, Music, Pin, Video } from "lucide-react";
+import { useState } from "react";
 import type {
   JournalResponse,
   MomentResponse,
 } from "../../api/generated/types.gen";
 import { MomentMeta } from "../../components/journiv/MomentMeta";
+import { Badge } from "../../components/ui/badge";
+import { cx } from "../../lib/cx";
 import { formatTimeOfDay } from "../../lib/datetime";
 import {
   momentKind,
@@ -15,8 +18,6 @@ import {
   momentTitle,
   truncate,
 } from "../../lib/moment";
-import { cx } from "../../lib/cx";
-import { Badge } from "../../components/ui/badge";
 
 /**
  * One Moment in the Timeline.
@@ -50,6 +51,7 @@ export function MomentListItem({
    *  opens the reader beside the scoped list (docs/features/library.md). */
   scopeSearch?: Record<string, string>;
 }) {
+  const { t } = useLingui();
   const kind = momentKind(moment);
   const title = momentTitle(moment);
   const lead = momentLeadText(moment);
@@ -69,7 +71,7 @@ export function MomentListItem({
           </span>
           {kindLabel && <Badge variant="outline">{kindLabel}</Badge>}
           {moment.is_pinned && (
-            <Pin className="jv-moment__pin" aria-label="Pinned" size={12} />
+            <Pin className="jv-moment__pin" aria-label={t`Pinned`} size={12} />
           )}
         </span>
         {title && <span className="jv-moment-title jv-clamp-2">{title}</span>}

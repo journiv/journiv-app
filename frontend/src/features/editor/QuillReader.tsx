@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
 import {
@@ -62,6 +63,7 @@ export function QuillReader({
    */
   onImageActivate?: (src: string) => void;
 }) {
+  const { t } = useLingui();
   const plan = planReaderContent(content);
   const hostRef = useRef<HTMLDivElement>(null);
   const reported = useRef(false);
@@ -95,15 +97,19 @@ export function QuillReader({
 
     const stampImages = () => {
       for (const img of host.querySelectorAll<HTMLImageElement>("img")) {
-        if (img.dataset.jvActivatable) continue;
-        img.dataset.jvActivatable = "true";
-        img.setAttribute("role", "button");
-        img.setAttribute("tabindex", "0");
-        if (!img.hasAttribute("aria-label")) {
-          img.setAttribute(
-            "aria-label",
-            img.alt ? `View image: ${img.alt}` : "View image",
-          );
+        if (!img.dataset.jvActivatable) {
+          img.dataset.jvActivatable = "true";
+          img.setAttribute("role", "button");
+          img.setAttribute("tabindex", "0");
+          // Only a label this effect wrote is refreshed on a language change;
+          // one the document brought with it is left alone.
+          if (!img.hasAttribute("aria-label")) img.dataset.jvOwnLabel = "true";
+        }
+        if (img.dataset.jvOwnLabel) {
+          const label = img.alt ? t`View image: ${img.alt}` : t`View image`;
+          if (img.getAttribute("aria-label") !== label) {
+            img.setAttribute("aria-label", label);
+          }
         }
       }
     };
@@ -134,16 +140,22 @@ export function QuillReader({
       host.removeEventListener("click", onClick);
       host.removeEventListener("keydown", onKeyDown);
     };
-  }, [onImageActivate]);
+  }, [onImageActivate, t]);
 
   if (!plan.renderable) {
     return (
       <div className="jv-reader-content-warning" role="note">
-        <p>Some formatting or media in this entry cannot be displayed yet.</p>
+        <p>
+          <Trans>
+            Some formatting or media in this entry cannot be displayed yet.
+          </Trans>
+        </p>
         {plainText ? (
           <p className="jv-reader-plain-text">{plainText}</p>
         ) : (
-          <p>No plain-text preview is available.</p>
+          <p>
+            <Trans>No plain-text preview is available.</Trans>
+          </p>
         )}
       </div>
     );

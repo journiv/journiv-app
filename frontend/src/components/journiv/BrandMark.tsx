@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { cx } from "../../lib/cx";
 
 /**
@@ -58,7 +59,9 @@ export function BrandMark({
   return (
     <span className={cx("jv-brand-lockup", className)}>
       {mark}
-      <span className="jv-brand-lockup__text">Journiv</span>
+      <span className="jv-brand-lockup__text">
+        <Trans>Journiv</Trans>
+      </span>
     </span>
   );
 }

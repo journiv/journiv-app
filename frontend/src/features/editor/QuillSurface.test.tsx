@@ -124,7 +124,7 @@ describe("QuillSurface", () => {
     }
   });
 
-  it("hydrates the current content when its entry or placeholder changes", () => {
+  it("hydrates the current content when its entry changes, but not for a new placeholder", () => {
     const ref = createRef<QuillSurfaceHandle>();
     const view = render(
       <QuillSurface
@@ -147,6 +147,8 @@ describe("QuillSurface", () => {
       ops: [{ insert: "Second entry\n" }],
     });
 
+    // A translated placeholder arriving later must not rebuild the editor,
+    // which would reload the starting content over what the writer typed.
     view.rerender(
       <QuillSurface
         ref={ref}
@@ -156,8 +158,13 @@ describe("QuillSurface", () => {
       />,
     );
     expect(ref.current?.getContents()).toEqual({
-      ops: [{ insert: "Replacement draft\n" }],
+      ops: [{ insert: "Second entry\n" }],
     });
+    expect(
+      view.container
+        .querySelector(".ql-editor")
+        ?.getAttribute("data-placeholder"),
+    ).toBe("Continue writing…");
   });
 
   it("round-trips inline media without gaining newlines, unlike flutter_quill", () => {

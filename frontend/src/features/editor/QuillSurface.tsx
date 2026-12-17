@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import Quill, { Delta, type Range } from "quill";
 import "quill/dist/quill.core.css";
 import {
@@ -12,6 +15,7 @@ import { mediaPath } from "../../lib/mediaUrl";
 import {
   cloneDelta,
   INLINE_MEDIA_KINDS,
+  type InlineMediaKind,
   inlineMediaPaths,
   isQuillDocumentDelta,
   isReaderDocumentDelta,
@@ -19,7 +23,6 @@ import {
   MAX_LIST_INDENT,
   stripOrphanIndent,
   stripUploadPlaceholders,
-  type InlineMediaKind,
 } from "./deltaProfile";
 import { durableMediaId } from "./draftCanonical";
 import { installMarkdownShortcuts } from "./markdownShortcuts";
@@ -312,6 +315,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
     },
     forwardedRef,
   ) {
+    const { t } = useLingui();
     const hostRef = useRef<HTMLDivElement>(null);
     const quillRef = useRef<Quill | null>(null);
     const lastRangeRef = useRef<Range | null>(null);
@@ -319,7 +323,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
     const composingRef = useRef(false);
     const emitStateRef = useRef<((range: Range | null) => void) | null>(null);
     // Content changes alone must not discard unsaved edits, but a deliberate
-    // surface reinitialization (new entry or placeholder) must use its latest
+    // surface reinitialization (a new entry) must use its latest
     // content rather than the component's mount-time value. Held by reference
     // and copied only where it is read — deep-cloning it on every render meant
     // a full JSON round-trip of the document on every keystroke.
@@ -329,6 +333,11 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
     readOnlyRef.current = readOnly;
     const ariaLabelRef = useRef(ariaLabel);
     ariaLabelRef.current = ariaLabel;
+    // Read when the editor is built, then kept current by its own effect:
+    // a placeholder change (a translation arriving) must not rebuild Quill,
+    // which would reload the starting content and drop the undo history.
+    const placeholderRef = useRef(placeholder);
+    placeholderRef.current = placeholder;
     const initialFormatsRef = useRef(formats ?? JOURNIV_DELTA_FORMATS);
     // A surface validates against its own profile. A text-only surface must
     // still refuse embeds; one configured with media formats accepts them.
@@ -756,15 +765,19 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
           // initial document load and leave the entry empty.
           history: { userOnly: true },
         },
-        placeholder,
+        placeholder: placeholderRef.current,
         readOnly: readOnlyRef.current,
       });
       quillRef.current = quill;
       quill.root.dataset.editorIdentity = editorId;
       quill.root.setAttribute(
         "aria-label",
+        // Not `t`: this effect builds the editor, and must not re-run when the
+        // language changes. The effect below keeps the label current.
         ariaLabelRef.current ??
-          (readOnlyRef.current ? "Entry content" : "Entry body"),
+          (readOnlyRef.current
+            ? i18n._(msg`Entry content`)
+            : i18n._(msg`Entry body`)),
       );
       quill.root.setAttribute(
         "spellcheck",
@@ -1075,7 +1088,14 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         releaseAllPlaceholders();
         host.replaceChildren();
       };
-    }, [editorId, placeholder]);
+    }, [editorId]);
+
+    useEffect(() => {
+      const root = quillRef.current?.root;
+      if (!root) return;
+      if (placeholder) root.dataset.placeholder = placeholder;
+      else delete root.dataset.placeholder;
+    }, [placeholder]);
 
     useEffect(() => {
       const root = quillRef.current?.root;
@@ -1084,7 +1104,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
       root.setAttribute("aria-readonly", String(readOnly));
       root.setAttribute(
         "aria-label",
-        ariaLabel ?? (readOnly ? "Entry content" : "Entry body"),
+        ariaLabel ?? (readOnly ? t`Entry content` : t`Entry body`),
       );
       root.setAttribute("spellcheck", readOnly ? "false" : "true");
       if (readOnly) {
@@ -1096,7 +1116,7 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         root.setAttribute("role", "textbox");
         root.setAttribute("aria-multiline", "true");
       }
-    }, [ariaLabel, readOnly]);
+    }, [ariaLabel, readOnly, t]);
 
     return (
       <div

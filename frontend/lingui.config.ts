@@ -11,7 +11,7 @@ export default defineConfig({
   // "pseudo" is a development-only locale that accents, brackets and
   // lengthens every marked string, so text that was never marked stands out
   // and layouts get tested with longer words.
-  locales: ["en", "pseudo"],
+  locales: ["en", "de", "pseudo"],
   pseudoLocale: { locale: "pseudo", prepend: "[", append: "]", extend: 0.3 },
   // A string a language hasn't translated yet shows in English.
   fallbackLocales: { default: "en" },

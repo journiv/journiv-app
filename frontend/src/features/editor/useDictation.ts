@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   type RefObject,
@@ -221,7 +223,7 @@ export function useDictation({
             .deleteSession(session.id)
             .catch(() => undefined);
         }
-        setNotice("Nothing was recorded.");
+        setNotice(i18n._(msg`Nothing was recorded.`));
         return;
       }
 
@@ -255,18 +257,24 @@ export function useDictation({
       }
       if (!file) {
         setNotice(
-          "The full voice note couldn’t be read. Try recovering the copy shown below.",
+          i18n._(
+            msg`The full voice note couldn’t be read. Try recovering the copy shown below.`,
+          ),
         );
         await refreshStaged();
         return;
       }
       if (audio.endedBecause === "limit") {
         setNotice(
-          "Recording stopped at the largest size this server accepts. It’s being added to this moment.",
+          i18n._(
+            msg`Recording stopped at the largest size this server accepts. It’s being added to this moment.`,
+          ),
         );
       } else if (audio.endedBecause === "interrupted") {
         setNotice(
-          "Recording was interrupted. What was captured is being added to this moment.",
+          i18n._(
+            msg`Recording was interrupted. What was captured is being added to this moment.`,
+          ),
         );
       }
       await attach(file, { sessionId, anchor: session.anchor });
@@ -374,7 +382,7 @@ export function useDictation({
           .assemble(stored)
           .catch(() => null);
         if (!file) {
-          setNotice("That recording couldn’t be read back.");
+          setNotice(i18n._(msg`That recording couldn’t be read back.`));
           await refreshStaged();
           return false;
         }

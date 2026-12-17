@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
@@ -277,7 +279,7 @@ export function useMediaAttachments({
             (item) => !queued.some((q) => q.uploadId === item.uploadId),
           ),
         );
-        setError("Could not add that media. Try again.");
+        setError(i18n._(msg`Could not add that media. Try again.`));
       }
     },
     [
