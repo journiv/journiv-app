@@ -165,9 +165,13 @@ export function UsersPage() {
         user.is_active ? "active" : "inactive",
         user.login_type,
         ...(user.linked_providers ?? []),
+        // What the table shows, so a search in the interface language works.
+        user.role === "admin" ? t`Administrator` : t`User`,
+        user.is_active ? t`Active` : t`Inactive`,
+        authLabel(user),
       ].some((value) => value.toLowerCase().includes(needle)),
     );
-  }, [search, usersQuery.data]);
+  }, [search, usersQuery.data, t]);
 
   const activeAdminCount = useMemo(
     () =>

@@ -1,4 +1,5 @@
-import { plural } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { Button } from "../../../components/ui/button";
@@ -23,15 +24,35 @@ import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
 
+type ImportNote = { notes: MessageDescriptor[] };
+
+function importNoteText(
+  { notes }: ImportNote,
+  t: (descriptor: MessageDescriptor) => string,
+): string {
+  if (!notes.length) return t(msg`Theme applied.`);
+  const skipped = notes.map((note) => t(note)).join(" ");
+  return plural(notes.length, {
+    one: `Applied. # declaration skipped: ${skipped}`,
+    other: `Applied. # declarations skipped: ${skipped}`,
+  });
+}
+
 export function PersonalizeSection() {
   const { t } = useLingui();
   const p = usePersonalization();
   const accentId = useId();
   const [accentText, setAccentText] = useState(p.theme.light.brand ?? "");
-  const [accentError, setAccentError] = useState<string | null>(null);
+  // Feedback is kept as messages and translated when rendered, so it follows
+  // a language switch while it is on screen.
+  const [accentError, setAccentError] = useState<MessageDescriptor | null>(
+    null,
+  );
   const [importText, setImportText] = useState("");
-  const [importNote, setImportNote] = useState<string | null>(null);
-  const [importError, setImportError] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<ImportNote | null>(null);
+  const [importError, setImportError] = useState<MessageDescriptor | null>(
+    null,
+  );
 
   useEffect(() => {
     setAccentText(p.theme.light.brand ?? "");
@@ -46,19 +67,12 @@ export function PersonalizeSection() {
     try {
       const { light, dark, notes } = parseThemeCss(importText);
       p.importTheme({ light, dark });
-      setImportNote(
-        notes.length
-          ? plural(notes.length, {
-              one: `Applied. # declaration skipped: ${notes.join(" ")}`,
-              other: `Applied. # declarations skipped: ${notes.join(" ")}`,
-            })
-          : t`Theme applied.`,
-      );
+      setImportNote({ notes });
     } catch (err) {
       setImportError(
         err instanceof ThemeParseError
-          ? err.message
-          : t`That theme couldn’t be read.`,
+          ? err.description
+          : msg`That theme couldn’t be read.`,
       );
     }
   };
@@ -76,13 +90,13 @@ export function PersonalizeSection() {
         <div className="jv-personalize__swatches">
           {ACCENT_PRESETS.map((preset) => (
             <button
-              key={preset.label}
+              key={preset.light.brand}
               type="button"
               className="jv-personalize__swatch"
               style={
                 { "--entity-accent": accentSwatch(preset) } as CSSProperties
               }
-              aria-label={preset.label}
+              aria-label={t(preset.label)}
               aria-pressed={isAccentActive(p.theme, preset)}
               onClick={() => {
                 setAccentError(null);
@@ -101,7 +115,7 @@ export function PersonalizeSection() {
           onBlur={() => {
             const value = accentText.trim();
             if (!value) {
-              setAccentError(t`Enter an accent colour.`);
+              setAccentError(msg`Enter an accent colour.`);
               return;
             }
             // A colour we cannot measure is refused rather than applied: this
@@ -110,13 +124,13 @@ export function PersonalizeSection() {
             setAccentError(
               p.setAccent(value)
                 ? null
-                : t`Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6.`,
+                : msg`Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6.`,
             );
           }}
         />
         {accentError && (
           <p className="jv-settings__alert" role="alert">
-            {accentError}
+            {t(accentError)}
           </p>
         )}
       </SettingsRow>
@@ -204,10 +218,12 @@ export function PersonalizeSection() {
         </div>
         {importError && (
           <p className="jv-settings__alert" role="alert">
-            {importError}
+            {t(importError)}
           </p>
         )}
-        {importNote && <p className="jv-caption">{importNote}</p>}
+        {importNote && (
+          <p className="jv-caption">{importNoteText(importNote, t)}</p>
+        )}
       </SettingsRow>
 
       <SettingsRow

@@ -55,11 +55,9 @@ msgid "{0, plural, one {About # second left before this server’s upload limit.
 msgstr "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
 
 #. placeholder {0}: notes.length
-#. placeholder {1}: notes.join(" ")
-#. placeholder {2}: notes.join(" ")
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "{0, plural, one {Applied. # declaration skipped: {1}} other {Applied. # declarations skipped: {2}}}"
-msgstr "{0, plural, one {Applied. # declaration skipped: {1}} other {Applied. # declarations skipped: {2}}}"
+msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
+msgstr "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 
 #. placeholder {0}: tracked.data.processed_items
 #. placeholder {1}: formatNumber(tracked.data.processed_items)
@@ -660,6 +658,7 @@ msgstr "Already have an account? <0>Return to sign in</0>"
 msgid "Already have an account? <0>Sign in</0>"
 msgstr "Already have an account? <0>Sign in</0>"
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Amber"
 msgstr "Amber"
@@ -1648,6 +1647,10 @@ msgstr "Drafts kept only in this browser may be missing from this list."
 msgid "Drop a file here or <0>browse</0>"
 msgstr "Drop a file here or <0>browse</0>"
 
+#: src/features/theme/parseThemeCss.ts
+msgid "Dropped --{name}: unsupported value."
+msgstr "Dropped --{name}: unsupported value."
+
 #: src/lib/journalIcons.ts
 msgid "Dumbbell"
 msgstr "Dumbbell"
@@ -2000,6 +2003,7 @@ msgstr "Graduation cap"
 msgid "Gray"
 msgstr "Gray"
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Green"
 msgstr "Green"
@@ -2052,6 +2056,18 @@ msgstr "How you appear in Journiv, and the timezone new moments are stamped with
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Icon"
 msgstr "Icon"
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored --{name}: set fonts with the font pickers."
+msgstr "Ignored --{name}: set fonts with the font pickers."
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored partial --brand pair in dark mode."
+msgstr "Ignored partial --brand pair in dark mode."
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored partial --brand pair in light mode."
+msgstr "Ignored partial --brand pair in light mode."
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -2196,6 +2212,7 @@ msgstr "Indent list item"
 msgid "Independent files — editing or deleting one in the vault never touches Journiv’s media."
 msgstr "Independent files — editing or deleting one in the vault never touches Journiv’s media."
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Indigo"
 msgstr "Indigo"
@@ -2335,6 +2352,10 @@ msgstr "Journiv archive"
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Journiv archive (.zip)"
 msgstr "Journiv archive (.zip)"
+
+#: src/features/theme/accent.ts
+msgid "Journiv blue"
+msgstr "Journiv blue"
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
@@ -3109,6 +3130,10 @@ msgstr "No places matched “{0}”."
 msgid "No plain-text preview is available."
 msgstr "No plain-text preview is available."
 
+#: src/features/theme/parseThemeCss.ts
+msgid "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block."
+msgstr "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block."
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "No tier reported"
 msgstr "No tier reported"
@@ -3789,6 +3814,7 @@ msgstr "Roomy — rounder, more padding"
 msgid "Roomy rounds the corner radius a little further and gives text inputs, textareas and selects more breathing room."
 msgstr "Roomy rounds the corner radius a little further and gives text inputs, textareas and selects more breathing room."
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Rose"
 msgstr "Rose"
@@ -4029,6 +4055,7 @@ msgstr "Size"
 msgid "Sky blue"
 msgstr "Sky blue"
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Slate"
 msgstr "Slate"
@@ -4235,6 +4262,7 @@ msgstr "Tags"
 msgid "Target"
 msgstr "Target"
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Teal"
 msgstr "Teal"
@@ -4974,6 +5002,7 @@ msgstr "View update"
 msgid "Views"
 msgstr "Views"
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Violet"
 msgstr "Violet"

@@ -55,10 +55,8 @@ msgid "{0, plural, one {About # second left before this server’s upload limit.
 msgstr ""
 
 #. placeholder {0}: notes.length
-#. placeholder {1}: notes.join(" ")
-#. placeholder {2}: notes.join(" ")
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "{0, plural, one {Applied. # declaration skipped: {1}} other {Applied. # declarations skipped: {2}}}"
+msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 msgstr ""
 
 #. placeholder {0}: tracked.data.processed_items
@@ -660,6 +658,7 @@ msgstr ""
 msgid "Already have an account? <0>Sign in</0>"
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Amber"
 msgstr ""
@@ -1648,6 +1647,10 @@ msgstr ""
 msgid "Drop a file here or <0>browse</0>"
 msgstr ""
 
+#: src/features/theme/parseThemeCss.ts
+msgid "Dropped --{name}: unsupported value."
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Dumbbell"
 msgstr ""
@@ -2000,6 +2003,7 @@ msgstr ""
 msgid "Gray"
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Green"
 msgstr ""
@@ -2051,6 +2055,18 @@ msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Icon"
+msgstr ""
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored --{name}: set fonts with the font pickers."
+msgstr ""
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored partial --brand pair in dark mode."
+msgstr ""
+
+#: src/features/theme/parseThemeCss.ts
+msgid "Ignored partial --brand pair in light mode."
 msgstr ""
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
@@ -2196,6 +2212,7 @@ msgstr ""
 msgid "Independent files — editing or deleting one in the vault never touches Journiv’s media."
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Indigo"
 msgstr ""
@@ -2334,6 +2351,10 @@ msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Journiv archive (.zip)"
+msgstr ""
+
+#: src/features/theme/accent.ts
+msgid "Journiv blue"
 msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
@@ -3109,6 +3130,10 @@ msgstr ""
 msgid "No plain-text preview is available."
 msgstr ""
 
+#: src/features/theme/parseThemeCss.ts
+msgid "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block."
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "No tier reported"
 msgstr ""
@@ -3789,6 +3814,7 @@ msgstr ""
 msgid "Roomy rounds the corner radius a little further and gives text inputs, textareas and selects more breathing room."
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Rose"
 msgstr ""
@@ -4029,6 +4055,7 @@ msgstr ""
 msgid "Sky blue"
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Slate"
 msgstr ""
@@ -4235,6 +4262,7 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Teal"
 msgstr ""
@@ -4974,6 +5002,7 @@ msgstr ""
 msgid "Views"
 msgstr ""
 
+#: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Violet"
 msgstr ""
