@@ -488,7 +488,7 @@ export function UsersPage() {
                           </TableCell>
                           <TableCell className="jv-users-table__actions">
                             <AppAdaptiveMenu
-                              label={`${user.name} actions`}
+                              label={t`Actions for ${user.name}`}
                               align="end"
                               actions={[
                                 {

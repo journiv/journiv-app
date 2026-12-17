@@ -467,6 +467,11 @@ msgstr "Konten mit Rolle, Status und letzter Aktivität; jede Zeile enthält auc
 msgid "Actions"
 msgstr "Aktionen"
 
+#. placeholder {0}: user.name
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Actions for {0}"
+msgstr "Aktionen für {0}"
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Activate"
 msgstr "Aktivieren"

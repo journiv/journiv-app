@@ -467,6 +467,11 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
+#. placeholder {0}: user.name
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Actions for {0}"
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Activate"
 msgstr ""

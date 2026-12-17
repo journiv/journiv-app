@@ -467,6 +467,11 @@ msgstr "Accounts with their role, status and last activity; each row also carrie
 msgid "Actions"
 msgstr "Actions"
 
+#. placeholder {0}: user.name
+#: src/features/settings/admin/UsersPage.tsx
+msgid "Actions for {0}"
+msgstr "Actions for {0}"
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Activate"
 msgstr "Activate"
