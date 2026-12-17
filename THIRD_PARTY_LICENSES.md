@@ -36,10 +36,43 @@ Journiv’s original source code is licensed separately under the
 | python-dateutil           | BSD-2-Clause    | [https://github.com/dateutil/dateutil](https://github.com/dateutil/dateutil)                             |
 | psutil                    | BSD-3-Clause    | [https://github.com/giampaolo/psutil](https://github.com/giampaolo/psutil)                               |
 | gunicorn                  | MIT             | [https://github.com/benoitc/gunicorn](https://github.com/benoitc/gunicorn)                               |
+| pillow-heif               | BSD-3-Clause (binary wheels: GPL-2.0, see below) | [https://github.com/bigcat88/pillow_heif](https://github.com/bigcat88/pillow_heif) |
+
+### pillow-heif binary wheels
+
+The pillow-heif wheels installed in the Docker image bundle these libraries, which are loaded by the
+Journiv process to read HEIC/HEIF photos. pillow-heif states that its binary wheels are licensed
+**GPL-2.0** because of them.
+
+| Library  | License  | Source                                                                         |
+| -------- | -------- | ------------------------------------------------------------------------------ |
+| libheif  | LGPL-3.0 | [https://github.com/strukturag/libheif](https://github.com/strukturag/libheif) |
+| libde265 | LGPL-3.0 | [https://github.com/strukturag/libde265](https://github.com/strukturag/libde265) |
+| x265     | GPL-2.0  | [https://github.com/Multicorewareinc/x265](https://github.com/Multicorewareinc/x265) |
+
+The full list, with the exact versions, is in the image at
+`/opt/venv/lib/python3.12/site-packages/pillow_heif-*.dist-info/licenses/LICENSES_bundled.txt`.
+
+---
+
+## System packages in the Docker image
+
+The Docker image is based on Debian 13 (trixie) and installs its system packages, including FFmpeg,
+from Debian. Each package keeps its own license; its copyright file is in the image at
+`/usr/share/doc/<package>/copyright`, and the license texts are in `/usr/share/common-licenses/`.
+Debian publishes the source of every package at
+[https://sources.debian.org](https://sources.debian.org) and
+[https://snapshot.debian.org](https://snapshot.debian.org).
 
 > **FFmpeg Notice:**
-> The included FFmpeg binary (installed via Alpine `apk add ffmpeg`) is distributed under the **LGPL 2.1** license.
-> The build configuration has been verified to exclude `--enable-gpl` and `--enable-nonfree` flags.
+> The image includes Debian's `ffmpeg` package (version 7.1 in Debian 13), which is built with
+> `--enable-gpl` and is distributed under the **GNU General Public License, version 2 or later**.
+> It is not built with `--enable-nonfree`. Journiv runs the `ffmpeg` and `ffprobe` programs as
+> separate processes to read media details, make video thumbnails, convert audio and draw audio
+> waveforms; it does not link to FFmpeg's libraries. FFmpeg's source is available from Debian at
+> [https://sources.debian.org/src/ffmpeg/](https://sources.debian.org/src/ffmpeg/), and upstream at
+> [https://ffmpeg.org](https://ffmpeg.org). The build's options and license are printed in the
+> image build log (`ffmpeg -L`), and can be checked with `ffmpeg -L` inside a running container.
 
 ---
 
