@@ -36,32 +36,25 @@ Journiv’s original source code is licensed separately under the
 | python-dateutil           | BSD-2-Clause    | [https://github.com/dateutil/dateutil](https://github.com/dateutil/dateutil)                             |
 | psutil                    | BSD-3-Clause    | [https://github.com/giampaolo/psutil](https://github.com/giampaolo/psutil)                               |
 | gunicorn                  | MIT             | [https://github.com/benoitc/gunicorn](https://github.com/benoitc/gunicorn)                               |
-| pillow-heif               | BSD-3-Clause (binary wheels: GPL-2.0, see below) | [https://github.com/bigcat88/pillow_heif](https://github.com/bigcat88/pillow_heif) |
+| pillow-heif               | BSD-3-Clause    | [https://github.com/bigcat88/pillow_heif](https://github.com/bigcat88/pillow_heif)                       |
 
-### pillow-heif binary wheels
+### pillow-heif
 
-The pillow-heif wheels installed in the Docker image bundle these libraries, which are loaded by the
-Journiv process to read HEIC/HEIF photos. pillow-heif states that its binary wheels are licensed
-**GPL-2.0** because of them.
-
-| Library  | License  | Source                                                                         |
-| -------- | -------- | ------------------------------------------------------------------------------ |
-| libheif  | LGPL-3.0 | [https://github.com/strukturag/libheif](https://github.com/strukturag/libheif) |
-| libde265 | LGPL-3.0 | [https://github.com/strukturag/libde265](https://github.com/strukturag/libde265) |
-| x265     | GPL-2.0  | [https://github.com/Multicorewareinc/x265](https://github.com/Multicorewareinc/x265) |
-
-The full list, with the exact versions, is in the image at
-`/opt/venv/lib/python3.12/site-packages/pillow_heif-*.dist-info/licenses/LICENSES_bundled.txt`.
+The Docker image builds pillow-heif (BSD-3-Clause) from source against Debian's `libheif1`, instead
+of installing its prebuilt wheels. The prebuilt wheels bundle the x265 encoder (GPL-2.0). Journiv
+only reads HEIC/HEIF photos, which Debian's libheif decodes with libde265. Both are LGPL-3.0, and
+both are loaded as separate shared libraries that can be replaced. The image build fails if
+pillow-heif reports x265 or the venv contains it.
 
 ---
 
 ## System packages in the Docker image
 
-The Docker image is based on Debian 13 (trixie) and installs its system packages, including FFmpeg,
-from Debian. Each package keeps its own license; its copyright file is in the image at
-`/usr/share/doc/<package>/copyright`, and the license texts are in `/usr/share/common-licenses/`.
-Debian publishes the source of every package at
-[https://sources.debian.org](https://sources.debian.org) and
+The Docker image is based on Debian 13 (trixie) and installs its system packages from Debian,
+including FFmpeg, libheif (with its libde265 and dav1d decoder plugins) and libde265. Each package
+keeps its own license. Its copyright file is in the image at `/usr/share/doc/<package>/copyright`,
+and the license texts are in `/usr/share/common-licenses/`. Debian publishes the source of every
+package version at [https://sources.debian.org](https://sources.debian.org) and
 [https://snapshot.debian.org](https://snapshot.debian.org).
 
 > **FFmpeg Notice:**
@@ -69,10 +62,17 @@ Debian publishes the source of every package at
 > `--enable-gpl` and is distributed under the **GNU General Public License, version 2 or later**.
 > It is not built with `--enable-nonfree`. Journiv runs the `ffmpeg` and `ffprobe` programs as
 > separate processes to read media details, make video thumbnails, convert audio and draw audio
-> waveforms; it does not link to FFmpeg's libraries. FFmpeg's source is available from Debian at
-> [https://sources.debian.org/src/ffmpeg/](https://sources.debian.org/src/ffmpeg/), and upstream at
-> [https://ffmpeg.org](https://ffmpeg.org). The build's options and license are printed in the
-> image build log (`ffmpeg -L`), and can be checked with `ffmpeg -L` inside a running container.
+> waveforms. It does not link to FFmpeg's libraries. The build's options and license are printed in
+> the image build log, and can be checked with `ffmpeg -L` inside a running container.
+
+### Written offer for source code
+
+For at least three years after we distribute a version of the Journiv Docker image, we will give
+anyone who asks the complete corresponding source code of the GPL and LGPL software in that version
+of the image, including FFmpeg and the libraries it uses, for no more than the cost of providing it.
+Ask by opening an issue at [https://github.com/journiv/journiv-app/issues](https://github.com/journiv/journiv-app/issues),
+and say which image version you have (its tag or digest). The list of packages and their exact
+versions in an image can be printed with `dpkg-query -W` inside a container.
 
 ---
 
