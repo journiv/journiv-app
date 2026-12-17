@@ -80,7 +80,7 @@ Before you begin, ensure you have:
    uv sync --group dev
 
    # Set up environment
-   cp .env.template .env
+   cp env.template .env
    # Edit .env with your settings
 
    # Run migrations
