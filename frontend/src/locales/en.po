@@ -170,6 +170,10 @@ msgid "Activity"
 msgstr "Activity"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activity groups didn't load"
+msgstr "Activity groups didn't load"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
 msgstr "Add"
 
@@ -1174,6 +1178,10 @@ msgstr "Load more"
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
 msgstr "Loading Activities…"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Loading activity groups"
+msgstr "Loading activity groups"
 
 #: src/features/shell/Workspace.tsx
 msgid "Loading calendar…"
