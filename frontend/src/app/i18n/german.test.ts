@@ -24,6 +24,13 @@ describe("German", () => {
     expect(i18n._(msg`Sign in`)).toBe("Anmelden");
     // Settings (src/features/settings/settingsNav.ts)
     expect(i18n._(msg`Theme & time`)).toBe("Design & Zeit");
+    // Library, Prompts and the Map (src/features/library, prompts, atlas)
+    expect(i18n._(msg`Add mood to group`)).toBe(
+      "Stimmung zur Gruppe hinzufügen",
+    );
+    expect(i18n._(msg`Map is part of Journiv Plus`)).toBe(
+      "Die Karte gehört zu Journiv Plus",
+    );
     expect(formatLocale()).toBe("de");
     expect(weekdayLabels()[0]).toMatch(/^So/);
     expect(monthNames()[0]).toBe("Januar");

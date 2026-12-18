@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { MapPinned } from "lucide-react";
 import * as maplibregl from "maplibre-gl";
 import { useEffect } from "react";
@@ -33,6 +34,7 @@ export function AtlasMiniMap({
   lng: number;
   label: string;
 }) {
+  const { t } = useLingui();
   const { styleUrl, onStyleLoad } = useAtlasBasemap();
   return (
     <MapGL
@@ -46,7 +48,7 @@ export function AtlasMiniMap({
         <div className="jv-atlas__status">
           <StatusView
             icon={<MapPinned size={20} />}
-            title="This browser can’t draw the map"
+            title={t`This browser can’t draw the map`}
           />
         </div>
       }

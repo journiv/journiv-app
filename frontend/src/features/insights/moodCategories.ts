@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 /**
  * Mood insight charts group logs by the backend's three mood *categories*, not
  * by a mood's identity colour (mood colours are identity, not valence —
@@ -16,11 +19,11 @@ export const MOOD_CATEGORY_ORDER: readonly MoodCategory[] = [
 
 export const MOOD_CATEGORY_META: Record<
   MoodCategory,
-  { label: string; cssVar: string }
+  { label: MessageDescriptor; cssVar: string }
 > = {
-  positive: { label: "Positive", cssVar: "var(--success)" },
-  neutral: { label: "Neutral", cssVar: "var(--muted-foreground)" },
-  negative: { label: "Negative", cssVar: "var(--destructive)" },
+  positive: { label: msg`Positive`, cssVar: "var(--success)" },
+  neutral: { label: msg`Neutral`, cssVar: "var(--muted-foreground)" },
+  negative: { label: msg`Negative`, cssVar: "var(--destructive)" },
 };
 
 /** A backend category string that is not one of the three known ones still gets
@@ -29,10 +32,12 @@ export function moodCategoryMeta(category: string): {
   label: string;
   cssVar: string;
 } {
-  return (
-    MOOD_CATEGORY_META[category as MoodCategory] ?? {
-      label: category ? category[0].toUpperCase() + category.slice(1) : "Other",
-      cssVar: "var(--muted-foreground)",
-    }
-  );
+  const known = MOOD_CATEGORY_META[category as MoodCategory];
+  if (known) return { label: i18n._(known.label), cssVar: known.cssVar };
+  return {
+    label: category
+      ? category[0].toUpperCase() + category.slice(1)
+      : i18n._(msg`Other`),
+    cssVar: "var(--muted-foreground)",
+  };
 }

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Tabs,
   TabsContent,
@@ -7,7 +8,7 @@ import {
 import { JournalsTab } from "./JournalsTab";
 import { MoodTab } from "./MoodTab";
 import { OverviewTab } from "./OverviewTab";
-import { PeriodControl, type InsightsPeriod } from "./PeriodControl";
+import { type InsightsPeriod, PeriodControl } from "./PeriodControl";
 
 export type InsightsTab = "overview" | "mood" | "journals";
 
@@ -37,19 +38,28 @@ export function InsightsTabs({
   moodStart: string;
   moodEnd: string;
 }) {
+  const { t } = useLingui();
   return (
     <Tabs
       value={tab}
       onValueChange={(value) => onTabChange(value as InsightsTab)}
     >
       <div className="jv-insights__tabbar">
-        <TabsList aria-label="Insights sections">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="mood">Mood</TabsTrigger>
-          <TabsTrigger value="journals">Journals</TabsTrigger>
+        <TabsList aria-label={t`Insights sections`}>
+          <TabsTrigger value="overview">
+            <Trans>Overview</Trans>
+          </TabsTrigger>
+          <TabsTrigger value="mood">
+            <Trans>Mood</Trans>
+          </TabsTrigger>
+          <TabsTrigger value="journals">
+            <Trans>Journals</Trans>
+          </TabsTrigger>
         </TabsList>
         {tab === "journals" ? (
-          <p className="jv-caption jv-insights__all-time">All time</p>
+          <p className="jv-caption jv-insights__all-time">
+            <Trans>All time</Trans>
+          </p>
         ) : (
           <PeriodControl value={period} onChange={onPeriodChange} />
         )}

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import {
@@ -44,6 +45,7 @@ function isNotFound(error: unknown): boolean {
  *  location hierarchy and date range, then a chronological (newest first) list
  *  of its Moments. Each row links into the ordinary Reader. */
 export function AtlasPlaceDetailPage() {
+  const { t } = useLingui();
   const { placeKey } = useParams({ strict: false }) as { placeKey: string };
   const search = useSearch({ strict: false }) as AtlasScopeSearch;
   const shell = useShell();
@@ -95,22 +97,22 @@ export function AtlasPlaceDetailPage() {
       className="jv-atlas-link jv-atlas-detail__back"
     >
       <ArrowLeft aria-hidden="true" size={15} />
-      Places
+      <Trans>Places</Trans>
     </Link>
   );
 
   const frame = (body: React.ReactNode) => (
-    <main className="jv-atlas jv-atlas-detail" aria-label="Place">
+    <main className="jv-atlas jv-atlas-detail" aria-label={t`Place`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
         title={
           <span className="jv-label jv-truncate">
-            {place ? placeTitle(place) : "Place"}
+            {place ? placeTitle(place) : t`Place`}
           </span>
         }
       />
@@ -147,8 +149,8 @@ export function AtlasPlaceDetailPage() {
       return frame(
         <StatusView
           icon={<MapPinned size={20} />}
-          title="This place is unavailable"
-          description="The Plus license for this instance is inactive or could not be verified."
+          title={t`This place is unavailable`}
+          description={t`The Plus license for this instance is inactive or could not be verified.`}
         />,
       );
     }
@@ -157,15 +159,15 @@ export function AtlasPlaceDetailPage() {
         <StatusView
           role="alert"
           icon={<Compass size={20} />}
-          title="Too many moments to open this place"
-          description="Go back to Places and choose a journal or a shorter date range."
+          title={t`Too many moments to open this place`}
+          description={t`Go back to Places and choose a journal or a shorter date range.`}
           action={
             <Link
               to="/atlas"
               search={{ tab: "places", ...search }}
               className="jv-atlas-link"
             >
-              Back to Places
+              <Trans>Back to Places</Trans>
             </Link>
           }
         />,
@@ -184,13 +186,13 @@ export function AtlasPlaceDetailPage() {
         tone={isNotFound(query.error) ? "neutral" : "danger"}
         title={
           isNotFound(query.error)
-            ? "That place isn’t here"
-            : "This place could not be loaded"
+            ? t`That place isn’t here`
+            : t`This place could not be loaded`
         }
         description={
           isNotFound(query.error)
-            ? "It may have changed since this link was made, or the filters don’t match."
-            : "Check your connection and try again."
+            ? t`It may have changed since this link was made, or the filters don’t match.`
+            : t`Check your connection and try again.`
         }
         action={
           isNotFound(query.error) ? (
@@ -199,11 +201,11 @@ export function AtlasPlaceDetailPage() {
               search={{ tab: "places", ...search }}
               className="jv-atlas-link"
             >
-              Back to Places
+              <Trans>Back to Places</Trans>
             </Link>
           ) : (
             <Button variant="secondary" onClick={() => query.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           )
         }
@@ -223,7 +225,7 @@ export function AtlasPlaceDetailPage() {
           <AtlasMiniMap
             lat={place.centroid_lat}
             lng={place.centroid_lng}
-            label={`Map of ${placeTitle(place)}`}
+            label={t`Map of ${placeTitle(place)}`}
           />
         </Suspense>
       </div>
@@ -279,7 +281,7 @@ export function AtlasPlaceDetailPage() {
                   </span>
                 ) : (
                   <span className="jv-atlas-detail__lead jv-caption">
-                    No writing yet
+                    <Trans>No writing yet</Trans>
                   </span>
                 )}
               </span>
@@ -291,7 +293,9 @@ export function AtlasPlaceDetailPage() {
       {query.hasNextPage && (
         <div ref={sentinel} className="jv-atlas-detail__more">
           {query.isFetchNextPageError && (
-            <p role="alert">The next moments could not be loaded.</p>
+            <p role="alert">
+              <Trans>The next moments could not be loaded.</Trans>
+            </p>
           )}
           <Button
             variant="secondary"
@@ -299,10 +303,10 @@ export function AtlasPlaceDetailPage() {
             disabled={query.isFetchingNextPage}
           >
             {query.isFetchingNextPage
-              ? "Loading…"
+              ? t`Loading…`
               : query.isFetchNextPageError
-                ? "Try again"
-                : "Load more"}
+                ? t`Try again`
+                : t`Load more`}
           </Button>
         </div>
       )}

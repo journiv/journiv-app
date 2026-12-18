@@ -1,17 +1,20 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { NativeSelect } from "../../components/ui/native-select";
 import { SearchInput } from "../../components/ui/search-input";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
-import {
-  DIFFICULTY_LABELS,
-  DURATION_BUCKETS,
-  difficultyLabel,
-} from "./promptDisplay";
+import { DURATION_BUCKETS, difficultyMeta } from "./promptDisplay";
 import type { PromptFilterState } from "./usePromptBrowser";
 
 const ALL = "all";
 
-export type CategoryOption = { value: string; label: string; count: number };
+export type CategoryOption = {
+  value: string;
+  /** Translate where it is shown. */
+  label: MessageDescriptor;
+  count: number;
+};
 
 /**
  * The prompt browser's filter bar (docs/features/prompts.md): free-text search,
@@ -34,6 +37,7 @@ export function PromptFilters({
   /** Difficulty levels present in the library, ascending. */
   difficulties: number[];
 }) {
+  const { t } = useLingui();
   const levelId = useId();
   const durationId = useId();
 
@@ -41,8 +45,8 @@ export function PromptFilters({
     <div className="jv-prompt-filters">
       <div className="jv-prompt-filters__row">
         <SearchInput
-          label="Search prompts"
-          placeholder="Search prompts, topics, feelings…"
+          label={t`Search prompts`}
+          placeholder={t`Search prompts, topics, feelings…`}
           className="jv-prompt-filters__search"
           value={filters.search}
           onChange={(event) => onChange({ search: event.target.value })}
@@ -50,7 +54,9 @@ export function PromptFilters({
         />
         <div className="jv-prompt-filters__selects">
           <label className="jv-prompt-filters__select" htmlFor={levelId}>
-            <span className="sr-only">Level</span>
+            <span className="sr-only">
+              <Trans>Level</Trans>
+            </span>
             <NativeSelect
               id={levelId}
               size="sm"
@@ -66,17 +72,18 @@ export function PromptFilters({
                 })
               }
             >
-              <option value={ALL}>All levels</option>
+              <option value={ALL}>{t`All levels`}</option>
               {difficulties.map((level) => (
                 <option key={level} value={String(level)}>
-                  Level {level} ·{" "}
-                  {DIFFICULTY_LABELS[level] ?? difficultyLabel(level)}
+                  {difficultyMeta(level)}
                 </option>
               ))}
             </NativeSelect>
           </label>
           <label className="jv-prompt-filters__select" htmlFor={durationId}>
-            <span className="sr-only">Duration</span>
+            <span className="sr-only">
+              <Trans>Duration</Trans>
+            </span>
             <NativeSelect
               id={durationId}
               size="sm"
@@ -88,10 +95,10 @@ export function PromptFilters({
                 })
               }
             >
-              <option value={ALL}>All durations</option>
+              <option value={ALL}>{t`All durations`}</option>
               {DURATION_BUCKETS.map((bucket) => (
                 <option key={bucket.value} value={bucket.value}>
-                  {bucket.label}
+                  {t(bucket.label)}
                 </option>
               ))}
             </NativeSelect>
@@ -104,7 +111,7 @@ export function PromptFilters({
           className="jv-prompt-filters__categories"
           variant="outline"
           size="sm"
-          aria-label="Filter by category"
+          aria-label={t`Filter by category`}
           value={[filters.category ?? ALL]}
           onValueChange={(values) => {
             const selected = values.at(-1);
@@ -114,11 +121,13 @@ export function PromptFilters({
           }}
         >
           <ToggleGroupItem value={ALL}>
-            All <span className="jv-prompt-filters__count">{allCount}</span>
+            <Trans>
+              All <span className="jv-prompt-filters__count">{allCount}</span>
+            </Trans>
           </ToggleGroupItem>
           {categories.map((category) => (
             <ToggleGroupItem key={category.value} value={category.value}>
-              {category.label}{" "}
+              {t(category.label)}{" "}
               <span className="jv-prompt-filters__count">{category.count}</span>
             </ToggleGroupItem>
           ))}

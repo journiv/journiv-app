@@ -22,11 +22,70 @@ msgstr ""
 msgid "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
 msgstr ""
 
+#. placeholder {0}: source.usage_count
+#. placeholder {1}: hashtag(source.name)
+#. placeholder {2}: formatNumber(source.usage_count)
+#. placeholder {3}: hashtag(targetTag.name)
+#. placeholder {4}: hashtag(source.name)
+#. placeholder {5}: hashtag(source.name)
+#. placeholder {6}: formatNumber(source.usage_count)
+#. placeholder {7}: hashtag(targetTag.name)
+#. placeholder {8}: hashtag(source.name)
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {{1} and its {2} moment move into {3}. {4} is deleted.} other {{5} and its {6} moments move into {7}. {8} is deleted.}}"
+msgstr ""
+
+#. placeholder {0}: category.answered_count
+#. placeholder {1}: formatNumber(category.answered_count)
+#. placeholder {2}: formatNumber(category.answered_count)
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "{0, plural, one {{1} answer} other {{2} answers}}"
+msgstr ""
+
+#. placeholder {0}: data.current_streak
+#. placeholder {0}: streak.data.current_streak
+#. placeholder {1}: formatNumber(data.current_streak)
+#. placeholder {1}: formatNumber(streak.data.current_streak)
+#. placeholder {2}: formatNumber(data.current_streak)
+#. placeholder {2}: formatNumber(streak.data.current_streak)
+#: src/features/insights/MoodTab.tsx
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "{0, plural, one {{1} day} other {{2} days}}"
+msgstr ""
+
+#. placeholder {0}: point.media_item_count
+#. placeholder {1}: formatNumber(point.media_item_count)
+#. placeholder {2}: formatNumber(point.media_item_count)
+#: src/features/atlas/AtlasPeek.tsx
+msgid "{0, plural, one {{1} media item} other {{2} media items}}"
+msgstr ""
+
+#. placeholder {0}: person.memory_count
+#. placeholder {1}: formatNumber(person.memory_count)
+#. placeholder {2}: formatNumber(person.memory_count)
+#: src/features/library/PeoplePage.tsx
+msgid "{0, plural, one {{1} moment} other {{2} moments}}"
+msgstr ""
+
 #. placeholder {0}: existingTarget.note_count
 #. placeholder {1}: formatNumber(existingTarget.note_count)
 #. placeholder {2}: formatNumber(existingTarget.note_count)
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "{0, plural, one {{1} note} other {{2} notes}}"
+msgstr ""
+
+#. placeholder {0}: succeeded.length
+#. placeholder {1}: formatNumber(succeeded.length)
+#. placeholder {2}: formatNumber(succeeded.length)
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{0, plural, one {{1} person imported.} other {{2} people imported.}}"
+msgstr ""
+
+#. placeholder {0}: browser.totalCount
+#. placeholder {1}: formatNumber(browser.totalCount)
+#. placeholder {2}: formatNumber(browser.totalCount)
+#: src/features/prompts/PromptBrowser.tsx
+msgid "{0, plural, one {{1} prompt} other {{2} prompts}}"
 msgstr ""
 
 #. placeholder {0}: journal.entry_count
@@ -59,11 +118,40 @@ msgstr ""
 msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 msgstr ""
 
+#. placeholder {0}: readyItems.length
+#. placeholder {1}: formatNumber(readyItems.length)
+#. placeholder {2}: formatNumber(readyItems.length)
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{0, plural, one {Import {1} person} other {Import {2} people}}"
+msgstr ""
+
 #. placeholder {0}: tracked.data.processed_items
 #. placeholder {1}: formatNumber(tracked.data.processed_items)
 #. placeholder {2}: formatNumber(tracked.data.processed_items)
 #: src/features/settings/backup/ImportPage.tsx
 msgid "{0, plural, one {Import cancelled. {1} item was already imported before it stopped and was kept — review it in your journals.} other {Import cancelled. {2} items were already imported before it stopped and were kept — review them in your journals.}}"
+msgstr ""
+
+#. placeholder {0}: view.count
+#. placeholder {1}: formatNumber(view.count)
+#. placeholder {2}: formatNumber(view.count)
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{0, plural, one {Importing {1} person…} other {Importing {2} people…}}"
+msgstr ""
+
+#. placeholder {0}: deleteTarget.usage_count
+#. placeholder {0}: tag.usage_count
+#. placeholder {1}: hashtag(deleteTarget.name)
+#. placeholder {1}: hashtag(tag.name)
+#. placeholder {2}: formatNumber(deleteTarget.usage_count)
+#. placeholder {2}: formatNumber(tag.usage_count)
+#. placeholder {3}: hashtag(deleteTarget.name)
+#. placeholder {3}: hashtag(tag.name)
+#. placeholder {4}: formatNumber(deleteTarget.usage_count)
+#. placeholder {4}: formatNumber(tag.usage_count)
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {This removes {1} from {2} moment. It can’t be undone.} other {This removes {3} from {4} moments. It can’t be undone.}}"
 msgstr ""
 
 #. placeholder {0}: existingTarget?.note_count ?? 0
@@ -73,14 +161,24 @@ msgstr ""
 msgid "{0, plural, one {This rewrites all {1} note and may take a while.} other {This rewrites all {2} notes and may take a while.}}"
 msgstr ""
 
+#. placeholder {0}: momentCount(tag.usage_count)
+#. placeholder {1}: formatDateMedium( tag.created_at, )
+#. placeholder {1}: formatDateMedium( tag.created_at, )
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "{0} · added {1}"
+msgstr ""
+
+#. placeholder {0}: momentCount(tag.usage_count)
+#. placeholder {1}: formatDateMedium( tag.created_at, )
+#. placeholder {2}: formatDateMedium(tag.updated_at)
+#: src/features/library/TagDetailPage.tsx
+msgid "{0} · added {1} · updated {2}"
+msgstr ""
+
 #. placeholder {0}: version.data.latest_version
 #: src/features/settings/support/AboutPage.tsx
 msgid "{0} · update available"
-msgstr ""
-
-#. placeholder {0}: journal.title
-#: src/features/journals/JournalRow.tsx
-msgid "{0} actions"
 msgstr ""
 
 #. placeholder {0}: user.name
@@ -97,6 +195,11 @@ msgstr ""
 #. placeholder {1}: newlyCompleted .map((goal) => goal.title) .join(", ")
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "{0} goals completed: {1}"
+msgstr ""
+
+#. placeholder {0}: goal.title
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "{0} history"
 msgstr ""
 
 #. placeholder {0}: formatNumber(config.data.import_export_max_file_size_mb)
@@ -133,6 +236,17 @@ msgstr ""
 msgid "{0} of {1} items processed."
 msgstr ""
 
+#. placeholder {0}: formatNumber(browser.prompts.length)
+#. placeholder {1}: formatNumber( browser.totalCount, )
+#: src/features/prompts/PromptBrowser.tsx
+msgid "{0} of {1} prompts"
+msgstr ""
+
+#. placeholder {0}: formatNumber(readyItems.length)
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{0} ready to import"
+msgstr ""
+
 #. placeholder {0}: provider.name
 #: src/features/settings/integrations/IntegrationsCatalogue.tsx
 msgid "{0} setup guide"
@@ -145,8 +259,37 @@ msgstr ""
 msgid "{0}–{1} of {2}"
 msgstr ""
 
+#. placeholder {0}: point.label
+#: src/features/atlas/AtlasMarkers.tsx
+msgid "{0}, {when}"
+msgstr ""
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
+msgstr ""
+
+#. placeholder {0}: mood.score
+#: src/features/library/MoodsPage.tsx
+msgid "{category} · {0} out of 5"
+msgstr ""
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
+#: src/features/atlas/AtlasMarkers.tsx
+#: src/features/atlas/AtlasPeek.tsx
+msgid "{count, plural, one {{0} moment} other {{1} moments}}"
+msgstr ""
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "{count, plural, one {{0} person} other {{1} people}}"
+msgstr ""
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "{count, plural, one {{label} — {0} moment} other {{label} — {1} moments}}"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -154,10 +297,15 @@ msgstr ""
 msgid "{count, plural, one {{n} activity group} other {{n} activity groups}}"
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/ImportResultSummary.tsx
 msgid "{count, plural, one {{n} activity} other {{n} activities}}"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "{count, plural, one {{n} day} other {{n} days}}"
 msgstr ""
 
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -181,6 +329,7 @@ msgstr ""
 msgid "{count, plural, one {{n} goal log} other {{n} goal logs}}"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/ImportResultSummary.tsx
@@ -212,6 +361,9 @@ msgstr ""
 msgid "{count, plural, one {{n} media file} other {{n} media files}}"
 msgstr ""
 
+#: src/features/atlas/placeFields.ts
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/ImportResultSummary.tsx
@@ -223,6 +375,7 @@ msgstr ""
 msgid "{count, plural, one {{n} mood group} other {{n} mood groups}}"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/ImportResultSummary.tsx
@@ -234,6 +387,7 @@ msgstr ""
 msgid "{count, plural, one {{n} people group} other {{n} people groups}}"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/ImportResultSummary.tsx
@@ -261,12 +415,21 @@ msgstr ""
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr ""
 
+#. placeholder {0}: formatNumber(count)
+#: src/features/atlas/AtlasPeek.tsx
+msgid "{count, plural, one {This location} other {{0} moments here}}"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "{created, plural, one {{n} entry} other {{n} entries}}"
 msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "{date} at {time}"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "{done}/{target} this period"
 msgstr ""
 
 #: src/components/journiv/media/WaveformPlayer.tsx
@@ -281,6 +444,16 @@ msgstr ""
 #. placeholder {1}: formatNumber(entryCount)
 #: src/features/settings/backup/ExportPage.tsx
 msgid "{entryCount, plural, one {{0} entry} other {{1} entries}}"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{imported} {failedCount} failed."
+msgstr ""
+
+#. placeholder {0}: formatNumber(incompleteCount)
+#. placeholder {1}: formatNumber(incompleteCount)
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "{incompleteCount, plural, one {Finish {0} row to import} other {Finish {1} rows to import}}"
 msgstr ""
 
 #. placeholder {0}: formatNumber(journalCount)
@@ -325,12 +498,20 @@ msgstr ""
 msgid "{momentCount, plural, one {{0} moment} other {{1} moments}}"
 msgstr ""
 
+#: src/features/atlas/placeFields.ts
+msgid "{moments} · {media} with media"
+msgstr ""
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{omittedTransientUploads, plural, one {A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.} other {# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.}}"
 msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "{omittedUploads, plural, one {A file was still uploading and is not part of this draft. Attach it again after recovering.} other {# files were still uploading and are not part of this draft. Attach them again after recovering.}}"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "{percent} vs last month"
 msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -359,8 +540,24 @@ msgstr ""
 msgid "{stubCount, plural, one {{0} linked note} other {{1} linked notes}}"
 msgstr ""
 
+#: src/features/insights/SectionCard.tsx
+msgid "{title} could not be loaded"
+msgstr ""
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
+msgstr ""
+
+#. placeholder {0}: formatNumber(unusedCount)
+#. placeholder {1}: formatNumber(unusedCount)
+#: src/features/library/TagsPage.tsx
+msgid "{unusedCount, plural, one {This permanently deletes {0} tag that is on no moments.} other {This permanently deletes {1} tags that are on no moments.}}"
+msgstr ""
+
+#. placeholder {0}: formatNumber(usageCount)
+#. placeholder {1}: formatNumber(usageCount)
+#: src/features/prompts/PromptCard.tsx
+msgid "{usageCount, plural, one {Written {0} time} other {Written {1} times}}"
 msgstr ""
 
 #. placeholder {0}: formatNumber(warningCount)
@@ -380,12 +577,63 @@ msgstr ""
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "~{minutes} min"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "1 — Very negative"
+msgstr ""
+
+#: src/features/insights/PeriodControl.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "1 year"
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "12-hour"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "2 — Negative"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "20 min or more"
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "24-hour"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "3 — Neutral"
+msgstr ""
+
+#: src/features/insights/PeriodControl.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "30 days"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "4 — Positive"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "5 — Very positive"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "5 min or less"
+msgstr ""
+
+#: src/features/insights/PeriodControl.tsx
+msgid "7 days"
+msgstr ""
+
+#: src/features/insights/PeriodControl.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "90 days"
 msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
@@ -401,12 +649,52 @@ msgstr ""
 msgid "A .zip created by Journiv’s own export, containing data.json."
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "A group is a way to file the activities in your journal together."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "A group is a way to file the goals in your journal together."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "A group is a way to file the moods in your journal together."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "A group is a way to file the people in your journal together."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "A group you chose no longer exists. Check the groups and try again."
+msgstr ""
+
+#: src/features/prompts/PromptLibraryPage.tsx
+msgid "A library of journaling prompts for when you want a place to start."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "A mood can belong to more than one group."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "A mood can belong to more than one group. If you choose none, it goes in the starter mood group."
+msgstr ""
+
 #: src/features/shell/UpdateBar.tsx
 msgid "A new version of Journiv is ready."
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "A person can belong to more than one group."
+msgstr ""
+
 #: src/features/auth/SignUpPage.tsx
 msgid "A private place for the moments you want to remember."
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "A prompt to try"
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
@@ -425,8 +713,21 @@ msgstr ""
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+#: src/features/library/TagsPage.tsx
+msgid "A–Z"
+msgstr ""
+
 #: src/features/settings/settingsNav.ts
 msgid "About"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "About 10 min"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "About 15 min"
 msgstr ""
 
 #: src/features/settings/support/AboutPage.tsx
@@ -461,15 +762,46 @@ msgstr ""
 msgid "Accounts with their role, status and last activity; each row also carries the account's email and sign-in method"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Achieve"
+msgstr ""
+
+#. placeholder {0}: person.name
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Action for {0}"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Action for this person"
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
 msgid "Actions"
 msgstr ""
 
-#. placeholder {0}: user.name
+#. placeholder {0}: activity.name
+#. placeholder {0}: goal.title
+#. placeholder {0}: journal.title
+#: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Actions for {0}"
+msgstr ""
+
+#. placeholder {0}: category.name
+#. placeholder {0}: group.name
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Actions for group {0}"
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
@@ -484,10 +816,15 @@ msgstr ""
 
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/ActivitiesPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Activities"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Activities could not be loaded"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -496,6 +833,14 @@ msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Activities didn't load"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Activities remain in your Library and move to Without a group."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Activities stay in your Library and are removed only from this group."
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -512,6 +857,10 @@ msgstr ""
 msgid "Activity groups"
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "Activity name"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
 msgstr ""
@@ -521,12 +870,28 @@ msgstr ""
 msgid "Add {0} to favourites"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Add a goal or create a group to begin tracking what matters."
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Add a Journiv Plus license to this installation."
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Add a location to a moment from the editor, and the places you return to are listed here."
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add a location to fetch weather automatically."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Add a mood or create a group to begin shaping your mood scale."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Add a person or create a group to begin organising your Library."
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -537,8 +902,20 @@ msgstr ""
 msgid "Add activities in Library to track them here."
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "Add activity"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Add activity to group"
+msgstr ""
+
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Add all"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Add an activity or create a group to begin organising your Library."
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
@@ -547,6 +924,14 @@ msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Add details"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Add goal"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Add goal to group"
 msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
@@ -566,6 +951,14 @@ msgstr ""
 msgid "Add media"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Add mood"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Add mood to group"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Add or edit link"
 msgstr ""
@@ -574,12 +967,28 @@ msgstr ""
 msgid "Add people in the mobile app to tag them here."
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Add person"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Add person to group"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Add photo"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Add photo, video or audio"
 msgstr ""
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Add photos or videos in Immich and they’ll show up here."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Add tag"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -644,6 +1053,19 @@ msgstr ""
 msgid "Airy — canvas gap, no frame"
 msgstr ""
 
+#: src/features/prompts/PromptFilters.tsx
+msgid "All <0>{allCount}</0>"
+msgstr ""
+
+#: src/features/prompts/PromptFilters.tsx
+msgid "All durations"
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "All groups"
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -651,8 +1073,18 @@ msgstr ""
 msgid "All journals"
 msgstr ""
 
+#: src/features/prompts/PromptFilters.tsx
+msgid "All levels"
+msgstr ""
+
 #: src/features/timeline/TimelinePage.tsx
 msgid "All moments"
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
+#: src/features/insights/InsightsTabs.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "All time"
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
@@ -686,6 +1118,18 @@ msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
 msgid "An import is already running. It will appear below when it finishes."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Analysis window"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Analytics"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Analytics could not be loaded"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -730,7 +1174,13 @@ msgid "Apply theme"
 msgstr ""
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/PeoplePage.tsx
 msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archivePerson.name
+#: src/features/library/PeoplePage.tsx
+msgid "Archive {0}?"
 msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
@@ -749,6 +1199,10 @@ msgstr ""
 #. placeholder {0}: archived.length
 #: src/features/journals/JournalsPage.tsx
 msgid "Archived ({0})"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Archiving…"
 msgstr ""
 
 #: src/features/settings/security/SecurityPage.tsx
@@ -792,6 +1246,26 @@ msgstr ""
 msgid "Automatic version checking couldn’t be updated. Try again."
 msgstr ""
 
+#: src/features/library/TagsPage.tsx
+msgid "Avg / tag"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "Avg entries / day"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "Avg words / day"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Avg words / entry"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Avoid"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Baby"
 msgstr ""
@@ -805,8 +1279,24 @@ msgstr ""
 msgid "Back to integrations"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Back to list"
+msgstr ""
+
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Back to map"
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "Back to Places"
+msgstr ""
+
 #: src/features/settings/SettingsModal.tsx
 msgid "Back to settings"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Back to tags"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
@@ -887,6 +1377,14 @@ msgstr ""
 #: src/features/editor/EntryEditorPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagsPage.tsx
+#: src/features/prompts/PromptPickerDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
@@ -959,6 +1457,10 @@ msgstr ""
 msgid "Change password"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Change photo"
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Change the name, description or appearance."
 msgstr ""
@@ -987,10 +1489,25 @@ msgstr ""
 msgid "Check your account details and try again."
 msgstr ""
 
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/atlas/AtlasPlacesView.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/drafts/DraftsPage.tsx
+#: src/features/insights/SectionCard.tsx
+#: src/features/insights/SummaryStrip.tsx
 #: src/features/journals/JournalsPage.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalHistoryDialog.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/media/MediaPane.tsx
+#: src/features/prompts/PromptBrowser.tsx
+#: src/features/prompts/PromptInsightsTab.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/settings/integrations/IntegrationsPage.tsx
@@ -1064,16 +1581,37 @@ msgstr ""
 msgid "Choose a Journal before saving"
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Choose a journal or a shorter date range above to narrow it down."
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Choose a moment from the timeline to read it."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Choose a person"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Choose a person to link."
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Choose an active Journal before saving"
 msgstr ""
 
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Choose another journal or date range above."
+msgstr ""
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Choose files"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Choose how this activity appears when you record a moment."
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
@@ -1081,13 +1619,38 @@ msgstr ""
 msgid "Choose journals"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Choose moods"
+msgstr ""
+
+#. placeholder {0}: group.name
+#: src/features/library/MoodsPage.tsx
+msgid "Choose moods for {0}"
+msgstr ""
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Choose photos, videos or audio from this device."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Choose the name, feeling score, colour and groups used in your journal."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Clean up {unusedCount} unused"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Clean up unused tags?"
 msgstr ""
 
 #: src/features/media/AssetGridPicker.tsx
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Clear"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Clear filters"
 msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
@@ -1098,11 +1661,19 @@ msgstr ""
 msgid "Clear offline data?"
 msgstr ""
 
+#: src/components/ui/search-input.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Clear search"
 msgstr ""
 
+#: src/components/ui/dialog.tsx
+#: src/features/library/GoalHistoryDialog.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -1117,11 +1688,19 @@ msgstr ""
 msgid "Close settings"
 msgstr ""
 
+#: src/components/ui/toast.tsx
+msgid "Close toast"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Coffee"
 msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
 msgid "Colour"
 msgstr ""
 
@@ -1137,6 +1716,7 @@ msgstr ""
 msgid "Complete data.json plus media. Re-importable into Journiv."
 msgstr ""
 
+#: src/features/library/GoalHistoryDialog.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -1153,6 +1733,14 @@ msgstr ""
 
 #: src/features/auth/OidcFinishPage.tsx
 msgid "Completing sign in"
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Completion for each recent period."
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Completion trend"
 msgstr ""
 
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
@@ -1276,6 +1864,10 @@ msgstr ""
 msgid "Couldn't get your location. Search for a place instead."
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Couldn’t import people"
+msgstr ""
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Couldn't open the full editor. Your details are saved."
 msgstr ""
@@ -1290,6 +1882,10 @@ msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Couldn't prepare this moment. Check your connection and retry."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Couldn’t reach Immich"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -1332,8 +1928,20 @@ msgstr ""
 msgid "Create export"
 msgstr ""
 
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "Create group"
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Create journal"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Create Journiv people from the faces Immich has identified, or link them to people you already have."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Create new"
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
@@ -1363,12 +1971,24 @@ msgstr ""
 msgid "Created {0}"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Created {name}"
+msgstr ""
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Creating account…"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Creativity"
+msgstr ""
+
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Current password"
+msgstr ""
+
+#: src/features/insights/MoodTab.tsx
+msgid "Current streak"
 msgstr ""
 
 #: src/features/settings/support/AboutPage.tsx
@@ -1379,6 +1999,7 @@ msgstr ""
 msgid "Cyan"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Daily"
 msgstr ""
@@ -1396,6 +2017,8 @@ msgid "Data & backup"
 msgstr ""
 
 #: src/features/editor/EntryDateControl.tsx
+#: src/features/insights/charts/MoodTrendChart.tsx
+#: src/features/insights/charts/WritingFrequencyChart.tsx
 msgid "Date"
 msgstr ""
 
@@ -1407,12 +2030,24 @@ msgstr ""
 msgid "Daylio → More → Backup & restore → Export. Upload the .daylio file inside a .zip."
 msgstr ""
 
+#: src/features/insights/MoodTab.tsx
+msgid "Days logged"
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Deactivate"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Deep"
+msgstr ""
+
 #: src/features/settings/appearance/UiExperimentSection.tsx
 msgid "Default (current)"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Define what to track and how this goal appears in your Library."
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
@@ -1431,13 +2066,42 @@ msgstr ""
 msgid "Delete “{entryTitle}”?"
 msgstr ""
 
-#. placeholder {0}: user.name
+#. placeholder {0}: formatNumber(unusedCount)
+#. placeholder {0}: group.name
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Delete {0}"
+msgstr ""
+
+#. placeholder {0}: deleteActivityTarget.name
+#. placeholder {0}: deleteCategoryTarget.name
+#. placeholder {0}: deleteGoalTarget.title
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Delete {0}?"
 msgstr ""
 
+#. placeholder {0}: deleteTarget.name
+#. placeholder {0}: tag.name
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Delete #{0}?"
+msgstr ""
+
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Delete account"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Delete activity"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Delete activity…"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -1465,12 +2129,53 @@ msgstr ""
 msgid "Delete export"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Delete goal"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Delete goal…"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Delete group"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Delete group…"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Delete import record"
 msgstr ""
 
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Delete journal"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Delete mood"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Delete mood…"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Delete tag"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Delete tag…"
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
@@ -1511,6 +2216,13 @@ msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
@@ -1525,12 +2237,20 @@ msgstr ""
 msgid "Destination"
 msgstr ""
 
+#: src/features/library/TagsPage.tsx
+msgid "Detailed tag analytics is currently unavailable."
+msgstr ""
+
 #: src/features/settings/profile/TimezoneField.tsx
 msgid "Detected on this device: {detected}"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Detecting…"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Direction"
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
@@ -1591,6 +2311,11 @@ msgstr ""
 msgid "Discord ID (optional)"
 msgstr ""
 
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Discover"
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
 #: src/features/editor/DictationBar.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
@@ -1610,6 +2335,8 @@ msgid "Don’t include"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Done"
 msgstr ""
 
@@ -1648,6 +2375,10 @@ msgstr ""
 msgid "Drafts kept only in this browser may be missing from this list."
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Dreams"
+msgstr ""
+
 #: src/components/ui/dropzone.tsx
 msgid "Drop a file here or <0>browse</0>"
 msgstr ""
@@ -1660,13 +2391,42 @@ msgstr ""
 msgid "Dumbbell"
 msgstr ""
 
+#: src/features/prompts/PromptFilters.tsx
+msgid "Duration"
+msgstr ""
+
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Edit"
 msgstr ""
 
+#. placeholder {0}: activity.name
+#. placeholder {0}: goal.title
+#. placeholder {0}: group.name
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Edit {0}"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Edit activity"
+msgstr ""
+
 #: src/features/journals/JournalRow.tsx
 msgid "Edit appearance"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Edit goal"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+msgid "Edit group"
 msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
@@ -1675,6 +2435,14 @@ msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Edit link"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Edit mood"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Edit person"
 msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
@@ -1713,6 +2481,10 @@ msgstr ""
 msgid "Emerald"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Emotions"
+msgstr ""
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 #: src/features/settings/support/AboutPage.tsx
 msgid "Enabled"
@@ -1737,6 +2509,10 @@ msgstr ""
 msgid "Enter a valid email address."
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Enter a whole number of at least 1."
+msgstr ""
+
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Enter an accent colour."
 msgstr ""
@@ -1753,6 +2529,8 @@ msgstr ""
 msgid "Enter your name."
 msgstr ""
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+#: src/features/insights/JournalsTab.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Entries"
@@ -1760,6 +2538,14 @@ msgstr ""
 
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Entries skipped"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "Entries this month"
+msgstr ""
+
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+msgid "Entries written per day"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -1782,6 +2568,7 @@ msgstr ""
 msgid "Entry content"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "Entry content could not be loaded"
 msgstr ""
@@ -1892,8 +2679,20 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Family"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Favourite categories"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Feather"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Feeling score"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -1920,8 +2719,28 @@ msgstr ""
 msgid "Filter activities"
 msgstr ""
 
+#: src/features/prompts/PromptFilters.tsx
+msgid "Filter by category"
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
+msgid "Filter by date range"
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
+msgid "Filter by journal"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Filter people"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Filter tags"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Filter tags…"
 msgstr ""
 
 #: src/features/settings/support/HelpPage.tsx
@@ -1936,6 +2755,10 @@ msgstr ""
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Finished"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "First used"
 msgstr ""
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
@@ -1955,6 +2778,10 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Frequency"
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Friday"
 msgstr ""
@@ -1967,12 +2794,24 @@ msgstr ""
 msgid "Full rebuild"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "General"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Gentle"
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Give the journal a title."
 msgstr ""
 
 #: src/lib/journalIcons.ts
 msgid "Globe"
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "Go back to Places and choose a journal or a shorter date range."
 msgstr ""
 
 #: src/features/timeline/momentScope.tsx
@@ -1989,19 +2828,45 @@ msgstr ""
 msgid "Goal completed — {0}"
 msgstr ""
 
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Goal completion history"
+msgstr ""
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Goal logs"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Goal title"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+#: src/features/prompts/promptDisplay.ts
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Goals"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Goals could not be loaded"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Goals remain in your Library and move to Without a group."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Goals stay in your Library and are removed only from this group."
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Graduation cap"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Gratitude"
 msgstr ""
 
 #: src/lib/journalColors.ts
@@ -2011,6 +2876,29 @@ msgstr ""
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Green"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+msgid "Group"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Group membership could not be saved."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "Group name"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Groups"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+#: src/features/prompts/promptDisplay.ts
+msgid "Growth"
 msgstr ""
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
@@ -2023,6 +2911,10 @@ msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Heading {level}"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Health"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -2042,6 +2934,10 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "History could not be loaded"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "History couldn’t be loaded"
 msgstr ""
@@ -2058,7 +2954,14 @@ msgstr ""
 msgid "How you appear in Journiv, and the timezone new moments are stamped with."
 msgstr ""
 
+#: src/features/insights/InsightsPage.tsx
+msgid "How your journaling is going — writing rhythm, streaks and mood over time."
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
 msgid "Icon"
 msgstr ""
 
@@ -2091,6 +2994,10 @@ msgstr ""
 msgid "Immich didn’t return this item. Retry, or remove it from the entry."
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Immich groups faces into people as it scans your library."
+msgstr ""
+
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Immich isn’t connected"
 msgstr ""
@@ -2105,11 +3012,16 @@ msgid "Immich item"
 msgstr ""
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Immich needs reconnecting"
 msgstr ""
 
 #: src/features/editor/immich/useImmichAttachments.ts
 msgid "Immich needs reconnecting in Settings → Integrations."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Immich person"
 msgstr ""
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -2121,6 +3033,7 @@ msgstr ""
 msgid "Immich user {0}"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/settings/backup/ImportPage.tsx
 #: src/features/settings/settingsNav.ts
 msgid "Import"
@@ -2146,8 +3059,20 @@ msgstr ""
 msgid "Import details"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Import failed."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Import finished"
+msgstr ""
+
 #: src/features/settings/backup/ImportResultSummary.tsx
 msgid "Import finished — some items were skipped."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Import from Immich"
 msgstr ""
 
 #: src/features/settings/support/AboutPage.tsx
@@ -2162,6 +3087,10 @@ msgstr ""
 msgid "Import overview"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Import people from Immich"
+msgstr ""
+
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Import theme"
 msgstr ""
@@ -2172,6 +3101,10 @@ msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Imports you run appear here."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "In use"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -2223,15 +3156,26 @@ msgid "Indigo"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
+#: src/features/prompts/PromptPickerDialog.tsx
 msgid "Insert"
+msgstr ""
+
+#: src/features/prompts/PromptPickerDialog.tsx
+msgid "Insert prompt"
 msgstr ""
 
 #: src/features/settings/markdownSync/RootedPathField.tsx
 msgid "Inside the allowed folder"
 msgstr ""
 
+#: src/features/insights/InsightsPage.tsx
+#: src/features/prompts/PromptBrowser.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Insights"
+msgstr ""
+
+#: src/features/insights/InsightsTabs.tsx
+msgid "Insights sections"
 msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
@@ -2296,8 +3240,13 @@ msgstr ""
 msgid "It couldn’t be deleted. Try again."
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "It may have been deleted, or the link may be out of date."
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "It may have changed since this link was made, or the filters don’t match."
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -2313,6 +3262,7 @@ msgid "Jot down what's happening…"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/insights/JournalsTab.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "Journal"
 msgstr ""
@@ -2321,6 +3271,7 @@ msgstr ""
 msgid "Journal detail"
 msgstr ""
 
+#: src/features/insights/InsightsTabs.tsx
 #: src/features/journals/JournalsPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2430,6 +3381,10 @@ msgstr ""
 msgid "Keep editing"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Keep it in your Library without tracking progress."
+msgstr ""
+
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr ""
@@ -2459,6 +3414,14 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
+#: src/features/atlas/AtlasFilterBar.tsx
+msgid "Last 12 months"
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
+msgid "Last 30 days"
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Last active"
 msgstr ""
@@ -2470,6 +3433,10 @@ msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Last check"
+msgstr ""
+
+#: src/features/insights/JournalsTab.tsx
+msgid "Last entry"
 msgstr ""
 
 #. placeholder {0}: formatDateMedium(journal.last_entry_at)
@@ -2484,12 +3451,21 @@ msgstr ""
 msgid "Last synced {0}"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Last used"
+msgstr ""
+
 #: src/features/settings/support/AboutPage.tsx
 msgid "Latest version"
 msgstr ""
 
 #: src/lib/journalIcons.ts
 msgid "Leaf"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "Learn about Plus"
 msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
@@ -2502,6 +3478,19 @@ msgstr ""
 
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
+msgstr ""
+
+#: src/features/prompts/PromptFilters.tsx
+msgid "Level"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Level {level}"
+msgstr ""
+
+#. placeholder {0}: i18n._(known)
+#: src/features/prompts/promptDisplay.ts
+msgid "Level {level} · {0}"
 msgstr ""
 
 #: src/features/shell/AppSidebar.tsx
@@ -2564,6 +3553,14 @@ msgstr ""
 msgid "Link the selected text using http, https, or mailto."
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Link to existing…"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Link to Journiv person"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Link URL"
 msgstr ""
@@ -2572,8 +3569,21 @@ msgstr ""
 msgid "Link when possible"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Linked {name}"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Linked activity"
+msgstr ""
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 msgid "Linked notes"
+msgstr ""
+
+#. placeholder {0}: person.mapped_person.name
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Linked to {0}"
 msgstr ""
 
 #: src/components/journiv/ListViewSwitch.tsx
@@ -2588,14 +3598,34 @@ msgstr ""
 msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour."
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/drafts/DraftsPage.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Load more"
 msgstr ""
 
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Load more prompts"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Load older jobs"
+msgstr ""
+
+#: src/components/ui/spinner.tsx
+#: src/features/atlas/AtlasPlacesView.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "Loading"
+msgstr ""
+
+#: src/features/insights/SectionCard.tsx
+msgid "Loading {title}"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Loading activities"
 msgstr ""
 
 #: src/app/router/index.tsx
@@ -2626,8 +3656,16 @@ msgstr ""
 msgid "Loading entry…"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Loading goals"
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Loading Goals…"
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Loading history"
 msgstr ""
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
@@ -2647,6 +3685,10 @@ msgstr ""
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Loading journals…"
+msgstr ""
+
+#: src/features/atlas/AtlasMapSkeleton.tsx
+msgid "Loading map"
 msgstr ""
 
 #: src/app/router/index.tsx
@@ -2670,12 +3712,24 @@ msgstr ""
 msgid "Loading moments"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Loading moods"
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Loading Moods…"
 msgstr ""
 
 #: src/features/media/AssetGridPicker.tsx
 msgid "Loading more…"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Loading people"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Loading people…"
 msgstr ""
 
 #: src/app/router/index.tsx
@@ -2690,6 +3744,18 @@ msgstr ""
 msgid "Loading profile"
 msgstr ""
 
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Loading prompt insights"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Loading prompts"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Loading prompts…"
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Loading Prompts…"
 msgstr ""
@@ -2698,8 +3764,16 @@ msgstr ""
 msgid "Loading security settings"
 msgstr ""
 
+#: src/features/insights/SummaryStrip.tsx
+msgid "Loading summary"
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Loading tag…"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Loading tags"
 msgstr ""
 
 #: src/app/router/index.tsx
@@ -2710,7 +3784,9 @@ msgstr ""
 msgid "Loading users"
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/drafts/DraftsPage.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/timeline/TimelinePage.tsx
@@ -2745,6 +3821,40 @@ msgstr ""
 msgid "Log out"
 msgstr ""
 
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Logged automatically"
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Logged by you"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Love"
+msgstr ""
+
+#. placeholder {0}: group.name
+#: src/features/library/PeoplePage.tsx
+msgid "Manage {0}"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Manage groups"
+msgstr ""
+
+#. placeholder {0}: person.name
+#: src/features/library/PeoplePage.tsx
+msgid "Manage groups for {0}"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Manage people"
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Manage release checks for this Journiv installation."
 msgstr ""
@@ -2753,8 +3863,40 @@ msgstr ""
 msgid "Manual only"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Manual progress"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/atlas/AtlasPage.tsx
+#: src/features/atlas/AtlasViewSwitch.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Map is not included in this build"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Map is part of Journiv Plus"
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "Map is unavailable"
+msgstr ""
+
+#. placeholder {0}: placeTitle(place)
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "Map of {0}"
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "Map of your located moments"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "Map of your places"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -2851,8 +3993,56 @@ msgstr ""
 msgid "Media viewer"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Memories"
+msgstr ""
+
+#. placeholder {0}: person.name
+#: src/features/library/PeoplePage.tsx
+msgid "Merge {0}"
+msgstr ""
+
+#. placeholder {0}: source.name
+#: src/features/library/TagsPage.tsx
+msgid "Merge #{0} into…"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Merge duplicate…"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Merge into"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Merge into…"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Merge people"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Merge tags"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "Merging…"
+msgstr ""
+
 #: src/features/editor/useDictationRecorder.ts
 msgid "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Mindfulness"
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Missed"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -2875,6 +4065,10 @@ msgstr ""
 msgid "Moment not found"
 msgstr ""
 
+#: src/features/atlas/AtlasMarkers.tsx
+msgid "Moment, {when}"
+msgstr ""
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Moments"
@@ -2884,12 +4078,17 @@ msgstr ""
 msgid "Moments a completed period of this goal is logged against will appear here."
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Moments could not be loaded"
 msgstr ""
 
 #: src/features/timeline/momentScope.tsx
 msgid "Moments logging this activity will appear here."
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "Moments show up here once they have a location. Add one from the editor's location field, and it appears on the map."
 msgstr ""
 
 #: src/features/timeline/momentScope.tsx
@@ -2904,6 +4103,10 @@ msgstr ""
 msgid "Moments you give this tag will appear here."
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Moments, group memberships and linked identities move to the person you choose. This cannot be undone."
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Monday"
 msgstr ""
@@ -2912,13 +4115,26 @@ msgstr ""
 msgid "Month"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Monthly"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/insights/InsightsTabs.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "Mood"
 msgstr ""
 
+#: src/features/insights/MoodTab.tsx
+msgid "Mood balance"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Mood couldn't be saved. Try again."
+msgstr ""
+
+#: src/features/insights/charts/MoodDistributionBars.tsx
+msgid "Mood distribution"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -2926,6 +4142,27 @@ msgstr ""
 msgid "Mood groups"
 msgstr ""
 
+#: src/features/insights/MoodTab.tsx
+msgid "Mood logs"
+msgstr ""
+
+#: src/features/insights/charts/MoodTrendChart.tsx
+msgid "Mood logs per day by category"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Mood name"
+msgstr ""
+
+#: src/features/insights/MoodTab.tsx
+msgid "Mood over time"
+msgstr ""
+
+#: src/features/insights/MoodTab.tsx
+msgid "Mood overview"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -2936,12 +4173,28 @@ msgstr ""
 msgid "Moods are managed in the mobile app's settings."
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Moods could not be loaded"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Moods didn't load"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Moods remain in your Library and are removed only from this group."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Moods stay in your Library and are removed only from this group."
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Moon"
+msgstr ""
+
+#: src/components/ui/breadcrumb.tsx
+msgid "More"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -2950,6 +4203,18 @@ msgstr ""
 
 #: src/features/settings/integrations/IntegrationsCatalogue.tsx
 msgid "More integrations"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Most"
+msgstr ""
+
+#: src/features/insights/MoodTab.tsx
+msgid "Most frequent"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Most used"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -2973,17 +4238,27 @@ msgid "Music note"
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
+#: src/features/library/PeoplePage.tsx
 msgid "Name"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Name this person"
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Need more room? Continue as full entry."
 msgstr ""
 
+#: src/features/insights/moodCategories.ts
+msgid "Negative"
+msgstr ""
+
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Nest a list item; Shift+Tab moves it back out"
 msgstr ""
 
+#: src/features/insights/moodCategories.ts
 #: src/lib/journalColors.ts
 msgid "Neutral"
 msgstr ""
@@ -3005,6 +4280,10 @@ msgstr ""
 msgid "New entry"
 msgstr ""
 
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "New group"
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/journals/JournalsPage.tsx
 msgid "New journal"
@@ -3015,6 +4294,10 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
+#: src/features/library/TagsPage.tsx
+msgid "New tag"
+msgstr ""
+
 #: src/features/auth/LoginPage.tsx
 msgid "New to Journiv? <0>Create an account</0>"
 msgstr ""
@@ -3023,12 +4306,32 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Next moment here"
+msgstr ""
+
 #: src/features/calendar/CalendarPane.tsx
 msgid "Next month"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Nickname"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Nickname <0>Optional</0>"
+msgstr ""
+
 #: src/features/timeline/momentScope.tsx
 msgid "No {title} moments yet"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "No activities found"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "No activities in this group yet."
 msgstr ""
 
 #. placeholder {0}: filter.trim()
@@ -3036,7 +4339,13 @@ msgstr ""
 msgid "No activities matched “{0}”."
 msgstr ""
 
+#. placeholder {0}: search.trim()
+#: src/features/library/ActivitiesPage.tsx
+msgid "No activities or groups match “{0}”."
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "No activities yet"
 msgstr ""
 
@@ -3044,11 +4353,19 @@ msgstr ""
 msgid "No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are."
 msgstr ""
 
+#: src/features/insights/OverviewTab.tsx
+msgid "No change vs last month"
+msgstr ""
+
 #: src/features/editor/SaveStatus.tsx
 msgid "No changes"
 msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
 msgid "No colour"
 msgstr ""
 
@@ -3060,6 +4377,11 @@ msgstr ""
 msgid "No drafts"
 msgstr ""
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+#: src/features/insights/OverviewTab.tsx
+msgid "No entries in this period yet."
+msgstr ""
+
 #: src/features/journals/JournalRow.tsx
 msgid "No entries yet"
 msgstr ""
@@ -3068,12 +4390,86 @@ msgstr ""
 msgid "No exports yet"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "No goals found"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "No goals in this group yet."
+msgstr ""
+
+#. placeholder {0}: search.trim()
+#: src/features/library/GoalsPage.tsx
+msgid "No goals or groups match “{0}”."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "No goals yet"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "No groups yet."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "No groups yet. Create one to organise your activities."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "No groups yet. Create one to organise your goals."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "No groups yet. Create one to organise your moods."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "No groups yet. Create one to organise your people."
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "No history yet"
+msgstr ""
+
+#. placeholder {0}: debouncedSearch.trim()
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "No Immich people match “{0}”"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "No imports yet"
 msgstr ""
 
 #: src/features/journals/JournalsPage.tsx
 msgid "No journals yet"
+msgstr ""
+
+#: src/features/insights/JournalsTab.tsx
+msgid "No journals yet."
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "No located moments yet"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "No matching activities in this group."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "No matching goals in this group."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "No matching moods in this group."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "No matching people in this group."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "No matching person"
 msgstr ""
 
 #: src/features/settings/profile/TimezoneField.tsx
@@ -3088,8 +4484,16 @@ msgstr ""
 msgid "No microphone was found on this device."
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "No moments carry this tag yet."
+msgstr ""
+
 #: src/features/timeline/momentScope.tsx
 msgid "No moments for {title} yet"
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "No moments match"
 msgstr ""
 
 #. placeholder {0}: search.q
@@ -3105,12 +4509,55 @@ msgstr ""
 msgid "No moments yet"
 msgstr ""
 
+#: src/features/insights/charts/MoodDistributionBars.tsx
+#: src/features/insights/charts/MoodTrendChart.tsx
+msgid "No mood logs in this period yet."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "No moods found"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "No moods in this group yet."
+msgstr ""
+
+#: src/features/insights/MoodTab.tsx
+msgid "No moods logged in this period yet."
+msgstr ""
+
+#. placeholder {0}: search.trim()
+#: src/features/library/MoodsPage.tsx
+msgid "No moods or groups match “{0}”."
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/MoodsPage.tsx
 msgid "No moods yet"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "No moods yet."
 msgstr ""
 
 #: src/features/timeline/format.ts
 msgid "No narrative yet"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "No one in this group yet."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "No other tags match."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "No people found"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "No people in Immich yet"
 msgstr ""
 
 #. placeholder {0}: filter.trim()
@@ -3118,7 +4565,17 @@ msgstr ""
 msgid "No people matched “{0}”."
 msgstr ""
 
+#. placeholder {0}: search.trim()
+#: src/features/library/PeoplePage.tsx
+msgid "No people or groups match “{0}”."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "No people were imported."
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/PeoplePage.tsx
 msgid "No people yet"
 msgstr ""
 
@@ -3126,17 +4583,50 @@ msgstr ""
 msgid "No photos yet"
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "No places match"
+msgstr ""
+
 #. placeholder {0}: query.trim()
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "No places matched “{0}”."
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "No places yet"
 msgstr ""
 
 #: src/features/editor/QuillReader.tsx
 msgid "No plain-text preview is available."
 msgstr ""
 
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "No prompt entries yet"
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "No prompts are available to shuffle to right now."
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "No prompts match those filters"
+msgstr ""
+
 #: src/features/theme/parseThemeCss.ts
 msgid "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block."
+msgstr ""
+
+#. placeholder {0}: search.trim()
+#: src/features/library/TagsPage.tsx
+msgid "No tag matches “{0}”."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "No tags found"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "No tags yet"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -3151,12 +4641,17 @@ msgstr ""
 msgid "No users"
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/library/TagDetailPage.tsx
 #: src/lib/moment.ts
 msgid "No writing yet"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
 msgid "None"
 msgstr ""
 
@@ -3180,6 +4675,14 @@ msgstr ""
 msgid "Not enabled on this instance."
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Not enough data"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Not enough history to chart yet."
+msgstr ""
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -3198,9 +4701,14 @@ msgstr ""
 msgid "Not yet synced"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/lib/moment.ts
 msgid "Note"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Note <0>Optional</0>"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -3243,6 +4751,10 @@ msgstr ""
 msgid "Nothing to save yet. Press Done to add this entry to your journal."
 msgstr ""
 
+#: src/features/insights/SectionCard.tsx
+msgid "Nothing to show yet."
+msgstr ""
+
 #: src/features/editor/useDictation.ts
 msgid "Nothing was recorded."
 msgstr ""
@@ -3251,6 +4763,7 @@ msgstr ""
 msgid "Nothing written this day"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "Nothing written yet"
 msgstr ""
@@ -3315,8 +4828,20 @@ msgstr ""
 msgid "Open book"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Open it in the timeline to add an entry."
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/atlas/AtlasPage.tsx
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/journals/JournalsPage.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/LibraryWorkspace.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Open navigation"
@@ -3347,10 +4872,23 @@ msgstr ""
 msgid "Ordered list"
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "Organise the activities you record in your journal."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Organise the people who appear in your journal."
+msgstr ""
+
+#: src/features/insights/moodCategories.ts
+msgid "Other"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Outdent list item"
 msgstr ""
 
+#: src/features/insights/InsightsTabs.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -3393,6 +4931,11 @@ msgstr ""
 msgid "Pause {label}"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Pause this goal"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
 #: src/features/settings/integrations/IntegrationStatusPill.tsx
 msgid "Paused"
 msgstr ""
@@ -3401,17 +4944,30 @@ msgstr ""
 msgid "PDF"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Peak month"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Pen"
 msgstr ""
 
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/PeoplePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/lib/journalIcons.ts
 msgid "People"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "People can belong to more than one group."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "People could not be loaded"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -3427,8 +4983,20 @@ msgstr ""
 msgid "People groups"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "People remain in your Library and are removed only from this group."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "People stay in your Library and are removed only from this group."
+msgstr ""
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "People, Tags and Journal notes"
+msgstr ""
+
+#: src/features/insights/JournalsTab.tsx
+msgid "Per journal"
 msgstr ""
 
 #: src/features/settings/security/AccountDeletionSection.tsx
@@ -3471,6 +5039,14 @@ msgstr ""
 msgid "Photos, videos and audio on this device attach directly."
 msgstr ""
 
+#: src/features/prompts/PromptPickerDialog.tsx
+msgid "Pick a prompt to start this entry from."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Pick the tag to keep. Every moment on this tag moves to it."
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Pine tree"
 msgstr ""
@@ -3483,6 +5059,23 @@ msgstr ""
 msgid "Pinned"
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "Place"
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/atlas/AtlasViewSwitch.tsx
+msgid "Places"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Places could not be loaded"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Places is unavailable"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Plane"
 msgstr ""
@@ -3493,6 +5086,10 @@ msgstr ""
 
 #: src/features/settings/support/AboutPage.tsx
 msgid "Plus license"
+msgstr ""
+
+#: src/features/insights/moodCategories.ts
+msgid "Positive"
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
@@ -3509,6 +5106,10 @@ msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Previous"
+msgstr ""
+
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Previous moment here"
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
@@ -3535,12 +5136,24 @@ msgstr ""
 msgid "Processing…"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Productivity"
+msgstr ""
+
 #: src/features/settings/settingsNav.ts
 msgid "Profile"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Profile photo"
+msgstr ""
+
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Profile saved."
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Profound"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -3549,8 +5162,51 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
+#: src/features/prompts/PromptBanner.tsx
+msgid "Prompt"
+msgstr ""
+
+#: src/features/prompts/charts/PromptCompletionTrendChart.tsx
+msgid "Prompt answers"
+msgstr ""
+
+#: src/features/prompts/charts/PromptCompletionTrendChart.tsx
+msgid "Prompt answers by week"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Prompt insights could not be loaded"
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "Prompt of the day"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Prompt sections"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Prompt summary"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Prompt-day streak"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+#: src/features/prompts/PromptLibraryPage.tsx
+#: src/features/prompts/PromptPickerDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Prompts"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Prompts answered"
+msgstr ""
+
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Prompts could not be loaded"
 msgstr ""
 
 #: src/features/reader/NewEntryPlaceholder.tsx
@@ -3595,6 +5251,14 @@ msgstr ""
 msgid "Reader and editor prose only."
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Reading a moment"
+msgstr ""
+
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "Reading: {title}"
+msgstr ""
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "README"
 msgstr ""
@@ -3616,6 +5280,10 @@ msgstr ""
 msgid "Rebuilding vault"
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Recent"
+msgstr ""
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Recent exports"
 msgstr ""
@@ -3624,8 +5292,20 @@ msgstr ""
 msgid "Recent imports"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Recent moments"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Recently added"
+msgstr ""
+
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Recently viewed entries are kept on this device so you can read them without a connection. Turning this off erases them."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Reconnect Immich in Settings → Integrations, then try importing people again."
 msgstr ""
 
 #: src/features/editor/DictationBar.tsx
@@ -3681,6 +5361,10 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Reflection"
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Register a license"
 msgstr ""
@@ -3695,6 +5379,14 @@ msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Registering…"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Relationships"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Reminder time"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -3719,8 +5411,17 @@ msgstr ""
 msgid "Remove audio"
 msgstr ""
 
+#: src/components/ui/dropzone.tsx
+msgid "Remove file"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
+#: src/features/library/PeoplePage.tsx
 msgid "Remove photo"
+msgstr ""
+
+#: src/features/prompts/PromptBanner.tsx
+msgid "Remove prompt"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -3732,7 +5433,33 @@ msgid "Removes every entry cached on this device for offline reading. This does 
 msgstr ""
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/TagDetailPage.tsx
 msgid "Rename"
+msgstr ""
+
+#. placeholder {0}: tag.name
+#: src/features/library/TagDetailPage.tsx
+msgid "Rename #{0}"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Rename group"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Rename, recolour or remove a group. Deleting a group never removes its activities."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Rename, recolour or remove a group. Deleting a group never removes its goals."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Rename, recolour or remove a group. Deleting a group never removes its moods."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "Rename, recolour or remove a group. Deleting a group never removes its people."
 msgstr ""
 
 #: src/features/settings/support/HelpPage.tsx
@@ -3780,6 +5507,10 @@ msgstr ""
 msgid "Retry"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Retry failed"
+msgstr ""
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Retry journals"
 msgstr ""
@@ -3788,12 +5519,17 @@ msgstr ""
 msgid "Retry or discard the voice note before saving"
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "Retry upload"
+msgstr ""
+
 #. placeholder {0}: item.file.name
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Retry upload for {0}"
 msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
+#: src/features/library/PeoplePage.tsx
 msgid "Retrying…"
 msgstr ""
 
@@ -3853,6 +5589,12 @@ msgid "Saturday"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagDetailPage.tsx
 msgid "Save"
 msgstr ""
 
@@ -3894,6 +5636,12 @@ msgstr ""
 #: src/features/editor/EntryEditorPage.tsx
 #: src/features/editor/SaveStatus.tsx
 #: src/features/journals/JournalFormDialog.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/settings/admin/UserForm.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -3929,6 +5677,14 @@ msgstr ""
 msgid "Search {title} moments"
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "Search activities"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Search activities or groups…"
+msgstr ""
+
 #: src/features/timeline/momentScope.tsx
 msgid "Search all moments"
 msgstr ""
@@ -3941,12 +5697,64 @@ msgstr ""
 msgid "Search for a place"
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "Search goals"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Search goals or groups…"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Search Immich people"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Search Immich people…"
+msgstr ""
+
 #: src/features/timeline/momentScope.tsx
 msgid "Search moments for {title}"
 msgstr ""
 
 #: src/features/timeline/momentScope.tsx
 msgid "Search moments with {title}"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Search moods"
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "Search moods or groups…"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Search people"
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "Search people or groups…"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Search people…"
+msgstr ""
+
+#: src/features/prompts/PromptFilters.tsx
+msgid "Search prompts"
+msgstr ""
+
+#: src/features/prompts/PromptFilters.tsx
+msgid "Search prompts, topics, feelings…"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Search tags"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Search tags…"
 msgstr ""
 
 #: src/features/settings/profile/TimezoneField.tsx
@@ -3957,12 +5765,20 @@ msgstr ""
 msgid "Search users"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Searching"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Searching…"
 msgstr ""
 
 #: src/features/settings/settingsNav.ts
 msgid "Security"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "See every located moment on a clustered map, and revisit the places you keep coming back to. A Journiv Plus license unlocks it."
 msgstr ""
 
 #: src/components/journiv/media/WaveformPlayer.tsx
@@ -3982,6 +5798,14 @@ msgstr ""
 msgid "Selected journals"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Self-care"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Self-discovery"
+msgstr ""
+
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Server"
 msgstr ""
@@ -3999,6 +5823,10 @@ msgstr ""
 msgid "Settings sections"
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Shape the mood scale you use when recording your day."
+msgstr ""
+
 #: src/lib/geolocation.ts
 msgid "Sharing your location needs a secure (https) connection. Search for a place instead."
 msgstr ""
@@ -4007,8 +5835,25 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Show {label} on the map"
+msgstr ""
+
+#: src/features/atlas/AtlasPeek.tsx
+msgid "Show more"
+msgstr ""
+
+#. placeholder {0}: formatNumber(data?.length ?? 0)
+#: src/features/atlas/AtlasMap.tsx
+msgid "Showing your newest {0} moments. Choose a journal or date range to see older ones."
+msgstr ""
+
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Shown in the sidebar and against this account."
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "Shuffle"
 msgstr ""
 
 #: src/features/auth/LoginPage.tsx
@@ -4056,6 +5901,14 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Skip"
+msgstr ""
+
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "Skipped"
+msgstr ""
+
 #: src/lib/journalColors.ts
 msgid "Sky blue"
 msgstr ""
@@ -4063,6 +5916,10 @@ msgstr ""
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Slate"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Social"
 msgstr ""
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
@@ -4073,14 +5930,30 @@ msgstr ""
 msgid "Soft is the shipped faded seam. Hairlines forces the old hard --border seam back. Airy removes the shell frame entirely and separates the panes with a strip of canvas — the 'floating panes' look the design system rejected."
 msgstr ""
 
+#: src/features/library/MoodsPage.tsx
+msgid "Some changes could not be saved. They are still here, so you can try again."
+msgstr ""
+
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "Some map tiles didn’t load."
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/profile/ProfilePage.tsx
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Something went wrong reaching the server."
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Sort places"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Sort tags"
 msgstr ""
 
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -4091,6 +5964,10 @@ msgstr ""
 
 #: src/lib/journalIcons.ts
 msgid "Sparkles"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Spirituality"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -4134,6 +6011,10 @@ msgstr ""
 msgid "Status unavailable"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Steady"
+msgstr ""
+
 #: src/lib/journalColors.ts
 msgid "Stone"
 msgstr ""
@@ -4171,12 +6052,20 @@ msgstr ""
 msgid "Subscription"
 msgstr ""
 
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Suggest these people when their photos are added to an entry"
+msgstr ""
+
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Suggested from Immich"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Suggestions unavailable."
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Summary could not be loaded"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -4189,6 +6078,10 @@ msgstr ""
 
 #: src/features/settings/settingsNav.ts
 msgid "Support"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Supporter licences unlock usage trends, peak months and growth for every tag."
 msgstr ""
 
 #: src/features/settings/markdownSync/RootedPathField.tsx
@@ -4244,8 +6137,21 @@ msgstr ""
 msgid "System font"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "Tag"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics is not included in this build"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics is part of Journiv Plus"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics is unavailable"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -4256,15 +6162,53 @@ msgstr ""
 msgid "Tag couldn't be removed. Try again."
 msgstr ""
 
+#: src/features/library/TagsPage.tsx
+msgid "Tag insights"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Tag name"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Tag names are lowercase and unique."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag not found"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Tag usage distribution"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Tag usage over time"
+msgstr ""
+
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Tags"
 msgstr ""
 
+#: src/features/library/TagsPage.tsx
+msgid "Tags are created as you add them to moments. You can also start one here."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Tags could not be loaded"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Target"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Target count"
 msgstr ""
 
 #: src/features/theme/accent.ts
@@ -4328,12 +6272,28 @@ msgstr ""
 msgid "That language couldn’t be loaded. Reload the page, then choose it again."
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "That place isn’t here"
+msgstr ""
+
 #: src/features/editor/useDictation.ts
 msgid "That recording couldn’t be read back."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "That theme couldn’t be read."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity could not be deleted. Try again."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity could not be saved. Your changes are still here."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity is hidden from active lists. Existing moment references remain."
 msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -4396,6 +6356,30 @@ msgstr ""
 msgid "The full voice note couldn’t be read. Try recovering the copy shown below."
 msgstr ""
 
+#: src/features/library/GoalsPage.tsx
+msgid "The goal could not be deleted. Try again."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "The goal could not be saved. Your changes are still here."
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/GroupsManagerDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "The group could not be deleted. Try again."
+msgstr ""
+
+#: src/features/library/GroupsManagerDialog.tsx
+msgid "The group could not be saved. Your changes are still here."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "The group’s moods could not be saved. Your changes are still here."
+msgstr ""
+
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "The Immich connection couldn’t be saved. Your entered value is still here."
 msgstr ""
@@ -4412,6 +6396,10 @@ msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
 msgid "The import couldn’t be started. Check the file and use Start import to try again."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "The import request failed. Try again in a moment."
 msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -4452,12 +6440,79 @@ msgstr ""
 msgid "The last run failed: {0}"
 msgstr ""
 
+#: src/features/atlas/AtlasMap.tsx
+msgid "The map background couldn’t be loaded. Your moments are still shown."
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/atlas/AtlasMap.tsx
+msgid "The map could not be loaded"
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+msgid "The map needs WebGL, which is turned off or not supported here. Places still works."
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "The map needs WebGL, which is turned off or not supported here. The list still works."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "The mood could not be deleted. Try again."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "The mood could not be saved. Your changes are still here."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "The mood is hidden from active lists. Existing moment references remain."
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "The next moments could not be loaded."
+msgstr ""
+
 #: src/features/auth/SignUpPage.tsx
 msgid "The passwords don’t match."
 msgstr ""
 
+#: src/features/library/PeoplePage.tsx
+msgid "The people could not be merged."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "The people list didn’t load. Try again in a moment."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "The person could not be archived. Try again."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "The person could not be saved. Your changes are still here."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "The person is hidden from active lists. Existing moment references remain."
+msgstr ""
+
+#: src/features/library/PeoplePage.tsx
+msgid "The person was added, but their profile photo couldn’t be uploaded."
+msgstr ""
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "The photos you added stay as a moment. The note and anything else is discarded."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "The Plus licence for this instance is inactive or could not be verified."
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "The Plus license for this instance is inactive or could not be verified."
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
@@ -4467,6 +6522,10 @@ msgstr ""
 #. placeholder {0}: retryDuration(cooldown.seconds)
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "The release service is rate limiting this installation. Try again in {0}."
+msgstr ""
+
+#: src/features/library/MoodsPage.tsx
+msgid "The score determines whether Journiv categorises this mood as positive, neutral or negative."
 msgstr ""
 
 #: src/features/reader/NewEntryPlaceholder.tsx
@@ -4479,6 +6538,23 @@ msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "The sync couldn’t be cancelled. Try again."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "The tag could not be deleted. Try again."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "The tag could not be saved. Your text is still here."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "The tags could not be cleaned up. Try again."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "The tags could not be merged. Try again."
 msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
@@ -4513,6 +6589,10 @@ msgstr ""
 msgid "Theme applied."
 msgstr ""
 
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "There are no active prompts right now. Check back later."
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. The sidebar theme control remains a per-device override."
 msgstr ""
@@ -4523,6 +6603,10 @@ msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "These changes couldn’t be saved. Try again."
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "These tags can’t be merged — they may differ only by case."
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
@@ -4539,6 +6623,12 @@ msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
 msgid "This account signs in through OIDC. Password reset is not available here."
+msgstr ""
+
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasMiniMap.tsx
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "This browser can’t draw the map"
 msgstr ""
 
 #: src/features/editor/DictationBar.tsx
@@ -4609,6 +6699,10 @@ msgstr ""
 msgid "This file is still being processed. Keep writing — reload the entry later to check, or retry now."
 msgstr ""
 
+#: src/features/library/GoalHistoryDialog.tsx
+msgid "This goal has not been evaluated for a completed period yet."
+msgstr ""
+
 #: src/features/editor/SaveStatus.tsx
 msgid "This is a draft. Press Done to add it to your journal."
 msgstr ""
@@ -4625,6 +6719,11 @@ msgstr ""
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr ""
 
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/library/TagDetailPage.tsx
+msgid "This Journiv instance was built without the Plus features module."
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "This license couldn’t be registered. Check the key and email, then try again."
 msgstr ""
@@ -4637,14 +6736,20 @@ msgstr ""
 msgid "This media couldn’t be loaded."
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
+msgid "This moment could not be loaded"
+msgstr ""
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This moment couldn't be saved. Your details are still here."
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "This moment has photos but no writing"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "This moment is a note"
 msgstr ""
@@ -4653,8 +6758,24 @@ msgstr ""
 msgid "This moment is no longer available."
 msgstr ""
 
+#: src/features/insights/OverviewTab.tsx
+msgid "This month"
+msgstr ""
+
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "This permanently deletes your Journiv account and everything stored in it. This action cannot be undone."
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "This permanently removes the goal and its completion history. This cannot be undone."
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "This place could not be loaded"
+msgstr ""
+
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "This place is unavailable"
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -4665,12 +6786,29 @@ msgstr ""
 msgid "This removes the recording from this moment permanently."
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "This tag is on no moments. It can’t be undone."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "This tag may have been deleted or merged."
+msgstr ""
+
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
+msgstr ""
+
+#: src/features/atlas/AtlasFilterBar.tsx
+msgid "This year"
+msgstr ""
+
+#: src/features/prompts/promptDisplay.ts
+msgid "Thoughtful"
 msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
@@ -4689,6 +6827,7 @@ msgstr ""
 msgid "Time format"
 msgstr ""
 
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Timeline"
@@ -4711,6 +6850,50 @@ msgstr ""
 msgid "Too many account creation attempts. Wait a moment and try again."
 msgstr ""
 
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+msgid "Too many moments to open this place"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Too many places to list at once"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Total"
+msgstr ""
+
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Total answers"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Total entries"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Total words"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Track the habits and targets that matter to you."
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Trend"
+msgstr ""
+
+#: src/features/insights/PeriodControl.tsx
+msgid "Trend period"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Trending down"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Trending up"
+msgstr ""
+
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
 msgid "Trigger"
 msgstr ""
@@ -4719,21 +6902,42 @@ msgstr ""
 msgid "Triggered by"
 msgstr ""
 
+#: src/features/prompts/PromptBrowser.tsx
+msgid "Try a broader search or clear a filter."
+msgstr ""
+
 #: src/features/timeline/TimelinePage.tsx
 msgid "Try a shorter or different search."
 msgstr ""
 
 #: src/components/journiv/media/MediaViewerImpl.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/atlas/AtlasLocked.tsx
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/atlas/AtlasPlacesView.tsx
+#: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/editor/DraftRecovery.tsx
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/insights/SectionCard.tsx
+#: src/features/insights/SummaryStrip.tsx
 #: src/features/journals/JournalsPage.tsx
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalHistoryDialog.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
 #: src/features/media/AssetGridPicker.tsx
 #: src/features/media/MediaPane.tsx
+#: src/features/prompts/PromptBrowser.tsx
+#: src/features/prompts/PromptInsightsTab.tsx
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 #: src/features/settings/admin/UsersPage.tsx
@@ -4757,6 +6961,10 @@ msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Try another name, email, role or provider."
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "Try another prompt"
 msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
@@ -4799,12 +7007,24 @@ msgstr ""
 msgid "Unavailable"
 msgstr ""
 
+#: src/features/prompts/promptDisplay.ts
+msgid "Uncategorised"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Underline"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Undo"
+msgstr ""
+
+#: src/features/atlas/AtlasPlacesView.tsx
+msgid "Unnamed locations"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Unnamed person"
 msgstr ""
 
 #: src/features/editor/SaveStatus.tsx
@@ -4817,6 +7037,10 @@ msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Untitled draft"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Unused"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -4870,6 +7094,18 @@ msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Uploading…"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Usage"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "Usage over time"
+msgstr ""
+
+#: src/features/library/TagsPage.tsx
+msgid "Usage trends and distribution are part of <0>Journiv Plus</0>."
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
@@ -4956,6 +7192,14 @@ msgstr ""
 msgid "Video"
 msgstr ""
 
+#: src/features/atlas/AtlasViewSwitch.tsx
+msgid "View"
+msgstr ""
+
+#: src/features/library/TagDetailPage.tsx
+msgid "View all"
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "View changelog"
 msgstr ""
@@ -4966,6 +7210,10 @@ msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "View export details"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "View history"
 msgstr ""
 
 #: src/features/editor/QuillReader.tsx
@@ -4979,6 +7227,10 @@ msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "View import details"
+msgstr ""
+
+#: src/features/library/viewMomentsAction.ts
+msgid "View moments"
 msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
@@ -5091,8 +7343,16 @@ msgstr ""
 msgid "Wednesday"
 msgstr ""
 
+#: src/features/prompts/charts/PromptCompletionTrendChart.tsx
+msgid "Week beginning"
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Week starts on"
+msgstr ""
+
+#: src/features/library/GoalsPage.tsx
+msgid "Weekly"
 msgstr ""
 
 #: src/features/auth/LoginPage.tsx
@@ -5119,6 +7379,22 @@ msgstr ""
 msgid "When a Moment is deleted in Journiv"
 msgstr ""
 
+#: src/features/library/ActivitiesPage.tsx
+#: src/features/library/GoalsPage.tsx
+#: src/features/library/MoodsPage.tsx
+#: src/features/library/PeoplePage.tsx
+msgid "Without a group"
+msgstr ""
+
+#: src/features/insights/JournalsTab.tsx
+msgid "Words"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "Words this month"
+msgstr ""
+
+#: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "Write"
 msgstr ""
@@ -5135,8 +7411,24 @@ msgstr ""
 msgid "Write from a prompt"
 msgstr ""
 
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Write from a prompt to begin seeing your progress here."
+msgstr ""
+
+#: src/features/prompts/PromptLibraryPage.tsx
+msgid "Write with this prompt"
+msgstr ""
+
 #: src/features/timeline/TimelinePage.tsx
 msgid "Write your first entry"
+msgstr ""
+
+#: src/features/insights/OverviewTab.tsx
+msgid "Writing frequency"
+msgstr ""
+
+#: src/features/prompts/PromptBanner.tsx
+msgid "Writing from a prompt"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -5145,6 +7437,22 @@ msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Writing only on this device"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Writing streak"
+msgstr ""
+
+#: src/features/insights/SummaryStrip.tsx
+msgid "Writing summary"
+msgstr ""
+
+#: src/features/prompts/PromptBanner.tsx
+msgid "Written from a prompt"
+msgstr ""
+
+#: src/features/prompts/PromptBanner.tsx
+msgid "Written from a prompt:"
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
@@ -5197,6 +7505,10 @@ msgstr ""
 
 #: src/features/shell/OfflineBar.tsx
 msgid "You’re offline. Showing cached content. New entries and edits are unavailable until you’re back online."
+msgstr ""
+
+#: src/features/prompts/DailyPromptCard.tsx
+msgid "You’ve started an entry from today’s prompt. A new one arrives tomorrow."
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx

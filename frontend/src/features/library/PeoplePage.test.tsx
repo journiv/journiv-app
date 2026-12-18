@@ -3,8 +3,8 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../../api/client/api";
 import { sessionStore } from "../../api/auth/session";
+import { api } from "../../api/client/api";
 import type {
   PersonGroupWithPeopleResponse,
   PersonResponse,
@@ -161,7 +161,7 @@ describe("Library · People", () => {
   it("adds a person to the group chosen from the group's overflow menu", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Family group actions" }),
+      screen.getByRole("button", { name: "Actions for group Family" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Add person to group" }),
@@ -194,7 +194,7 @@ describe("Library · People", () => {
     });
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Family group actions" }),
+      screen.getByRole("button", { name: "Actions for group Family" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Manage people" }),
@@ -219,7 +219,7 @@ describe("Library · People", () => {
     await view();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Jane Doe actions" }),
+      screen.getByRole("button", { name: "Actions for Jane Doe" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Archive" }),

@@ -48,7 +48,7 @@ test.describe("journal journeys", () => {
 
     const journalsPane = page.getByRole("region", { name: "Journals" });
     await journalsPane
-      .getByRole("button", { name: `${journal.title} actions` })
+      .getByRole("button", { name: `Actions for ${journal.title}` })
       .click();
     await page.getByRole("menuitem", { name: "Rename" }).click();
 
@@ -88,7 +88,7 @@ test.describe("journal journeys", () => {
     });
 
     await journalsPane
-      .getByRole("button", { name: `${journal.title} actions` })
+      .getByRole("button", { name: `Actions for ${journal.title}` })
       .click();
     const archived = page.waitForResponse(
       (response) =>
@@ -156,7 +156,7 @@ test.describe("journal journeys", () => {
       name: "Journals",
     });
     await journalsPane
-      .getByRole("button", { name: `${journal.title} actions` })
+      .getByRole("button", { name: `Actions for ${journal.title}` })
       .click();
     await page.getByRole("menuitem", { name: "Delete…" }).click();
 

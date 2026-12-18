@@ -189,7 +189,7 @@ describe("Library · Moods", () => {
   it("edits name, score and colour while disabling a no-op save", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Awesome actions" }),
+      screen.getByRole("button", { name: "Actions for Awesome" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Edit mood" }),
@@ -298,7 +298,9 @@ describe("Library · Moods", () => {
 
     async function openGroupAction(group: string, action: string) {
       await userEvent.click(
-        await screen.findByRole("button", { name: `${group} group actions` }),
+        await screen.findByRole("button", {
+          name: `Actions for group ${group}`,
+        }),
       );
       await userEvent.click(
         await screen.findByRole("menuitem", { name: action }),
@@ -343,7 +345,7 @@ describe("Library · Moods", () => {
     it("moves an existing mood without rewriting its definition", async () => {
       await view();
       await userEvent.click(
-        await screen.findByRole("button", { name: "Good actions" }),
+        await screen.findByRole("button", { name: "Actions for Good" }),
       );
       await userEvent.click(
         await screen.findByRole("menuitem", { name: "Edit mood" }),
@@ -446,7 +448,7 @@ describe("Library · Moods", () => {
       );
       await view();
       await userEvent.click(
-        await screen.findByRole("button", { name: "Good actions" }),
+        await screen.findByRole("button", { name: "Actions for Good" }),
       );
       await userEvent.click(
         await screen.findByRole("menuitem", { name: "Edit mood" }),
@@ -622,7 +624,7 @@ describe("Library · Moods", () => {
         });
       await view();
       await userEvent.click(
-        await screen.findByRole("button", { name: "Good actions" }),
+        await screen.findByRole("button", { name: "Actions for Good" }),
       );
       await userEvent.click(
         await screen.findByRole("menuitem", { name: "Edit mood" }),
@@ -648,7 +650,7 @@ describe("Library · Moods", () => {
   it("confirms soft deletion and refreshes moods and groups", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Awesome actions" }),
+      screen.getByRole("button", { name: "Actions for Awesome" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete mood…" }),

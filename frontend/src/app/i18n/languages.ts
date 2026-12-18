@@ -16,9 +16,7 @@ export const SOURCE_LANGUAGE = "en";
 
 export const LANGUAGES: readonly Language[] = [
   { code: "en", name: "English" },
-  // Development only until every screen is marked for translation, so no
-  // one meets a half-German interface.
-  { code: "de", name: "Deutsch", devOnly: true },
+  { code: "de", name: "Deutsch" },
   { code: "pseudo", name: "Pseudo (marks untranslated text)", devOnly: true },
 ];
 

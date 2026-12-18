@@ -1,10 +1,11 @@
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { moodStatisticsQuery, moodStreakQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import { MoodDistributionBars } from "./charts/MoodDistributionBars";
 import { MoodTrendChart } from "./charts/MoodTrendChart";
 import { SectionCard } from "./SectionCard";
-
-const NUMBER = new Intl.NumberFormat();
 
 function moodName(raw: string) {
   return raw
@@ -25,25 +26,26 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 export function MoodTab({ start, end }: { start: string; end: string }) {
+  const { t } = useLingui();
   const stats = useQuery(moodStatisticsQuery(start, end));
   const streak = useQuery(moodStreakQuery());
 
   return (
     <div className="jv-insights__panel">
       <SectionCard
-        title="Mood overview"
+        title={t`Mood overview`}
         query={stats}
         isEmpty={(data) => (data.total_logs ?? 0) === 0}
-        emptyMessage="No moods logged in this period yet."
+        emptyMessage={t`No moods logged in this period yet.`}
       >
         {(data) => (
           <div className="jv-insights__metrics">
             <Metric
-              label="Mood logs"
-              value={NUMBER.format(data.total_logs ?? 0)}
+              label={t`Mood logs`}
+              value={formatNumber(data.total_logs ?? 0)}
             />
             <Metric
-              label="Most frequent"
+              label={t`Most frequent`}
               value={
                 data.most_frequent_mood
                   ? moodName(data.most_frequent_mood.name)
@@ -51,19 +53,20 @@ export function MoodTab({ start, end }: { start: string; end: string }) {
               }
             />
             <Metric
-              label="Current streak"
+              label={t`Current streak`}
               value={
                 streak.data
-                  ? `${NUMBER.format(streak.data.current_streak)} ${
-                      streak.data.current_streak === 1 ? "day" : "days"
-                    }`
+                  ? plural(streak.data.current_streak, {
+                      one: `${formatNumber(streak.data.current_streak)} day`,
+                      other: `${formatNumber(streak.data.current_streak)} days`,
+                    })
                   : "—"
               }
             />
             <Metric
-              label="Days logged"
+              label={t`Days logged`}
               value={
-                streak.data ? NUMBER.format(streak.data.total_days_logged) : "—"
+                streak.data ? formatNumber(streak.data.total_days_logged) : "—"
               }
             />
           </div>
@@ -71,19 +74,19 @@ export function MoodTab({ start, end }: { start: string; end: string }) {
       </SectionCard>
 
       <SectionCard
-        title="Mood over time"
+        title={t`Mood over time`}
         query={stats}
         isEmpty={(data) => data.daily_trends.length === 0}
-        emptyMessage="No moods logged in this period yet."
+        emptyMessage={t`No moods logged in this period yet.`}
       >
         {(data) => <MoodTrendChart trends={data.daily_trends} />}
       </SectionCard>
 
       <SectionCard
-        title="Mood balance"
+        title={t`Mood balance`}
         query={stats}
         isEmpty={(data) => (data.total_logs ?? 0) === 0}
-        emptyMessage="No moods logged in this period yet."
+        emptyMessage={t`No moods logged in this period yet.`}
       >
         {(data) => (
           <MoodDistributionBars distribution={data.mood_distribution} />

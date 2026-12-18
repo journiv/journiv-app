@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { NativeSelect } from "../../components/ui/native-select";
 import {
@@ -11,11 +14,14 @@ import type { AtlasSearch } from "./atlasSearch";
 
 type RangePreset = "all" | "year" | "12mo" | "30d" | "custom";
 
-const RANGE_LABELS: Record<Exclude<RangePreset, "custom">, string> = {
-  all: "All time",
-  year: "This year",
-  "12mo": "Last 12 months",
-  "30d": "Last 30 days",
+const RANGE_LABELS: Record<
+  Exclude<RangePreset, "custom">,
+  MessageDescriptor
+> = {
+  all: msg`All time`,
+  year: msg`This year`,
+  "12mo": msg`Last 12 months`,
+  "30d": msg`Last 30 days`,
 };
 
 function presetToRange(preset: Exclude<RangePreset, "custom">): {
@@ -55,6 +61,7 @@ export function AtlasFilterBar({
   search: AtlasSearch;
   className?: string;
 }) {
+  const { t } = useLingui();
   const navigate = useNavigate({ from: "/atlas" });
   const journals = useJournalLookup();
   const { active, archived } = groupJournals(journals.journals);
@@ -96,9 +103,9 @@ export function AtlasFilterBar({
         <NativeSelect
           value={search.journal ?? ""}
           onChange={(event) => setJournal(event.target.value)}
-          aria-label="Filter by journal"
+          aria-label={t`Filter by journal`}
         >
-          <option value="">All journals</option>
+          <option value="">{t`All journals`}</option>
           {options.map((journal) => (
             <option key={journal.id} value={journal.id}>
               {journal.title}
@@ -110,13 +117,13 @@ export function AtlasFilterBar({
         <NativeSelect
           value={preset}
           onChange={(event) => setPreset(event.target.value)}
-          aria-label="Filter by date range"
+          aria-label={t`Filter by date range`}
         >
           {(
             Object.keys(RANGE_LABELS) as Array<Exclude<RangePreset, "custom">>
           ).map((key) => (
             <option key={key} value={key}>
-              {RANGE_LABELS[key]}
+              {t(RANGE_LABELS[key])}
             </option>
           ))}
           {preset === "custom" && (

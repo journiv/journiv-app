@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { NotebookText } from "lucide-react";
 import type { AppMenuAction } from "../../components/journiv/AppAdaptiveMenu";
 
@@ -23,7 +25,7 @@ export function viewMomentsAction(scope: MomentScopeParam): AppMenuAction {
   return {
     kind: "link",
     id: "view-moments",
-    label: "View moments",
+    label: i18n._(msg`View moments`),
     icon: NotebookText,
     link: { to: "/timeline", search: { q: "", ...scope } },
   };

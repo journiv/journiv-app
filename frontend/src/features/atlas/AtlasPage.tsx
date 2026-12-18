@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
@@ -26,6 +27,7 @@ const AtlasMap = lazy(async () => ({
  * reading panel beside the map (docs/features/atlas.md).
  */
 export function AtlasPage() {
+  const { t } = useLingui();
   const search = useSearch({ strict: false }) as AtlasSearch;
   const tab = search.tab === "places" ? "places" : "map";
   // The search each tab last showed; only the open tab follows the URL.
@@ -40,17 +42,21 @@ export function AtlasPage() {
     <PageBar
       className="jv-page-bar--compact-only"
       leading={
-        <IconButton label="Open navigation" onClick={shell.openNavigation}>
+        <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
           <Menu aria-hidden="true" size={19} />
         </IconButton>
       }
-      title={<span className="jv-label jv-truncate">Map</span>}
+      title={
+        <span className="jv-label jv-truncate">
+          <Trans>Map</Trans>
+        </span>
+      }
     />
   );
 
   if (plus.loading) {
     return (
-      <main className="jv-atlas" aria-label="Map">
+      <main className="jv-atlas" aria-label={t`Map`}>
         {pageBar}
         <div className="jv-atlas__status" role="status">
           <Skeleton height="1.5rem" width="8rem" />
@@ -65,10 +71,12 @@ export function AtlasPage() {
   }
 
   return (
-    <main className="jv-atlas" aria-label="Map">
+    <main className="jv-atlas" aria-label={t`Map`}>
       {pageBar}
       <header className="jv-atlas__header">
-        <h1 className="jv-display jv-atlas__heading">Map</h1>
+        <h1 className="jv-display jv-atlas__heading">
+          <Trans>Map</Trans>
+        </h1>
         <AtlasViewSwitch current={search.tab} />
       </header>
       <div className="jv-atlas__body">

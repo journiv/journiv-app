@@ -1,3 +1,7 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
   useMutation,
@@ -17,8 +21,8 @@ import {
   immichPeopleInfiniteQuery,
   peopleQuery,
 } from "../../../api/query/options";
-import { StatusView } from "../../../components/journiv/StatusView";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
+import { StatusView } from "../../../components/journiv/StatusView";
 import { Button } from "../../../components/ui/button";
 import {
   Combobox,
@@ -45,16 +49,17 @@ import {
   defaultRowState,
   type ImportOutcome,
   isRowIncomplete,
-  partitionResults,
   type PersonRowState,
+  partitionResults,
   type RowMode,
 } from "./immichPeopleImport";
 import "./immichPeopleImport.css";
+import { formatNumber } from "../../../app/i18n/i18n";
 
-const MODE_ITEMS: { value: RowMode; label: string }[] = [
-  { value: "create", label: "Create new" },
-  { value: "link", label: "Link to existing…" },
-  { value: "skip", label: "Skip" },
+const MODE_ITEMS: { value: RowMode; label: MessageDescriptor }[] = [
+  { value: "create", label: msg`Create new` },
+  { value: "link", label: msg`Link to existing…` },
+  { value: "skip", label: msg`Skip` },
 ];
 
 const SKELETON_ROWS = 6;
@@ -80,21 +85,24 @@ function useDebounced<T>(value: T, delayMs: number): T {
 function listError(error: unknown): { title: string; description: string } {
   if (error instanceof ApiError && error.status === 400) {
     return {
-      title: "Immich needs reconnecting",
-      description:
-        "Reconnect Immich in Settings → Integrations, then try importing people again.",
+      title: i18n._(msg`Immich needs reconnecting`),
+      description: i18n._(
+        msg`Reconnect Immich in Settings → Integrations, then try importing people again.`,
+      ),
     };
   }
   return {
-    title: "Couldn’t reach Immich",
-    description: "The people list didn’t load. Try again in a moment.",
+    title: i18n._(msg`Couldn’t reach Immich`),
+    description: i18n._(
+      msg`The people list didn’t load. Try again in a moment.`,
+    ),
   };
 }
 
 function importErrorDescription(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
-    : "The import request failed. Try again in a moment.";
+    : i18n._(msg`The import request failed. Try again in a moment.`);
 }
 
 type View =
@@ -116,6 +124,14 @@ type View =
  * link / skip) and a name field; named-people counts are modest and the server
  * `search` narrows further.
  */
+function resultLine(
+  mode: string,
+  name: string,
+  t: (descriptor: MessageDescriptor) => string,
+) {
+  return mode === "link" ? t(msg`Linked ${name}`) : t(msg`Created ${name}`);
+}
+
 export function ImmichPeopleImportDialog({
   open,
   onOpenChange,
@@ -123,6 +139,12 @@ export function ImmichPeopleImportDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useLingui();
+  // The Select reads its trigger text from `items`, so they're translated here.
+  const modeItems = MODE_ITEMS.map((item) => ({
+    ...item,
+    label: t(item.label),
+  }));
   const queryClient = useQueryClient();
   const syncId = useId();
   const [search, setSearch] = useState("");
@@ -182,7 +204,7 @@ export function ImmichPeopleImportDialog({
       const nameByExternalId: Record<string, string> = {};
       for (const { person, row } of entries) {
         nameByExternalId[person.external_person_id] =
-          row.name.trim() || person.name?.trim() || "Immich person";
+          row.name.trim() || person.name?.trim() || t`Immich person`;
       }
       if (outcome.succeeded.length > 0) {
         queryClient.invalidateQueries({ queryKey: queryKeys.people });
@@ -232,14 +254,17 @@ export function ImmichPeopleImportDialog({
       <AppAdaptiveDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title="Import people from Immich"
+        title={t`Import people from Immich`}
         size="lg"
         dismissible={false}
       >
         <StatusView
           role="status"
           icon={<Spinner />}
-          title={`Importing ${view.count} ${view.count === 1 ? "person" : "people"}…`}
+          title={plural(view.count, {
+            one: `Importing ${formatNumber(view.count)} person…`,
+            other: `Importing ${formatNumber(view.count)} people…`,
+          })}
         />
       </AppAdaptiveDialog>
     );
@@ -247,16 +272,21 @@ export function ImmichPeopleImportDialog({
 
   if (view.kind === "results") {
     const { succeeded, failed } = view.outcome;
-    const description = `${
+    const imported =
       succeeded.length > 0
-        ? `${succeeded.length} ${succeeded.length === 1 ? "person" : "people"} imported.`
-        : "No people were imported."
-    }${failed.length > 0 ? ` ${failed.length} failed.` : ""}`;
+        ? plural(succeeded.length, {
+            one: `${formatNumber(succeeded.length)} person imported.`,
+            other: `${formatNumber(succeeded.length)} people imported.`,
+          })
+        : t`No people were imported.`;
+    const failedCount = formatNumber(failed.length);
+    const description =
+      failed.length > 0 ? t`${imported} ${failedCount} failed.` : imported;
     return (
       <AppAdaptiveDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title="Import finished"
+        title={t`Import finished`}
         description={description}
         size="lg"
         footer={
@@ -269,11 +299,11 @@ export function ImmichPeopleImportDialog({
                   startImport(failed.map((result) => result.external_person_id))
                 }
               >
-                Retry failed
+                <Trans>Retry failed</Trans>
               </Button>
             )}
             <Button variant="default" onClick={close}>
-              Done
+              <Trans>Done</Trans>
             </Button>
           </>
         }
@@ -285,9 +315,13 @@ export function ImmichPeopleImportDialog({
               className="jv-immich-people-import__result jv-immich-people-import__result--ok jv-body"
             >
               <Check aria-hidden="true" size={15} />
-              {result.mode === "link" ? "Linked " : "Created "}
-              {result.person?.name ??
-                view.nameByExternalId[result.external_person_id]}
+              {resultLine(
+                result.mode,
+                result.person?.name ??
+                  view.nameByExternalId[result.external_person_id] ??
+                  "",
+                t,
+              )}
             </p>
           ))}
           {failed.map((result) => (
@@ -298,7 +332,7 @@ export function ImmichPeopleImportDialog({
             >
               <X aria-hidden="true" size={15} />
               {view.nameByExternalId[result.external_person_id]}:{" "}
-              {result.error ?? "Import failed."}
+              {result.error ?? t`Import failed.`}
             </p>
           ))}
         </div>
@@ -310,8 +344,8 @@ export function ImmichPeopleImportDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Import people from Immich"
-      description="Create Journiv people from the faces Immich has identified, or link them to people you already have."
+      title={t`Import people from Immich`}
+      description={t`Create Journiv people from the faces Immich has identified, or link them to people you already have.`}
       size="lg"
       footer={
         <>
@@ -320,11 +354,14 @@ export function ImmichPeopleImportDialog({
             aria-live="polite"
           >
             {incompleteCount > 0
-              ? `Finish ${incompleteCount} ${incompleteCount === 1 ? "row" : "rows"} to import`
-              : `${readyItems.length} ready to import`}
+              ? plural(incompleteCount, {
+                  one: `Finish ${formatNumber(incompleteCount)} row to import`,
+                  other: `Finish ${formatNumber(incompleteCount)} rows to import`,
+                })
+              : t`${formatNumber(readyItems.length)} ready to import`}
           </span>
           <Button variant="ghost" onClick={close}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             variant="default"
@@ -332,8 +369,11 @@ export function ImmichPeopleImportDialog({
             onClick={() => startImport()}
           >
             {readyItems.length > 0
-              ? `Import ${readyItems.length} ${readyItems.length === 1 ? "person" : "people"}`
-              : "Import"}
+              ? plural(readyItems.length, {
+                  one: `Import ${formatNumber(readyItems.length)} person`,
+                  other: `Import ${formatNumber(readyItems.length)} people`,
+                })
+              : t`Import`}
           </Button>
         </>
       }
@@ -341,8 +381,8 @@ export function ImmichPeopleImportDialog({
       <div className="jv-immich-people-import">
         <SearchInput
           className="jv-immich-people-import__search"
-          label="Search Immich people"
-          placeholder="Search Immich people…"
+          label={t`Search Immich people`}
+          placeholder={t`Search Immich people…`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onClear={() => setSearch("")}
@@ -352,7 +392,7 @@ export function ImmichPeopleImportDialog({
           <StatusView
             tone="danger"
             role="alert"
-            title="Couldn’t import people"
+            title={t`Couldn’t import people`}
             description={importErrorDescription(importMutation.error)}
           />
         )}
@@ -369,7 +409,7 @@ export function ImmichPeopleImportDialog({
                   variant="secondary"
                   onClick={() => peopleList.refetch()}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -387,13 +427,13 @@ export function ImmichPeopleImportDialog({
             <StatusView
               title={
                 debouncedSearch.trim()
-                  ? `No Immich people match “${debouncedSearch.trim()}”`
-                  : "No people in Immich yet"
+                  ? t`No Immich people match “${debouncedSearch.trim()}”`
+                  : t`No people in Immich yet`
               }
               description={
                 debouncedSearch.trim()
                   ? undefined
-                  : "Immich groups faces into people as it scans your library."
+                  : t`Immich groups faces into people as it scans your library.`
               }
             />
           ) : (
@@ -424,11 +464,13 @@ export function ImmichPeopleImportDialog({
                     {person.name ? (
                       <span className="jv-body jv-truncate">{person.name}</span>
                     ) : row.mode === "skip" ? (
-                      <span className="jv-caption">Unnamed person</span>
+                      <span className="jv-caption">
+                        <Trans>Unnamed person</Trans>
+                      </span>
                     ) : (
                       <Input
-                        aria-label="Name this person"
-                        placeholder="Name this person"
+                        aria-label={t`Name this person`}
+                        placeholder={t`Name this person`}
                         value={row.name}
                         aria-invalid={row.name.trim().length === 0}
                         onChange={(event) =>
@@ -440,19 +482,19 @@ export function ImmichPeopleImportDialog({
                     )}
                     {row.mode === "link" && !row.linkPersonId && (
                       <span className="jv-caption">
-                        Choose a person to link.
+                        <Trans>Choose a person to link.</Trans>
                       </span>
                     )}
                   </div>
 
                   {person.mapped_person ? (
                     <span className="jv-immich-people-import__linked jv-caption">
-                      Linked to {person.mapped_person.name}
+                      <Trans>Linked to {person.mapped_person.name}</Trans>
                     </span>
                   ) : (
                     <div className="jv-immich-people-import__controls">
                       <Select
-                        items={MODE_ITEMS}
+                        items={modeItems}
                         value={row.mode}
                         onValueChange={(value) =>
                           patchRow(person.external_person_id, {
@@ -461,7 +503,11 @@ export function ImmichPeopleImportDialog({
                         }
                       >
                         <SelectTrigger
-                          aria-label={`Action for ${person.name ?? "this person"}`}
+                          aria-label={
+                            person.name
+                              ? t`Action for ${person.name}`
+                              : t`Action for this person`
+                          }
                         >
                           <SelectValue />
                         </SelectTrigger>
@@ -470,7 +516,7 @@ export function ImmichPeopleImportDialog({
                           align="start"
                         >
                           <SelectGroup>
-                            {MODE_ITEMS.map((item) => (
+                            {modeItems.map((item) => (
                               <SelectItem key={item.value} value={item.value}>
                                 {item.label}
                               </SelectItem>
@@ -503,7 +549,7 @@ export function ImmichPeopleImportDialog({
                     disabled={peopleList.isFetchingNextPage}
                     onClick={() => peopleList.fetchNextPage()}
                   >
-                    {peopleList.isFetchingNextPage ? "Loading…" : "Load more"}
+                    {peopleList.isFetchingNextPage ? t`Loading…` : t`Load more`}
                   </Button>
                 </li>
               )}
@@ -521,7 +567,9 @@ export function ImmichPeopleImportDialog({
             checked={syncEnabled}
             onChange={(event) => setSyncEnabled(event.target.checked)}
           />
-          Suggest these people when their photos are added to an entry
+          <Trans>
+            Suggest these people when their photos are added to an entry
+          </Trans>
         </label>
       </div>
     </AppAdaptiveDialog>
@@ -539,6 +587,7 @@ function LinkPersonPicker({
   value: string | null;
   onChange: (personId: string | null) => void;
 }) {
+  const { t } = useLingui();
   const selected = people.find((person) => person.id === value) ?? null;
   return (
     <Combobox
@@ -555,11 +604,13 @@ function LinkPersonPicker({
       disabled={loading}
     >
       <ComboboxInput
-        aria-label="Link to Journiv person"
-        placeholder={loading ? "Loading people…" : "Search people…"}
+        aria-label={t`Link to Journiv person`}
+        placeholder={loading ? t`Loading people…` : t`Search people…`}
       />
       <ComboboxContent>
-        <ComboboxEmpty>No matching person</ComboboxEmpty>
+        <ComboboxEmpty>
+          <Trans>No matching person</Trans>
+        </ComboboxEmpty>
         <ComboboxList>
           {(person: PersonResponse) => (
             <ComboboxItem key={person.id} value={person}>

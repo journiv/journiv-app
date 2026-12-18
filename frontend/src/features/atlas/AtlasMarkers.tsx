@@ -1,7 +1,10 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import type { Point } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import { type RefObject, useEffect, useRef } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import { useMapGL } from "../../components/ui/map";
 import { formatDayMedium } from "../../lib/datetime";
 import { clusterClick, USER_MOVE } from "./clusterClick";
@@ -52,7 +55,13 @@ function paintCluster(el: HTMLElement, count: number, cover: unknown) {
     "--size",
     `${Math.min(36 + Math.log10(Math.max(count, 1)) * 18, 76)}px`,
   );
-  el.setAttribute("aria-label", `${count} moments`);
+  el.setAttribute(
+    "aria-label",
+    plural(count, {
+      one: `${formatNumber(count)} moment`,
+      other: `${formatNumber(count)} moments`,
+    }),
+  );
 }
 
 function clusterElement(): HTMLButtonElement {
@@ -78,7 +87,9 @@ function pointElement(point: AtlasPoint): HTMLButtonElement {
   const when = formatDayMedium(point.logged_at_utc, point.logged_timezone);
   el.setAttribute(
     "aria-label",
-    point.label ? `${point.label}, ${when}` : `Moment, ${when}`,
+    point.label
+      ? i18n._(msg`${point.label}, ${when}`)
+      : i18n._(msg`Moment, ${when}`),
   );
   return el;
 }

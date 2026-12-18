@@ -1,4 +1,6 @@
 import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -29,6 +31,7 @@ import type {
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { moodGroupsQuery, moodsQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
@@ -60,8 +63,9 @@ import {
 } from "../../lib/color";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { moodCategoryMeta } from "../insights/moodCategories";
 import { useShell } from "../shell/AppShell";
-import { GroupsManagerDialog } from "./GroupsManagerDialog";
+import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { MissingMoodGroupError, setMoodGroups } from "./moodGroupMembership";
 import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
@@ -91,8 +95,17 @@ type MoodSave = {
 };
 
 function countLabel(count: number) {
-  return `${count} ${count === 1 ? "mood" : "moods"}`;
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} mood`, other: `${n} moods` });
 }
+
+const MOOD_GROUP_COPY: GroupItemCopy = {
+  count: countLabel,
+  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its moods.`,
+  empty: msg`No groups yet. Create one to organise your moods.`,
+  formIntro: msg`A group is a way to file the moods in your journal together.`,
+  deleteNote: msg`Moods stay in your Library and are removed only from this group.`,
+};
 
 function GroupSection({
   title,
@@ -161,9 +174,8 @@ function GroupSection({
 }
 
 function moodMeta(mood: MoodResponse) {
-  const category =
-    mood.category.charAt(0).toUpperCase() + mood.category.slice(1);
-  return `${category} · ${mood.score} out of 5`;
+  const category = moodCategoryMeta(mood.category).label;
+  return i18n._(msg`${category} · ${mood.score} out of 5`);
 }
 
 function MoodListItem({
@@ -175,6 +187,7 @@ function MoodListItem({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <LibraryRow
       leading={<EntityGlyph colorValue={mood.color_value} size={16} />}
@@ -182,21 +195,21 @@ function MoodListItem({
       meta={moodMeta(mood)}
       actions={
         <AppAdaptiveMenu
-          label={`${mood.name} actions`}
+          label={t`Actions for ${mood.name}`}
           align="end"
           actions={[
             viewMomentsAction({ mood: mood.id }),
             {
               kind: "command",
               id: "edit",
-              label: "Edit mood",
+              label: t`Edit mood`,
               icon: Pencil,
               onSelect: onEdit,
             },
             {
               kind: "command",
               id: "delete",
-              label: "Delete mood…",
+              label: t`Delete mood…`,
               icon: Trash2,
               destructive: true,
               separatorBefore: true,
@@ -210,6 +223,7 @@ function MoodListItem({
 }
 
 export function MoodsPage() {
+  const { t } = useLingui();
   const shell = useShell();
   const qc = useQueryClient();
   const moodsResult = useQuery(moodsQuery());
@@ -344,7 +358,11 @@ export function MoodsPage() {
   const matchesMood = (mood: MoodResponse) =>
     !searching ||
     mood.name.toLowerCase().includes(normalizedSearch) ||
-    mood.category.toLowerCase().includes(normalizedSearch);
+    mood.category.toLowerCase().includes(normalizedSearch) ||
+    // The label the row shows, so a search in the interface language works.
+    moodCategoryMeta(mood.category)
+      .label.toLowerCase()
+      .includes(normalizedSearch);
   const groupView = groups.map((group) => ({
     group,
     members: [...(group.moods ?? [])].sort(comparePositionThenName),
@@ -377,33 +395,39 @@ export function MoodsPage() {
     });
 
   return (
-    <main className="jv-library" aria-label="Moods">
+    <main className="jv-library" aria-label={t`Moods`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={<span className="jv-label jv-truncate">Moods</span>}
+        title={
+          <span className="jv-label jv-truncate">
+            <Trans>Moods</Trans>
+          </span>
+        }
       />
       <header className="jv-library__header">
         <div className="jv-library__headings">
-          <h1 className="jv-display jv-library__heading">Moods</h1>
+          <h1 className="jv-display jv-library__heading">
+            <Trans>Moods</Trans>
+          </h1>
           <p className="jv-library__intro jv-body">
-            Shape the mood scale you use when recording your day.
+            <Trans>Shape the mood scale you use when recording your day.</Trans>
           </p>
         </div>
         <div className="jv-library__actions">
           <Button variant="secondary" onClick={() => setGroupsManager({})}>
-            Manage groups
+            <Trans>Manage groups</Trans>
           </Button>
           <Button
             variant="default"
             onClick={() => openMoodForm({ mode: "create", groupIds: [] })}
           >
             <Plus aria-hidden="true" size={16} />
-            Add mood
+            <Trans>Add mood</Trans>
           </Button>
         </div>
       </header>
@@ -412,8 +436,8 @@ export function MoodsPage() {
         <div className="jv-library__body">
           <SearchInput
             className="jv-search-wrap"
-            label="Search moods"
-            placeholder="Search moods or groups…"
+            label={t`Search moods`}
+            placeholder={t`Search moods or groups…`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={() => setSearch("")}
@@ -424,8 +448,8 @@ export function MoodsPage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="Moods could not be loaded"
-              description="Check your connection and try again."
+              title={t`Moods could not be loaded`}
+              description={t`Check your connection and try again.`}
               action={
                 <Button
                   variant="secondary"
@@ -434,7 +458,7 @@ export function MoodsPage() {
                     groupsResult.refetch();
                   }}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -442,15 +466,15 @@ export function MoodsPage() {
           {!loading && !loadError && !moods.length && !groups.length && (
             <StatusView
               icon={<Sparkles size={20} />}
-              title="No moods yet"
-              description="Add a mood or create a group to begin shaping your mood scale."
+              title={t`No moods yet`}
+              description={t`Add a mood or create a group to begin shaping your mood scale.`}
               action={
                 <Button
                   variant="default"
                   onClick={() => openMoodForm({ mode: "create", groupIds: [] })}
                 >
                   <Plus aria-hidden="true" size={16} />
-                  Add mood
+                  <Trans>Add mood</Trans>
                 </Button>
               }
             />
@@ -472,13 +496,13 @@ export function MoodsPage() {
                       onToggle={() => toggleGroup(group.id)}
                       menu={
                         <AppAdaptiveMenu
-                          label={`${group.name} group actions`}
+                          label={t`Actions for group ${group.name}`}
                           align="end"
                           actions={[
                             {
                               kind: "command",
                               id: "add-mood",
-                              label: "Add mood to group",
+                              label: t`Add mood to group`,
                               icon: Plus,
                               onSelect: () =>
                                 openMoodForm({
@@ -489,14 +513,14 @@ export function MoodsPage() {
                             {
                               kind: "command",
                               id: "manage-moods",
-                              label: "Choose moods",
+                              label: t`Choose moods`,
                               icon: ListChecks,
                               onSelect: () => openManageMoods(group),
                             },
                             {
                               kind: "command",
                               id: "edit-group",
-                              label: "Edit group",
+                              label: t`Edit group`,
                               icon: Pencil,
                               onSelect: () =>
                                 setGroupsManager({ initialGroup: group }),
@@ -504,7 +528,7 @@ export function MoodsPage() {
                             {
                               kind: "command",
                               id: "delete-group",
-                              label: "Delete group…",
+                              label: t`Delete group…`,
                               icon: Trash2,
                               destructive: true,
                               separatorBefore: true,
@@ -530,16 +554,20 @@ export function MoodsPage() {
                       ) : (
                         <div className="jv-lib-section__empty">
                           {searching ? (
-                            <span>No matching moods in this group.</span>
+                            <span>
+                              <Trans>No matching moods in this group.</Trans>
+                            </span>
                           ) : (
                             <>
-                              <span>No moods in this group yet.</span>
+                              <span>
+                                <Trans>No moods in this group yet.</Trans>
+                              </span>
                               <Button
                                 variant="outline"
                                 onClick={() => openManageMoods(group)}
                               >
                                 <ListChecks aria-hidden="true" size={15} />
-                                Choose moods
+                                <Trans>Choose moods</Trans>
                               </Button>
                             </>
                           )}
@@ -551,7 +579,7 @@ export function MoodsPage() {
                 {ungrouped.length > 0 && (
                   <GroupSection
                     quiet
-                    title="Without a group"
+                    title={t`Without a group`}
                     count={ungrouped.length}
                     open={searching || (ungroupedOpen ?? groups.length === 0)}
                     onToggle={() =>
@@ -573,14 +601,14 @@ export function MoodsPage() {
                 {nothingMatches && (
                   <div className="jv-lib-dir__nomatch">
                     <StatusView
-                      title="No moods found"
-                      description={`No moods or groups match “${search.trim()}”.`}
+                      title={t`No moods found`}
+                      description={t`No moods or groups match “${search.trim()}”.`}
                       action={
                         <Button
                           variant="secondary"
                           onClick={() => setSearch("")}
                         >
-                          Clear search
+                          <Trans>Clear search</Trans>
                         </Button>
                       }
                     />
@@ -623,7 +651,7 @@ export function MoodsPage() {
         <GroupsManagerDialog
           groups={groups}
           initialGroup={groupsManager.initialGroup}
-          itemNoun={{ singular: "mood", plural: "moods" }}
+          itemCopy={MOOD_GROUP_COPY}
           itemCount={(group) =>
             (group as MoodGroupWithMoodsResponse).moods?.length ?? 0
           }
@@ -651,16 +679,16 @@ export function MoodsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteMoodTarget(undefined)}
-          title={`Delete ${deleteMoodTarget.name}?`}
-          description="The mood is hidden from active lists. Existing moment references remain."
-          confirmLabel={removeMood.isPending ? "Deleting…" : "Delete mood"}
+          title={t`Delete ${deleteMoodTarget.name}?`}
+          description={t`The mood is hidden from active lists. Existing moment references remain.`}
+          confirmLabel={removeMood.isPending ? t`Deleting…` : t`Delete mood`}
           destructive
           pending={removeMood.isPending}
           onConfirm={() => removeMood.mutate(deleteMoodTarget.id)}
         >
           {removeMood.isError && (
             <p className="jv-library__alert" role="alert">
-              The mood could not be deleted. Try again.
+              <Trans>The mood could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -669,16 +697,16 @@ export function MoodsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteGroupTarget(undefined)}
-          title={`Delete ${deleteGroupTarget.name}?`}
-          description="Moods remain in your Library and are removed only from this group."
-          confirmLabel={removeGroup.isPending ? "Deleting…" : "Delete group"}
+          title={t`Delete ${deleteGroupTarget.name}?`}
+          description={t`Moods remain in your Library and are removed only from this group.`}
+          confirmLabel={removeGroup.isPending ? t`Deleting…` : t`Delete group`}
           destructive
           pending={removeGroup.isPending}
           onConfirm={() => removeGroup.mutate(deleteGroupTarget.id)}
         >
           {removeGroup.isError && (
             <p className="jv-library__alert" role="alert">
-              The group could not be deleted. Try again.
+              <Trans>The group could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -693,8 +721,9 @@ function comparePositionThenName(a: MoodResponse, b: MoodResponse) {
 }
 
 function MoodsSkeleton() {
+  const { t } = useLingui();
   return (
-    <div className="jv-lib-dir" role="status" aria-label="Loading moods">
+    <div className="jv-lib-dir" role="status" aria-label={t`Loading moods`}>
       {["a", "b"].map((section) => (
         <section className="jv-lib-section" key={section}>
           <div className="jv-lib-section__head">
@@ -790,6 +819,7 @@ function ManageMoodsDialog({
     change: Pick<MoodGroupUpdate, "add_mood_ids" | "remove_mood_ids">,
   ) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const formId = useId();
   const initial = (group.moods ?? []).map((mood) => mood.id);
   const [selected, setSelected] = useState(initial);
@@ -813,12 +843,12 @@ function ManageMoodsDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Choose moods for ${group.name}`}
-      description="A mood can belong to more than one group."
+      title={t`Choose moods for ${group.name}`}
+      description={t`A mood can belong to more than one group.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -826,7 +856,7 @@ function ManageMoodsDialog({
             variant="default"
             disabled={(!added.length && !removed.length) || submitting}
           >
-            {submitting ? "Saving…" : "Save"}
+            {submitting ? t`Saving…` : t`Save`}
           </Button>
         </>
       }
@@ -850,17 +880,21 @@ function ManageMoodsDialog({
       >
         {moods.length ? (
           <MembershipChecklist
-            legend="Moods"
+            legend={t`Moods`}
             items={[...moods].sort(comparePositionThenName)}
             selected={selected}
             onChange={setSelected}
           />
         ) : (
-          <p className="jv-caption">No moods yet.</p>
+          <p className="jv-caption">
+            <Trans>No moods yet.</Trans>
+          </p>
         )}
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The group’s moods could not be saved. Your changes are still here.
+            <Trans>
+              The group’s moods could not be saved. Your changes are still here.
+            </Trans>
           </p>
         )}
       </form>
@@ -883,6 +917,7 @@ function MoodFormDialog({
   onClose: () => void;
   onSubmit: (save: MoodSave) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const mood = state.mode === "edit" ? state.mood : undefined;
   const formId = useId();
   const autoFocus = useOverlayAutoFocus();
@@ -927,12 +962,12 @@ function MoodFormDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={mood ? `Edit ${mood.name}` : "Add mood"}
-      description="Choose the name, feeling score, colour and groups used in your journal."
+      title={mood ? t`Edit ${mood.name}` : t`Add mood`}
+      description={t`Choose the name, feeling score, colour and groups used in your journal.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -940,7 +975,7 @@ function MoodFormDialog({
             variant="default"
             disabled={!trimmed || !dirty || submitting}
           >
-            {submitting ? "Saving…" : mood ? "Save" : "Add mood"}
+            {submitting ? t`Saving…` : mood ? t`Save` : t`Add mood`}
           </Button>
         </>
       }
@@ -970,10 +1005,12 @@ function MoodFormDialog({
       >
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={nameId}>Mood name</FieldLabel>
+            <FieldLabel htmlFor={nameId}>
+              <Trans>Mood name</Trans>
+            </FieldLabel>
             <Input
               id={nameId}
-              aria-label="Mood name"
+              aria-label={t`Mood name`}
               value={name}
               maxLength={100}
               autoFocus={autoFocus}
@@ -981,26 +1018,32 @@ function MoodFormDialog({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={scoreId}>Feeling score</FieldLabel>
+            <FieldLabel htmlFor={scoreId}>
+              <Trans>Feeling score</Trans>
+            </FieldLabel>
             <NativeSelect
               id={scoreId}
-              aria-label="Feeling score"
+              aria-label={t`Feeling score`}
               value={score}
               onChange={(event) => setScore(Number(event.target.value))}
             >
-              <option value={5}>5 — Very positive</option>
-              <option value={4}>4 — Positive</option>
-              <option value={3}>3 — Neutral</option>
-              <option value={2}>2 — Negative</option>
-              <option value={1}>1 — Very negative</option>
+              <option value={5}>{t`5 — Very positive`}</option>
+              <option value={4}>{t`4 — Positive`}</option>
+              <option value={3}>{t`3 — Neutral`}</option>
+              <option value={2}>{t`2 — Negative`}</option>
+              <option value={1}>{t`1 — Very negative`}</option>
             </NativeSelect>
             <FieldDescription>
-              The score determines whether Journiv categorises this mood as
-              positive, neutral or negative.
+              <Trans>
+                The score determines whether Journiv categorises this mood as
+                positive, neutral or negative.
+              </Trans>
             </FieldDescription>
           </Field>
           <FieldSet>
-            <FieldLegend variant="label">Colour</FieldLegend>
+            <FieldLegend variant="label">
+              <Trans>Colour</Trans>
+            </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
                 <input
@@ -1010,7 +1053,9 @@ function MoodFormDialog({
                   checked={!color}
                   onChange={() => setColor("")}
                 />
-                <span className="sr-only">No colour</span>
+                <span className="sr-only">
+                  <Trans>No colour</Trans>
+                </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (
                 <label
@@ -1032,11 +1077,11 @@ function MoodFormDialog({
           </FieldSet>
           {groups.length > 0 && (
             <MembershipChecklist
-              legend="Groups"
+              legend={t`Groups`}
               description={
                 mood
-                  ? "A mood can belong to more than one group."
-                  : "A mood can belong to more than one group. If you choose none, it goes in the starter mood group."
+                  ? t`A mood can belong to more than one group.`
+                  : t`A mood can belong to more than one group. If you choose none, it goes in the starter mood group.`
               }
               items={groups}
               selected={groupIds}
@@ -1047,10 +1092,10 @@ function MoodFormDialog({
         {error && (
           <p className="jv-library__alert" role="alert">
             {error instanceof MissingMoodGroupError
-              ? "A group you chose no longer exists. Check the groups and try again."
+              ? t`A group you chose no longer exists. Check the groups and try again.`
               : mood
-                ? "Some changes could not be saved. They are still here, so you can try again."
-                : "The mood could not be saved. Your changes are still here."}
+                ? t`Some changes could not be saved. They are still here, so you can try again.`
+                : t`The mood could not be saved. Your changes are still here.`}
           </p>
         )}
       </form>

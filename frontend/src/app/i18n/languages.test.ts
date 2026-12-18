@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableLanguages, matchLanguage, type Language } from "./languages";
+import { availableLanguages, type Language, matchLanguage } from "./languages";
 
 const offered: Language[] = [
   { code: "en", name: "English" },
@@ -45,5 +45,9 @@ describe("availableLanguages", () => {
     expect(availableLanguages(false).map((l) => l.code)).not.toContain(
       "pseudo",
     );
+  });
+
+  it("offers German in production builds", () => {
+    expect(availableLanguages(false).map((l) => l.code)).toEqual(["en", "de"]);
   });
 });

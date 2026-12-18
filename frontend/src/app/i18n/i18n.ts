@@ -31,9 +31,6 @@ const catalogs: Record<string, () => Promise<{ messages: Messages }>> =
         "../../locales/*.po",
         "!../../locales/en.po",
         "!../../locales/pseudo.po",
-        // Development only until every screen is marked (languages.ts).
-        // Remove this line when German is offered.
-        "!../../locales/de.po",
       ]);
 
 /** Codes with a catalog in this build, English included. */

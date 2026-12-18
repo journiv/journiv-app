@@ -148,7 +148,7 @@ describe("Library · Activities", () => {
   it("adds an activity to the group selected from its overflow menu", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Wellness group actions" }),
+      screen.getByRole("button", { name: "Actions for group Wellness" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Add activity to group" }),
@@ -178,7 +178,7 @@ describe("Library · Activities", () => {
   it("edits all supported activity fields and can move it out of a group", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Running actions" }),
+      screen.getByRole("button", { name: "Actions for Running" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Edit activity" }),
@@ -257,7 +257,7 @@ describe("Library · Activities", () => {
   it("confirms activity deletion and invalidates the collection", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Running actions" }),
+      screen.getByRole("button", { name: "Actions for Running" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete activity…" }),
