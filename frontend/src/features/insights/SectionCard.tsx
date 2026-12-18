@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,7 +25,7 @@ export function SectionCard<T>({
   query,
   children,
   isEmpty,
-  emptyMessage = "Nothing to show yet.",
+  emptyMessage,
 }: {
   title: string;
   action?: ReactNode;
@@ -33,6 +34,7 @@ export function SectionCard<T>({
   isEmpty?: (data: T) => boolean;
   emptyMessage?: string;
 }) {
+  const { t } = useLingui();
   return (
     <Card role="region" aria-label={title}>
       <CardHeader>
@@ -46,7 +48,7 @@ export function SectionCard<T>({
           <div
             className="jv-insights__figure"
             role="status"
-            aria-label={`Loading ${title.toLowerCase()}`}
+            aria-label={t`Loading ${title}`}
           >
             <Skeleton height="10rem" width="100%" />
             <Skeleton height="0.9rem" width="40%" />
@@ -58,11 +60,11 @@ export function SectionCard<T>({
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title={`${title} could not be loaded`}
-            description="Check your connection and try again."
+            title={t`${title} could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => query.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -73,7 +75,9 @@ export function SectionCard<T>({
           query.data !== undefined &&
           query.data !== null &&
           (isEmpty?.(query.data) ? (
-            <p className="jv-body jv-insights__all-time">{emptyMessage}</p>
+            <p className="jv-body jv-insights__all-time">
+              {emptyMessage ?? t`Nothing to show yet.`}
+            </p>
           ) : (
             children(query.data)
           ))}

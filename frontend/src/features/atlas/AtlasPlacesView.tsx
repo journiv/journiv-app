@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Compass, MapPinned, TriangleAlert } from "lucide-react";
@@ -32,10 +35,10 @@ import { formatDateRange, momentCount, placeSubtitle } from "./placeFields";
 import { useSignedThumbnails } from "./useSignedThumbnails";
 
 type Sort = "count" | "recent" | "az";
-const SORTS: Array<{ value: Sort; label: string }> = [
-  { value: "count", label: "Most" },
-  { value: "recent", label: "Recent" },
-  { value: "az", label: "A–Z" },
+const SORTS: Array<{ value: Sort; label: MessageDescriptor }> = [
+  { value: "count", label: msg`Most` },
+  { value: "recent", label: msg`Recent` },
+  { value: "az", label: msg`A–Z` },
 ];
 
 const NO_ROWS: never[] = [];
@@ -76,6 +79,7 @@ function sortBuckets(
  *  centroids. Opening a row (or a marker) pushes to the Place detail;
  *  "Show on map" jumps to the Map tab centred there. */
 export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
+  const { t } = useLingui();
   const navigate = useNavigate({ from: "/atlas" });
   const filters = atlasFilters(search);
   const places = useQuery(atlasPlacesQuery(filters));
@@ -170,7 +174,7 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
         search={showOnMapSearch(centroid.lat, centroid.lng)}
         replace
         className="jv-atlas-place-row__tomap"
-        aria-label={`Show ${label} on the map`}
+        aria-label={t`Show ${label} on the map`}
       >
         <ArrowUpRight aria-hidden="true" size={15} />
       </Link>
@@ -181,7 +185,10 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
     <div className="jv-atlas__places">
       <div className="jv-atlas__places-controls">
         <AtlasFilterBar search={search} className="jv-atlas__places-filter" />
-        <ButtonGroup className="jv-atlas__places-sort" aria-label="Sort places">
+        <ButtonGroup
+          className="jv-atlas__places-sort"
+          aria-label={t`Sort places`}
+        >
           {SORTS.map((option) => (
             <button
               key={option.value}
@@ -191,7 +198,7 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
               aria-pressed={sort === option.value}
               onClick={() => setSort(option.value)}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </ButtonGroup>
@@ -203,7 +210,7 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
             <ul
               className="jv-atlas-places__list"
               role="status"
-              aria-label="Loading"
+              aria-label={t`Loading`}
             >
               {["a", "b", "c", "d", "e"].map((k) => (
                 <li className="jv-atlas-place-row" key={k}>
@@ -224,26 +231,26 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
             (isPlusLocked(places.error) ? (
               <StatusView
                 icon={<MapPinned size={20} />}
-                title="Places is unavailable"
-                description="The Plus license for this instance is inactive or could not be verified."
+                title={t`Places is unavailable`}
+                description={t`The Plus license for this instance is inactive or could not be verified.`}
               />
             ) : isFilterTooBroad(places.error) ? (
               <StatusView
                 role="alert"
                 icon={<Compass size={20} />}
-                title="Too many places to list at once"
-                description="Choose a journal or a shorter date range above to narrow it down."
+                title={t`Too many places to list at once`}
+                description={t`Choose a journal or a shorter date range above to narrow it down.`}
               />
             ) : (
               <StatusView
                 role="alert"
                 tone="danger"
                 icon={<TriangleAlert size={20} />}
-                title="Places could not be loaded"
-                description="Check your connection and try again."
+                title={t`Places could not be loaded`}
+                description={t`Check your connection and try again.`}
                 action={
                   <Button variant="secondary" onClick={() => places.refetch()}>
-                    Try again
+                    <Trans>Try again</Trans>
                   </Button>
                 }
               />
@@ -252,11 +259,11 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
           {places.isSuccess && !hasPlaces && (
             <StatusView
               icon={<Compass size={20} />}
-              title={filtered ? "No places match" : "No places yet"}
+              title={filtered ? t`No places match` : t`No places yet`}
               description={
                 filtered
-                  ? "Choose another journal or date range above."
-                  : "Add a location to a moment from the editor, and the places you return to are listed here."
+                  ? t`Choose another journal or date range above.`
+                  : t`Add a location to a moment from the editor, and the places you return to are listed here.`
               }
             />
           )}
@@ -282,9 +289,11 @@ export function AtlasPlacesView({ search }: { search: AtlasSearch }) {
           {unnamed.length > 0 && (
             <section
               className="jv-atlas-places__unnamed"
-              aria-label="Unnamed locations"
+              aria-label={t`Unnamed locations`}
             >
-              <h2 className="jv-section-title">Unnamed locations</h2>
+              <h2 className="jv-section-title">
+                <Trans>Unnamed locations</Trans>
+              </h2>
               <ul className="jv-atlas-places__list">
                 {unnamed.map((bucket) =>
                   renderRow(

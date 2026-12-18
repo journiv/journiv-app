@@ -35,6 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   ffmpeg \
   libheif-dev \
   libde265-dev \
+  pkg-config \
   && rm -rf /var/lib/apt/lists/*
 
 # Use system Python so venv symlinks point to /usr/local/bin (survives COPY to runtime)
@@ -44,8 +45,11 @@ ENV UV_SYSTEM_PYTHON=1
 # Dev and test packages (pytest, ruff, requests, ...) stay out of release images.
 # The dev compose files set INSTALL_DEV=true so pytest works in the dev container.
 ARG INSTALL_DEV=false
+# pillow-heif is built from source against Debian's libheif. Its prebuilt wheels
+# bundle the x265 encoder, which is GPL and would be loaded into the app's own
+# process. Journiv only reads HEIC; Debian's libheif decodes it with libde265 (LGPL).
 RUN if [ "$INSTALL_DEV" = "true" ]; then dev_flag=--dev; else dev_flag=--no-dev; fi \
-  && uv sync --locked "$dev_flag" --no-editable --no-install-project
+  && uv sync --locked "$dev_flag" --no-editable --no-install-project --no-binary-package pillow-heif
 
 # =========================
 # Stage 3: App source
@@ -121,6 +125,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy venv to /opt/venv (survives volume mount .:/app in dev); symlinks point to /usr/local/bin/python3.12
 COPY --from=builder /app/.venv /opt/venv
 
+# Nothing the app loads may contain x265 (GPL). FFmpeg's own libraries use it,
+# but FFmpeg runs as a separate program. Check the venv, libheif's plugins, and
+# what pillow-heif reports, and that HEIC can still be decoded.
+RUN ! find /opt/venv -name '*x265*' | grep . \
+  && ! find /usr/lib -path '*libheif*' -name '*x265*' | grep . \
+  && /opt/venv/bin/python -c 'import pillow_heif as h; i = h.libheif_info(); print(i); \
+assert "x265" not in str(i).lower(), "x265 is loaded"; \
+assert any("HEVC" in d for d in i["decoders"].values()), "no HEVC decoder"'
+
 # Copy app code and assets
 COPY --from=app-source /app/ app/
 
@@ -139,8 +152,8 @@ COPY journiv-admin journiv-admin
 COPY --from=react-builder /frontend/dist/ /opt/journiv/react-web/
 COPY web/ /opt/journiv/legacy-web/
 
-# Copy license
-COPY LICENSE.md .
+# Copy licenses, including the third-party notices and the written source offer
+COPY LICENSE.md THIRD_PARTY_LICENSES.md ./
 
 RUN adduser --disabled-password --gecos "" --uid 1000 appuser \
   && mkdir -p /data/media /data/logs \

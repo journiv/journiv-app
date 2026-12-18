@@ -175,7 +175,7 @@ describe("Journals management pane", () => {
   it("archives a journal from its action menu", async () => {
     await renderAt("/journals");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Personal actions" }),
+      await screen.findByRole("button", { name: "Actions for Personal" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Archive" }),
@@ -188,7 +188,7 @@ describe("Journals management pane", () => {
   it("reorders within the peer group via Move down", async () => {
     await renderAt("/journals");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Running actions" }),
+      await screen.findByRole("button", { name: "Actions for Running" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Move down" }),
@@ -206,7 +206,7 @@ describe("Journals management pane", () => {
   it("requires typing the title before deleting", async () => {
     await renderAt("/journals");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Running actions" }),
+      await screen.findByRole("button", { name: "Actions for Running" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete…" }),

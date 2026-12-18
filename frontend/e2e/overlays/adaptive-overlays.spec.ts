@@ -1,5 +1,5 @@
-import { VIEWPORTS } from "../viewports";
 import { expect, test } from "../fixtures/test";
+import { VIEWPORTS } from "../viewports";
 
 /**
  * The adaptive overlay contract (DESIGN.md, "Adaptive overlays"):
@@ -100,14 +100,14 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
 
       await page
         .getByRole("region", { name: "Journals" })
-        .getByRole("button", { name: `${journal.title} actions` })
+        .getByRole("button", { name: `Actions for ${journal.title}` })
         .click();
 
       if (compact) {
         // A Drawer is not a menu container: the actions are buttons in a
         // dialog named by the trigger's own label.
         await expect(
-          page.getByRole("dialog", { name: `${journal.title} actions` }),
+          page.getByRole("dialog", { name: `Actions for ${journal.title}` }),
         ).toBeVisible();
         await expect(page.getByRole("menu")).toHaveCount(0);
         await expect(
@@ -169,10 +169,10 @@ test.describe("menu to confirmation hand-off · mobile", () => {
 
     const pane = page.getByRole("region", { name: "Journals" });
     await pane
-      .getByRole("button", { name: `${journal.title} actions` })
+      .getByRole("button", { name: `Actions for ${journal.title}` })
       .click();
     const sheet = page.getByRole("dialog", {
-      name: `${journal.title} actions`,
+      name: `Actions for ${journal.title}`,
     });
     await expect(sheet).toBeVisible();
 
@@ -211,10 +211,10 @@ test.describe("dark theme", () => {
 
     await page
       .getByRole("region", { name: "Journals" })
-      .getByRole("button", { name: `${journal.title} actions` })
+      .getByRole("button", { name: `Actions for ${journal.title}` })
       .click();
     const sheet = page.getByRole("dialog", {
-      name: `${journal.title} actions`,
+      name: `Actions for ${journal.title}`,
     });
     await expect(sheet).toBeVisible();
 

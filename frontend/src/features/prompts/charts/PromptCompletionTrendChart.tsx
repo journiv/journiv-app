@@ -1,26 +1,25 @@
-import { useMemo } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { PromptCompletionWeek } from "../../../api/generated/types.gen";
+import { formatLocale } from "../../../app/i18n/i18n";
 import {
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from "../../../components/ui/chart";
 import { usePrefersReducedMotion } from "../../insights/usePrefersReducedMotion";
 
-const CONFIG: ChartConfig = {
-  answered_count: { label: "Prompt answers", color: "var(--chart-1)" },
-};
-
-const WEEK = new Intl.DateTimeFormat(undefined, {
+const WEEK_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
-});
+};
 
 function weekLabel(iso: string) {
-  return WEEK.format(new Date(`${iso}T00:00:00Z`));
+  return new Intl.DateTimeFormat(formatLocale(), WEEK_OPTIONS).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
 }
 
 /** Prompt-linked Moments completed by calendar week. The hidden table provides
@@ -30,19 +29,21 @@ export function PromptCompletionTrendChart({
 }: {
   data: PromptCompletionWeek[];
 }) {
+  const { t } = useLingui();
+  const config: ChartConfig = {
+    answered_count: { label: t`Prompt answers`, color: "var(--chart-1)" },
+  };
   const reduceMotion = usePrefersReducedMotion();
-  const rows = useMemo(
-    () =>
-      data.map((point) => ({
-        ...point,
-        label: weekLabel(point.week_start),
-      })),
-    [data],
-  );
+  // Labels are formatted on each render, not memoised with the data, so they
+  // follow a language change.
+  const rows = data.map((point) => ({
+    ...point,
+    label: weekLabel(point.week_start),
+  }));
 
   return (
     <figure className="jv-prompts__figure">
-      <ChartContainer config={CONFIG} className="jv-prompts__chart aspect-auto">
+      <ChartContainer config={config} className="jv-prompts__chart aspect-auto">
         <AreaChart data={rows} margin={{ left: 4, right: 8, top: 4 }}>
           <CartesianGrid vertical={false} />
           <XAxis
@@ -58,10 +59,9 @@ export function PromptCompletionTrendChart({
             axisLine={false}
             allowDecimals={false}
           />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip content={<ChartTooltipContent nameKey="dataKey" />} />
           <Area
             dataKey="answered_count"
-            name="Prompt answers"
             type="monotone"
             stroke="var(--color-answered_count)"
             fill="var(--color-answered_count)"
@@ -73,11 +73,17 @@ export function PromptCompletionTrendChart({
       </ChartContainer>
       <figcaption className="sr-only">
         <table>
-          <caption>Prompt answers by week</caption>
+          <caption>
+            <Trans>Prompt answers by week</Trans>
+          </caption>
           <thead>
             <tr>
-              <th scope="col">Week beginning</th>
-              <th scope="col">Prompt answers</th>
+              <th scope="col">
+                <Trans>Week beginning</Trans>
+              </th>
+              <th scope="col">
+                <Trans>Prompt answers</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>

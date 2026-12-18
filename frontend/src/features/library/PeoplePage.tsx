@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
@@ -37,6 +39,7 @@ import {
   peopleQuery,
   personGroupsQuery,
 } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
@@ -98,13 +101,17 @@ function initials(name: string) {
 }
 
 function countLabel(count: number) {
-  return `${count} ${count === 1 ? "person" : "people"}`;
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} person`, other: `${n} people` });
 }
 
 function personMeta(person: PersonResponse): string | null {
   const moments =
     typeof person.memory_count === "number"
-      ? `${person.memory_count} ${person.memory_count === 1 ? "moment" : "moments"}`
+      ? plural(person.memory_count, {
+          one: `${formatNumber(person.memory_count)} moment`,
+          other: `${formatNumber(person.memory_count)} moments`,
+        })
       : null;
   return [person.nickname, moments].filter(Boolean).join(" · ") || null;
 }
@@ -134,6 +141,7 @@ function PersonListItem({
   person: PersonResponse;
   actions: PersonActions;
 }) {
+  const { t } = useLingui();
   return (
     <LibraryRow
       leading={<PersonAvatar person={person} />}
@@ -141,21 +149,21 @@ function PersonListItem({
       meta={personMeta(person)}
       actions={
         <AppAdaptiveMenu
-          label={`${person.name} actions`}
+          label={t`Actions for ${person.name}`}
           align="end"
           actions={[
             viewMomentsAction({ person: person.id }),
             {
               kind: "command",
               id: "edit",
-              label: "Edit person",
+              label: t`Edit person`,
               icon: Pencil,
               onSelect: actions.onEdit,
             },
             {
               kind: "command",
               id: "groups",
-              label: "Manage groups",
+              label: t`Manage groups`,
               icon: Users,
               onSelect: actions.onManageGroups,
             },
@@ -163,7 +171,7 @@ function PersonListItem({
             {
               kind: "command",
               id: "merge",
-              label: "Merge duplicate…",
+              label: t`Merge duplicate…`,
               onSelect: actions.onMerge,
             },
             // Destructive, but archiving is not deleting: it keeps its own
@@ -171,7 +179,7 @@ function PersonListItem({
             {
               kind: "command",
               id: "archive",
-              label: "Archive",
+              label: t`Archive`,
               icon: Archive,
               destructive: true,
               separatorBefore: true,
@@ -255,6 +263,7 @@ function GroupSection({
 }
 
 export function PeoplePage() {
+  const { t } = useLingui();
   const shell = useShell();
   const qc = useQueryClient();
   const peopleQueryResult = useQuery(peopleQuery());
@@ -483,21 +492,27 @@ export function PeoplePage() {
     });
 
   return (
-    <main className="jv-library" aria-label="People">
+    <main className="jv-library" aria-label={t`People`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={<span className="jv-label jv-truncate">People</span>}
+        title={
+          <span className="jv-label jv-truncate">
+            <Trans>People</Trans>
+          </span>
+        }
       />
       <header className="jv-library__header">
         <div className="jv-library__headings">
-          <h1 className="jv-display jv-library__heading">People</h1>
+          <h1 className="jv-display jv-library__heading">
+            <Trans>People</Trans>
+          </h1>
           <p className="jv-library__intro jv-body">
-            Organise the people who appear in your journal.
+            <Trans>Organise the people who appear in your journal.</Trans>
           </p>
         </div>
         <div className="jv-library__actions">
@@ -506,18 +521,18 @@ export function PeoplePage() {
               variant="secondary"
               onClick={() => setImmichImportOpen(true)}
             >
-              Import from Immich
+              <Trans>Import from Immich</Trans>
             </Button>
           )}
           <Button variant="secondary" onClick={() => setGroupsManager({})}>
-            Manage groups
+            <Trans>Manage groups</Trans>
           </Button>
           <Button
             variant="default"
             onClick={() => setPersonForm({ mode: "create", groupIds: [] })}
           >
             <Plus aria-hidden="true" size={16} />
-            Add person
+            <Trans>Add person</Trans>
           </Button>
         </div>
       </header>
@@ -526,8 +541,8 @@ export function PeoplePage() {
         <div className="jv-library__body">
           <SearchInput
             className="jv-search-wrap"
-            label="Search people"
-            placeholder="Search people or groups…"
+            label={t`Search people`}
+            placeholder={t`Search people or groups…`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={() => setSearch("")}
@@ -537,7 +552,7 @@ export function PeoplePage() {
             <div
               className="jv-lib-dir"
               role="status"
-              aria-label="Loading people"
+              aria-label={t`Loading people`}
             >
               {["a", "b"].map((section) => (
                 <section className="jv-lib-section" key={section}>
@@ -570,8 +585,8 @@ export function PeoplePage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="People could not be loaded"
-              description="Check your connection and try again."
+              title={t`People could not be loaded`}
+              description={t`Check your connection and try again.`}
               action={
                 <Button
                   variant="secondary"
@@ -580,7 +595,7 @@ export function PeoplePage() {
                     groupsQueryResult.refetch();
                   }}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -589,8 +604,8 @@ export function PeoplePage() {
           {!loading && !loadError && !people.length && !groups.length && (
             <StatusView
               icon={<Users size={20} />}
-              title="No people yet"
-              description="Add a person or create a group to begin organising your Library."
+              title={t`No people yet`}
+              description={t`Add a person or create a group to begin organising your Library.`}
               action={
                 <Button
                   variant="default"
@@ -599,7 +614,7 @@ export function PeoplePage() {
                   }
                 >
                   <Plus aria-hidden="true" size={16} />
-                  Add person
+                  <Trans>Add person</Trans>
                 </Button>
               }
             />
@@ -622,13 +637,13 @@ export function PeoplePage() {
                       onToggle={() => toggleGroup(group.id)}
                       menu={
                         <AppAdaptiveMenu
-                          label={`${group.name} group actions`}
+                          label={t`Actions for group ${group.name}`}
                           align="end"
                           actions={[
                             {
                               kind: "command",
                               id: "add-person",
-                              label: "Add person to group",
+                              label: t`Add person to group`,
                               icon: UserPlus,
                               onSelect: () =>
                                 setPersonForm({
@@ -639,7 +654,7 @@ export function PeoplePage() {
                             {
                               kind: "command",
                               id: "rename-group",
-                              label: "Rename group",
+                              label: t`Rename group`,
                               icon: Pencil,
                               onSelect: () =>
                                 setGroupsManager({ initialGroup: group }),
@@ -647,14 +662,14 @@ export function PeoplePage() {
                             {
                               kind: "command",
                               id: "manage-people",
-                              label: "Manage people",
+                              label: t`Manage people`,
                               icon: Users,
                               onSelect: () => setManageGroup(group),
                             },
                             {
                               kind: "command",
                               id: "delete-group",
-                              label: "Delete group…",
+                              label: t`Delete group…`,
                               icon: Trash2,
                               destructive: true,
                               separatorBefore: true,
@@ -677,10 +692,14 @@ export function PeoplePage() {
                       ) : (
                         <div className="jv-lib-section__empty">
                           {searching ? (
-                            <span>No matching people in this group.</span>
+                            <span>
+                              <Trans>No matching people in this group.</Trans>
+                            </span>
                           ) : (
                             <>
-                              <span>No one in this group yet.</span>
+                              <span>
+                                <Trans>No one in this group yet.</Trans>
+                              </span>
                               <Button
                                 variant="ghost"
                                 onClick={() =>
@@ -691,7 +710,7 @@ export function PeoplePage() {
                                 }
                               >
                                 <Plus aria-hidden="true" size={15} />
-                                Add person
+                                <Trans>Add person</Trans>
                               </Button>
                             </>
                           )}
@@ -704,7 +723,7 @@ export function PeoplePage() {
                 {ungrouped.length > 0 && (
                   <GroupSection
                     quiet
-                    title="Without a group"
+                    title={t`Without a group`}
                     count={ungrouped.length}
                     open={searching || (ungroupedOpen ?? groups.length === 0)}
                     onToggle={() =>
@@ -726,14 +745,14 @@ export function PeoplePage() {
                 {nothingMatches && (
                   <div className="jv-lib-dir__nomatch">
                     <StatusView
-                      title="No people found"
-                      description={`No people or groups match “${search.trim()}”.`}
+                      title={t`No people found`}
+                      description={t`No people or groups match “${search.trim()}”.`}
                       action={
                         <Button
                           variant="secondary"
                           onClick={() => setSearch("")}
                         >
-                          Clear search
+                          <Trans>Clear search</Trans>
                         </Button>
                       }
                     />
@@ -746,14 +765,16 @@ export function PeoplePage() {
 
       {pendingPhotoUpload && (
         <p className="jv-library__alert" role="alert">
-          The person was added, but their profile photo couldn’t be uploaded.{" "}
+          <Trans>
+            The person was added, but their profile photo couldn’t be uploaded.
+          </Trans>{" "}
           <Button
             variant="ghost"
             size="sm"
             disabled={retryPhotoUpload.isPending}
             onClick={() => retryPhotoUpload.mutate(pendingPhotoUpload)}
           >
-            {retryPhotoUpload.isPending ? "Retrying…" : "Retry upload"}
+            {retryPhotoUpload.isPending ? t`Retrying…` : t`Retry upload`}
           </Button>
         </p>
       )}
@@ -849,16 +870,16 @@ export function PeoplePage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setArchivePerson(undefined)}
-          title={`Archive ${archivePerson.name}?`}
-          description="The person is hidden from active lists. Existing moment references remain."
-          confirmLabel={archive.isPending ? "Archiving…" : "Archive"}
+          title={t`Archive ${archivePerson.name}?`}
+          description={t`The person is hidden from active lists. Existing moment references remain.`}
+          confirmLabel={archive.isPending ? t`Archiving…` : t`Archive`}
           destructive
           pending={archive.isPending}
           onConfirm={() => archive.mutate(archivePerson.id)}
         >
           {archive.isError && (
             <p className="jv-library__alert" role="alert">
-              The person could not be archived. Try again.
+              <Trans>The person could not be archived. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -867,16 +888,16 @@ export function PeoplePage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteGroupTarget(undefined)}
-          title={`Delete ${deleteGroupTarget.name}?`}
-          description="People remain in your Library and are removed only from this group."
-          confirmLabel={removeGroup.isPending ? "Deleting…" : "Delete group"}
+          title={t`Delete ${deleteGroupTarget.name}?`}
+          description={t`People remain in your Library and are removed only from this group.`}
+          confirmLabel={removeGroup.isPending ? t`Deleting…` : t`Delete group`}
           destructive
           pending={removeGroup.isPending}
           onConfirm={() => removeGroup.mutate(deleteGroupTarget.id)}
         >
           {removeGroup.isError && (
             <p className="jv-library__alert" role="alert">
-              The group could not be deleted. Try again.
+              <Trans>The group could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -898,10 +919,17 @@ function GroupChecklist({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
-  if (!groups.length) return <p className="jv-caption">No groups yet.</p>;
+  if (!groups.length)
+    return (
+      <p className="jv-caption">
+        <Trans>No groups yet.</Trans>
+      </p>
+    );
   return (
     <FieldSet className="jv-library-checklist">
-      <FieldLegend variant="label">Groups</FieldLegend>
+      <FieldLegend variant="label">
+        <Trans>Groups</Trans>
+      </FieldLegend>
       {groups.map((group) => (
         <Field key={group.id} orientation="horizontal">
           <Checkbox
@@ -942,6 +970,7 @@ function PersonFormDialog({
     photo: PhotoChange,
   ) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const formId = useId();
   const autoFocus = useOverlayAutoFocus();
   const person = state.mode === "edit" ? state.person : undefined;
@@ -971,12 +1000,12 @@ function PersonFormDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={person ? `Edit ${person.name}` : "Add person"}
+      title={person ? t`Edit ${person.name}` : t`Add person`}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -984,7 +1013,7 @@ function PersonFormDialog({
             variant="default"
             disabled={!name.trim() || submitting}
           >
-            {submitting ? "Saving…" : person ? "Save" : "Add person"}
+            {submitting ? t`Saving…` : person ? t`Save` : t`Add person`}
           </Button>
         </>
       }
@@ -1032,7 +1061,7 @@ function PersonFormDialog({
               className="sr-only"
               type="file"
               accept="image/*"
-              aria-label="Profile photo"
+              aria-label={t`Profile photo`}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) {
@@ -1048,7 +1077,7 @@ function PersonFormDialog({
               onClick={() => photoInputRef.current?.click()}
             >
               <ImagePlus aria-hidden="true" size={15} />
-              {shownImage ? "Change photo" : "Add photo"}
+              {shownImage ? t`Change photo` : t`Add photo`}
             </Button>
             {shownImage && (
               <Button
@@ -1059,17 +1088,19 @@ function PersonFormDialog({
                   setPhotoCleared(true);
                 }}
               >
-                Remove photo
+                <Trans>Remove photo</Trans>
               </Button>
             )}
           </div>
         </div>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="library-person-name">Name</FieldLabel>
+            <FieldLabel htmlFor="library-person-name">
+              <Trans>Name</Trans>
+            </FieldLabel>
             <Input
               id="library-person-name"
-              aria-label="Name"
+              aria-label={t`Name`}
               value={name}
               autoFocus={autoFocus}
               onChange={(e) => setName(e.target.value)}
@@ -1077,23 +1108,27 @@ function PersonFormDialog({
           </Field>
           <Field>
             <FieldLabel htmlFor="library-person-nickname">
-              Nickname <span className="jv-caption">Optional</span>
+              <Trans>
+                Nickname <span className="jv-caption">Optional</span>
+              </Trans>
             </FieldLabel>
             <Input
               id="library-person-nickname"
-              aria-label="Nickname"
+              aria-label={t`Nickname`}
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="library-person-note">
-              Note <span className="jv-caption">Optional</span>
+              <Trans>
+                Note <span className="jv-caption">Optional</span>
+              </Trans>
             </FieldLabel>
             <Textarea
               id="library-person-note"
               className="jv-library-form__note"
-              aria-label="Note"
+              aria-label={t`Note`}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -1106,7 +1141,9 @@ function PersonFormDialog({
         />
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The person could not be saved. Your changes are still here.
+            <Trans>
+              The person could not be saved. Your changes are still here.
+            </Trans>
           </p>
         )}
       </form>
@@ -1129,6 +1166,7 @@ function ManagePeopleDialog({
   onClose: () => void;
   onSubmit: (ids: string[]) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const [selected, setSelected] = useState(
     (group.people ?? []).map((p) => p.id),
   );
@@ -1137,12 +1175,12 @@ function ManagePeopleDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Manage ${group.name}`}
-      description="People can belong to more than one group."
+      title={t`Manage ${group.name}`}
+      description={t`People can belong to more than one group.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -1150,7 +1188,7 @@ function ManagePeopleDialog({
             variant="default"
             disabled={submitting}
           >
-            {submitting ? "Saving…" : "Save"}
+            {submitting ? t`Saving…` : t`Save`}
           </Button>
         </>
       }
@@ -1168,7 +1206,9 @@ function ManagePeopleDialog({
         }}
       >
         <FieldSet className="jv-library-checklist jv-library-checklist--people">
-          <FieldLegend variant="label">People</FieldLegend>
+          <FieldLegend variant="label">
+            <Trans>People</Trans>
+          </FieldLegend>
           {people.map((person) => (
             <Field key={person.id} orientation="horizontal">
               <Checkbox
@@ -1190,7 +1230,7 @@ function ManagePeopleDialog({
         </FieldSet>
         {failed && (
           <p className="jv-library__alert" role="alert">
-            Group membership could not be saved.
+            <Trans>Group membership could not be saved.</Trans>
           </p>
         )}
       </form>
@@ -1213,6 +1253,7 @@ function ManagePersonGroupsDialog({
   onClose: () => void;
   onSubmit: (groupIds: string[]) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const [selected, setSelected] = useState(
     (person.groups ?? []).map((group) => group.id),
   );
@@ -1221,12 +1262,12 @@ function ManagePersonGroupsDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Manage groups for ${person.name}`}
-      description="A person can belong to more than one group."
+      title={t`Manage groups for ${person.name}`}
+      description={t`A person can belong to more than one group.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -1234,7 +1275,7 @@ function ManagePersonGroupsDialog({
             variant="default"
             disabled={submitting}
           >
-            {submitting ? "Saving…" : "Save"}
+            {submitting ? t`Saving…` : t`Save`}
           </Button>
         </>
       }
@@ -1258,7 +1299,7 @@ function ManagePersonGroupsDialog({
         />
         {failed && (
           <p className="jv-library__alert" role="alert">
-            Group membership could not be saved.
+            <Trans>Group membership could not be saved.</Trans>
           </p>
         )}
       </form>
@@ -1281,18 +1322,19 @@ function MergeDialog({
   onClose: () => void;
   onSubmit: (target: string) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const [target, setTarget] = useState("");
   const formId = useId();
   return (
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Merge ${person.name}`}
-      description="Moments, group memberships and linked identities move to the person you choose. This cannot be undone."
+      title={t`Merge ${person.name}`}
+      description={t`Moments, group memberships and linked identities move to the person you choose. This cannot be undone.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -1300,7 +1342,7 @@ function MergeDialog({
             variant="destructive"
             disabled={!target || submitting}
           >
-            {submitting ? "Merging…" : "Merge people"}
+            {submitting ? t`Merging…` : t`Merge people`}
           </Button>
         </>
       }
@@ -1320,15 +1362,15 @@ function MergeDialog({
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="library-person-merge-target">
-              Merge into
+              <Trans>Merge into</Trans>
             </FieldLabel>
             <NativeSelect
               id="library-person-merge-target"
-              aria-label="Merge into"
+              aria-label={t`Merge into`}
               value={target}
               onChange={(event) => setTarget(event.target.value)}
             >
-              <option value="">Choose a person</option>
+              <option value="">{t`Choose a person`}</option>
               {people
                 .filter((item) => item.id !== person.id)
                 .map((item) => (
@@ -1341,7 +1383,7 @@ function MergeDialog({
         </FieldGroup>
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The people could not be merged.
+            <Trans>The people could not be merged.</Trans>
           </p>
         )}
       </form>

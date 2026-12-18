@@ -167,7 +167,9 @@ describe("Library · Tags", () => {
 
   it("merges a tag into another via the row menu", async () => {
     await view();
-    await userEvent.click(screen.getByRole("button", { name: "food actions" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for food" }),
+    );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Merge into…" }),
     );

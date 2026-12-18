@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { UploadIcon, XIcon } from "lucide-react";
 import type * as React from "react";
 import { useRef, useState } from "react";
@@ -46,6 +46,7 @@ export function Dropzone({
   "aria-invalid": invalid,
   className,
 }: DropzoneProps) {
+  const { t } = useLingui();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
@@ -79,7 +80,7 @@ export function Dropzone({
           {formatBytes(value.size)}
         </span>
         <IconButton
-          label="Remove file"
+          label={t`Remove file`}
           size="sm"
           disabled={disabled}
           onClick={() => {

@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -13,6 +16,7 @@ import { ApiError } from "../../api/client/errors";
 import type { TagResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { tagAnalyticsQuery, tagsQuery } from "../../api/query/options";
+import { formatLocale, formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
@@ -38,11 +42,16 @@ import { NativeSelect } from "../../components/ui/native-select";
 
 type SortKey = "usage" | "name" | "recent";
 
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: "usage", label: "Most used" },
-  { key: "name", label: "A–Z" },
-  { key: "recent", label: "Recently added" },
+const SORTS: { key: SortKey; label: MessageDescriptor }[] = [
+  { key: "usage", label: msg`Most used` },
+  { key: "name", label: msg`A–Z` },
+  { key: "recent", label: msg`Recently added` },
 ];
+
+/** "#name". Kept out of plural message text, where ICU reads "#" as the count. */
+function hashtag(name: string) {
+  return `#${name}`;
+}
 
 function sortTags(tags: TagResponse[], key: SortKey): TagResponse[] {
   const copy = [...tags];
@@ -54,8 +63,9 @@ function sortTags(tags: TagResponse[], key: SortKey): TagResponse[] {
   );
 }
 
-function momentCount(n: number) {
-  return `${n} ${n === 1 ? "moment" : "moments"}`;
+function momentCount(count: number) {
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} moment`, other: `${n} moments` });
 }
 
 /** A 403/503 from a Plus endpoint is a capability answer, never a screen error. */
@@ -66,6 +76,7 @@ function isPlusLocked(error: unknown): boolean {
 }
 
 export function TagsPage() {
+  const { t } = useLingui();
   const qc = useQueryClient();
   const plus = usePlusCapability();
 
@@ -140,18 +151,18 @@ export function TagsPage() {
 
   return (
     <LibraryWorkspace
-      title="Tags"
+      title={t`Tags`}
       isLoading={loading}
       actions={
         <>
           {unusedCount > 0 && (
             <Button variant="ghost" onClick={() => setCleanupOpen(true)}>
-              Clean up {unusedCount} unused
+              <Trans>Clean up {unusedCount} unused</Trans>
             </Button>
           )}
           <Button variant="default" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" size={16} />
-            New tag
+            <Trans>New tag</Trans>
           </Button>
         </>
       }
@@ -177,14 +188,16 @@ export function TagsPage() {
       <div className="jv-tags__controls">
         <SearchInput
           className="jv-tags__search"
-          label="Search tags"
-          placeholder="Search tags…"
+          label={t`Search tags`}
+          placeholder={t`Search tags…`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onClear={() => setSearch("")}
         />
         <label className="jv-tags__sort" htmlFor="tags-sort">
-          <span className="sr-only">Sort tags</span>
+          <span className="sr-only">
+            <Trans>Sort tags</Trans>
+          </span>
           <NativeSelect
             id="tags-sort"
             value={sort}
@@ -192,7 +205,7 @@ export function TagsPage() {
           >
             {SORTS.map((option) => (
               <option key={option.key} value={option.key}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </NativeSelect>
@@ -206,11 +219,11 @@ export function TagsPage() {
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="Tags could not be loaded"
-          description="Check your connection and try again."
+          title={t`Tags could not be loaded`}
+          description={t`Check your connection and try again.`}
           action={
             <Button variant="secondary" onClick={() => tagsResult.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -219,12 +232,12 @@ export function TagsPage() {
       {nothing && (
         <StatusView
           icon={<TagsIcon size={20} />}
-          title="No tags yet"
-          description="Tags are created as you add them to moments. You can also start one here."
+          title={t`No tags yet`}
+          description={t`Tags are created as you add them to moments. You can also start one here.`}
           action={
             <Button variant="default" onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" size={16} />
-              New tag
+              <Trans>New tag</Trans>
             </Button>
           }
         />
@@ -232,11 +245,11 @@ export function TagsPage() {
 
       {!loading && !loadError && tags.length > 0 && visible.length === 0 && (
         <StatusView
-          title="No tags found"
-          description={`No tag matches “${search.trim()}”.`}
+          title={t`No tags found`}
+          description={t`No tag matches “${search.trim()}”.`}
           action={
             <Button variant="secondary" onClick={() => setSearch("")}>
-              Clear search
+              <Trans>Clear search</Trans>
             </Button>
           }
         />
@@ -256,25 +269,25 @@ export function TagsPage() {
               }
               leading={<Hash aria-hidden="true" size={15} />}
               title={tag.name}
-              meta={`${momentCount(tag.usage_count)} · added ${formatDateMedium(
+              meta={t`${momentCount(tag.usage_count)} · added ${formatDateMedium(
                 tag.created_at,
               )}`}
               actions={
                 <AppAdaptiveMenu
-                  label={`${tag.name} actions`}
+                  label={t`Actions for ${tag.name}`}
                   align="end"
                   actions={[
                     viewMomentsAction({ tag: tag.id }),
                     {
                       kind: "command",
                       id: "merge",
-                      label: "Merge into…",
+                      label: t`Merge into…`,
                       onSelect: () => setMergeSource(tag),
                     },
                     {
                       kind: "command",
                       id: "delete",
-                      label: "Delete tag…",
+                      label: t`Delete tag…`,
                       destructive: true,
                       separatorBefore: true,
                       onSelect: () => setDeleteTarget(tag),
@@ -289,8 +302,8 @@ export function TagsPage() {
 
       {creating && (
         <TagNameDialog
-          title="New tag"
-          submitLabel="Add tag"
+          title={t`New tag`}
+          submitLabel={t`Add tag`}
           submitting={createTag.isPending}
           failed={createTag.isError}
           onClose={() => setCreating(false)}
@@ -316,22 +329,23 @@ export function TagsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteTarget(undefined)}
-          title={`Delete #${deleteTarget.name}?`}
+          title={t`Delete #${deleteTarget.name}?`}
           description={
             deleteTarget.usage_count > 0
-              ? `This removes #${deleteTarget.name} from ${momentCount(
-                  deleteTarget.usage_count,
-                )}. It can’t be undone.`
-              : "This tag is on no moments. It can’t be undone."
+              ? plural(deleteTarget.usage_count, {
+                  one: `This removes ${hashtag(deleteTarget.name)} from ${formatNumber(deleteTarget.usage_count)} moment. It can’t be undone.`,
+                  other: `This removes ${hashtag(deleteTarget.name)} from ${formatNumber(deleteTarget.usage_count)} moments. It can’t be undone.`,
+                })
+              : t`This tag is on no moments. It can’t be undone.`
           }
-          confirmLabel={removeTag.isPending ? "Deleting…" : "Delete tag"}
+          confirmLabel={removeTag.isPending ? t`Deleting…` : t`Delete tag`}
           destructive
           pending={removeTag.isPending}
           onConfirm={() => removeTag.mutate(deleteTarget.id)}
         >
           {removeTag.isError && (
             <p className="jv-library__alert" role="alert">
-              The tag could not be deleted. Try again.
+              <Trans>The tag could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -341,12 +355,15 @@ export function TagsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setCleanupOpen(false)}
-          title="Clean up unused tags?"
-          description={`This permanently deletes ${unusedCount} ${
-            unusedCount === 1 ? "tag that is" : "tags that are"
-          } on no moments.`}
+          title={t`Clean up unused tags?`}
+          description={plural(unusedCount, {
+            one: `This permanently deletes ${formatNumber(unusedCount)} tag that is on no moments.`,
+            other: `This permanently deletes ${formatNumber(unusedCount)} tags that are on no moments.`,
+          })}
           confirmLabel={
-            cleanup.isPending ? "Deleting…" : `Delete ${unusedCount}`
+            cleanup.isPending
+              ? t`Deleting…`
+              : t`Delete ${formatNumber(unusedCount)}`
           }
           destructive
           pending={cleanup.isPending}
@@ -354,7 +371,7 @@ export function TagsPage() {
         >
           {cleanup.isError && (
             <p className="jv-library__alert" role="alert">
-              The tags could not be cleaned up. Try again.
+              <Trans>The tags could not be cleaned up. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -383,17 +400,24 @@ function TagInsights({
   };
   analyticsLocked: boolean;
 }) {
+  const { t } = useLingui();
   const months = analytics ? Object.keys(analytics.usage_over_time).sort() : [];
   const series = months.map((m) => analytics?.usage_over_time[m] ?? 0);
 
   return (
-    <section className="jv-tag-insights" aria-label="Tag insights">
+    <section className="jv-tag-insights" aria-label={t`Tag insights`}>
       <StatTiles
         items={[
-          { label: "Total", value: String(total) },
-          { label: "In use", value: String(used) },
-          { label: "Unused", value: String(unused) },
-          { label: "Avg / tag", value: avg.toFixed(1) },
+          { label: t`Total`, value: formatNumber(total) },
+          { label: t`In use`, value: formatNumber(used) },
+          { label: t`Unused`, value: formatNumber(unused) },
+          {
+            label: t`Avg / tag`,
+            value: new Intl.NumberFormat(formatLocale(), {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }).format(avg),
+          },
         ]}
       />
 
@@ -403,11 +427,11 @@ function TagInsights({
             <Sparkline
               points={series}
               labels={months}
-              ariaLabel="Tag usage over time"
+              ariaLabel={t`Tag usage over time`}
             />
           )}
           <DistributionBars
-            ariaLabel="Tag usage distribution"
+            ariaLabel={t`Tag usage distribution`}
             data={Object.entries(analytics.tag_distribution).map(
               ([label, value]) => ({ label, value }),
             )}
@@ -417,18 +441,20 @@ function TagInsights({
 
       {plus.isSupporter && analyticsLocked && (
         <p className="jv-tag-insights__note jv-caption">
-          Detailed tag analytics is currently unavailable.
+          <Trans>Detailed tag analytics is currently unavailable.</Trans>
         </p>
       )}
 
       {!plus.isSupporter && plus.available && (
         <p className="jv-tag-insights__note jv-caption">
-          <Sparkles aria-hidden="true" size={13} /> Usage trends and
-          distribution are part of{" "}
-          <a href={plus.upgradeUrl} target="_blank" rel="noreferrer">
-            Journiv Plus
-          </a>
-          .
+          <Sparkles aria-hidden="true" size={13} />{" "}
+          <Trans>
+            Usage trends and distribution are part of{" "}
+            <a href={plus.upgradeUrl} target="_blank" rel="noreferrer">
+              Journiv Plus
+            </a>
+            .
+          </Trans>
         </p>
       )}
     </section>
@@ -436,11 +462,12 @@ function TagInsights({
 }
 
 function TagsSkeleton() {
+  const { t } = useLingui();
   return (
     <ul
       className="jv-lib-section__grid"
       role="status"
-      aria-label="Loading tags"
+      aria-label={t`Loading tags`}
     >
       {["a", "b", "c", "d", "e", "f"].map((k) => (
         <li className="jv-lib-row" key={k}>
@@ -472,6 +499,7 @@ function TagNameDialog({
   onClose: () => void;
   onSubmit: (name: string) => Promise<unknown>;
 }) {
+  const { t } = useLingui();
   const inputId = useId();
   const formId = useId();
   const autoFocus = useOverlayAutoFocus();
@@ -484,11 +512,11 @@ function TagNameDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={title}
-      description="Tag names are lowercase and unique."
+      description={t`Tag names are lowercase and unique.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -496,7 +524,7 @@ function TagNameDialog({
             variant="default"
             disabled={!dirty || submitting}
           >
-            {submitting ? "Saving…" : submitLabel}
+            {submitting ? t`Saving…` : submitLabel}
           </Button>
         </>
       }
@@ -516,7 +544,9 @@ function TagNameDialog({
       >
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={inputId}>Tag name</FieldLabel>
+            <FieldLabel htmlFor={inputId}>
+              <Trans>Tag name</Trans>
+            </FieldLabel>
             <Input
               id={inputId}
               value={name}
@@ -528,7 +558,7 @@ function TagNameDialog({
         </FieldGroup>
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The tag could not be saved. Your text is still here.
+            <Trans>The tag could not be saved. Your text is still here.</Trans>
           </p>
         )}
       </form>
@@ -553,6 +583,7 @@ function MergeTagDialog({
   onClose: () => void;
   onSubmit: (targetId: string) => Promise<unknown>;
 }) {
+  const { t } = useLingui();
   const [filter, setFilter] = useState("");
   const [target, setTarget] = useState<string>();
   const normalized = filter.trim().toLowerCase();
@@ -562,27 +593,28 @@ function MergeTagDialog({
   const targetTag = candidates.find((t) => t.id === target);
   const message =
     failed && error instanceof ApiError && error.status === 400
-      ? "These tags can’t be merged — they may differ only by case."
+      ? t`These tags can’t be merged — they may differ only by case.`
       : failed
-        ? "The tags could not be merged. Try again."
+        ? t`The tags could not be merged. Try again.`
         : undefined;
 
   return (
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Merge #${source.name} into…`}
+      title={t`Merge #${source.name} into…`}
       description={
         targetTag
-          ? `#${source.name} and its ${momentCount(
-              source.usage_count,
-            )} move into #${targetTag.name}. #${source.name} is deleted.`
-          : "Pick the tag to keep. Every moment on this tag moves to it."
+          ? plural(source.usage_count, {
+              one: `${hashtag(source.name)} and its ${formatNumber(source.usage_count)} moment move into ${hashtag(targetTag.name)}. ${hashtag(source.name)} is deleted.`,
+              other: `${hashtag(source.name)} and its ${formatNumber(source.usage_count)} moments move into ${hashtag(targetTag.name)}. ${hashtag(source.name)} is deleted.`,
+            })
+          : t`Pick the tag to keep. Every moment on this tag moves to it.`
       }
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             variant="default"
@@ -596,21 +628,23 @@ function MergeTagDialog({
               }
             }}
           >
-            {submitting ? "Merging…" : "Merge tags"}
+            {submitting ? t`Merging…` : t`Merge tags`}
           </Button>
         </>
       }
     >
       <div className="jv-tag-merge">
         <SearchInput
-          label="Filter tags"
-          placeholder="Filter tags…"
+          label={t`Filter tags`}
+          placeholder={t`Filter tags…`}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           onClear={() => setFilter("")}
         />
         {shown.length === 0 ? (
-          <p className="jv-tag-merge__empty jv-caption">No other tags match.</p>
+          <p className="jv-tag-merge__empty jv-caption">
+            <Trans>No other tags match.</Trans>
+          </p>
         ) : (
           // An exclusive choice over a real list: the registry `RadioGroup`,
           // not a bare native radio (docs/architecture/frontend.md, composition table).
