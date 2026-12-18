@@ -71,8 +71,10 @@ For at least three years after we distribute a version of the Journiv Docker ima
 anyone who asks the complete corresponding source code of the GPL and LGPL software in that version
 of the image, including FFmpeg and the libraries it uses, for no more than the cost of providing it.
 Ask by opening an issue at [https://github.com/journiv/journiv-app/issues](https://github.com/journiv/journiv-app/issues),
-and say which image version you have (its tag or digest). The list of packages and their exact
-versions in an image can be printed with `dpkg-query -W` inside a container.
+and say exactly which image you have. Tags such as `main` and `latest` move to new builds, so give
+the image's digest (`docker image inspect --format '{{index .RepoDigests 0}}' <image>`) or the list
+of its packages and their exact versions (`dpkg-query -W` inside a container). A copy of this file is
+in the image at `/app/THIRD_PARTY_LICENSES.md`.
 
 ---
 

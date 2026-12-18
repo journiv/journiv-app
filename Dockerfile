@@ -152,8 +152,8 @@ COPY journiv-admin journiv-admin
 COPY --from=react-builder /frontend/dist/ /opt/journiv/react-web/
 COPY web/ /opt/journiv/legacy-web/
 
-# Copy license
-COPY LICENSE.md .
+# Copy licenses, including the third-party notices and the written source offer
+COPY LICENSE.md THIRD_PARTY_LICENSES.md ./
 
 RUN adduser --disabled-password --gecos "" --uid 1000 appuser \
   && mkdir -p /data/media /data/logs \
