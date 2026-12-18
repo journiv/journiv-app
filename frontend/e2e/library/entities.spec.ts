@@ -48,14 +48,18 @@ test.describe("library entity journeys", () => {
 
     // The server files a new mood in the starter group; choosing one here has
     // to move it, not only add it.
-    await moods.getByRole("button", { name: `${group} group actions` }).click();
+    await moods
+      .getByRole("button", { name: `Actions for group ${group}` })
+      .click();
     await page.getByRole("menuitem", { name: "Add mood to group" }).click();
     const create = page.getByRole("dialog", { name: "Add mood" });
     await create.getByLabel("Mood name").fill(mood);
     await create.getByRole("button", { name: "Add mood" }).click();
     await expect(create).toBeHidden();
 
-    await moods.getByRole("button", { name: `${group} group actions` }).click();
+    await moods
+      .getByRole("button", { name: `Actions for group ${group}` })
+      .click();
     await page.getByRole("menuitem", { name: "Choose moods" }).click();
     const choose = page.getByRole("dialog", {
       name: `Choose moods for ${group}`,
@@ -73,8 +77,8 @@ test.describe("library entity journeys", () => {
 
     // A new group goes below the starter group.
     await expect(
-      moods.getByRole("button", { name: / group actions$/ }).last(),
-    ).toHaveAccessibleName(`${group} group actions`);
+      moods.getByRole("button", { name: /^Actions for group / }).last(),
+    ).toHaveAccessibleName(`Actions for group ${group}`);
   });
 
   test("creating a person and attaching them to a moment shows them in the reader", async ({

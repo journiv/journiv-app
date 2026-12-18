@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { EntriesByDayPoint } from "../../../api/generated/types.gen";
 import { formatLocale } from "../../../app/i18n/i18n";
@@ -34,10 +33,12 @@ export function WritingFrequencyChart({ data }: { data: EntriesByDayPoint[] }) {
     entry_count: { label: t`Entries`, color: "var(--chart-1)" },
   };
   const reduceMotion = usePrefersReducedMotion();
-  const rows = useMemo(
-    () => data.map((point) => ({ ...point, label: shortDate(point.date) })),
-    [data],
-  );
+  // Labels are formatted on each render, not memoised with the data, so they
+  // follow a language change.
+  const rows = data.map((point) => ({
+    ...point,
+    label: shortDate(point.date),
+  }));
 
   if (rows.length === 0) {
     return (
@@ -68,10 +69,9 @@ export function WritingFrequencyChart({ data }: { data: EntriesByDayPoint[] }) {
             axisLine={false}
             allowDecimals={false}
           />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip content={<ChartTooltipContent nameKey="dataKey" />} />
           <Area
             dataKey="entry_count"
-            name="Entries"
             type="monotone"
             stroke="var(--color-entry_count)"
             fill="var(--color-entry_count)"

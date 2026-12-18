@@ -22,6 +22,19 @@ msgstr "… und {0} weitere."
 msgid "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
 msgstr "{0, plural, =0 {Hinzufügen} one {# Element hinzufügen} other {# Elemente hinzufügen}}"
 
+#. placeholder {0}: source.usage_count
+#. placeholder {1}: hashtag(source.name)
+#. placeholder {2}: formatNumber(source.usage_count)
+#. placeholder {3}: hashtag(targetTag.name)
+#. placeholder {4}: hashtag(source.name)
+#. placeholder {5}: hashtag(source.name)
+#. placeholder {6}: formatNumber(source.usage_count)
+#. placeholder {7}: hashtag(targetTag.name)
+#. placeholder {8}: hashtag(source.name)
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {{1} and its {2} moment move into {3}. {4} is deleted.} other {{5} and its {6} moments move into {7}. {8} is deleted.}}"
+msgstr "{0, plural, one {Der {2} Moment von {1} wandert zu {3}. {4} wird gelöscht.} other {Die {6} Momente von {5} wandern zu {7}. {8} wird gelöscht.}}"
+
 #. placeholder {0}: category.answered_count
 #. placeholder {1}: formatNumber(category.answered_count)
 #. placeholder {2}: formatNumber(category.answered_count)
@@ -125,6 +138,21 @@ msgstr "{0, plural, one {Import abgebrochen. {1} Element wurde vor dem Abbruch b
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{0, plural, one {Importing {1} person…} other {Importing {2} people…}}"
 msgstr "{0, plural, one {{1} Person wird importiert …} other {{2} Personen werden importiert …}}"
+
+#. placeholder {0}: deleteTarget.usage_count
+#. placeholder {0}: tag.usage_count
+#. placeholder {1}: hashtag(deleteTarget.name)
+#. placeholder {1}: hashtag(tag.name)
+#. placeholder {2}: formatNumber(deleteTarget.usage_count)
+#. placeholder {2}: formatNumber(tag.usage_count)
+#. placeholder {3}: hashtag(deleteTarget.name)
+#. placeholder {3}: hashtag(tag.name)
+#. placeholder {4}: formatNumber(deleteTarget.usage_count)
+#. placeholder {4}: formatNumber(tag.usage_count)
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {This removes {1} from {2} moment. It can’t be undone.} other {This removes {3} from {4} moments. It can’t be undone.}}"
+msgstr "{0, plural, one {Dadurch wird {1} von {2} Moment entfernt. Das kann nicht rückgängig gemacht werden.} other {Dadurch wird {3} von {4} Momenten entfernt. Das kann nicht rückgängig gemacht werden.}}"
 
 #. placeholder {0}: existingTarget?.note_count ?? 0
 #. placeholder {1}: formatNumber(existingTarget?.note_count ?? 0)
@@ -549,14 +577,6 @@ msgstr "{warningCount, plural, one {{0} Warnung ansehen} other {{1} Warnungen an
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
 msgstr "{wordCount, plural, one {{formattedWordCount} Wort} other {{formattedWordCount} Wörter}}"
 
-#. placeholder {0}: source.name
-#. placeholder {1}: momentCount( source.usage_count, )
-#. placeholder {2}: targetTag.name
-#. placeholder {3}: source.name
-#: src/features/library/TagsPage.tsx
-msgid "#{0} and its {1} move into #{2}. #{3} is deleted."
-msgstr "#{0} und seine {1} wandern zu #{2}. #{3} wird gelöscht."
-
 #: src/features/prompts/promptDisplay.ts
 msgid "~{minutes} min"
 msgstr "~{minutes} Min."
@@ -746,10 +766,14 @@ msgstr "Konten mit Rolle, Status und letzter Aktivität; jede Zeile enthält auc
 msgid "Achieve"
 msgstr "Erreichen"
 
-#. placeholder {0}: person.name ?? "this person"
+#. placeholder {0}: person.name
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Action for {0}"
 msgstr "Aktion für {0}"
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Action for this person"
+msgstr "Aktion für diese Person"
 
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -1859,6 +1883,10 @@ msgstr "Dieser Moment konnte nicht für Medien vorbereitet werden. Versuch es no
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Couldn't prepare this moment. Check your connection and retry."
 msgstr "Dieser Moment konnte nicht vorbereitet werden. Prüfe deine Verbindung und versuch es erneut."
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Couldn’t reach Immich"
+msgstr "Immich ist nicht erreichbar"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Couldn't search for that place. Try again."
@@ -6753,15 +6781,6 @@ msgstr "Dieser Ort ist nicht verfügbar"
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
 msgstr "Diese Schnellerfassung wird nicht gespeichert."
-
-#. placeholder {0}: deleteTarget.name
-#. placeholder {0}: tag.name
-#. placeholder {1}: momentCount( deleteTarget.usage_count, )
-#. placeholder {1}: momentCount( tag.usage_count, )
-#: src/features/library/TagDetailPage.tsx
-#: src/features/library/TagsPage.tsx
-msgid "This removes #{0} from {1}. It can’t be undone."
-msgstr "Dadurch wird #{0} von {1} entfernt. Das kann nicht rückgängig gemacht werden."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "This removes the recording from this moment permanently."

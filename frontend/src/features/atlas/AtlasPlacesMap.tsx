@@ -94,14 +94,19 @@ function PlacesMarkers({
   onOpenKey: (key: string) => void;
 }) {
   const map = useMapGL();
+  // The markers' labels are written into the DOM, so repaint on a language
+  // change too, not only when the places change.
+  const { i18n: lingui } = useLingui();
+  const locale = lingui.locale;
   const markers = useRef(new Map<string, maplibregl.Marker>());
   const fittedFilter = useRef<string | null>(null);
   const cbRef = useRef({ onHoverKey, onOpenKey });
   cbRef.current = { onHoverKey, onOpenKey };
 
-  // Reconcile the markers whenever the places or their thumbnails change.
+  // Reconcile the markers whenever the places, their thumbnails or the
+  // language change.
   useEffect(() => {
-    if (!map) return;
+    if (!map || !locale) return;
     const seen = new Set<string>();
     const add = (
       key: string,
@@ -162,7 +167,7 @@ function PlacesMarkers({
         markers.current.delete(key);
       }
     }
-  }, [map, named, unnamed, getThumb]);
+  }, [map, named, unnamed, getThumb, locale]);
 
   // Fit once per filter: always the first time, later only when none of the
   // matching places are in view.

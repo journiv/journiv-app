@@ -48,6 +48,11 @@ const SORTS: { key: SortKey; label: MessageDescriptor }[] = [
   { key: "recent", label: msg`Recently added` },
 ];
 
+/** "#name". Kept out of plural message text, where ICU reads "#" as the count. */
+function hashtag(name: string) {
+  return `#${name}`;
+}
+
 function sortTags(tags: TagResponse[], key: SortKey): TagResponse[] {
   const copy = [...tags];
   if (key === "name") return copy.sort((a, b) => a.name.localeCompare(b.name));
@@ -327,9 +332,10 @@ export function TagsPage() {
           title={t`Delete #${deleteTarget.name}?`}
           description={
             deleteTarget.usage_count > 0
-              ? t`This removes #${deleteTarget.name} from ${momentCount(
-                  deleteTarget.usage_count,
-                )}. It can’t be undone.`
+              ? plural(deleteTarget.usage_count, {
+                  one: `This removes ${hashtag(deleteTarget.name)} from ${formatNumber(deleteTarget.usage_count)} moment. It can’t be undone.`,
+                  other: `This removes ${hashtag(deleteTarget.name)} from ${formatNumber(deleteTarget.usage_count)} moments. It can’t be undone.`,
+                })
               : t`This tag is on no moments. It can’t be undone.`
           }
           confirmLabel={removeTag.isPending ? t`Deleting…` : t`Delete tag`}
@@ -599,9 +605,10 @@ function MergeTagDialog({
       title={t`Merge #${source.name} into…`}
       description={
         targetTag
-          ? t`#${source.name} and its ${momentCount(
-              source.usage_count,
-            )} move into #${targetTag.name}. #${source.name} is deleted.`
+          ? plural(source.usage_count, {
+              one: `${hashtag(source.name)} and its ${formatNumber(source.usage_count)} moment move into ${hashtag(targetTag.name)}. ${hashtag(source.name)} is deleted.`,
+              other: `${hashtag(source.name)} and its ${formatNumber(source.usage_count)} moments move into ${hashtag(targetTag.name)}. ${hashtag(source.name)} is deleted.`,
+            })
           : t`Pick the tag to keep. Every moment on this tag moves to it.`
       }
       footer={

@@ -22,6 +22,19 @@ msgstr ""
 msgid "{0, plural, =0 {Add} one {Add # item} other {Add # items}}"
 msgstr ""
 
+#. placeholder {0}: source.usage_count
+#. placeholder {1}: hashtag(source.name)
+#. placeholder {2}: formatNumber(source.usage_count)
+#. placeholder {3}: hashtag(targetTag.name)
+#. placeholder {4}: hashtag(source.name)
+#. placeholder {5}: hashtag(source.name)
+#. placeholder {6}: formatNumber(source.usage_count)
+#. placeholder {7}: hashtag(targetTag.name)
+#. placeholder {8}: hashtag(source.name)
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {{1} and its {2} moment move into {3}. {4} is deleted.} other {{5} and its {6} moments move into {7}. {8} is deleted.}}"
+msgstr ""
+
 #. placeholder {0}: category.answered_count
 #. placeholder {1}: formatNumber(category.answered_count)
 #. placeholder {2}: formatNumber(category.answered_count)
@@ -124,6 +137,21 @@ msgstr ""
 #. placeholder {2}: formatNumber(view.count)
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{0, plural, one {Importing {1} person…} other {Importing {2} people…}}"
+msgstr ""
+
+#. placeholder {0}: deleteTarget.usage_count
+#. placeholder {0}: tag.usage_count
+#. placeholder {1}: hashtag(deleteTarget.name)
+#. placeholder {1}: hashtag(tag.name)
+#. placeholder {2}: formatNumber(deleteTarget.usage_count)
+#. placeholder {2}: formatNumber(tag.usage_count)
+#. placeholder {3}: hashtag(deleteTarget.name)
+#. placeholder {3}: hashtag(tag.name)
+#. placeholder {4}: formatNumber(deleteTarget.usage_count)
+#. placeholder {4}: formatNumber(tag.usage_count)
+#: src/features/library/TagDetailPage.tsx
+#: src/features/library/TagsPage.tsx
+msgid "{0, plural, one {This removes {1} from {2} moment. It can’t be undone.} other {This removes {3} from {4} moments. It can’t be undone.}}"
 msgstr ""
 
 #. placeholder {0}: existingTarget?.note_count ?? 0
@@ -549,14 +577,6 @@ msgstr ""
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
 msgstr ""
 
-#. placeholder {0}: source.name
-#. placeholder {1}: momentCount( source.usage_count, )
-#. placeholder {2}: targetTag.name
-#. placeholder {3}: source.name
-#: src/features/library/TagsPage.tsx
-msgid "#{0} and its {1} move into #{2}. #{3} is deleted."
-msgstr ""
-
 #: src/features/prompts/promptDisplay.ts
 msgid "~{minutes} min"
 msgstr ""
@@ -746,9 +766,13 @@ msgstr ""
 msgid "Achieve"
 msgstr ""
 
-#. placeholder {0}: person.name ?? "this person"
+#. placeholder {0}: person.name
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Action for {0}"
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Action for this person"
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
@@ -1858,6 +1882,10 @@ msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Couldn't prepare this moment. Check your connection and retry."
+msgstr ""
+
+#: src/features/library/immich/ImmichPeopleImportDialog.tsx
+msgid "Couldn’t reach Immich"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -6752,15 +6780,6 @@ msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
-msgstr ""
-
-#. placeholder {0}: deleteTarget.name
-#. placeholder {0}: tag.name
-#. placeholder {1}: momentCount( deleteTarget.usage_count, )
-#. placeholder {1}: momentCount( tag.usage_count, )
-#: src/features/library/TagDetailPage.tsx
-#: src/features/library/TagsPage.tsx
-msgid "This removes #{0} from {1}. It can’t be undone."
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx

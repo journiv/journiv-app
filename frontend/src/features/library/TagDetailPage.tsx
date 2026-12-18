@@ -51,6 +51,11 @@ const TREND_LABEL: Record<string, MessageDescriptor> = {
   insufficient_data: msg`Not enough data`,
 };
 
+/** "#name". Kept out of plural message text, where ICU reads "#" as the count. */
+function hashtag(name: string) {
+  return `#${name}`;
+}
+
 function momentCount(count: number) {
   const n = formatNumber(count);
   return plural(count, { one: `${n} moment`, other: `${n} moments` });
@@ -448,9 +453,10 @@ export function TagDetailPage() {
           title={t`Delete #${tag.name}?`}
           description={
             tag.usage_count > 0
-              ? t`This removes #${tag.name} from ${momentCount(
-                  tag.usage_count,
-                )}. It can’t be undone.`
+              ? plural(tag.usage_count, {
+                  one: `This removes ${hashtag(tag.name)} from ${formatNumber(tag.usage_count)} moment. It can’t be undone.`,
+                  other: `This removes ${hashtag(tag.name)} from ${formatNumber(tag.usage_count)} moments. It can’t be undone.`,
+                })
               : t`This tag is on no moments. It can’t be undone.`
           }
           confirmLabel={remove.isPending ? t`Deleting…` : t`Delete tag`}

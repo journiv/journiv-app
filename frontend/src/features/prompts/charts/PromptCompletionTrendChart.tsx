@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { PromptCompletionWeek } from "../../../api/generated/types.gen";
 import { formatLocale } from "../../../app/i18n/i18n";
@@ -35,14 +34,12 @@ export function PromptCompletionTrendChart({
     answered_count: { label: t`Prompt answers`, color: "var(--chart-1)" },
   };
   const reduceMotion = usePrefersReducedMotion();
-  const rows = useMemo(
-    () =>
-      data.map((point) => ({
-        ...point,
-        label: weekLabel(point.week_start),
-      })),
-    [data],
-  );
+  // Labels are formatted on each render, not memoised with the data, so they
+  // follow a language change.
+  const rows = data.map((point) => ({
+    ...point,
+    label: weekLabel(point.week_start),
+  }));
 
   return (
     <figure className="jv-prompts__figure">
@@ -62,10 +59,9 @@ export function PromptCompletionTrendChart({
             axisLine={false}
             allowDecimals={false}
           />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip content={<ChartTooltipContent nameKey="dataKey" />} />
           <Area
             dataKey="answered_count"
-            name="Prompt answers"
             type="monotone"
             stroke="var(--color-answered_count)"
             fill="var(--color-answered_count)"

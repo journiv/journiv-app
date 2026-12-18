@@ -92,7 +92,7 @@ function listError(error: unknown): { title: string; description: string } {
     };
   }
   return {
-    title: "Couldn’t reach Immich",
+    title: i18n._(msg`Couldn’t reach Immich`),
     description: i18n._(
       msg`The people list didn’t load. Try again in a moment.`,
     ),
@@ -503,7 +503,11 @@ export function ImmichPeopleImportDialog({
                         }
                       >
                         <SelectTrigger
-                          aria-label={t`Action for ${person.name ?? "this person"}`}
+                          aria-label={
+                            person.name
+                              ? t`Action for ${person.name}`
+                              : t`Action for this person`
+                          }
                         >
                           <SelectValue />
                         </SelectTrigger>

@@ -203,6 +203,12 @@ describe("Library · Tag detail", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: /delete #travel/i,
     });
+    // A "#" inside a plural message would print the count; keep the name.
+    expect(
+      within(dialog).getByText(
+        "This removes #travel from 4 moments. It can’t be undone.",
+      ),
+    ).toBeTruthy();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete tag" }),
     );

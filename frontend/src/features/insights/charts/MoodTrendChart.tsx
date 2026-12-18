@@ -1,3 +1,4 @@
+import { useLingui as useLinguiContext } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -44,7 +45,7 @@ function pivot(trends: MoodDailyTrend[]): Row[] {
   for (const trend of trends) {
     let row = byDate.get(trend.date);
     if (!row) {
-      row = { date: trend.date, label: shortDate(trend.date) };
+      row = { date: trend.date, label: "" };
       for (const category of MOOD_CATEGORY_ORDER) row[category] = 0;
       byDate.set(trend.date, row);
     }
@@ -64,8 +65,16 @@ function pivot(trends: MoodDailyTrend[]): Row[] {
  * the values.
  */
 export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
+  // Re-render on a language change: the legend and dates are built here.
+  useLinguiContext();
   const reduceMotion = usePrefersReducedMotion();
-  const rows = useMemo(() => pivot(trends), [trends]);
+  const pivoted = useMemo(() => pivot(trends), [trends]);
+  // Labels are formatted on each render, not memoised with the data, so they
+  // follow a language change.
+  const rows: Row[] = pivoted.map((row) => ({
+    ...row,
+    label: shortDate(row.date),
+  }));
 
   if (rows.length === 0) {
     return (
