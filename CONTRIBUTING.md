@@ -71,7 +71,8 @@ Before you begin, ensure you have:
    - Already running this checkout with plain `docker compose`? Stop it first
      (`docker compose -f docker-compose.dev.sqlite.yml down`), because `mise run dev` starts its
      own project on the same `data/`.
-   - For many Moments, run `python3 scripts/dev.py seed -- --bulk 2000`.
+   - For many Moments, run `mise run dev:seed -- -- --bulk 2000`.
+   - To test a branch or pull request by hand, see [Testing by hand](#testing-by-hand).
 
    **Option A: Docker (Recommended)**
 
@@ -121,6 +122,123 @@ Before you begin, ensure you have:
    - Interactive API Docs: http://localhost:8000/docs
    - Alternative Docs: http://localhost:8000/redoc
    - Health Check: http://localhost:8000/api/v1/health
+
+## Testing by hand
+
+Use this to try `main`, a branch or a pull request in a real browser, with test data for
+every feature. You need [mise](https://mise.jdx.dev), Docker and
+[uv](https://docs.astral.sh/uv/). The commands below start in your clone of this repository.
+
+### Start a stack for what you want to test
+
+Give each thing you test its own git worktree. It gets its own containers, data and port, so
+it never touches the `.env` or `data/` of your main checkout, and several can run at once.
+
+```bash
+git fetch https://github.com/journiv/journiv-app.git main
+git worktree add --detach ../journiv-test FETCH_HEAD
+cd ../journiv-test
+mise trust
+mise run dev
+```
+
+This fetches `main` from the project itself, so it works the same when `origin` is your fork.
+To test something else, change only the first command, and run the rest as they are:
+
+- **A pull request:** `git fetch https://github.com/journiv/journiv-app.git pull/123/head`.
+- **A branch of your fork:** `git fetch origin my-branch`.
+
+More:
+
+- `../journiv-test` is only an example. Use another folder to test two things at once, and use
+  the same folder in the `cd` and clean-up commands.
+- **Newer code:** the worktree is on a fixed commit, not a branch, so `git pull` won't work in
+  it. In the worktree, run the same `git fetch` again, then `git checkout --detach FETCH_HEAD`
+  and `mise run dev`.
+- **PostgreSQL:** `JOURNIV_DEV_DB=postgres mise run dev` the first time. The choice is saved in
+  `.env`, so later commands use it too.
+- `mise trust` is needed once for each new folder, because mise only reads a trusted
+  `mise.toml`.
+
+The first run builds the image, which takes a few minutes. It ends by printing the address,
+usually <http://localhost:8000>, or the next free port when another stack is using it.
+
+### Sign in
+
+There are two accounts, `dev@example.com` and `casey@example.com`, with the same password:
+
+```bash
+cat data/.dev-login
+```
+
+The password is made for each stack and changes after `mise run dev:reset`. Casey exists to
+check privacy: neither account should ever see the other's Moments.
+
+### What the test data covers
+
+| Area | What to look for |
+| --- | --- |
+| Timeline and Calendar | About 14 months of daily Moments, with gaps where streaks break. |
+| On this day | Moments from exactly one and two years before the day you first seeded. Seeding again later doesn't move them; `mise run dev:reset` does. |
+| Journals | Personal, Travel (a favourite), Family, Running, Work notes, and "Old blog" (archived). |
+| Entries | Rich text and photos, a note-only and a media-only Moment, and an entry with photos inline. Video and audio too when FFmpeg is installed on your computer. |
+| Drafts | "Half-written thought". |
+| Prompts | "Answering the daily prompt". |
+| People | Maya, Charles ("Dad"), Sarah Chen and Tom Whitfield, in the groups Family and Work. |
+| Moods, activities and goals | The Energy mood group, the Outdoors activity group, and Health goals with about six weeks of logs. |
+| Map and Places | 67 Moments with locations around the world. These pages need Journiv Plus, so they show as locked on a dev stack. |
+| Second account | Casey's journal and "Only Casey can see this". |
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `mise run dev` | Builds, starts and seeds the stack. Run it again after updating the code. |
+| `mise run dev:status` | Shows the address, the login and the containers. |
+| `mise run dev:seed` | Adds any test data that is missing. It never duplicates what is there. |
+| `mise run dev:seed -- -- --bulk 2000` | Adds 2,000 extra Moments, for testing with a large journal. |
+| `mise run dev:reset` | Deletes this stack's data and starts again from nothing. It asks first; add `--yes` to skip the question. |
+| `mise run dev:down` | Stops the stack. The data is kept for next time. |
+
+mise takes the first `--` for itself, so options for the seed script need two. To see the
+app's logs, run `docker compose -f docker-compose.dev.sqlite.yml logs -f app` (or
+`docker-compose.dev.yml` for PostgreSQL). Without `-f`, Compose reads the production
+`docker-compose.yml` instead.
+
+### Things that can look like bugs
+
+- **An old version of the page.** Journiv is an installable web app and keeps a copy of itself
+  in the browser, per address. If you switch between stacks on the same address, the browser
+  may show the copy from the last one, or the bar "A new version of Journiv is ready". Use
+  **Restart to update**, or hard-refresh once (Cmd+Shift+R or Ctrl+Shift+R).
+- **"Incorrect email or password" in the seed output** on a first run is expected: the seed
+  tries to sign in, then creates the account.
+- **Map and Places are locked**, because a dev stack has no Journiv Plus licence.
+
+### Clean up
+
+Stop the stack, then remove the worktree. This also deletes its `.env` and `data/`, including
+the test data:
+
+```bash
+mise run dev:down
+```
+
+Then, from your main clone:
+
+```bash
+git worktree remove ../journiv-test
+```
+
+If git refuses because the worktree has changes, check that you don't need them first. Only
+then add `--force`, which deletes them.
+
+On Linux, the PostgreSQL container leaves files in `data/` that belong to root, and git can't
+delete them ("Permission denied"). Delete them from a container first, in the worktree:
+
+```bash
+docker run --rm -v "$PWD/data:/data" alpine sh -c 'rm -rf /data/postgres'
+```
 
 ## Development Setup
 
