@@ -104,6 +104,12 @@ guarantees.
 ## Update UX
 
 `registerType: "prompt"` means a waiting worker never takes over on its own.
+The browser only looks for a new worker when a page loads, so
+`registerServiceWorker.ts` also calls `registration.update()` every hour while
+the app is visible and when it comes back into view (at most once every five
+minutes, and not offline or with an update already waiting). Without this, a
+tab or installed app left open would keep running the old app against an
+upgraded server.
 `src/app/pwa/usePwaUpdate.ts` exposes `{ updateReady, applyUpdate }`, read by
 `UpdateBar` (`src/features/shell/UpdateBar.tsx`) -- persistent chrome in a
 reserved bottom row of the shell, not a toast (DESIGN.md: a waiting update is
