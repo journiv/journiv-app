@@ -862,6 +862,10 @@ msgid "Activity name"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activity groups didn't load"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
 msgstr ""
 
@@ -3150,6 +3154,12 @@ msgstr ""
 msgid "Included"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr ""
+
+#: src/features/editor/MarkdownHelpDialog.tsx
+msgid "Heading (## and ### for smaller headings)"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Incremental"
 msgstr ""
@@ -3642,6 +3652,10 @@ msgstr ""
 
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Loading activity groups"
 msgstr ""
 
 #: src/features/shell/Workspace.tsx
@@ -4884,6 +4898,8 @@ msgstr ""
 msgid "Ordered list"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
 #: src/features/library/ActivitiesPage.tsx
 msgid "Organise the activities you record in your journal."
 msgstr ""
@@ -7371,6 +7387,8 @@ msgstr ""
 msgid "Welcome back"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Without a group"
 #: src/features/settings/support/AboutPage.tsx
 msgid "What this Journiv instance reports about itself."
 msgstr ""

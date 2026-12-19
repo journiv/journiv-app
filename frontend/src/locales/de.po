@@ -862,6 +862,10 @@ msgid "Activity name"
 msgstr "Name der Aktivität"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activity groups didn't load"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -2890,6 +2894,9 @@ msgstr "Grau"
 msgid "Green"
 msgstr "Grün"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr ""
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
 msgid "Group"
@@ -3643,6 +3650,10 @@ msgstr "Aktivitäten werden geladen"
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
 msgstr "Aktivitäten werden geladen…"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Loading activity groups"
+msgstr ""
 
 #: src/features/shell/Workspace.tsx
 msgid "Loading calendar…"
@@ -4884,6 +4895,9 @@ msgstr "Orange"
 msgid "Ordered list"
 msgstr "Nummerierte Liste"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
+msgstr ""
 #: src/features/library/ActivitiesPage.tsx
 msgid "Organise the activities you record in your journal."
 msgstr "Ordne die Aktivitäten, die du in deinem Journal erfasst."
@@ -7371,6 +7385,9 @@ msgstr "Wöchentlich"
 msgid "Welcome back"
 msgstr "Willkommen zurück"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Without a group"
+msgstr ""
 #: src/features/settings/support/AboutPage.tsx
 msgid "What this Journiv instance reports about itself."
 msgstr "Was diese Journiv-Instanz über sich selbst meldet."

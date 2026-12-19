@@ -157,9 +157,12 @@ share. See the Voice notes section of [editor.md](editor.md).
 
 **Allowlist, never denylist** (`persistedQueries.ts`). A query persists only
 when its key is one of: `current-user`, `user-settings`, `instance-config`,
-`journals`, `tags`, `people`, `moods`, `activities`, `goals`, the *unfiltered*
+`journals`, `tags`, `people`, `moods`, `activities`, `activity-groups`,
+`goals`, the *unfiltered*
 `["moments", {}]` timeline, and `["moment", id]` for an entry the user
-actually opened. Everything else -- `["export", …]`, `["import", …]`,
+actually opened. Activity groups persist with activities so cached moments
+retain their saved chip order offline. Everything else -- `["export", …]`,
+`["import", …]`,
 `["admin", …]`, `["integrations", …]`, `["prompts","library",…]`, any
 *filtered* `["moments", {...}]`, and `["moment", id, "media"]` (offline media
 viewing is out of scope) -- is excluded by construction. A query must also

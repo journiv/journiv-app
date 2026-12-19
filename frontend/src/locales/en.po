@@ -862,6 +862,10 @@ msgid "Activity name"
 msgstr "Activity name"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activity groups didn't load"
+msgstr "Activity groups didn't load"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add"
 msgstr "Add"
 
@@ -2890,6 +2894,9 @@ msgstr "Gray"
 msgid "Green"
 msgstr "Green"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr "Grouped activities"
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
 msgid "Group"
@@ -3643,6 +3650,10 @@ msgstr "Loading activities"
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
 msgstr "Loading Activities…"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Loading activity groups"
+msgstr "Loading activity groups"
 
 #: src/features/shell/Workspace.tsx
 msgid "Loading calendar…"
@@ -4884,6 +4895,9 @@ msgstr "Orange"
 msgid "Ordered list"
 msgstr "Ordered list"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
+msgstr "Other activities"
 #: src/features/library/ActivitiesPage.tsx
 msgid "Organise the activities you record in your journal."
 msgstr "Organise the activities you record in your journal."
@@ -7371,6 +7385,9 @@ msgstr "Weekly"
 msgid "Welcome back"
 msgstr "Welcome back"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Without a group"
+msgstr "Without a group"
 #: src/features/settings/support/AboutPage.tsx
 msgid "What this Journiv instance reports about itself."
 msgstr "What this Journiv instance reports about itself."

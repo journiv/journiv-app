@@ -26,6 +26,7 @@ const STATIC_ALLOWLIST = new Set(
     queryKeys.people,
     queryKeys.moods,
     queryKeys.activities,
+    queryKeys.activityGroups,
     queryKeys.goals,
     // The unfiltered timeline only -- the landing surface.
     queryKeys.moments({}),
