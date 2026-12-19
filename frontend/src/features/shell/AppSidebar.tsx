@@ -20,6 +20,8 @@ import {
   MapPin,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Settings,
@@ -60,10 +62,16 @@ export function AppSidebar({
   user,
   loadingUser,
   onNavigate,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   user?: UserResponse;
   loadingUser: boolean;
   onNavigate?: () => void;
+  /** Icon-rail mode: labels are visually hidden, every item keeps a title. */
+  collapsed?: boolean;
+  /** Present only for the persistent desktop nav; the drawer has no rail. */
+  onToggleCollapsed?: () => void;
 }) {
   const { t } = useLingui();
   const { journals, isLoading, isError, refetch } = useJournalLookup();
@@ -80,9 +88,27 @@ export function AppSidebar({
   const railJournals = active.slice(0, SIDEBAR_MAX);
 
   return (
-    <div className="jv-nav">
+    <div className={cx("jv-nav", collapsed && "is-collapsed")}>
       <div className="jv-nav__brand">
-        <BrandMark wordmark size={24} />
+        {collapsed ? (
+          <BrandMark title="Journiv" size={24} />
+        ) : (
+          <BrandMark wordmark size={24} />
+        )}
+        {onToggleCollapsed && (
+          <IconButton
+            label={collapsed ? t`Expand sidebar` : t`Collapse sidebar`}
+            className="jv-nav__toggle"
+            aria-expanded={!collapsed}
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <PanelLeftOpen aria-hidden="true" size={16} />
+            ) : (
+              <PanelLeftClose aria-hidden="true" size={16} />
+            )}
+          </IconButton>
+        )}
       </div>
 
       {/* Styled as a button, never as a nav item: it must not pick up the
@@ -93,7 +119,8 @@ export function AppSidebar({
         variant="brand"
         className="jv-nav__new"
         disabled={offline}
-        title={offline ? t`New entries need a connection` : undefined}
+        title={offline ? t`New entries need a connection` : t`New entry`}
+        aria-label={t`New entry`}
         {...(offline
           ? {}
           : {
@@ -108,7 +135,9 @@ export function AppSidebar({
             })}
       >
         <Plus aria-hidden="true" size={16} />
-        <Trans>New entry</Trans>
+        <span className="jv-nav__label">
+          <Trans>New entry</Trans>
+        </span>
       </Button>
 
       {QUICK_LOG_ENABLED ? (
@@ -118,13 +147,17 @@ export function AppSidebar({
         <Button
           variant="outline"
           className="jv-nav__quick-log"
+          title={t`Quick log`}
+          aria-label={t`Quick log`}
           onClick={() => {
             onNavigate?.();
             shell.openQuickLog();
           }}
         >
           <Zap aria-hidden="true" size={16} />
-          <Trans>Quick log</Trans>
+          <span className="jv-nav__label">
+            <Trans>Quick log</Trans>
+          </span>
         </Button>
       ) : null}
 
@@ -134,7 +167,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<Clock3 aria-hidden="true" size={16} />}
         >
-          <Trans>Timeline</Trans>
+          {t`Timeline`}
         </NavItem>
         <NavItem
           to="/timeline"
@@ -142,7 +175,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<CalendarDays aria-hidden="true" size={16} />}
         >
-          <Trans>Calendar</Trans>
+          {t`Calendar`}
         </NavItem>
         <NavItem
           to="/timeline"
@@ -150,7 +183,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<Images aria-hidden="true" size={16} />}
         >
-          <Trans>Media</Trans>
+          {t`Media`}
         </NavItem>
         <InsightsNavItem onNavigate={onNavigate} />
         <MapNavItem onNavigate={onNavigate} />
@@ -159,11 +192,11 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<FilePen aria-hidden="true" size={16} />}
         >
-          <Trans>Drafts</Trans>
+          {t`Drafts`}
         </NavItem>
       </nav>
 
-      <p className="jv-nav__section">
+      <p className="jv-nav__section" hidden={collapsed}>
         <Trans>Journals</Trans>
       </p>
       <nav className="jv-nav__group" aria-label={t`Journals`}>
@@ -200,7 +233,7 @@ export function AppSidebar({
         {!isLoading && !isError && <AllJournalsItem onNavigate={onNavigate} />}
       </nav>
 
-      <p className="jv-nav__section">
+      <p className="jv-nav__section" hidden={collapsed}>
         <Trans>Library</Trans>
       </p>
       <nav className="jv-nav__group" aria-label={t`Library`}>
@@ -209,42 +242,42 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<Users aria-hidden="true" size={16} />}
         >
-          <Trans>People</Trans>
+          {t`People`}
         </NavItem>
         <NavItem
           to="/library/prompts"
           onNavigate={onNavigate}
           icon={<Sparkles aria-hidden="true" size={16} />}
         >
-          <Trans>Prompts</Trans>
+          {t`Prompts`}
         </NavItem>
         <NavItem
           to="/library/tags"
           onNavigate={onNavigate}
           icon={<Tags aria-hidden="true" size={16} />}
         >
-          <Trans>Tags</Trans>
+          {t`Tags`}
         </NavItem>
         <NavItem
           to="/settings/journaling/moods"
           onNavigate={onNavigate}
           icon={<Smile aria-hidden="true" size={16} />}
         >
-          <Trans>Moods</Trans>
+          {t`Moods`}
         </NavItem>
         <NavItem
           to="/settings/journaling/activities"
           onNavigate={onNavigate}
           icon={<Activity aria-hidden="true" size={16} />}
         >
-          <Trans>Activities</Trans>
+          {t`Activities`}
         </NavItem>
         <NavItem
           to="/settings/journaling/goals"
           onNavigate={onNavigate}
           icon={<Target aria-hidden="true" size={16} />}
         >
-          <Trans>Goals</Trans>
+          {t`Goals`}
         </NavItem>
       </nav>
 
@@ -342,9 +375,10 @@ function NavItem({
       {...(view ? preloadOnIntent(view) : {})}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={typeof children === "string" ? children : undefined}
     >
       {icon}
-      <span className="jv-truncate">{children}</span>
+      <span className="jv-truncate jv-nav__label">{children}</span>
     </Link>
   );
 }
@@ -372,9 +406,10 @@ function JournalNavItem({
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={journal.title}
     >
       <JournalDot journal={journal} size={15} className="jv-nav__item-dot" />
-      <span className="jv-truncate">{journal.title}</span>
+      <span className="jv-truncate jv-nav__label">{journal.title}</span>
     </Link>
   );
 }
@@ -384,6 +419,7 @@ function JournalNavItem({
  *  search differs from the timeline `NavItem` contract, so it is a small
  *  standalone link like `AllJournalsItem`. */
 function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/insights" }));
   return (
@@ -393,9 +429,10 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={t`Insights`}
     >
       <ChartNoAxesCombined aria-hidden="true" size={16} />
-      <span className="jv-truncate">
+      <span className="jv-truncate jv-nav__label">
         <Trans>Insights</Trans>
       </span>
     </Link>
@@ -408,6 +445,7 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
  *  `{ tab }` search differs from the timeline `NavItem` contract, so — like
  *  Insights — it is a small standalone link. */
 function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/atlas", fuzzy: true }));
   return (
@@ -417,9 +455,10 @@ function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={t`Map`}
     >
       <MapPin aria-hidden="true" size={16} />
-      <span className="jv-truncate">
+      <span className="jv-truncate jv-nav__label">
         <Trans>Map</Trans>
       </span>
     </Link>
@@ -429,6 +468,7 @@ function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
 /** Opens the Journals screen — the only route to archived journals and to
  *  creating or managing any journal. */
 function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/journals" }));
   return (
@@ -438,9 +478,10 @@ function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
+      title={t`All journals`}
     >
       <Library aria-hidden="true" size={16} />
-      <span className="jv-truncate">
+      <span className="jv-truncate jv-nav__label">
         <Trans>All journals</Trans>
       </span>
     </Link>

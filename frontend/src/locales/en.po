@@ -1694,6 +1694,10 @@ msgstr "Close toast"
 msgid "Coffee"
 msgstr "Coffee"
 
+#: src/features/shell/AppSidebar.tsx
+msgid "Collapse sidebar"
+msgstr "Collapse sidebar"
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
@@ -2635,6 +2639,10 @@ msgstr "Every journal, entry, and its metadata."
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Everything"
 msgstr "Everything"
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Expand sidebar"
+msgstr "Expand sidebar"
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Expired"
@@ -5492,6 +5500,10 @@ msgstr "Reset to Journiv default"
 #: src/features/editor/EntryDateControl.tsx
 msgid "Reset to now"
 msgstr "Reset to now"
+
+#: src/features/shell/AppShell.tsx
+msgid "Resize navigation"
+msgstr "Resize navigation"
 
 #: src/features/shell/UpdateBar.tsx
 msgid "Restart anyway"

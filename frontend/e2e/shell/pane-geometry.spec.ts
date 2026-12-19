@@ -104,6 +104,49 @@ for (const name of Object.keys(VIEWPORTS) as ViewportName[]) {
       });
     }
 
+    if (name === "desktop") {
+      test("collapsed rail keeps the grid and every item's tooltip", async ({
+        page,
+      }) => {
+        await page.goto("/library/tags");
+        const nav = page.getByRole("complementary", {
+          name: "Primary navigation",
+        });
+        await page.getByRole("button", { name: "Collapse sidebar" }).click();
+        await expect(
+          page.getByRole("button", { name: "Expand sidebar" }),
+        ).toBeVisible();
+
+        // The rail is the narrow icon column, and the workspace starts where
+        // it ends, still filling the content row.
+        const navRect = await box(nav);
+        expect(navRect.width).toBeLessThanOrEqual(64 + TOLERANCE);
+        const workspace = page.getByRole("main", { name: "Tags" });
+        await expectFillsContentRow(workspace, viewport);
+        expect((await box(workspace)).x).toBeGreaterThanOrEqual(
+          navRect.x + navRect.width - TOLERANCE,
+        );
+
+        // Labels are hidden in the rail; each link keeps a tooltip, and no
+        // label spills out of its item.
+        for (const link of await nav.getByRole("link").all()) {
+          await expect(link).toHaveAttribute("title", /\S/);
+          const label = link.locator(".jv-nav__label");
+          await expect(label).toBeHidden();
+          const linkRect = await box(link);
+          expect(linkRect.x + linkRect.width).toBeLessThanOrEqual(
+            navRect.x + navRect.width + TOLERANCE,
+          );
+        }
+
+        // Remembered across a reload.
+        await page.reload();
+        await expect(
+          page.getByRole("button", { name: "Expand sidebar" }),
+        ).toBeVisible();
+      });
+    }
+
     test("Journals list pane fills the content row", async ({ page }) => {
       await page.goto("/journals");
       await expectSpansContentRow(

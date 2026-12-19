@@ -1694,6 +1694,10 @@ msgstr "Meldung schließen"
 msgid "Coffee"
 msgstr "Kaffee"
 
+#: src/features/shell/AppSidebar.tsx
+msgid "Collapse sidebar"
+msgstr "Seitenleiste einklappen"
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
@@ -2635,6 +2639,10 @@ msgstr "Alle Journale, Einträge und ihre Metadaten."
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Everything"
 msgstr "Alles"
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Expand sidebar"
+msgstr "Seitenleiste ausklappen"
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Expired"
@@ -5492,6 +5500,10 @@ msgstr "Auf Journiv-Standard zurücksetzen"
 #: src/features/editor/EntryDateControl.tsx
 msgid "Reset to now"
 msgstr "Auf jetzt zurücksetzen"
+
+#: src/features/shell/AppShell.tsx
+msgid "Resize navigation"
+msgstr "Navigationsbreite ändern"
 
 #: src/features/shell/UpdateBar.tsx
 msgid "Restart anyway"

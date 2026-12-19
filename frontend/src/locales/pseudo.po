@@ -1694,6 +1694,10 @@ msgstr ""
 msgid "Coffee"
 msgstr ""
 
+#: src/features/shell/AppSidebar.tsx
+msgid "Collapse sidebar"
+msgstr ""
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
@@ -2634,6 +2638,10 @@ msgstr ""
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Everything"
+msgstr ""
+
+#: src/features/shell/AppSidebar.tsx
+msgid "Expand sidebar"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -5491,6 +5499,10 @@ msgstr ""
 
 #: src/features/editor/EntryDateControl.tsx
 msgid "Reset to now"
+msgstr ""
+
+#: src/features/shell/AppShell.tsx
+msgid "Resize navigation"
 msgstr ""
 
 #: src/features/shell/UpdateBar.tsx
