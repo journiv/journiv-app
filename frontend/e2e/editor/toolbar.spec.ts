@@ -50,7 +50,8 @@ test.describe("editor toolbar layout", () => {
       );
 
       toolbarHeight ??= dimensions.toolbarHeight;
-      expect(dimensions.toolbarHeight).toBe(toolbarHeight);
+      // Subpixel layout can differ by a few millionths of a pixel.
+      expect(dimensions.toolbarHeight).toBeCloseTo(toolbarHeight, 2);
 
       for (const name of [
         "Bold",

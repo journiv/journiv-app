@@ -1,0 +1,37 @@
+{# The 'Attachments' section: media an entry has that its text doesn't embed. #}
+{% macro render_attachments(attachment_items) %}
+{% if attachment_items %}
+<div class="attachments">
+    <h2>Attachments</h2>
+    {% for attachment in attachment_items %}
+    {% if attachment.kind == "image" %}
+    <div class="attachment-card">
+        <div class="attachment-kind">Image</div>
+        {% if attachment.label %}
+        <div class="attachment-label">{{ attachment.label }}</div>
+        {% endif %}
+        <img src="{{ attachment.url }}" alt="{{ attachment.alt_text }}">
+    </div>
+    {% else %}
+    <div class="attachment-card">
+        <div class="attachment-kind">{{ attachment.kind }}</div>
+        {% if attachment.label %}
+        <div class="attachment-label">{{ attachment.label }}</div>
+        {% endif %}
+        {% if attachment.preview_url %}
+        <div class="media-preview media-preview-video">
+            <img src="{{ attachment.preview_url }}" alt="">
+            <span class="media-preview-overlay">
+                <span class="media-video-badge">
+                    <span class="media-video-glyph">▶</span>
+                </span>
+            </span>
+        </div>
+        <div class="attachment-label">{{ attachment.kind|title }} preview</div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

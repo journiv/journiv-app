@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Link,
   useMatchRoute,
@@ -10,9 +13,11 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Clock3,
+  FilePen,
   Images,
   Library,
   LogOut,
+  MapPin,
   Monitor,
   Moon,
   PanelLeftClose,
@@ -29,22 +34,23 @@ import {
   Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { signOut } from "../../api/auth/session";
 import type {
   JournalResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
-import { signOut } from "../../api/auth/session";
 import { useBootMode } from "../../app/offline/offlineMode";
-import { useTheme, type ThemeMode } from "../../app/theme";
+import { type ThemeMode, useTheme } from "../../app/theme";
+import { BrandMark } from "../../components/journiv/BrandMark";
+import { JournalDot } from "../../components/journiv/JournalBadge";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { BrandMark } from "../../components/journiv/BrandMark";
-import { JournalDot } from "../../components/journiv/JournalBadge";
+import { cx } from "../../lib/cx";
 import { groupJournals } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
-import { cx } from "../../lib/cx";
 import { startOidcLogout } from "../auth/oidc";
+import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
 import "./shell.css";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
@@ -67,6 +73,7 @@ export function AppSidebar({
   /** Present only for the persistent desktop nav; the drawer has no rail. */
   onToggleCollapsed?: () => void;
 }) {
+  const { t } = useLingui();
   const { journals, isLoading, isError, refetch } = useJournalLookup();
   const navigate = useNavigate();
   const shell = useShell();
@@ -90,7 +97,7 @@ export function AppSidebar({
         )}
         {onToggleCollapsed && (
           <IconButton
-            label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            label={collapsed ? t`Expand sidebar` : t`Collapse sidebar`}
             className="jv-nav__toggle"
             aria-expanded={!collapsed}
             onClick={onToggleCollapsed}
@@ -112,8 +119,8 @@ export function AppSidebar({
         variant="brand"
         className="jv-nav__new"
         disabled={offline}
-        title={offline ? "New entries need a connection" : "New entry"}
-        aria-label="New entry"
+        title={offline ? t`New entries need a connection` : t`New entry`}
+        aria-label={t`New entry`}
         {...(offline
           ? {}
           : {
@@ -128,7 +135,9 @@ export function AppSidebar({
             })}
       >
         <Plus aria-hidden="true" size={16} />
-        <span className="jv-nav__label">New entry</span>
+        <span className="jv-nav__label">
+          <Trans>New entry</Trans>
+        </span>
       </Button>
 
       {QUICK_LOG_ENABLED ? (
@@ -138,25 +147,27 @@ export function AppSidebar({
         <Button
           variant="outline"
           className="jv-nav__quick-log"
-          title="Quick log"
-          aria-label="Quick log"
+          title={t`Quick log`}
+          aria-label={t`Quick log`}
           onClick={() => {
             onNavigate?.();
             shell.openQuickLog();
           }}
         >
           <Zap aria-hidden="true" size={16} />
-          <span className="jv-nav__label">Quick log</span>
+          <span className="jv-nav__label">
+            <Trans>Quick log</Trans>
+          </span>
         </Button>
       ) : null}
 
-      <nav className="jv-nav__group" aria-label="Views">
+      <nav className="jv-nav__group" aria-label={t`Views`}>
         <NavItem
           to="/timeline"
           onNavigate={onNavigate}
           icon={<Clock3 aria-hidden="true" size={16} />}
         >
-          Timeline
+          {t`Timeline`}
         </NavItem>
         <NavItem
           to="/timeline"
@@ -164,7 +175,7 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<CalendarDays aria-hidden="true" size={16} />}
         >
-          Calendar
+          {t`Calendar`}
         </NavItem>
         <NavItem
           to="/timeline"
@@ -172,20 +183,28 @@ export function AppSidebar({
           onNavigate={onNavigate}
           icon={<Images aria-hidden="true" size={16} />}
         >
-          Media
+          {t`Media`}
         </NavItem>
         <InsightsNavItem onNavigate={onNavigate} />
+        <MapNavItem onNavigate={onNavigate} />
+        <NavItem
+          to="/drafts"
+          onNavigate={onNavigate}
+          icon={<FilePen aria-hidden="true" size={16} />}
+        >
+          {t`Drafts`}
+        </NavItem>
       </nav>
 
       <p className="jv-nav__section" hidden={collapsed}>
-        Journals
+        <Trans>Journals</Trans>
       </p>
-      <nav className="jv-nav__group" aria-label="Journals">
+      <nav className="jv-nav__group" aria-label={t`Journals`}>
         {isLoading && (
           <div
             className="jv-nav__loading"
             role="status"
-            aria-label="Loading journals"
+            aria-label={t`Loading journals`}
           >
             <Skeleton height="1rem" width="70%" />
             <Skeleton height="1rem" width="55%" />
@@ -199,7 +218,7 @@ export function AppSidebar({
             onClick={() => refetch()}
           >
             <RefreshCw aria-hidden="true" size={15} />
-            Retry journals
+            <Trans>Retry journals</Trans>
           </Button>
         )}
         {!isLoading &&
@@ -215,50 +234,50 @@ export function AppSidebar({
       </nav>
 
       <p className="jv-nav__section" hidden={collapsed}>
-        Library
+        <Trans>Library</Trans>
       </p>
-      <nav className="jv-nav__group" aria-label="Library">
+      <nav className="jv-nav__group" aria-label={t`Library`}>
         <NavItem
           to="/settings/journaling/people"
           onNavigate={onNavigate}
           icon={<Users aria-hidden="true" size={16} />}
         >
-          People
+          {t`People`}
         </NavItem>
         <NavItem
           to="/library/prompts"
           onNavigate={onNavigate}
           icon={<Sparkles aria-hidden="true" size={16} />}
         >
-          Prompts
+          {t`Prompts`}
         </NavItem>
         <NavItem
           to="/library/tags"
           onNavigate={onNavigate}
           icon={<Tags aria-hidden="true" size={16} />}
         >
-          Tags
+          {t`Tags`}
         </NavItem>
         <NavItem
           to="/settings/journaling/moods"
           onNavigate={onNavigate}
           icon={<Smile aria-hidden="true" size={16} />}
         >
-          Moods
+          {t`Moods`}
         </NavItem>
         <NavItem
           to="/settings/journaling/activities"
           onNavigate={onNavigate}
           icon={<Activity aria-hidden="true" size={16} />}
         >
-          Activities
+          {t`Activities`}
         </NavItem>
         <NavItem
           to="/settings/journaling/goals"
           onNavigate={onNavigate}
           icon={<Target aria-hidden="true" size={16} />}
         >
-          Goals
+          {t`Goals`}
         </NavItem>
       </nav>
 
@@ -273,13 +292,13 @@ export function AppSidebar({
           ) : (
             <div className="jv-nav__account-text">
               <span className="jv-label jv-truncate">
-                {user?.name || "Journiv"}
+                {user?.name || t`Journiv`}
               </span>
               <span className="jv-caption jv-truncate">{user?.email}</span>
             </div>
           )}
           <IconButton
-            label="Settings"
+            label={t`Settings`}
             onClick={() => {
               navigate({
                 to: "/settings",
@@ -292,7 +311,7 @@ export function AppSidebar({
             <Settings aria-hidden="true" size={16} />
           </IconButton>
           <IconButton
-            label="Log out"
+            label={t`Log out`}
             onClick={() => {
               const useSingleSignOut = user?.is_oidc_user === true;
               void signOut();
@@ -308,6 +327,13 @@ export function AppSidebar({
   );
 }
 
+/** Hover, focus or touch starts loading a list pane's chunk, as the router
+ *  does for route chunks (`listPanes.ts`). */
+function preloadOnIntent(view: "calendar" | "media") {
+  const preload = () => preloadListPane(view);
+  return { onMouseEnter: preload, onFocus: preload, onTouchStart: preload };
+}
+
 function NavItem({
   to,
   icon,
@@ -317,6 +343,7 @@ function NavItem({
 }: {
   to:
     | "/timeline"
+    | "/drafts"
     | "/settings/journaling/people"
     | "/library/prompts"
     | "/library/tags"
@@ -345,6 +372,7 @@ function NavItem({
       to={to}
       search={view ? { q: "", view } : { q: "" }}
       onClick={onNavigate}
+      {...(view ? preloadOnIntent(view) : {})}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
       title={typeof children === "string" ? children : undefined}
@@ -391,6 +419,7 @@ function JournalNavItem({
  *  search differs from the timeline `NavItem` contract, so it is a small
  *  standalone link like `AllJournalsItem`. */
 function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/insights" }));
   return (
@@ -400,10 +429,38 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
-      title="Insights"
+      title={t`Insights`}
     >
       <ChartNoAxesCombined aria-hidden="true" size={16} />
-      <span className="jv-truncate jv-nav__label">Insights</span>
+      <span className="jv-truncate jv-nav__label">
+        <Trans>Insights</Trans>
+      </span>
+    </Link>
+  );
+}
+
+/** Map (Atlas) — another way of navigating the timeline: your located Moments on
+ *  a map. A Journiv Plus surface, but the nav item is always shown; the route
+ *  renders the locked state for a non-Plus instance (docs/features/atlas.md). Its
+ *  `{ tab }` search differs from the timeline `NavItem` contract, so — like
+ *  Insights — it is a small standalone link. */
+function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
+  const matchRoute = useMatchRoute();
+  const selected = Boolean(matchRoute({ to: "/atlas", fuzzy: true }));
+  return (
+    <Link
+      to="/atlas"
+      search={{ tab: "map" }}
+      onClick={onNavigate}
+      className={cx("jv-nav__item", selected && "is-selected")}
+      aria-current={selected ? "page" : undefined}
+      title={t`Map`}
+    >
+      <MapPin aria-hidden="true" size={16} />
+      <span className="jv-truncate jv-nav__label">
+        <Trans>Map</Trans>
+      </span>
     </Link>
   );
 }
@@ -411,6 +468,7 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
 /** Opens the Journals screen — the only route to archived journals and to
  *  creating or managing any journal. */
 function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/journals" }));
   return (
@@ -420,33 +478,40 @@ function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
-      title="All journals"
+      title={t`All journals`}
     >
       <Library aria-hidden="true" size={16} />
-      <span className="jv-truncate jv-nav__label">All journals</span>
+      <span className="jv-truncate jv-nav__label">
+        <Trans>All journals</Trans>
+      </span>
     </Link>
   );
 }
 
-const THEMES: Array<{ mode: ThemeMode; label: string; icon: ReactNode }> = [
+const THEMES: Array<{
+  mode: ThemeMode;
+  label: MessageDescriptor;
+  icon: ReactNode;
+}> = [
   {
     mode: "light",
-    label: "Light theme",
+    label: msg`Light theme`,
     icon: <Sun aria-hidden="true" />,
   },
   {
     mode: "dark",
-    label: "Dark theme",
+    label: msg`Dark theme`,
     icon: <Moon aria-hidden="true" />,
   },
   {
     mode: "system",
-    label: "Match system theme",
+    label: msg`Match system theme`,
     icon: <Monitor aria-hidden="true" />,
   },
 ];
 
 function ThemeControl() {
+  const { t } = useLingui();
   const theme = useTheme();
   return (
     <ToggleGroup
@@ -454,7 +519,7 @@ function ThemeControl() {
       variant="outline"
       size="sm"
       className="jv-theme-control"
-      aria-label="Theme"
+      aria-label={t`Theme`}
       value={[theme.mode]}
       onValueChange={([next]) => {
         // A group with one selectable option never emits an empty value here,
@@ -466,8 +531,8 @@ function ThemeControl() {
         <ToggleGroupItem
           key={option.mode}
           value={option.mode}
-          aria-label={option.label}
-          title={option.label}
+          aria-label={t(option.label)}
+          title={t(option.label)}
         >
           {option.icon}
         </ToggleGroupItem>

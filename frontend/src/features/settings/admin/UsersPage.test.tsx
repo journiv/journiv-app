@@ -134,7 +134,7 @@ describe("Administration users", () => {
     renderPage();
     await screen.findByText("Robin Reader");
     await userEvent.click(
-      screen.getByRole("button", { name: "Robin Reader actions" }),
+      screen.getByRole("button", { name: "Actions for Robin Reader" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Edit" }),
@@ -160,7 +160,7 @@ describe("Administration users", () => {
     renderPage();
     await screen.findByText("Robin Reader");
     await userEvent.click(
-      screen.getByRole("button", { name: "Robin Reader actions" }),
+      screen.getByRole("button", { name: "Actions for Robin Reader" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Activate" }),
@@ -180,7 +180,7 @@ describe("Administration users", () => {
     renderPage();
     await screen.findByText("Robin Reader");
     await userEvent.click(
-      screen.getByRole("button", { name: "Robin Reader actions" }),
+      screen.getByRole("button", { name: "Actions for Robin Reader" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete" }),
@@ -213,7 +213,7 @@ describe("Administration users", () => {
     renderPage();
     await screen.findByText("Ada Admin");
     await userEvent.click(
-      screen.getByRole("button", { name: "Ada Admin actions" }),
+      screen.getByRole("button", { name: "Actions for Ada Admin" }),
     );
 
     expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeTruthy();
@@ -238,7 +238,7 @@ describe("Administration users", () => {
     renderPage();
     await screen.findByText("Bee Admin");
     await userEvent.click(
-      screen.getByRole("button", { name: "Bee Admin actions" }),
+      screen.getByRole("button", { name: "Actions for Bee Admin" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Deactivate" }),

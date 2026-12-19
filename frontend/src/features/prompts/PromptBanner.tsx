@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Sparkles, X } from "lucide-react";
 import { IconButton } from "../../components/ui/icon-button";
 import "./prompt-banner.css";
@@ -17,10 +18,11 @@ export function PromptBanner({
   /** The Reader names the source without offering an edit control. */
   readOnly?: boolean;
 }) {
-  const label = readOnly ? "Written from a prompt:" : "Prompt";
+  const { t } = useLingui();
+  const label = readOnly ? t`Written from a prompt:` : t`Prompt`;
   const ariaLabel = readOnly
-    ? "Written from a prompt"
-    : "Writing from a prompt";
+    ? t`Written from a prompt`
+    : t`Writing from a prompt`;
 
   return (
     <aside className="jv-prompt-banner" aria-label={ariaLabel}>
@@ -35,7 +37,7 @@ export function PromptBanner({
       </div>
       {onRemove && !readOnly && (
         <IconButton
-          label="Remove prompt"
+          label={t`Remove prompt`}
           size="sm"
           className="jv-prompt-banner__remove"
           onClick={onRemove}

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { apiBaseUrl } from "../../api/client/baseUrl";
 import { buttonVariants } from "../../components/ui/button";
 import { cx } from "../../lib/cx";
@@ -51,7 +52,7 @@ export function OidcAction({
       href={oidcLoginHref()}
       onClick={() => oidcReturnToStore.write(returnTo)}
     >
-      Continue with single sign-on
+      <Trans>Continue with single sign-on</Trans>
     </a>
   );
 }

@@ -1,0 +1,112 @@
+# Weekly dependency updates. Minor and patch updates for each project come as one
+# pull request. Major updates come separately because they need a closer look.
+#
+# Security updates ignore the schedule. They also need "Dependabot security
+# updates" turned on in the repository settings.
+version: 2
+
+updates:
+  # Python: pyproject.toml and uv.lock
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    # Skip brand new releases, in case one is broken or malicious.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+    # Held until the code is updated for them. Newer SQLAlchemy and sqlmodel
+    # releases give type-check errors, and SQLAlchemy 2.1 no longer installs
+    # greenlet, which the app needs to start.
+    ignore:
+      - dependency-name: sqlalchemy
+        versions: [">=2.0.49"]
+      - dependency-name: sqlmodel
+        versions: [">=0.0.44"]
+      # ty 1.x reports 139 new diagnostics; moving to it is its own change.
+      - dependency-name: ty
+        versions: [">=1.0.0"]
+    groups:
+      python:
+        update-types: [minor, patch]
+        patterns: ["*"]
+      python-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+
+  # React frontend
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+    # Held until the code is updated for it: Biome 2.6 reformats the docs and
+    # adds lint errors whose fix reorders app CSS.
+    ignore:
+      - dependency-name: "@biomejs/biome"
+        versions: [">=2.6.0"]
+    groups:
+      npm:
+        update-types: [minor, patch]
+        patterns: ["*"]
+      # Packages that only install together at the same major version.
+      react-major:
+        update-types: [major]
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+      vitest-major:
+        update-types: [major]
+        patterns: [vitest, "@vitest/*"]
+      npm-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+
+  # Base images in the Dockerfile. Their tags (3.12, 24) already follow patch
+  # releases, which the weekly image rebuild picks up, so this only reports new
+  # Node versions. Update Node in frontend/package.json, mise.toml and the
+  # workflows at the same time.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+    ignore:
+      # The compiled Plus module only loads on Python 3.12.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Odd Node versions never become LTS.
+      - dependency-name: node
+        versions: ["25.x", "27.x", "29.x"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+        patterns: ["*"]

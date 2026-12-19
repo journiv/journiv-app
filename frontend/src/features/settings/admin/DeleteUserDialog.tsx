@@ -1,7 +1,8 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import type { AdminUserListResponse } from "../../../api/generated/types.gen";
-import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
+import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
 import { Field, FieldLabel } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
@@ -23,6 +24,7 @@ export function DeleteUserDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => Promise<void>;
 }) {
+  const { t } = useLingui();
   const inputId = useId();
   const [confirmation, setConfirmation] = useState("");
   const matches = confirmation.trim() === user.email;
@@ -34,8 +36,12 @@ export function DeleteUserDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={onOpenChange}
-      title={`Delete ${user.name}?`}
-      description={`Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone.${deletingSelf ? " You will be signed out." : ""}`}
+      title={t`Delete ${user.name}?`}
+      description={
+        deletingSelf
+          ? t`Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone. You will be signed out.`
+          : t`Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone.`
+      }
       size="md"
       footer={
         <>
@@ -44,7 +50,7 @@ export function DeleteUserDialog({
             disabled={deleting}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="button"
@@ -55,14 +61,16 @@ export function DeleteUserDialog({
             {deleting && (
               <Spinner data-icon="inline-start" aria-hidden="true" />
             )}
-            {deleting ? "Deleting…" : "Delete user"}
+            {deleting ? t`Deleting…` : t`Delete user`}
           </Button>
         </>
       }
     >
       <Field>
         <FieldLabel htmlFor={inputId}>
-          Type <strong>{user.email}</strong> to confirm
+          <Trans>
+            Type <strong>{user.email}</strong> to confirm
+          </Trans>
         </FieldLabel>
         <Input
           id={inputId}

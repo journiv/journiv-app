@@ -3,6 +3,7 @@ Unit tests for app.core.config module, specifically testing DB_DRIVER validation
 """
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.engine import make_url
 
 from app.core.config import DEFAULT_SQLITE_URL, Settings
 
@@ -396,3 +397,82 @@ class TestEnvListParsing:
         )
 
         assert settings.cors_origins == ["https://example.com", "https://app.example.com"]
+
+
+class TestPostgresCredentials:
+    """Any POSTGRES_USER and POSTGRES_PASSWORD must survive being put in a URL."""
+
+    @pytest.mark.parametrize("value", ["p@ss", "a:b/c?d#e", "100%", "p%40ss", "a b+c", "pässword"])
+    def test_special_characters_are_kept(self, value):
+        settings = Settings(
+            _env_file=None,
+            secret_key="x" * 32,
+            domain_name="localhost",
+            db_driver="postgres",
+            database_url=DEFAULT_SQLITE_URL,
+            postgres_user=value,
+            postgres_password=value,
+            postgres_host="db.example",
+            postgres_db="journiv",
+        )
+
+        url = make_url(settings.effective_database_url)
+
+        assert (url.username, url.password) == (value, value)
+        assert (url.host, url.port, url.database) == ("db.example", 5432, "journiv")
+
+
+class TestMapStyleUrl:
+    """MAP_STYLE_URL / MAP_STYLE_URL_DARK for the Atlas basemap."""
+
+    @pytest.fixture(autouse=True)
+    def _no_exported_values(self, monkeypatch):
+        monkeypatch.delenv("MAP_STYLE_URL", raising=False)
+        monkeypatch.delenv("MAP_STYLE_URL_DARK", raising=False)
+
+    def _make(self, **kwargs):
+        return make_settings(
+            secret_key="test-secret-key-for-testing-only-32-chars",
+            db_driver="sqlite",
+            database_url=DEFAULT_SQLITE_URL,
+            **kwargs,
+        )
+
+    def test_defaults(self):
+        settings = self._make()
+        assert settings.map_style_url == (
+            "https://tiles.openfreemap.org/styles/liberty"
+        )
+        assert settings.map_style_url_dark is None
+
+    def test_override_both(self):
+        settings = self._make(
+            map_style_url="https://maps.internal.lan/styles/day.json",
+            map_style_url_dark="https://maps.internal.lan/styles/night.json",
+        )
+        assert settings.map_style_url == "https://maps.internal.lan/styles/day.json"
+        assert settings.map_style_url_dark == (
+            "https://maps.internal.lan/styles/night.json"
+        )
+
+    def test_blank_light_falls_back_to_default(self):
+        settings = self._make(map_style_url="   ")
+        assert settings.map_style_url == (
+            "https://tiles.openfreemap.org/styles/liberty"
+        )
+
+    def test_network_path_url_gets_https_and_a_path_is_kept(self):
+        settings = self._make(
+            map_style_url="//maps.example.com/style.json",
+            map_style_url_dark="/static/night.json",
+        )
+        assert settings.map_style_url == "https://maps.example.com/style.json"
+        assert settings.map_style_url_dark == "/static/night.json"
+
+    def test_blank_dark_is_none(self):
+        settings = self._make(map_style_url_dark="  ")
+        assert settings.map_style_url_dark is None
+
+    def test_whitespace_is_trimmed(self):
+        settings = self._make(map_style_url="  https://x.example/s.json \n")
+        assert settings.map_style_url == "https://x.example/s.json"

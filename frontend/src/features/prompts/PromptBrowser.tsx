@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { SearchX, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -22,6 +23,8 @@ import { PromptInsightsTab } from "./PromptInsightsTab";
 import { PROMPT_CATEGORIES } from "./promptDisplay";
 import { usePromptBrowser } from "./usePromptBrowser";
 import "./prompts.css";
+import { plural } from "@lingui/core/macro";
+import { formatNumber } from "../../app/i18n/i18n";
 
 export type PromptBrowserVariant = "page" | "overlay";
 export type PromptBrowserTab = "discover" | "insights";
@@ -51,6 +54,7 @@ export function PromptBrowser({
   tab?: PromptBrowserTab;
   onTabChange?: (tab: PromptBrowserTab) => void;
 }) {
+  const { t } = useLingui();
   const [uncontrolledTab, setUncontrolledTab] =
     useState<PromptBrowserTab>("discover");
   const tab = controlledTab ?? uncontrolledTab;
@@ -71,9 +75,13 @@ export function PromptBrowser({
         onValueChange={(value) => setTab(value as PromptBrowserTab)}
       >
         <div className="jv-prompts__tabbar">
-          <TabsList aria-label="Prompt sections">
-            <TabsTrigger value="discover">Discover</TabsTrigger>
-            <TabsTrigger value="insights">Insights</TabsTrigger>
+          <TabsList aria-label={t`Prompt sections`}>
+            <TabsTrigger value="discover">
+              <Trans>Discover</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="insights">
+              <Trans>Insights</Trans>
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="discover">
@@ -100,6 +108,7 @@ function PromptDiscover({
   dailyActionLabel: string;
   onSelectPrompt: (prompt: PromptResponse) => void;
 }) {
+  const { t } = useLingui();
   const browser = usePromptBrowser();
   const daily = useQuery(dailyPromptQuery());
   const [shuffled, setShuffled] = useState<PromptResponse | null>(null);
@@ -136,7 +145,7 @@ function PromptDiscover({
       <div className="jv-prompts__discover" aria-busy="true">
         <div
           role="status"
-          aria-label="Loading prompts"
+          aria-label={t`Loading prompts`}
           className="jv-prompts__loading"
         >
           <Skeleton height="9rem" width="100%" />
@@ -158,11 +167,11 @@ function PromptDiscover({
           role="alert"
           tone="danger"
           icon={<TriangleAlert size={20} />}
-          title="Prompts could not be loaded"
-          description="Check your connection and try again."
+          title={t`Prompts could not be loaded`}
+          description={t`Check your connection and try again.`}
           action={
             <Button variant="secondary" onClick={() => browser.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -197,12 +206,12 @@ function PromptDiscover({
       {browser.prompts.length === 0 && !browser.hasNextPage ? (
         <StatusView
           icon={<SearchX size={20} />}
-          title="No prompts match those filters"
-          description="Try a broader search or clear a filter."
+          title={t`No prompts match those filters`}
+          description={t`Try a broader search or clear a filter.`}
           action={
             browser.hasActiveFilters ? (
               <Button variant="secondary" onClick={browser.resetFilters}>
-                Clear filters
+                <Trans>Clear filters</Trans>
               </Button>
             ) : undefined
           }
@@ -210,7 +219,7 @@ function PromptDiscover({
       ) : (
         <>
           {browser.prompts.length > 0 && (
-            <ul className="jv-prompts__grid" aria-label="Prompts">
+            <ul className="jv-prompts__grid" aria-label={t`Prompts`}>
               {browser.prompts.map((prompt) => (
                 <li key={prompt.id}>
                   <PromptCard
@@ -226,12 +235,14 @@ function PromptDiscover({
 
           <div className="jv-prompts__pager">
             <p className="jv-caption">
-              {browser.prompts.length}{" "}
-              {browser.prompts.length === browser.totalCount ? "" : "of "}
               {browser.prompts.length === browser.totalCount
-                ? ""
-                : `${browser.totalCount} `}
-              {browser.totalCount === 1 ? "prompt" : "prompts"}
+                ? plural(browser.totalCount, {
+                    one: `${formatNumber(browser.totalCount)} prompt`,
+                    other: `${formatNumber(browser.totalCount)} prompts`,
+                  })
+                : t`${formatNumber(browser.prompts.length)} of ${formatNumber(
+                    browser.totalCount,
+                  )} prompts`}
             </p>
             {browser.hasNextPage && (
               <Button
@@ -241,8 +252,8 @@ function PromptDiscover({
                 onClick={browser.fetchNextPage}
               >
                 {browser.isFetchingNextPage
-                  ? "Loading prompts…"
-                  : "Load more prompts"}
+                  ? t`Loading prompts…`
+                  : t`Load more prompts`}
               </Button>
             )}
           </div>

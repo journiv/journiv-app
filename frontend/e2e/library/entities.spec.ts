@@ -31,6 +31,56 @@ test.describe("library entity journeys", () => {
     await expect(reader.getByText("Good", { exact: true })).toBeVisible();
   });
 
+  test("a new mood and an existing mood can be filed in a custom group", async ({
+    page,
+    data,
+  }) => {
+    const group = data.label("Gym");
+    const mood = data.label("Strong");
+
+    await page.goto("/settings/journaling/moods");
+    const moods = page.getByRole("main", { name: "Moods" });
+    await moods.getByRole("button", { name: "Manage groups" }).click();
+    await page.getByRole("button", { name: "New group" }).click();
+    await page.getByLabel("Group name").fill(group);
+    await page.getByRole("button", { name: "Create group" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // The server files a new mood in the starter group; choosing one here has
+    // to move it, not only add it.
+    await moods
+      .getByRole("button", { name: `Actions for group ${group}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Add mood to group" }).click();
+    const create = page.getByRole("dialog", { name: "Add mood" });
+    await create.getByLabel("Mood name").fill(mood);
+    await create.getByRole("button", { name: "Add mood" }).click();
+    await expect(create).toBeHidden();
+
+    await moods
+      .getByRole("button", { name: `Actions for group ${group}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Choose moods" }).click();
+    const choose = page.getByRole("dialog", {
+      name: `Choose moods for ${group}`,
+    });
+    await choose.getByRole("checkbox", { name: "Good", exact: true }).click();
+    await choose.getByRole("button", { name: "Save" }).click();
+    await expect(choose).toBeHidden();
+
+    await page.reload();
+    await expect(
+      moods.getByRole("button", { name: `${group}, 2 moods` }),
+    ).toBeVisible();
+    await expect(moods.getByText(mood, { exact: true })).toHaveCount(1);
+    await expect(moods.getByText("Good", { exact: true })).toHaveCount(2);
+
+    // A new group goes below the starter group.
+    await expect(
+      moods.getByRole("button", { name: /^Actions for group / }).last(),
+    ).toHaveAccessibleName(`Actions for group ${group}`);
+  });
+
   test("creating a person and attaching them to a moment shows them in the reader", async ({
     page,
     data,

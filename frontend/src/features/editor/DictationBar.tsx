@@ -1,5 +1,9 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Loader2, Mic, Square, TriangleAlert, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import { formatLocale } from "../../app/i18n/i18n";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { WaveformBars } from "../../components/journiv/media/WaveformBars";
 import { Button } from "../../components/ui/button";
@@ -34,6 +38,7 @@ export function DictationBar({
 }: {
   dictation: DictationController;
 }) {
+  const { t } = useLingui();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const {
     phase,
@@ -58,14 +63,12 @@ export function DictationBar({
   const confirmCopy = confirm
     ? confirm.kind === "recording"
       ? {
-          title: "Discard this voice note?",
-          description:
-            "The audio you have recorded so far will be deleted. This can’t be undone.",
+          title: t`Discard this voice note?`,
+          description: t`The audio you have recorded so far will be deleted. This can’t be undone.`,
         }
       : {
-          title: "Discard this voice note?",
-          description:
-            "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone.",
+          title: t`Discard this voice note?`,
+          description: t`The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone.`,
         }
     : null;
 
@@ -83,13 +86,13 @@ export function DictationBar({
       {/* Announced once per change, never per tick. */}
       <p className="sr-only" role="status">
         {phase === "recording"
-          ? "Recording"
+          ? t`Recording`
           : phase === "stopping" || phase === "uploading"
-            ? "Adding your voice note to this moment"
+            ? t`Adding your voice note to this moment`
             : ""}
       </p>
       {!nothingToShow && (
-        <section className="jv-dictation" aria-label="Voice note">
+        <section className="jv-dictation" aria-label={t`Voice note`}>
           {starting && <StartingRow onCancel={() => void dictation.stop()} />}
 
           {recording && (
@@ -108,7 +111,7 @@ export function DictationBar({
               <TriangleAlert aria-hidden="true" size={16} />
               <span>{error.message}</span>
               <IconButton
-                label="Dismiss"
+                label={t`Dismiss`}
                 size="sm"
                 onClick={dictation.clearError}
               >
@@ -121,7 +124,7 @@ export function DictationBar({
             <p className="jv-dictation__row" role="status">
               <span>{notice}</span>
               <IconButton
-                label="Dismiss"
+                label={t`Dismiss`}
                 size="sm"
                 onClick={dictation.clearNotice}
               >
@@ -134,7 +137,7 @@ export function DictationBar({
             <p key={item.uploadId} className="jv-dictation__row" role="status">
               <Loader2 className="jv-spin" aria-hidden="true" size={16} />
               <span>
-                Adding voice note to this moment
+                <Trans>Adding voice note to this moment</Trans>
                 {typeof item.progress === "number" && item.progress > 0
                   ? `… ${Math.round(item.progress * 100)}%`
                   : "…"}
@@ -156,7 +159,7 @@ export function DictationBar({
                   size="sm"
                   onClick={() => void uploads.retry(item.uploadId)}
                 >
-                  Retry
+                  <Trans>Retry</Trans>
                 </Button>
                 <Button
                   variant="outline"
@@ -165,7 +168,7 @@ export function DictationBar({
                     setConfirm({ kind: "failed", uploadId: item.uploadId })
                   }
                 >
-                  Discard voice note
+                  <Trans>Discard voice note</Trans>
                 </Button>
               </span>
             </div>
@@ -181,7 +184,7 @@ export function DictationBar({
                   size="sm"
                   onClick={() => void dictation.recover(session.id)}
                 >
-                  Recover
+                  <Trans>Recover</Trans>
                 </Button>
                 <Button
                   variant="outline"
@@ -190,7 +193,7 @@ export function DictationBar({
                     setConfirm({ kind: "staged", sessionId: session.id })
                   }
                 >
-                  Discard
+                  <Trans>Discard</Trans>
                 </Button>
               </span>
             </div>
@@ -206,9 +209,11 @@ export function DictationBar({
           }}
           title={confirmCopy.title}
           description={confirmCopy.description}
-          confirmLabel="Discard voice note"
+          confirmLabel={t`Discard voice note`}
           cancelLabel={
-            confirm?.kind === "recording" ? "Keep recording" : "Keep voice note"
+            confirm?.kind === "recording"
+              ? t`Keep recording`
+              : t`Keep voice note`
           }
           destructive
           onConfirm={onConfirm}
@@ -227,10 +232,12 @@ function StartingRow({ onCancel }: { onCancel: () => void }) {
   return (
     <div className="jv-dictation__row" role="status">
       <Loader2 className="jv-spin" aria-hidden="true" size={16} />
-      <span>Waiting for the microphone…</span>
+      <span>
+        <Trans>Waiting for the microphone…</Trans>
+      </span>
       <span className="jv-dictation__actions">
         <Button variant="outline" size="sm" onClick={onCancel}>
-          Cancel recording
+          <Trans>Cancel recording</Trans>
         </Button>
       </span>
     </div>
@@ -246,6 +253,7 @@ function RecordingRow({
   crashSafe: boolean | null;
   onDiscard: () => void;
 }) {
+  const { t } = useLingui();
   // Only this row re-renders on the live tick — never the editor page.
   const live = useSyncExternalStore(
     dictation.live.subscribe,
@@ -260,7 +268,7 @@ function RecordingRow({
       <span
         className="jv-dictation__time"
         role="timer"
-        aria-label="Recording time"
+        aria-label={t`Recording time`}
       >
         {formatDuration(live.elapsedMs)}
       </span>
@@ -273,7 +281,7 @@ function RecordingRow({
           onClick={() => void dictation.stop()}
         >
           <Square aria-hidden="true" size={13} />
-          {stopping ? "Stopping…" : "Stop"}
+          {stopping ? t`Stopping…` : t`Stop`}
         </Button>
         <Button
           variant="outline"
@@ -281,20 +289,26 @@ function RecordingRow({
           disabled={stopping}
           onClick={onDiscard}
         >
-          Discard
+          <Trans>Discard</Trans>
         </Button>
       </span>
       {live.lowTime && live.remainingMs !== null && (
         <span className="jv-dictation__hint" role="status">
           {live.remainingMs > 0
-            ? `About ${Math.max(1, Math.ceil(live.remainingMs / 1000))} seconds left before this server’s upload limit.`
-            : "Reached this server’s upload limit."}
+            ? plural(Math.max(1, Math.ceil(live.remainingMs / 1000)), {
+                one: "About # second left before this server’s upload limit.",
+                other:
+                  "About # seconds left before this server’s upload limit.",
+              })
+            : t`Reached this server’s upload limit.`}
         </span>
       )}
       {crashSafe === false && (
         <span className="jv-dictation__hint">
-          This browser can’t keep a safety copy while you record. Keep this page
-          open until the recording is added.
+          <Trans>
+            This browser can’t keep a safety copy while you record. Keep this
+            page open until the recording is added.
+          </Trans>
         </span>
       )}
     </div>
@@ -302,11 +316,21 @@ function RecordingRow({
 }
 
 function recoverPrompt(session: RecordingSession): string {
-  const length =
-    session.durationMs > 0 ? ` (${formatDuration(session.durationMs)})` : "";
+  const duration =
+    session.durationMs > 0 ? formatDuration(session.durationMs) : "";
   const started = new Date(session.startedAt);
-  const when = Number.isNaN(started.getTime())
+  const date = Number.isNaN(started.getTime())
     ? ""
-    : ` from ${started.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-  return `Recover unfinished voice note${length}${when}?`;
+    : started.toLocaleString(formatLocale(), {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+  if (duration && date)
+    return i18n._(
+      msg`Recover unfinished voice note (${duration}) from ${date}?`,
+    );
+  if (duration)
+    return i18n._(msg`Recover unfinished voice note (${duration})?`);
+  if (date) return i18n._(msg`Recover unfinished voice note from ${date}?`);
+  return i18n._(msg`Recover unfinished voice note?`);
 }

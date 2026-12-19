@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../../api/client/api";
@@ -10,6 +12,7 @@ import {
   versionCheckEnabledQuery,
   versionInfoQuery,
 } from "../../../api/query/options";
+import { formatLocale } from "../../../app/i18n/i18n";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
 import {
@@ -36,19 +39,22 @@ function dateTime(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
 function retryDuration(seconds: number) {
-  if (seconds < 60) return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+  if (seconds < 60) {
+    return plural(seconds, { one: "# second", other: "# seconds" });
+  }
   const minutes = Math.ceil(seconds / 60);
-  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  return plural(minutes, { one: "# minute", other: "# minutes" });
 }
 
 function VersionManagement() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const version = useQuery(versionInfoQuery());
   const enabled = useQuery(versionCheckEnabledQuery());
@@ -95,8 +101,8 @@ function VersionManagement() {
   if (version.isError || !version.data || enabled.isError || !enabled.data)
     return (
       <SettingsSection
-        title="Version checking"
-        intro="Keep this installation informed about Journiv releases."
+        title={t`Version checking`}
+        intro={t`Keep this installation informed about Journiv releases.`}
         footer={
           <Button
             variant="secondary"
@@ -105,14 +111,16 @@ function VersionManagement() {
               void enabled.refetch();
             }}
           >
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       >
         <Alert variant="destructive">
           <AlertDescription>
-            Version management couldn’t be loaded. Check the connection and try
-            again.
+            <Trans>
+              Version management couldn’t be loaded. Check the connection and
+              try again.
+            </Trans>
           </AlertDescription>
         </Alert>
       </SettingsSection>
@@ -123,22 +131,24 @@ function VersionManagement() {
   const updateAvailable = Boolean(info.update_available);
   const latestVersion = info.latest_version;
   const versionStatus = updateAvailable
-    ? `Update available${latestVersion ? `: ${latestVersion}` : ""}`
+    ? latestVersion
+      ? t`Update available: ${latestVersion}`
+      : t`Update available`
     : latestVersion
-      ? "Up to date"
+      ? t`Up to date`
       : enabled.data.enabled
-        ? "No update information yet"
-        : "Automatic checks are off";
+        ? t`No update information yet`
+        : t`Automatic checks are off`;
   const lastCheckStatus = !lastChecked
-    ? "Not checked yet"
+    ? t`Not checked yet`
     : info.last_check_success === false
-      ? `Couldn’t complete ${lastChecked}`
-      : `Checked ${lastChecked}`;
+      ? t`Couldn’t complete ${lastChecked}`
+      : t`Checked ${lastChecked}`;
 
   return (
     <SettingsSection
-      title="Version checking"
-      intro="Manage release checks for this Journiv installation."
+      title={t`Version checking`}
+      intro={t`Manage release checks for this Journiv installation.`}
       footer={
         <Button
           variant="default"
@@ -152,39 +162,39 @@ function VersionManagement() {
             <Spinner aria-hidden="true" data-icon="inline-start" />
           ) : null}
           {check.isPending
-            ? "Checking…"
+            ? t`Checking…`
             : cooldown.seconds > 0
-              ? `Try again in ${retryDuration(cooldown.seconds)}`
-              : "Check for updates"}
+              ? t`Try again in ${retryDuration(cooldown.seconds)}`
+              : t`Check for updates`}
         </Button>
       }
     >
-      <SettingsRow label="Installed version">
+      <SettingsRow label={t`Installed version`}>
         <p className="jv-settings-row__readonly">{info.current_version}</p>
       </SettingsRow>
-      <SettingsRow label="Update status">
+      <SettingsRow label={t`Update status`}>
         <p className="jv-settings-row__readonly">{versionStatus}</p>
         {updateAvailable && info.update_url ? (
           <a href={info.update_url} target="_blank" rel="noreferrer">
-            View update
+            <Trans>View update</Trans>
           </a>
         ) : null}
         {info.changelog_url ? (
           <a href={info.changelog_url} target="_blank" rel="noreferrer">
-            View changelog
+            <Trans>View changelog</Trans>
           </a>
         ) : null}
       </SettingsRow>
-      <SettingsRow label="Last check">
+      <SettingsRow label={t`Last check`}>
         <p className="jv-settings-row__readonly">{lastCheckStatus}</p>
       </SettingsRow>
       <SettingsRow
-        label="Automatic version checking"
+        label={t`Automatic version checking`}
         htmlFor="automatic-version-checking"
         description={
           enabled.data.enabled
-            ? "Journiv checks for updates automatically."
-            : "Automatic checks are off. You can still check manually."
+            ? t`Journiv checks for updates automatically.`
+            : t`Automatic checks are off. You can still check manually.`
         }
       >
         <Switch
@@ -197,29 +207,35 @@ function VersionManagement() {
         />
         {automaticChecks.isError ? (
           <FieldError>
-            Automatic version checking couldn’t be updated. Try again.
+            <Trans>
+              Automatic version checking couldn’t be updated. Try again.
+            </Trans>
           </FieldError>
         ) : null}
       </SettingsRow>
       <SettingsRow
-        label="Check now"
-        description="Checks the release service immediately. It may be rate limited."
+        label={t`Check now`}
+        description={t`Checks the release service immediately. It may be rate limited.`}
       >
         {feedback === "success" ? (
           <FieldDescription role="status">
-            Update check complete.
+            <Trans>Update check complete.</Trans>
           </FieldDescription>
         ) : null}
         {feedback === "rate-limited" && cooldown.seconds > 0 ? (
           <FieldDescription role="status">
-            The release service is rate limiting this installation. Try again in
-            {` ${retryDuration(cooldown.seconds)}.`}
+            <Trans>
+              The release service is rate limiting this installation. Try again
+              in {retryDuration(cooldown.seconds)}.
+            </Trans>
           </FieldDescription>
         ) : null}
         {feedback === "failed" ? (
           <FieldError>
-            Journiv couldn’t check for updates. The cached version details are
-            still shown above.
+            <Trans>
+              Journiv couldn’t check for updates. The cached version details are
+              still shown above.
+            </Trans>
           </FieldError>
         ) : null}
       </SettingsRow>
@@ -234,6 +250,7 @@ function RegistrationForm({
   defaultEmail: string;
   onRegistered: () => Promise<void>;
 }) {
+  const { t } = useLingui();
   const licenseId = useId();
   const emailId = useId();
   const discordId = useId();
@@ -258,10 +275,10 @@ function RegistrationForm({
 
   const licenseIssue = LICENSE_KEY_PATTERN.test(license.trim())
     ? null
-    : "Enter the license key beginning with lic_.";
+    : t`Enter the license key beginning with lic_.`;
   const emailIssue = EMAIL_PATTERN.test(email.trim())
     ? null
-    : "Enter a valid email address.";
+    : t`Enter a valid email address.`;
   const valid = !licenseIssue && !emailIssue;
   const dirty =
     !succeeded &&
@@ -288,8 +305,8 @@ function RegistrationForm({
         setFailure(
           reason ||
             (result.rate_limited
-              ? "License registration is temporarily rate limited. Try again later."
-              : "This license couldn’t be registered. Check the key and email, then try again."),
+              ? t`License registration is temporarily rate limited. Try again later.`
+              : t`This license couldn’t be registered. Check the key and email, then try again.`),
         );
         return;
       }
@@ -303,8 +320,8 @@ function RegistrationForm({
       const clientError = error instanceof ApiError && error.status;
       setFailure(
         clientError && clientError >= 400 && clientError < 500
-          ? "This license couldn’t be registered. Check the key and email, then try again."
-          : "License registration couldn’t be completed. Check the connection and try again.",
+          ? t`This license couldn’t be registered. Check the key and email, then try again.`
+          : t`License registration couldn’t be completed. Check the connection and try again.`,
       );
     },
   });
@@ -325,8 +342,8 @@ function RegistrationForm({
 
   return (
     <SettingsSection
-      title="Register a license"
-      intro="Add a Journiv Plus license to this installation."
+      title={t`Register a license`}
+      intro={t`Add a Journiv Plus license to this installation.`}
       footer={
         <Button
           type="submit"
@@ -336,14 +353,16 @@ function RegistrationForm({
           {registration.isPending ? (
             <Spinner aria-hidden="true" data-icon="inline-start" />
           ) : null}
-          {registration.isPending ? "Registering…" : "Register license"}
+          {registration.isPending ? t`Registering…` : t`Register license`}
         </Button>
       }
     >
       {succeeded ? (
         <Alert role="status">
           <AlertDescription>
-            License registered. Refreshing its installation details…
+            <Trans>
+              License registered. Refreshing its installation details…
+            </Trans>
           </AlertDescription>
         </Alert>
       ) : null}
@@ -361,7 +380,9 @@ function RegistrationForm({
       >
         <FieldGroup className="jv-settings-form">
           <Field data-invalid={touched && Boolean(licenseIssue)}>
-            <FieldLabel htmlFor={licenseId}>License key</FieldLabel>
+            <FieldLabel htmlFor={licenseId}>
+              <Trans>License key</Trans>
+            </FieldLabel>
             <Input
               id={licenseId}
               type="text"
@@ -379,7 +400,9 @@ function RegistrationForm({
             ) : null}
           </Field>
           <Field data-invalid={touched && Boolean(emailIssue)}>
-            <FieldLabel htmlFor={emailId}>Admin email</FieldLabel>
+            <FieldLabel htmlFor={emailId}>
+              <Trans>Admin email</Trans>
+            </FieldLabel>
             <Input
               id={emailId}
               type="email"
@@ -399,7 +422,9 @@ function RegistrationForm({
             ) : null}
           </Field>
           <Field>
-            <FieldLabel htmlFor={discordId}>Discord ID (optional)</FieldLabel>
+            <FieldLabel htmlFor={discordId}>
+              <Trans>Discord ID (optional)</Trans>
+            </FieldLabel>
             <Input
               id={discordId}
               type="text"
@@ -410,8 +435,10 @@ function RegistrationForm({
               aria-describedby={`${discordId}-description`}
             />
             <FieldDescription id={`${discordId}-description`}>
-              Add the Discord ID associated with your Plus membership, if you
-              have one.
+              <Trans>
+                Add the Discord ID associated with your Plus membership, if you
+                have one.
+              </Trans>
             </FieldDescription>
           </Field>
         </FieldGroup>
@@ -421,10 +448,14 @@ function RegistrationForm({
 }
 
 function LicenseManagement() {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const user = useQuery(currentUserQuery());
   const license = useQuery(licenseInfoQuery());
   const noLicense = license.isError && isNotFound(license.error);
+  // 502: a license is installed, but the Plus license server couldn't be asked.
+  const licenseServerUnreachable =
+    license.error instanceof ApiError && license.error.status === 502;
 
   async function refreshLicense() {
     await Promise.all([
@@ -446,18 +477,19 @@ function LicenseManagement() {
   if (license.isError || !license.data)
     return (
       <SettingsSection
-        title="Journiv Plus"
-        intro="View the license registered to this installation."
+        title={t`Journiv Plus`}
+        intro={t`View the license registered to this installation.`}
         footer={
           <Button variant="secondary" onClick={() => void license.refetch()}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       >
         <Alert variant="destructive">
           <AlertDescription>
-            License details couldn’t be loaded. Check the connection and try
-            again.
+            {licenseServerUnreachable
+              ? t`The Journiv Plus license server couldn’t be reached. Your license is unchanged. Try again in a little while.`
+              : t`License details couldn’t be loaded. Check the connection and try again.`}
           </AlertDescription>
         </Alert>
       </SettingsSection>
@@ -468,39 +500,43 @@ function LicenseManagement() {
   const expired =
     Boolean(info.subscription_expires_at) &&
     new Date(info.subscription_expires_at as string).getTime() < Date.now();
-  const status = info.is_active ? "Active" : expired ? "Expired" : "Inactive";
+  const status = info.is_active
+    ? t`Active`
+    : expired
+      ? t`Expired`
+      : t`Inactive`;
 
   return (
     <>
       <SettingsSection
-        title="Journiv Plus"
-        intro="This license is registered to the current installation."
+        title={t`Journiv Plus`}
+        intro={t`This license is registered to the current installation.`}
       >
-        <SettingsRow label="Status">
+        <SettingsRow label={t`Status`}>
           <p className="jv-settings-row__readonly">{status}</p>
         </SettingsRow>
-        <SettingsRow label="Tier">
+        <SettingsRow label={t`Tier`}>
           <p className="jv-settings-row__readonly">
-            {info.tier ?? "No tier reported"}
+            {info.tier ?? t`No tier reported`}
           </p>
         </SettingsRow>
-        <SettingsRow label="License type">
+        <SettingsRow label={t`License type`}>
           <p className="jv-settings-row__readonly">
-            {info.license_type === "lifetime" ? "Lifetime" : "Subscription"}
+            {info.license_type === "lifetime" ? t`Lifetime` : t`Subscription`}
           </p>
         </SettingsRow>
         {expiresAt ? (
-          <SettingsRow label={expired ? "Expired" : "Expires"}>
+          <SettingsRow label={expired ? t`Expired` : t`Expires`}>
             <p className="jv-settings-row__readonly">{expiresAt}</p>
           </SettingsRow>
         ) : null}
         {info.registered_email ? (
-          <SettingsRow label="Registered email">
+          <SettingsRow label={t`Registered email`}>
             <p className="jv-settings-row__readonly">{info.registered_email}</p>
           </SettingsRow>
         ) : null}
         {info.discord_id ? (
-          <SettingsRow label="Discord ID">
+          <SettingsRow label={t`Discord ID`}>
             <p className="jv-settings-row__readonly">{info.discord_id}</p>
           </SettingsRow>
         ) : null}

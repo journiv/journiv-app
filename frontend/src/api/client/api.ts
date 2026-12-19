@@ -1,9 +1,11 @@
 import {
   archiveJournalApiV1JournalsJournalIdArchivePost,
   archivePersonApiV1PeoplePersonIdDelete,
+  batchSignMediaApiV1MediaBatchSignPost,
   bulkAddTagsToMomentApiV1MomentsMomentIdTagsPost,
   cancelExportJobApiV1ExportJobIdCancelPost,
   cancelImportJobApiV1ImportJobIdCancelPost,
+  cancelSyncRunApiV1SyncTargetsTargetIdCancelPost,
   connectApiV1IntegrationsConnectPost,
   createActivityApiV1ActivitiesPost,
   createActivityGroupApiV1ActivityGroupsPost,
@@ -17,6 +19,7 @@ import {
   createMoodGroupApiV1MoodsGroupsPost,
   createPersonApiV1PeoplePost,
   createPersonGroupApiV1PeopleGroupsPost,
+  createSyncTargetApiV1SyncTargetsPost,
   createTagApiV1TagsPost,
   createUserApiV1AdminUsersPost,
   deleteActivityApiV1ActivitiesActivityIdDelete,
@@ -33,6 +36,7 @@ import {
   deleteMoodApiV1MoodsMoodIdDelete,
   deleteMoodGroupApiV1MoodsGroupsGroupIdDelete,
   deletePersonGroupApiV1PeopleGroupsGroupIdDelete,
+  deleteSyncTargetApiV1SyncTargetsTargetIdDelete,
   deleteTagApiV1TagsTagIdDelete,
   deleteUnusedTagsApiV1TagsUnusedDelete,
   deleteUserApiV1AdminUsersUserIdDelete,
@@ -43,6 +47,9 @@ import {
   getActivitiesApiV1ActivitiesGet,
   getActivityGroupsApiV1ActivityGroupsGet,
   getAllMoodsApiV1MoodsGet,
+  getAtlasMapApiV1PlusAtlasMapGet,
+  getAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGet,
+  getAtlasPlacesApiV1PlusAtlasPlacesGet,
   getCurrentUserInfoApiV1UsersMeGet,
   getCurrentUserSettingsApiV1UsersMeSettingsGet,
   getEntryApiV1EntriesEntryIdGet,
@@ -74,9 +81,11 @@ import {
   getRandomPromptApiV1PromptsRandomGet,
   getStatusApiV1IntegrationsProviderStatusGet,
   getSupportedFormatsApiV1MediaFormatsGet,
+  getSyncStatusApiV1SyncTargetsTargetIdStatusGet,
   getSystemPromptsApiV1PromptsGet,
   getTagAnalyticsApiV1TagsAnalyticsGet,
   getTagDetailAnalyticsApiV1TagsTagIdAnalyticsGet,
+  getUserDraftsApiV1EntriesDraftsGet,
   getUserJournalsApiV1JournalsGet,
   getUserTagsApiV1TagsGet,
   getVersionInfoApiV1InstanceVersionInfoGet,
@@ -89,11 +98,14 @@ import {
   listExportsApiV1ExportGet,
   listImmichPeopleApiV1IntegrationsImmichPeopleGet,
   listImportsApiV1ImportGet,
+  listSyncRunsApiV1SyncTargetsTargetIdRunsGet,
+  listSyncTargetsApiV1SyncTargetsGet,
   listUsersApiV1AdminUsersGet,
   loginApiV1AuthLoginPost,
   mergePeopleApiV1PeopleSourceIdMergeTargetIdPost,
   mergeTagsApiV1TagsSourceIdMergeTargetIdPost,
   oidcExchangeApiV1AuthOidcExchangePost,
+  rebuildVaultApiV1SyncTargetsTargetIdRebuildPost,
   registerApiV1AuthRegisterPost,
   registerLicenseApiV1InstanceLicenseRegisterPost,
   removePersonProfileImageApiV1PeoplePersonIdProfileImageDelete,
@@ -104,6 +116,7 @@ import {
   searchLocationApiV1LocationSearchPost,
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
+  syncNowApiV1SyncTargetsTargetIdSyncPost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
   unarchiveJournalApiV1JournalsJournalIdUnarchivePost,
@@ -120,11 +133,13 @@ import {
   updatePersonApiV1PeoplePersonIdPut,
   updatePersonGroupApiV1PeopleGroupsGroupIdPut,
   updateSettingsApiV1IntegrationsProviderSettingsPut,
+  updateSyncTargetApiV1SyncTargetsTargetIdPatch,
   updateTagApiV1TagsTagIdPut,
   updateUserApiV1AdminUsersUserIdPatch,
   updateVersionCheckEnabledApiV1InstanceVersionCheckEnabledPut,
   uploadImportApiV1ImportUploadPost,
   uploadPersonProfileImageApiV1PeoplePersonIdProfileImagePost,
+  verifyVaultApiV1SyncTargetsTargetIdVerifyPost,
 } from "../generated/sdk.gen";
 import type {
   ActivityCreate,
@@ -136,6 +151,9 @@ import type {
   AdminUserUpdate,
   EntryDraftCreate,
   ExportJobCreateRequest,
+  GetAtlasMapApiV1PlusAtlasMapGetData,
+  GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetData,
+  GetAtlasPlacesApiV1PlusAtlasPlacesGetData,
   GetSystemPromptsApiV1PromptsGetData,
   GetMediaLibraryApiV1MediaGetData,
   GetMomentCalendarApiV1MomentsCalendarGetData,
@@ -153,6 +171,7 @@ import type {
   JournalUpdate,
   LicenseRegisterRequest,
   ListAssetsApiV1IntegrationsProviderAssetsGetData,
+  MediaBatchSignItem,
   MomentCreate,
   MomentUpdate,
   MoodCreate,
@@ -164,6 +183,8 @@ import type {
   PersonGroupUpdate,
   PersonUpdate,
   PromptResponse,
+  SyncTargetCreateRequest,
+  SyncTargetUpdateRequest,
   TagCreate,
   TagUpdate,
   UserSettingsUpdate,
@@ -746,6 +767,75 @@ export const api = {
       ...options(),
       path: { job_id },
     }).then(() => undefined),
+  /** The caller's Markdown Sync target(s) — at most one, per the backend's
+   *  one-target-per-user constraint. An empty array means Markdown Sync has
+   *  never been set up for this account. */
+  syncTargets: () => data(listSyncTargetsApiV1SyncTargetsGet(options())),
+  createSyncTarget: (body: SyncTargetCreateRequest) =>
+    data(createSyncTargetApiV1SyncTargetsPost({ ...options(), body })),
+  updateSyncTarget: (target_id: string, body: SyncTargetUpdateRequest) =>
+    data(
+      updateSyncTargetApiV1SyncTargetsTargetIdPatch({
+        ...options(),
+        path: { target_id },
+        body,
+      }),
+    ),
+  /** Removes the target's configuration. `delete_files` also removes every
+   *  file Journiv tracked at its destination; omitted, the vault is left in
+   *  place (untracked, but not deleted). */
+  deleteSyncTarget: (target_id: string, delete_files = false) =>
+    deleteSyncTargetApiV1SyncTargetsTargetIdDelete({
+      ...options(),
+      path: { target_id },
+      query: { delete_files },
+    }).then(() => undefined),
+  syncNow: (target_id: string) =>
+    data(
+      syncNowApiV1SyncTargetsTargetIdSyncPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  rebuildVault: (target_id: string) =>
+    data(
+      rebuildVaultApiV1SyncTargetsTargetIdRebuildPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  /** Content-hashes every tracked file and re-renders exactly the mismatches. */
+  verifyVault: (target_id: string) =>
+    data(
+      verifyVaultApiV1SyncTargetsTargetIdVerifyPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  cancelSyncRun: (target_id: string) =>
+    data(
+      cancelSyncRunApiV1SyncTargetsTargetIdCancelPost({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  syncStatus: (target_id: string) =>
+    data(
+      getSyncStatusApiV1SyncTargetsTargetIdStatusGet({
+        ...options(),
+        path: { target_id },
+      }),
+    ),
+  /** Recent runs for a target, newest first. No keyset pagination yet — the
+   *  backend caps this at `limit` (default 20, max 100). */
+  syncRuns: (target_id: string, limit = 20) =>
+    data(
+      listSyncRunsApiV1SyncTargetsTargetIdRunsGet({
+        ...options(),
+        path: { target_id },
+        query: { limit },
+      }),
+    ),
   versionInfo: () => data(getVersionInfoApiV1InstanceVersionInfoGet(options())),
   forceVersionCheck: () =>
     data(forceVersionCheckApiV1InstanceVersionCheckPost(options())),
@@ -938,6 +1028,39 @@ export const api = {
   mediaLibrary: (
     query: NonNullable<GetMediaLibraryApiV1MediaGetData["query"]>,
   ) => data(getMediaLibraryApiV1MediaGet({ ...options(), query })),
+  /**
+   * Atlas (Map) — a Journiv Plus surface (`/api/v1/plus/atlas/*`). A `403`
+   * `plus_tier_required` means the instance has no paid licence; the caller
+   * renders the locked state rather than surfacing a raw error.
+   */
+  atlasMap: (
+    query: NonNullable<GetAtlasMapApiV1PlusAtlasMapGetData["query"]> = {},
+  ) => data(getAtlasMapApiV1PlusAtlasMapGet({ ...options(), query })),
+  atlasPlaces: (
+    query: NonNullable<GetAtlasPlacesApiV1PlusAtlasPlacesGetData["query"]> = {},
+  ) => data(getAtlasPlacesApiV1PlusAtlasPlacesGet({ ...options(), query })),
+  atlasPlaceDetail: (
+    place_key: string,
+    query: NonNullable<
+      GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetData["query"]
+    > = {},
+  ) =>
+    data(
+      getAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGet({
+        ...options(),
+        path: { place_key },
+        query,
+      }),
+    ),
+  /**
+   * Short-lived signed URLs for a batch of media (≤100). Atlas asks for the
+   * `thumbnail` variant for its representative images; a per-item `errors[]`
+   * entry (or an expired URL) makes the caller fall back to a plain marker.
+   */
+  batchSignMedia: (items: MediaBatchSignItem[]) =>
+    data(
+      batchSignMediaApiV1MediaBatchSignPost({ ...options(), body: { items } }),
+    ),
   moment: (moment_id: string) =>
     data(
       getMomentApiV1MomentsMomentIdGet({ ...options(), path: { moment_id } }),
@@ -1000,6 +1123,9 @@ export const api = {
    */
   createDraftEntry: (body: EntryDraftCreate) =>
     data(createDraftEntryApiV1EntriesDraftPost({ ...options(), body })),
+  /** Draft Entries, newest change first. A plain array with no total. */
+  drafts: (query: { limit: number; offset: number }) =>
+    data(getUserDraftsApiV1EntriesDraftsGet({ ...options(), query })),
   deleteMoment: (moment_id: string) =>
     data(
       deleteMomentApiV1MomentsMomentIdDelete({
@@ -1016,6 +1142,15 @@ export const api = {
       deleteEntryApiV1EntriesEntryIdDelete({
         ...options(),
         path: { entry_id },
+      }),
+    ),
+  /** Refused with 409 if the entry has been published in the meantime. */
+  deleteDraftEntry: (entry_id: string) =>
+    data(
+      deleteEntryApiV1EntriesEntryIdDelete({
+        ...options(),
+        path: { entry_id },
+        query: { draft_only: true },
       }),
     ),
   /**

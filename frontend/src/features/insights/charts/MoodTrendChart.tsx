@@ -1,31 +1,39 @@
+import { useLingui as useLinguiContext } from "@lingui/react";
+import { Trans } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { MoodDailyTrend } from "../../../api/generated/types.gen";
+import { formatLocale } from "../../../app/i18n/i18n";
 import {
+  type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from "../../../components/ui/chart";
 import { MOOD_CATEGORY_ORDER, moodCategoryMeta } from "../moodCategories";
 import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
 
-const CONFIG: ChartConfig = MOOD_CATEGORY_ORDER.reduce((config, category) => {
-  const meta = moodCategoryMeta(category);
-  config[category] = { label: meta.label, color: meta.cssVar };
-  return config;
-}, {} as ChartConfig);
+/** Built on each render: the labels follow the interface language. */
+function chartConfig(): ChartConfig {
+  return MOOD_CATEGORY_ORDER.reduce((config, category) => {
+    const meta = moodCategoryMeta(category);
+    config[category] = { label: meta.label, color: meta.cssVar };
+    return config;
+  }, {} as ChartConfig);
+}
 
-const SHORT_DATE = new Intl.DateTimeFormat(undefined, {
+const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
-});
+};
 
 function shortDate(iso: string) {
-  return SHORT_DATE.format(new Date(`${iso}T00:00:00Z`));
+  return new Intl.DateTimeFormat(formatLocale(), SHORT_DATE_OPTIONS).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
 }
 
 type Row = { date: string; label: string } & Record<string, number | string>;
@@ -37,7 +45,7 @@ function pivot(trends: MoodDailyTrend[]): Row[] {
   for (const trend of trends) {
     let row = byDate.get(trend.date);
     if (!row) {
-      row = { date: trend.date, label: shortDate(trend.date) };
+      row = { date: trend.date, label: "" };
       for (const category of MOOD_CATEGORY_ORDER) row[category] = 0;
       byDate.set(trend.date, row);
     }
@@ -57,17 +65,29 @@ function pivot(trends: MoodDailyTrend[]): Row[] {
  * the values.
  */
 export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
+  // Re-render on a language change: the legend and dates are built here.
+  useLinguiContext();
   const reduceMotion = usePrefersReducedMotion();
-  const rows = useMemo(() => pivot(trends), [trends]);
+  const pivoted = useMemo(() => pivot(trends), [trends]);
+  // Labels are formatted on each render, not memoised with the data, so they
+  // follow a language change.
+  const rows: Row[] = pivoted.map((row) => ({
+    ...row,
+    label: shortDate(row.date),
+  }));
 
   if (rows.length === 0) {
-    return <p className="jv-caption">No mood logs in this period yet.</p>;
+    return (
+      <p className="jv-caption">
+        <Trans>No mood logs in this period yet.</Trans>
+      </p>
+    );
   }
 
   return (
     <figure className="jv-insights__figure">
       <ChartContainer
-        config={CONFIG}
+        config={chartConfig()}
         className="jv-insights__chart aspect-auto"
       >
         <AreaChart data={rows} margin={{ left: 4, right: 8, top: 4 }}>
@@ -105,10 +125,14 @@ export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
       </ChartContainer>
       <figcaption className="sr-only">
         <table>
-          <caption>Mood logs per day by category</caption>
+          <caption>
+            <Trans>Mood logs per day by category</Trans>
+          </caption>
           <thead>
             <tr>
-              <th scope="col">Date</th>
+              <th scope="col">
+                <Trans>Date</Trans>
+              </th>
               {MOOD_CATEGORY_ORDER.map((category) => (
                 <th key={category} scope="col">
                   {moodCategoryMeta(category).label}

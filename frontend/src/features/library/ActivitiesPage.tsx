@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -21,6 +24,7 @@ import type {
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { activitiesQuery, activityGroupsQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
@@ -48,7 +52,7 @@ import { cx } from "../../lib/cx";
 import { JOURNAL_ICONS } from "../../lib/journalIcons";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
-import { GroupsManagerDialog } from "./GroupsManagerDialog";
+import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
 import { NativeSelect } from "../../components/ui/native-select";
@@ -58,8 +62,17 @@ type ActivityFormState =
   | { mode: "edit"; activity: ActivityResponse };
 
 function countLabel(count: number) {
-  return `${count} ${count === 1 ? "activity" : "activities"}`;
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} activity`, other: `${n} activities` });
 }
+
+const ACTIVITY_GROUP_COPY: GroupItemCopy = {
+  count: countLabel,
+  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its activities.`,
+  empty: msg`No groups yet. Create one to organise your activities.`,
+  formIntro: msg`A group is a way to file the activities in your journal together.`,
+  deleteNote: msg`Activities stay in your Library and are removed only from this group.`,
+};
 
 function GroupSection({
   title,
@@ -136,6 +149,7 @@ function ActivityListItem({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <LibraryRow
       leading={
@@ -144,21 +158,21 @@ function ActivityListItem({
       title={activity.name}
       actions={
         <AppAdaptiveMenu
-          label={`${activity.name} actions`}
+          label={t`Actions for ${activity.name}`}
           align="end"
           actions={[
             viewMomentsAction({ activity: activity.id }),
             {
               kind: "command",
               id: "edit",
-              label: "Edit activity",
+              label: t`Edit activity`,
               icon: Pencil,
               onSelect: onEdit,
             },
             {
               kind: "command",
               id: "delete",
-              label: "Delete activity…",
+              label: t`Delete activity…`,
               icon: Trash2,
               destructive: true,
               separatorBefore: true,
@@ -172,6 +186,7 @@ function ActivityListItem({
 }
 
 export function ActivitiesPage() {
+  const { t } = useLingui();
   const shell = useShell();
   const qc = useQueryClient();
   const activitiesResult = useQuery(activitiesQuery());
@@ -279,33 +294,39 @@ export function ActivitiesPage() {
     });
 
   return (
-    <main className="jv-library" aria-label="Activities">
+    <main className="jv-library" aria-label={t`Activities`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={<span className="jv-label jv-truncate">Activities</span>}
+        title={
+          <span className="jv-label jv-truncate">
+            <Trans>Activities</Trans>
+          </span>
+        }
       />
       <header className="jv-library__header">
         <div className="jv-library__headings">
-          <h1 className="jv-display jv-library__heading">Activities</h1>
+          <h1 className="jv-display jv-library__heading">
+            <Trans>Activities</Trans>
+          </h1>
           <p className="jv-library__intro jv-body">
-            Organise the activities you record in your journal.
+            <Trans>Organise the activities you record in your journal.</Trans>
           </p>
         </div>
         <div className="jv-library__actions">
           <Button variant="secondary" onClick={() => setGroupsManager({})}>
-            Manage groups
+            <Trans>Manage groups</Trans>
           </Button>
           <Button
             variant="default"
             onClick={() => setActivityForm({ mode: "create", groupId: null })}
           >
             <Plus aria-hidden="true" size={16} />
-            Add activity
+            <Trans>Add activity</Trans>
           </Button>
         </div>
       </header>
@@ -314,8 +335,8 @@ export function ActivitiesPage() {
         <div className="jv-library__body">
           <SearchInput
             className="jv-search-wrap"
-            label="Search activities"
-            placeholder="Search activities or groups…"
+            label={t`Search activities`}
+            placeholder={t`Search activities or groups…`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={() => setSearch("")}
@@ -327,8 +348,8 @@ export function ActivitiesPage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="Activities could not be loaded"
-              description="Check your connection and try again."
+              title={t`Activities could not be loaded`}
+              description={t`Check your connection and try again.`}
               action={
                 <Button
                   variant="secondary"
@@ -337,7 +358,7 @@ export function ActivitiesPage() {
                     groupsResult.refetch();
                   }}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -345,8 +366,8 @@ export function ActivitiesPage() {
           {!loading && !loadError && !activities.length && !groups.length && (
             <StatusView
               icon={<Sparkles size={20} />}
-              title="No activities yet"
-              description="Add an activity or create a group to begin organising your Library."
+              title={t`No activities yet`}
+              description={t`Add an activity or create a group to begin organising your Library.`}
               action={
                 <Button
                   variant="default"
@@ -355,7 +376,7 @@ export function ActivitiesPage() {
                   }
                 >
                   <Plus aria-hidden="true" size={16} />
-                  Add activity
+                  <Trans>Add activity</Trans>
                 </Button>
               }
             />
@@ -377,13 +398,13 @@ export function ActivitiesPage() {
                       onToggle={() => toggleGroup(group.id)}
                       menu={
                         <AppAdaptiveMenu
-                          label={`${group.name} group actions`}
+                          label={t`Actions for group ${group.name}`}
                           align="end"
                           actions={[
                             {
                               kind: "command",
                               id: "add-activity",
-                              label: "Add activity to group",
+                              label: t`Add activity to group`,
                               icon: Plus,
                               onSelect: () =>
                                 setActivityForm({
@@ -394,7 +415,7 @@ export function ActivitiesPage() {
                             {
                               kind: "command",
                               id: "edit-group",
-                              label: "Edit group",
+                              label: t`Edit group`,
                               icon: Pencil,
                               onSelect: () =>
                                 setGroupsManager({ initialGroup: group }),
@@ -402,7 +423,7 @@ export function ActivitiesPage() {
                             {
                               kind: "command",
                               id: "delete-group",
-                              label: "Delete group…",
+                              label: t`Delete group…`,
                               icon: Trash2,
                               destructive: true,
                               separatorBefore: true,
@@ -431,10 +452,16 @@ export function ActivitiesPage() {
                       ) : (
                         <div className="jv-lib-section__empty">
                           {searching ? (
-                            <span>No matching activities in this group.</span>
+                            <span>
+                              <Trans>
+                                No matching activities in this group.
+                              </Trans>
+                            </span>
                           ) : (
                             <>
-                              <span>No activities in this group yet.</span>
+                              <span>
+                                <Trans>No activities in this group yet.</Trans>
+                              </span>
                               <Button
                                 variant="ghost"
                                 onClick={() =>
@@ -445,7 +472,7 @@ export function ActivitiesPage() {
                                 }
                               >
                                 <Plus aria-hidden="true" size={15} />
-                                Add activity
+                                <Trans>Add activity</Trans>
                               </Button>
                             </>
                           )}
@@ -458,7 +485,7 @@ export function ActivitiesPage() {
                 {ungrouped.length > 0 && (
                   <GroupSection
                     quiet
-                    title="Without a group"
+                    title={t`Without a group`}
                     count={ungrouped.length}
                     open={searching || (ungroupedOpen ?? groups.length === 0)}
                     onToggle={() =>
@@ -483,14 +510,14 @@ export function ActivitiesPage() {
                 {nothingMatches && (
                   <div className="jv-lib-dir__nomatch">
                     <StatusView
-                      title="No activities found"
-                      description={`No activities or groups match “${search.trim()}”.`}
+                      title={t`No activities found`}
+                      description={t`No activities or groups match “${search.trim()}”.`}
                       action={
                         <Button
                           variant="secondary"
                           onClick={() => setSearch("")}
                         >
-                          Clear search
+                          <Trans>Clear search</Trans>
                         </Button>
                       }
                     />
@@ -523,7 +550,7 @@ export function ActivitiesPage() {
         <GroupsManagerDialog
           groups={groups}
           initialGroup={groupsManager.initialGroup}
-          itemNoun={{ singular: "activity", plural: "activities" }}
+          itemCopy={ACTIVITY_GROUP_COPY}
           itemCount={(group) =>
             (group as ActivityGroupWithActivitiesResponse).activities?.length ??
             0
@@ -551,10 +578,10 @@ export function ActivitiesPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteActivityTarget(undefined)}
-          title={`Delete ${deleteActivityTarget.name}?`}
-          description="The activity is hidden from active lists. Existing moment references remain."
+          title={t`Delete ${deleteActivityTarget.name}?`}
+          description={t`The activity is hidden from active lists. Existing moment references remain.`}
           confirmLabel={
-            removeActivity.isPending ? "Deleting…" : "Delete activity"
+            removeActivity.isPending ? t`Deleting…` : t`Delete activity`
           }
           destructive
           pending={removeActivity.isPending}
@@ -562,7 +589,7 @@ export function ActivitiesPage() {
         >
           {removeActivity.isError && (
             <p className="jv-library__alert" role="alert">
-              The activity could not be deleted. Try again.
+              <Trans>The activity could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -571,16 +598,16 @@ export function ActivitiesPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteGroupTarget(undefined)}
-          title={`Delete ${deleteGroupTarget.name}?`}
-          description="Activities remain in your Library and move to Without a group."
-          confirmLabel={removeGroup.isPending ? "Deleting…" : "Delete group"}
+          title={t`Delete ${deleteGroupTarget.name}?`}
+          description={t`Activities remain in your Library and move to Without a group.`}
+          confirmLabel={removeGroup.isPending ? t`Deleting…` : t`Delete group`}
           destructive
           pending={removeGroup.isPending}
           onConfirm={() => removeGroup.mutate(deleteGroupTarget.id)}
         >
           {removeGroup.isError && (
             <p className="jv-library__alert" role="alert">
-              The group could not be deleted. Try again.
+              <Trans>The group could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -595,8 +622,13 @@ function comparePositionThenName(a: ActivityResponse, b: ActivityResponse) {
 }
 
 function ActivitiesSkeleton() {
+  const { t } = useLingui();
   return (
-    <div className="jv-lib-dir" role="status" aria-label="Loading activities">
+    <div
+      className="jv-lib-dir"
+      role="status"
+      aria-label={t`Loading activities`}
+    >
       {["a", "b"].map((section) => (
         <section className="jv-lib-section" key={section}>
           <div className="jv-lib-section__head">
@@ -638,6 +670,7 @@ function ActivityFormDialog({
   onClose: () => void;
   onSubmit: (body: ActivityCreate | ActivityUpdate) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const activity = state.mode === "edit" ? state.activity : undefined;
   const formId = useId();
   const autoFocus = useOverlayAutoFocus();
@@ -670,12 +703,12 @@ function ActivityFormDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={activity ? `Edit ${activity.name}` : "Add activity"}
-      description="Choose how this activity appears when you record a moment."
+      title={activity ? t`Edit ${activity.name}` : t`Add activity`}
+      description={t`Choose how this activity appears when you record a moment.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -683,7 +716,7 @@ function ActivityFormDialog({
             variant="default"
             disabled={!trimmed || !dirty || submitting}
           >
-            {submitting ? "Saving…" : activity ? "Save" : "Add activity"}
+            {submitting ? t`Saving…` : activity ? t`Save` : t`Add activity`}
           </Button>
         </>
       }
@@ -709,23 +742,27 @@ function ActivityFormDialog({
       >
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={nameId}>Activity name</FieldLabel>
+            <FieldLabel htmlFor={nameId}>
+              <Trans>Activity name</Trans>
+            </FieldLabel>
             <Input
               id={nameId}
-              aria-label="Activity name"
+              aria-label={t`Activity name`}
               value={name}
               autoFocus={autoFocus}
               onChange={(event) => setName(event.target.value)}
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={groupSelectId}>Group</FieldLabel>
+            <FieldLabel htmlFor={groupSelectId}>
+              <Trans>Group</Trans>
+            </FieldLabel>
             <NativeSelect
               id={groupSelectId}
               value={selectedGroup}
               onChange={(event) => setSelectedGroup(event.target.value)}
             >
-              <option value="">Without a group</option>
+              <option value="">{t`Without a group`}</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.name}
@@ -734,7 +771,9 @@ function ActivityFormDialog({
             </NativeSelect>
           </Field>
           <FieldSet>
-            <FieldLegend variant="label">Colour</FieldLegend>
+            <FieldLegend variant="label">
+              <Trans>Colour</Trans>
+            </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
                 <input
@@ -744,7 +783,9 @@ function ActivityFormDialog({
                   checked={!color}
                   onChange={() => setColor("")}
                 />
-                <span className="sr-only">No colour</span>
+                <span className="sr-only">
+                  <Trans>No colour</Trans>
+                </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (
                 <label
@@ -759,13 +800,15 @@ function ActivityFormDialog({
                     checked={color.toLowerCase() === preset.hex.toLowerCase()}
                     onChange={() => setColor(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
           </FieldSet>
           <FieldSet>
-            <FieldLegend variant="label">Icon</FieldLegend>
+            <FieldLegend variant="label">
+              <Trans>Icon</Trans>
+            </FieldLegend>
             <div className="jv-groups-form__icons">
               <label className="jv-groups-form__icon jv-groups-form__icon--none">
                 <input
@@ -775,7 +818,7 @@ function ActivityFormDialog({
                   checked={!icon}
                   onChange={() => setIcon("")}
                 />
-                None
+                <Trans>None</Trans>
               </label>
               {JOURNAL_ICONS.map(({ key, label, Icon }) => (
                 <label
@@ -790,7 +833,7 @@ function ActivityFormDialog({
                     checked={icon === key}
                     onChange={() => setIcon(key)}
                   />
-                  <span className="sr-only">{label}</span>
+                  <span className="sr-only">{i18n._(label)}</span>
                   <Icon size={17} aria-hidden="true" />
                 </label>
               ))}
@@ -799,7 +842,9 @@ function ActivityFormDialog({
         </FieldGroup>
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The activity could not be saved. Your changes are still here.
+            <Trans>
+              The activity could not be saved. Your changes are still here.
+            </Trans>
           </p>
         )}
       </form>

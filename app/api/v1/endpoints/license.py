@@ -12,6 +12,7 @@ from app.core.exceptions import (
     LicenseResetEmailMismatchError,
     LicenseResetInstallIdMismatchError,
     LicenseResetRateLimitedError,
+    LicenseServerUnavailableError,
 )
 from app.core.logging_config import log_error, log_user_action
 from app.models.user import User
@@ -103,6 +104,7 @@ async def register_license(
         404: {"description": "No license registered for this installation"},
         500: {"description": "Internal server error"},
         501: {"description": "Plus features module not available"},
+        502: {"description": "License installed, but the license server couldn't be reached"},
         503: {"description": "Plus features module missing public key"},
     }
 )
@@ -132,6 +134,14 @@ async def get_license_info(
 
         return LicenseInfoResponse(**info)
 
+    except LicenseServerUnavailableError:
+        # A license is installed; only the lookup failed. A 404 here would make
+        # the UI offer the registration form to someone who is already registered.
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Journiv Plus license server couldn't be reached. "
+                   "Your license is unchanged.",
+        ) from None
     except HTTPException:
         raise
     except Exception as e:

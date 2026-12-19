@@ -97,7 +97,8 @@ test.describe("entry journeys", () => {
 
     const box = await editor.boundingBox();
     expect(box).not.toBeNull();
-    expect(box?.height).toBeGreaterThanOrEqual(VIEWPORTS.desktop.height * 0.5);
+    // Subpixel layout can land a few millionths of a pixel under half.
+    expect(box?.height).toBeGreaterThan(VIEWPORTS.desktop.height * 0.5 - 1);
 
     await editor.click({
       position: { x: 16, y: (box?.height ?? 0) - 16 },

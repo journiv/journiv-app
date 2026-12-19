@@ -33,6 +33,9 @@ function dehydratedQuery(key: readonly unknown[], dataUpdatedAt: number) {
   return {
     queryHash: JSON.stringify(key),
     queryKey: key,
+    // Required since TanStack Query 5.108. The same time as the data keeps
+    // hydration from treating the persisted copy as newer than it is.
+    dehydratedAt: dataUpdatedAt,
     state: {
       data: { ok: true },
       dataUpdateCount: 1,

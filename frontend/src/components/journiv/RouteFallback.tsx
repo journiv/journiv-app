@@ -18,10 +18,8 @@ import { Skeleton } from "../ui/skeleton";
  * shell.css is never lazy — so `ListPaneFallback` wears `.jv-shell__list`
  * directly to get its grid placement.
  *
- * Every root here also carries `.jv-route-fallback`, which is what excludes
- * these from the pane-enter animation (journiv.css). Without it the pane
- * whose class a fallback borrows would fade in twice: once as the
- * placeholder, once as the real thing replacing it.
+ * Every root here also carries `.jv-route-fallback`, the hook for its row
+ * styles in journiv.css.
  */
 
 const ROW_KEYS = ["a", "b", "c", "d"] as const;

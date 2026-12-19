@@ -85,13 +85,40 @@ confirmation.
   `running` job can be cancelled (`POST /export/{id}/cancel`, `POST
   /import/{id}/cancel`, confirmed); cancellation is cooperative — the worker
   stops at its next progress checkpoint and the job moves to `cancelled`, which
-  reads as a neutral end state, not a failure. Export scope is full or a chosen
+  reads as a neutral end state, not a failure. Export has an output format
+  (`export_format`): a re-importable Journiv archive (`.zip` with `data.json`
+  plus media, the default), a Markdown vault (`.zip` with one Markdown file
+  per Moment, openable as an Obsidian vault), or a PDF — orthogonal to scope,
+  and shown on the finished job's details overlay. A PDF export makes one PDF
+  per journal: a single journal downloads as a bare `.pdf`, several as a `.zip`
+  (the download action says which, from the job's `result_data.pdf_count`). It
+  adds one option, "Include Moments without an entry" (`include_entryless`, off
+  by default), offered only under the Everything scope because such Moments
+  belong to no journal and become a separate "Moments without an entry" PDF. A
+  journal over the server's entry limit (`PDF_EXPORT_MAX_ENTRIES_PER_JOURNAL`)
+  is skipped rather than truncated: the job ends `partial` with the skipped
+  journal named in `warnings` — which the completed panel lists and the details
+  overlay lists alongside any recorded `errors` — or `failed` when nothing was
+  left to export (a single oversized journal), where "View details" on the
+  failure notice shows the recorded reason. Export scope is full or a chosen
   set of journals (archived included, marked). The completed panel reads the
   job's `result_data` — export item/size/missing-media counts, import
   created-vs-skipped totals with the warning list behind a disclosure. The
   archive picker is the shared `Dropzone` primitive; the source row carries a
   one-line "how to produce this export" hint per supported source (`journiv`,
   `dayone`, `daylio`).
+- Markdown sync (`/settings/data/markdown-sync`) keeps a Markdown vault up to
+  date in a folder under the server's `JOURNIV_SYNC_ROOT`; when the instance
+  has none (`instance/config.markdown_sync_available` false) the page is a
+  StatusView. One target per account (`/sync-targets`), edited as one form
+  through the modal's action bar. Changes that alter the output are refused
+  (409) while a run is queued or running; the page shows the server's reason
+  for any refused save or start. A turned-off target does not sync at all, so
+  its Activity actions are disabled with a note. Status is polled only while a
+  run is active, and the target (last synced, note and media totals) is
+  refreshed when the run stops. The header pill reads Disabled, Syncing,
+  Attention needed, Not yet synced, Synced with warnings (last run `partial`)
+  or Synced. Rebuild vault is confirmed with its cost but is not destructive.
 - Support reads available public version/config/license information. Administration
   owns version checking and Plus license registration: it shows cached update
   state, controls automatic checks, permits a rate-limit-aware manual check,

@@ -14,7 +14,15 @@ export type MomentFilters = {
   end_date?: string;
 };
 
-export function normalizeMomentFilters(filters: MomentFilters) {
+/** The journal / entity scope of a moment view. `GET /moments`,
+ *  `GET /moments/calendar` and `GET /media` take the same scope params, so the
+ *  list, calendar and media views of one scope always show the same moments. */
+export type ScopeFilters = Pick<
+  MomentFilters,
+  "journal_id" | "person_id" | "tag_id" | "activity_id" | "mood_id" | "goal_id"
+>;
+
+function normalizeScopeFilters(filters: ScopeFilters) {
   return {
     ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
     ...(filters.person_id ? { person_ids: [filters.person_id] } : {}),
@@ -22,6 +30,12 @@ export function normalizeMomentFilters(filters: MomentFilters) {
     ...(filters.activity_id ? { activity_ids: [filters.activity_id] } : {}),
     ...(filters.mood_id ? { mood_ids: [filters.mood_id] } : {}),
     ...(filters.goal_id ? { goal_id: filters.goal_id } : {}),
+  };
+}
+
+export function normalizeMomentFilters(filters: MomentFilters) {
+  return {
+    ...normalizeScopeFilters(filters),
     ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
     ...(filters.start_date ? { start_date: filters.start_date } : {}),
     ...(filters.end_date ? { end_date: filters.end_date } : {}),
@@ -54,16 +68,35 @@ export function sameMomentScope(
   return JSON.stringify(aScope) === JSON.stringify(bScope);
 }
 
-export type CalendarFilters = {
-  journal_id?: string;
+export type CalendarFilters = ScopeFilters & {
   start: string;
   end: string;
 };
-export type MediaFilters = { journal_id?: string; media_type?: string };
+export type MediaFilters = ScopeFilters & {
+  media_type?: "image" | "video" | "audio";
+};
+
+/** Atlas (Map / Places) — a Journiv Plus surface. The same journal + date
+ *  filters scope the map points, the places aggregation and every place-detail
+ *  page (docs/features/atlas.md). */
+export type AtlasFilters = {
+  journal_id?: string;
+  /** ISO `YYYY-MM-DD`. */
+  start_date?: string;
+  end_date?: string;
+};
+
+export function normalizeAtlasFilters(filters: AtlasFilters) {
+  return {
+    ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+    ...(filters.start_date ? { start_date: filters.start_date } : {}),
+    ...(filters.end_date ? { end_date: filters.end_date } : {}),
+  };
+}
 
 export function normalizeCalendarFilters(filters: CalendarFilters) {
   return {
-    ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+    ...normalizeScopeFilters(filters),
     start_date: filters.start,
     end_date: filters.end,
   };
@@ -71,7 +104,7 @@ export function normalizeCalendarFilters(filters: CalendarFilters) {
 
 export function normalizeMediaFilters(filters: MediaFilters) {
   return {
-    ...(filters.journal_id ? { journal_id: filters.journal_id } : {}),
+    ...normalizeScopeFilters(filters),
     ...(filters.media_type ? { media_type: filters.media_type } : {}),
   };
 }
@@ -130,6 +163,14 @@ export const queryKeys = {
   importJob: (id: string) => ["import", id] as const,
   /** Recent import jobs — the "Recent imports" history table. */
   importJobs: ["import", "list"] as const,
+  /** The caller's Markdown Sync target — at most one per user. */
+  syncTargets: ["sync-targets"] as const,
+  /** A target's live status: itself, its current run (if any), and its last
+   *  run. Nested under the target id so a config change invalidates it. */
+  syncStatus: (targetId: string) =>
+    ["sync-targets", targetId, "status"] as const,
+  /** A target's recent runs — the Activity section's history table. */
+  syncRuns: (targetId: string) => ["sync-targets", targetId, "runs"] as const,
   tagSearch: (q: string) => ["tags", "search", q] as const,
   /** Aggregate tag analytics (Journiv Plus). */
   tagAnalytics: ["tags", "analytics"] as const,
@@ -170,6 +211,22 @@ export const queryKeys = {
   prompt: (id: string) => ["prompts", "item", id] as const,
   moments: (filters: MomentFilters) =>
     ["moments", normalizeMomentFilters(filters)] as const,
+  /** Atlas map points and places. Nested under `["moments"]` so the editor's
+   *  post-save `invalidateQueries(["moments"])` also refreshes a newly located
+   *  Moment on the map. `allAtlas` drops just the Atlas surface. */
+  atlasPoints: (filters: AtlasFilters) =>
+    ["moments", "atlas", "points", normalizeAtlasFilters(filters)] as const,
+  atlasPlaces: (filters: AtlasFilters) =>
+    ["moments", "atlas", "places", normalizeAtlasFilters(filters)] as const,
+  atlasPlaceDetail: (placeKey: string, filters: AtlasFilters) =>
+    [
+      "moments",
+      "atlas",
+      "place-detail",
+      placeKey,
+      normalizeAtlasFilters(filters),
+    ] as const,
+  allAtlas: ["moments", "atlas"] as const,
   momentCalendar: (filters: CalendarFilters) =>
     ["moment-calendar", normalizeCalendarFilters(filters)] as const,
   mediaLibrary: (filters: MediaFilters) =>
@@ -183,6 +240,11 @@ export const queryKeys = {
    */
   momentMedia: (id: string) => ["moment", id, "media"] as const,
   entry: (id: string) => ["entry", id] as const,
+  /** Unfinished entries on the server (docs/features/drafts.md). */
+  drafts: ["drafts"] as const,
+  /** Unfinished writing in this browser's IndexedDB. Scoped by user so one
+   *  account's writing is never served to another from the cache. */
+  localDrafts: (userId: string) => ["local-drafts", userId] as const,
   allMoments: ["moments"] as const,
   allMomentCalendars: ["moment-calendar"] as const,
   allMediaLibraries: ["media-library"] as const,

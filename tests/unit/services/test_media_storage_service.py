@@ -3,6 +3,7 @@ Unit tests for MediaStorageService reference counting and deduplication.
 """
 import uuid
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from sqlmodel import Session, create_engine
@@ -479,3 +480,93 @@ def test_store_media_rejects_path_traversal_in_extension(temp_media_root, test_d
                 media_type="images",
                 extension=malicious_ext
             )
+
+
+class _HookedUpload(BytesIO):
+    """An upload that runs `hook` after its temp folder is made, before its temp file is."""
+
+    def __init__(self, data: bytes, hook):
+        super().__init__(data)
+        self._hook = hook
+
+    def seek(self, *args):
+        self._hook()
+        return super().seek(*args)
+
+
+def _temp_files(media_root: Path) -> list[Path]:
+    return [path for path in (media_root / "_tmp").rglob("*") if path.is_file()]
+
+
+@pytest.mark.parametrize("other_is_duplicate", [False, True])
+def test_upload_survives_another_upload_finishing(temp_media_root, other_is_duplicate):
+    """An upload that finishes must not remove the temp folder another one is about to use."""
+    storage_service = MediaStorageService(temp_media_root)
+    user_id = str(uuid.uuid4())
+
+    def store(source):
+        return storage_service.store_media(
+            source=source, user_id=user_id, media_type="images", extension=".jpg"
+        )
+
+    if other_is_duplicate:
+        store(BytesIO(b"other"))
+
+    path, _, _ = store(_HookedUpload(b"mine", lambda: store(BytesIO(b"other"))))
+
+    assert (temp_media_root / path).read_bytes() == b"mine"
+    assert _temp_files(temp_media_root) == []
+
+
+def test_upload_survives_deletion_of_the_last_file(temp_media_root, monkeypatch):
+    """Deleting a user's only file must not remove the folder an upload is moving into."""
+    storage_service = MediaStorageService(temp_media_root)
+    user_id = str(uuid.uuid4())
+    old_path, old_checksum, _ = storage_service.store_media(
+        source=BytesIO(b"old"), user_id=user_id, media_type="images", extension=".jpg"
+    )
+    real_rename = Path.rename
+
+    def delete_then_rename(self, target):
+        storage_service.delete_media(old_path, old_checksum, user_id, force=True)
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", delete_then_rename)
+    path, _, _ = storage_service.store_media(
+        source=BytesIO(b"new"), user_id=user_id, media_type="images", extension=".jpg"
+    )
+
+    assert (temp_media_root / path).read_bytes() == b"new"
+    assert not (temp_media_root / old_path).exists()
+
+
+@pytest.mark.parametrize("failing_step", ["read", "mkdir", "rename"])
+def test_failed_upload_leaves_no_temp_file(temp_media_root, monkeypatch, failing_step):
+    """A failed upload raises IOError and removes its temp file."""
+    storage_service = MediaStorageService(temp_media_root)
+    user_id = str(uuid.uuid4())
+    source = BytesIO(b"data")
+
+    def fail(*args, **kwargs):
+        raise OSError("disk error")
+
+    if failing_step == "read":
+        source.read = fail  # type: ignore[method-assign]
+    elif failing_step == "rename":
+        monkeypatch.setattr(Path, "rename", fail)
+    else:
+        real_mkdir = Path.mkdir
+
+        def fail_for_final_folder(self, *args, **kwargs):
+            if self == temp_media_root / user_id / "images":
+                fail()
+            return real_mkdir(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "mkdir", fail_for_final_folder)
+
+    with pytest.raises(IOError, match="Failed to store media"):
+        storage_service.store_media(
+            source=source, user_id=user_id, media_type="images", extension=".jpg"
+        )
+
+    assert _temp_files(temp_media_root) == []

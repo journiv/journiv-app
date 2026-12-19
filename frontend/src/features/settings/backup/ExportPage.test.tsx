@@ -113,10 +113,203 @@ describe("Settings · Export", () => {
     await waitFor(() =>
       expect(api.createExport).toHaveBeenCalledWith({
         export_type: "journal",
+        export_format: "journiv",
         include_media: true,
         journal_ids: ["j1"],
       }),
     );
+  });
+
+  it("defaults to the Journiv archive format and posts the Markdown vault format when chosen", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    expect(
+      screen.getByRole("radio", { name: /Journiv archive/ }).ariaChecked,
+    ).toBe("true");
+
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "markdown_vault",
+        include_media: true,
+      }),
+    );
+  });
+
+  it("offers PDF and posts it, leaving out Moments without an entry unless asked", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    // Off by default, and only offered here because the scope is everything.
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "Include Moments without an entry",
+        }) as HTMLInputElement
+      ).ariaChecked,
+    ).toBe("false");
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "pdf",
+        include_media: true,
+      }),
+    );
+  });
+
+  it("posts include_entryless for an everything-scope PDF export when switched on", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    await user.click(
+      screen.getByRole("switch", { name: "Include Moments without an entry" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "pdf",
+        include_media: true,
+        include_entryless: true,
+      }),
+    );
+  });
+
+  it("hides the Moments-without-an-entry option when choosing journals, or for other formats", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.journals).mockResolvedValue([
+      journal({ id: "j1", title: "Work" }),
+    ]);
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    const entryless = () =>
+      screen.queryByRole("switch", {
+        name: "Include Moments without an entry",
+      });
+
+    renderPage(<ExportPage />);
+
+    expect(entryless()).toBeNull(); // Journiv archive
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    await user.click(screen.getByRole("switch", { name: /Include Moments/ }));
+    await user.click(screen.getByRole("radio", { name: /Choose journals/ }));
+    // Entry-less Moments belong to no journal, so a chosen-journals export
+    // can't include them — and a stale "on" must not be sent along.
+    expect(entryless()).toBeNull();
+    await user.click(await screen.findByRole("checkbox", { name: /Work/ }));
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "journal",
+        export_format: "pdf",
+        include_media: true,
+        journal_ids: ["j1"],
+      }),
+    );
+  });
+
+  it("names what a partial PDF export skipped and offers the file it did make", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "partial",
+        progress: 100,
+        export_format: "pdf",
+        warnings: [
+          "Skipped 'Huge': 1200 entries exceeds the 1000-entry PDF export limit",
+        ],
+        result_data: { journal_count: 1, entry_count: 40, pdf_count: 1 },
+      }),
+    );
+    vi.mocked(api.signExportUrl).mockResolvedValue({
+      signed_url: "https://example.test/download",
+      expires_at: 0,
+    });
+
+    renderPage(<ExportPage />);
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    expect(await screen.findByText(/some items were skipped/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Skipped 'Huge': 1200 entries exceeds the 1000-entry PDF export limit",
+      ),
+    ).toBeTruthy();
+    // One PDF was produced, so it is a bare .pdf, not an archive.
+    expect(
+      (
+        await screen.findByRole("button", { name: "Download PDF" })
+      ).getAttribute("href"),
+    ).toBe("https://example.test/download");
+  });
+
+  it("labels a multi-journal PDF export as a zip download", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "completed",
+        progress: 100,
+        export_format: "pdf",
+        result_data: { journal_count: 3, entry_count: 40, pdf_count: 3 },
+      }),
+    );
+    vi.mocked(api.signExportUrl).mockResolvedValue({
+      signed_url: "https://example.test/download",
+      expires_at: 0,
+    });
+
+    renderPage(<ExportPage />);
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Download PDFs (.zip)" }),
+    ).toBeTruthy();
+  });
+
+  it("explains a failed export from its recorded reason", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "failed",
+        export_format: "pdf",
+        errors: [
+          "Nothing was exported. 'Huge': 1200 entries exceeds the 1000-entry PDF export limit.",
+        ],
+      }),
+    );
+
+    renderPage(<ExportPage />);
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: "View details" }),
+    );
+
+    const details = await screen.findByRole("dialog", {
+      name: "Export details",
+    });
+    expect(within(details).getByText("Failed")).toBeTruthy();
+    expect(within(details).getByText(/1200 entries exceeds/)).toBeTruthy();
   });
 
   it("shows the result stats and a download action once the export completes", async () => {
@@ -151,6 +344,35 @@ describe("Settings · Export", () => {
       name: "Download archive",
     });
     expect(link.getAttribute("href")).toBe("https://example.test/download");
+  });
+
+  it("shows vault counts and lets the format change once a vault export completes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+    vi.mocked(api.exportStatus).mockResolvedValue(
+      job({
+        status: "completed",
+        progress: 100,
+        export_format: "markdown_vault",
+        result_data: { moment_count: 9, stub_count: 1, media_count: 2 },
+      }),
+    );
+    vi.mocked(api.signExportUrl).mockResolvedValue({
+      signed_url: "https://example.test/download",
+      expires_at: 0,
+    });
+
+    renderPage(<ExportPage />);
+    await user.click(
+      await screen.findByRole("radio", { name: /Markdown vault/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    expect(await screen.findByText("9 moments")).toBeTruthy();
+    expect(screen.getByText("1 linked note")).toBeTruthy();
+    const archive = screen.getByRole("radio", { name: /Journiv archive/ });
+    expect(archive.hasAttribute("disabled")).toBe(false);
+    expect(archive.getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("blocks a new export while one is still running", async () => {
@@ -254,9 +476,10 @@ describe("Settings · Export", () => {
             total_items: 9,
             completed_at: "2026-09-06T09:01:00Z",
             file_size: 7168,
+            export_format: "markdown_vault",
             result_data: {
-              journal_count: 5,
-              entry_count: 9,
+              moment_count: 9,
+              stub_count: 3,
               media_count: 4,
               missing_media_count: 1,
             },
@@ -273,13 +496,47 @@ describe("Settings · Export", () => {
       const details = await screen.findByRole("dialog", {
         name: "Export details",
       });
-      expect(within(details).getByText("5 journals")).toBeTruthy();
-      expect(within(details).getByText("9 entries")).toBeTruthy();
+      expect(within(details).getByText("9 moments")).toBeTruthy();
+      expect(within(details).getByText("3 linked notes")).toBeTruthy();
+      expect(within(details).getByText("Markdown vault")).toBeTruthy();
       expect(within(details).getByText("4 media files")).toBeTruthy();
       expect(within(details).getByText("1 media file missing")).toBeTruthy();
       expect(within(details).getByText("7 KB")).toBeTruthy();
     },
   );
+
+  it("lists a previous export's warnings and its PDF format in the details", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listExports).mockResolvedValue(
+      page([
+        job({
+          id: "e-pdf",
+          status: "partial",
+          export_format: "pdf",
+          file_size: 2048,
+          warnings: ["Skipped 'Huge': 1200 entries exceeds the limit"],
+          result_data: { journal_count: 1, entry_count: 3, pdf_count: 1 },
+        }),
+      ]),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "View export details" }),
+    );
+
+    const details = await screen.findByRole("dialog", {
+      name: "Export details",
+    });
+    expect(within(details).getByText("PDF")).toBeTruthy();
+    expect(within(details).getByText("Completed with warnings")).toBeTruthy();
+    expect(
+      within(details).getByText(
+        "Skipped 'Huge': 1200 entries exceeds the limit",
+      ),
+    ).toBeTruthy();
+  });
 
   it("loads an older page of export jobs", async () => {
     const user = userEvent.setup();

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { PromptResponse } from "../../api/generated/types.gen";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
@@ -13,6 +14,7 @@ import { PromptBrowser, type PromptBrowserTab } from "./PromptBrowser";
  * the heading, shows the banner, and links `prompt_id` on save.
  */
 export function PromptLibraryPage() {
+  const { t } = useLingui();
   const navigate = useNavigate({ from: "/library/prompts" });
   const { tab } = useSearch({ strict: false }) as { tab: PromptBrowserTab };
 
@@ -25,13 +27,13 @@ export function PromptLibraryPage() {
 
   return (
     <LibraryWorkspace
-      title="Prompts"
-      intro="A library of journaling prompts for when you want a place to start."
+      title={t`Prompts`}
+      intro={t`A library of journaling prompts for when you want a place to start.`}
     >
       <PromptBrowser
         variant="page"
-        selectActionLabel="Write"
-        dailyActionLabel="Write with this prompt"
+        selectActionLabel={t`Write`}
+        dailyActionLabel={t`Write with this prompt`}
         onSelectPrompt={openEditorWithPrompt}
         tab={tab}
         onTabChange={(next) => navigate({ search: { tab: next } })}

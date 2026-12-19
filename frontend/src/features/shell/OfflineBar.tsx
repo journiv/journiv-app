@@ -1,6 +1,7 @@
+import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { formatDistance } from "date-fns";
 import { useEffect, useState } from "react";
+import { formatRelativeTime } from "@/lib/datetime";
 
 const RELATIVE_TIME_REFRESH_MS = 60_000;
 
@@ -28,14 +29,22 @@ export function OfflineBar() {
       .map((query) => query.state.dataUpdatedAt),
   );
 
+  const lastSync = formatRelativeTime(mostRecentSync, now);
+
   return (
     <div className="jv-offline-bar" role="status">
       <span className="text-sm text-foreground">
-        You&rsquo;re offline. Showing cached content
-        {mostRecentSync > 0
-          ? ` from ${formatDistance(mostRecentSync, now, { addSuffix: true })}`
-          : ""}
-        . New entries and edits are unavailable until you&rsquo;re back online.
+        {mostRecentSync > 0 ? (
+          <Trans>
+            You’re offline. Showing cached content from {lastSync}. New entries
+            and edits are unavailable until you’re back online.
+          </Trans>
+        ) : (
+          <Trans>
+            You’re offline. Showing cached content. New entries and edits are
+            unavailable until you’re back online.
+          </Trans>
+        )}
       </span>
     </div>
   );

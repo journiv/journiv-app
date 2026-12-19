@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import {
@@ -14,31 +15,39 @@ import type { MediaLibraryItem } from "../../api/generated/types.gen";
 import { mediaLibraryQuery } from "../../api/query/options";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
+import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { StatusView } from "../../components/journiv/StatusView";
 import { cx } from "../../lib/cx";
-import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
+import {
+  isEntityScope,
+  ScopeClearLink,
+  scopeSearchFrom,
+  useMomentScope,
+} from "../timeline/momentScope";
 import { groupMediaByMonth } from "./mediaGroups";
 import "./media.css";
 
 const SKELETON_KEYS = Array.from({ length: 12 }, (_, i) => `sk-${i}`);
 
 export function MediaPane() {
+  const { t } = useLingui();
   const params = useParams({ strict: false }) as {
     journalId?: string;
     momentId?: string;
   };
-  const search = useSearch({ strict: false }) as { q?: string };
+  const search = useSearch({ strict: false }) as { q?: string } & Parameters<
+    typeof scopeSearchFrom
+  >[0];
   const shell = useShell();
-  const journals = useJournalLookup();
-  const scopeJournal = journals.get(params.journalId);
-  const data = useInfiniteQuery(
-    mediaLibraryQuery({ journal_id: params.journalId }),
-  );
+  // The same scope as the list beside it: a journal, or a person / tag /
+  // activity / mood / goal carried in the URL (docs/domain/moments.md).
+  const scope = useMomentScope();
+  const scopeSearch = scopeSearchFrom(search);
+  const data = useInfiniteQuery(mediaLibraryQuery(scope.filters));
   const scrollRef = usePaneScrollRestoration<HTMLDivElement>(
     "media",
     data.isLoading,
@@ -93,25 +102,25 @@ export function MediaPane() {
   }, [isFetching, loadedAt, failures, items, markBroken]);
 
   return (
-    <section className="jv-shell__list" aria-label="Media">
+    <section className="jv-shell__list" aria-label={t`Media`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={
-          <span className="jv-label jv-truncate">
-            {scopeJournal?.title ?? "All journals"}
-          </span>
-        }
+        title={<span className="jv-label jv-truncate">{scope.title}</span>}
       />
 
       <header className="jv-list-header">
+        {isEntityScope(scope) && <ScopeClearLink view="media" />}
         <div className="jv-list-header__row">
           <h1 className="jv-display jv-list-header__title">
-            <span className="jv-truncate">Media</span>
+            {isEntityScope(scope) && scope.glyph}
+            <span className="jv-truncate">
+              {isEntityScope(scope) ? scope.title : t`Media`}
+            </span>
           </h1>
           <ListViewSwitch className="jv-list-header__switch" />
         </div>
@@ -125,11 +134,11 @@ export function MediaPane() {
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="Media could not be loaded"
-            description="Check your connection and try again."
+            title={t`Media could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => data.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -138,11 +147,13 @@ export function MediaPane() {
         {!data.isLoading && !data.isError && !items.length && (
           <StatusView
             icon={<Images size={20} />}
-            title="No photos yet"
+            title={t`No photos yet`}
             description={
               params.journalId
-                ? "Photos and videos added to this journal's entries will appear here."
-                : "Photos and videos you add to entries will appear here."
+                ? t`Photos and videos added to this journal's entries will appear here.`
+                : isEntityScope(scope)
+                  ? t`Photos and videos added to ${scope.title} moments will appear here.`
+                  : t`Photos and videos you add to entries will appear here.`
             }
           />
         )}
@@ -158,6 +169,7 @@ export function MediaPane() {
                   journalId={params.journalId}
                   selected={item.moment_id === params.momentId}
                   q={search.q ?? ""}
+                  scopeSearch={scopeSearch}
                   broken={broken[item.id] === item.signed_thumbnail_url}
                   onThumbError={onThumbError}
                 />
@@ -173,7 +185,7 @@ export function MediaPane() {
               onClick={() => data.fetchNextPage()}
               disabled={data.isFetchingNextPage}
             >
-              {data.isFetchingNextPage ? "Loading…" : "Load more"}
+              {data.isFetchingNextPage ? t`Loading…` : t`Load more`}
             </Button>
           </div>
         )}
@@ -187,6 +199,7 @@ function MediaTile({
   journalId,
   selected,
   q,
+  scopeSearch,
   broken,
   onThumbError,
 }: {
@@ -194,28 +207,30 @@ function MediaTile({
   journalId?: string;
   selected: boolean;
   q: string;
+  scopeSearch: Record<string, string>;
   broken: boolean;
   onThumbError: (id: string, src: string) => void;
 }) {
+  const { t } = useLingui();
   const className = cx("jv-media-tile", selected && "is-selected");
   const linkProps = journalId
     ? {
         to: "/journals/$journalId/$momentId" as const,
         params: { journalId, momentId: item.moment_id },
-        search: { q, view: "media" as const },
+        search: { q, ...scopeSearch, view: "media" as const },
       }
     : {
         to: "/timeline/$momentId" as const,
         params: { momentId: item.moment_id },
-        search: { q, view: "media" as const },
+        search: { q, ...scopeSearch, view: "media" as const },
       };
 
   const label =
     item.media_type === "video"
-      ? "Video"
+      ? t`Video`
       : item.media_type === "audio"
-        ? "Audio clip"
-        : item.alt_text || "Photo";
+        ? t`Audio clip`
+        : item.alt_text || t`Photo`;
 
   let inner: React.ReactNode;
   if (item.media_type === "audio") {
@@ -266,11 +281,12 @@ function MediaTile({
 }
 
 function MediaGridSkeleton() {
+  const { t } = useLingui();
   return (
     <div
       className="jv-media-grid__group"
       role="status"
-      aria-label="Loading media"
+      aria-label={t`Loading media`}
     >
       <div className="jv-media-grid__month">
         <Skeleton height="0.8rem" width="7rem" />

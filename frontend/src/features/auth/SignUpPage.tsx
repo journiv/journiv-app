@@ -1,5 +1,8 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { sessionStore, userIdFromAuthResponse } from "../../api/auth/session";
 import { api } from "../../api/client/api";
@@ -25,18 +28,26 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function signUpErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError))
-    return "We couldn’t create your account. Try again.";
+    return i18n._(msg`We couldn’t create your account. Try again.`);
   if (error.status === 400)
-    return "We couldn’t create that account. Check your details or sign in if you already have one.";
+    return i18n._(
+      msg`We couldn’t create that account. Check your details or sign in if you already have one.`,
+    );
   if (error.status === 403)
-    return "Account creation isn’t available on this Journiv instance.";
-  if (error.status === 422) return "Check your account details and try again.";
+    return i18n._(
+      msg`Account creation isn’t available on this Journiv instance.`,
+    );
+  if (error.status === 422)
+    return i18n._(msg`Check your account details and try again.`);
   if (error.status === 429)
-    return "Too many account creation attempts. Wait a moment and try again.";
-  return "We couldn’t create your account. Try again.";
+    return i18n._(
+      msg`Too many account creation attempts. Wait a moment and try again.`,
+    );
+  return i18n._(msg`We couldn’t create your account. Try again.`);
 }
 
 export function SignUpPage() {
+  const { t } = useLingui();
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
@@ -61,15 +72,15 @@ export function SignUpPage() {
 
   const trimmedName = name.trim();
   const trimmedEmail = email.trim().toLowerCase();
-  const nameError = trimmedName ? "" : "Enter your name.";
+  const nameError = trimmedName ? "" : t`Enter your name.`;
   const emailError = EMAIL_PATTERN.test(trimmedEmail)
     ? ""
-    : "Enter a valid email address.";
-  const passwordError = password ? "" : "Enter a password.";
+    : t`Enter a valid email address.`;
+  const passwordError = password ? "" : t`Enter a password.`;
   const confirmError = !confirm
-    ? "Confirm your password."
+    ? t`Confirm your password.`
     : confirm !== password
-      ? "The passwords don’t match."
+      ? t`The passwords don’t match.`
       : "";
   const invalid = Boolean(
     nameError || emailError || passwordError || confirmError,
@@ -121,12 +132,12 @@ export function SignUpPage() {
   if (instanceConfig.isLoading) {
     return (
       <AuthCard
-        heading="Checking sign up"
+        heading={t`Checking sign up`}
         busy
         lede={
           <p className="jv-auth__lede jv-auth__status" role="status">
             <Spinner aria-hidden />
-            Checking whether this instance accepts new accounts…
+            <Trans>Checking whether this instance accepts new accounts…</Trans>
           </p>
         }
       />
@@ -136,17 +147,19 @@ export function SignUpPage() {
   if (!instanceConfig.data) {
     return (
       <AuthCard
-        heading="Sign up unavailable"
-        lede="Journiv couldn’t check whether this instance accepts new accounts."
+        heading={t`Sign up unavailable`}
+        lede={t`Journiv couldn’t check whether this instance accepts new accounts.`}
       >
         <Button variant="default" onClick={() => void instanceConfig.refetch()}>
-          Try again
+          <Trans>Try again</Trans>
         </Button>
         <p className="jv-auth__alternate jv-caption">
-          Already have an account?{" "}
-          <Link to="/login" search={{ returnTo }}>
-            Sign in
-          </Link>
+          <Trans>
+            Already have an account?{" "}
+            <Link to="/login" search={{ returnTo }}>
+              Sign in
+            </Link>
+          </Trans>
         </p>
       </AuthCard>
     );
@@ -155,8 +168,8 @@ export function SignUpPage() {
   if (instanceConfig.data.oidc_only) {
     return (
       <AuthCard
-        heading="Create or access your account"
-        lede="This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
+        heading={t`Create or access your account`}
+        lede={t`This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account.`}
       >
         <OidcAction returnTo={returnTo} primary />
       </AuthCard>
@@ -167,30 +180,32 @@ export function SignUpPage() {
     if (instanceConfig.data.oidc_enabled) {
       return (
         <AuthCard
-          heading="Password sign up is disabled"
-          lede="You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
+          heading={t`Password sign up is disabled`}
+          lede={t`You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider.`}
         >
           <OidcAction returnTo={returnTo} primary />
           <p className="jv-auth__alternate jv-caption">
-            Already have an account?{" "}
-            <Link to="/login" search={{ returnTo }}>
-              Return to sign in
-            </Link>
+            <Trans>
+              Already have an account?{" "}
+              <Link to="/login" search={{ returnTo }}>
+                Return to sign in
+              </Link>
+            </Trans>
           </p>
         </AuthCard>
       );
     }
     return (
       <AuthCard
-        heading="Sign up is disabled"
-        lede="This Journiv instance is not accepting new accounts. An administrator can enable sign up in the server configuration and restart Journiv."
+        heading={t`Sign up is disabled`}
+        lede={t`This Journiv instance is not accepting new accounts. An administrator can enable sign up in the server configuration and restart Journiv.`}
       >
         <Link
           className={buttonVariants({ variant: "default" })}
           to="/login"
           search={{ returnTo }}
         >
-          Return to sign in
+          <Trans>Return to sign in</Trans>
         </Link>
       </AuthCard>
     );
@@ -199,15 +214,15 @@ export function SignUpPage() {
   if (accountCreated) {
     return (
       <AuthCard
-        heading="Account created"
-        lede="Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
+        heading={t`Account created`}
+        lede={t`Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal.`}
       >
         <Link
           className={buttonVariants({ variant: "default" })}
           to="/login"
           search={{ returnTo }}
         >
-          Sign in
+          <Trans>Sign in</Trans>
         </Link>
       </AuthCard>
     );
@@ -215,13 +230,15 @@ export function SignUpPage() {
 
   return (
     <AuthCard
-      heading="Create your account"
-      lede="A private place for the moments you want to remember."
+      heading={t`Create your account`}
+      lede={t`A private place for the moments you want to remember.`}
     >
       <form className="jv-auth__form" noValidate onSubmit={submit}>
         <FieldGroup className="jv-auth__fields">
           <Field data-invalid={touched && Boolean(nameError)}>
-            <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+            <FieldLabel htmlFor={nameId}>
+              <Trans>Name</Trans>
+            </FieldLabel>
             <Input
               id={nameId}
               name="name"
@@ -240,7 +257,9 @@ export function SignUpPage() {
           </Field>
 
           <Field data-invalid={touched && Boolean(emailError)}>
-            <FieldLabel htmlFor={emailId}>Email</FieldLabel>
+            <FieldLabel htmlFor={emailId}>
+              <Trans>Email</Trans>
+            </FieldLabel>
             <Input
               id={emailId}
               name="email"
@@ -262,7 +281,9 @@ export function SignUpPage() {
           </Field>
 
           <Field data-invalid={touched && Boolean(passwordError)}>
-            <FieldLabel htmlFor={passwordId}>Password</FieldLabel>
+            <FieldLabel htmlFor={passwordId}>
+              <Trans>Password</Trans>
+            </FieldLabel>
             <Input
               id={passwordId}
               name="password"
@@ -278,7 +299,7 @@ export function SignUpPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
             <FieldDescription id={`${passwordId}-description`}>
-              Use a unique password you don’t use elsewhere.
+              <Trans>Use a unique password you don’t use elsewhere.</Trans>
             </FieldDescription>
             {touched && passwordError && (
               <FieldError id={`${passwordId}-error`}>
@@ -288,7 +309,9 @@ export function SignUpPage() {
           </Field>
 
           <Field data-invalid={touched && Boolean(confirmError)}>
-            <FieldLabel htmlFor={confirmId}>Confirm password</FieldLabel>
+            <FieldLabel htmlFor={confirmId}>
+              <Trans>Confirm password</Trans>
+            </FieldLabel>
             <Input
               id={confirmId}
               name="confirm-password"
@@ -315,7 +338,7 @@ export function SignUpPage() {
 
         <Button type="submit" variant="default" disabled={pending}>
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
-          {pending ? "Creating account…" : "Create account"}
+          {pending ? t`Creating account…` : t`Create account`}
         </Button>
       </form>
 
@@ -323,7 +346,9 @@ export function SignUpPage() {
         <>
           <div className="jv-auth__divider">
             <Separator aria-hidden="true" />
-            <span className="jv-caption">or</span>
+            <span className="jv-caption">
+              <Trans>or</Trans>
+            </span>
             <Separator aria-hidden="true" />
           </div>
           <OidcAction returnTo={returnTo} />
@@ -331,10 +356,12 @@ export function SignUpPage() {
       )}
 
       <p className="jv-auth__alternate jv-caption">
-        Already have an account?{" "}
-        <Link to="/login" search={{ returnTo }}>
-          Sign in
-        </Link>
+        <Trans>
+          Already have an account?{" "}
+          <Link to="/login" search={{ returnTo }}>
+            Sign in
+          </Link>
+        </Trans>
       </p>
     </AuthCard>
   );

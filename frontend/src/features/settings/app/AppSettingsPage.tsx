@@ -1,4 +1,6 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
+import { sessionStore } from "../../../api/auth/session";
 import {
   isOfflineReadingEnabled,
   purgeOfflineCache,
@@ -11,10 +13,10 @@ import {
   promptInstall,
   subscribeToInstallPrompt,
 } from "../../../app/pwa/installPrompt";
-import { sessionStore } from "../../../api/auth/session";
 import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
+import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 function useInstallAvailability() {
@@ -31,18 +33,6 @@ function useInstallAvailability() {
   );
 
   return { standalone, canPrompt };
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-  return `${value.toFixed(1)} ${units[unitIndex]}`;
 }
 
 function useStorageEstimate() {
@@ -85,6 +75,7 @@ function useStorageEstimate() {
  * product character) -- this page is the only place it appears.
  */
 export function AppSettingsPage() {
+  const { t } = useLingui();
   const { standalone, canPrompt } = useInstallAvailability();
   const [prompting, setPrompting] = useState(false);
   const [readingEnabled, setReadingEnabled] = useState(isOfflineReadingEnabled);
@@ -116,7 +107,9 @@ export function AppSettingsPage() {
     } catch {
       setReadingEnabled(previous);
       setStorageError(
-        `Offline reading couldn’t be ${checked ? "enabled" : "disabled"}. Check that this browser allows site storage, then try again.`,
+        checked
+          ? t`Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again.`
+          : t`Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setUpdatingReading(false);
@@ -131,7 +124,7 @@ export function AppSettingsPage() {
       setClearOpen(false);
     } catch {
       setStorageError(
-        "Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.",
+        t`Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setClearing(false);
@@ -139,41 +132,45 @@ export function AppSettingsPage() {
   }
 
   const installDescription = standalone
-    ? "Journiv is installed on this device."
+    ? t`Journiv is installed on this device.`
     : ios
       ? secureContext
-        ? "On iPhone or iPad: tap Share, then Add to Home Screen."
-        : "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
+        ? t`On iPhone or iPad: tap Share, then Add to Home Screen.`
+        : t`On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut.`
       : canPrompt
-        ? "Add Journiv to this device's home screen or app list for a faster launch and no browser chrome."
+        ? t`Add Journiv to this device's home screen or app list for a faster launch and no browser chrome.`
         : secureContext
-          ? "This browser doesn't currently offer installing Journiv."
-          : "Installing needs a secure (HTTPS) connection to this Journiv instance.";
+          ? t`This browser doesn't currently offer installing Journiv.`
+          : t`Installing needs a secure (HTTPS) connection to this Journiv instance.`;
 
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Install & offline"
-        intro="Add Journiv to this device for a faster launch, its own icon, and no browser chrome."
+        title={t`Install & offline`}
+        intro={t`Add Journiv to this device for a faster launch, its own icon, and no browser chrome.`}
       >
-        <SettingsRow label="Install" description={installDescription}>
+        <SettingsRow label={t`Install`} description={installDescription}>
           {!standalone && !ios && canPrompt ? (
             <Button
               variant="default"
               disabled={prompting}
               onClick={() => void install()}
             >
-              Install Journiv
+              <Trans>Install Journiv</Trans>
             </Button>
           ) : null}
         </SettingsRow>
       </SettingsSection>
 
       <SettingsSection
-        title="Offline reading"
-        intro="Recently viewed entries are kept on this device so you can read them without a connection. Turning this off erases them."
+        title={t`Offline reading`}
+        intro={t`Recently viewed entries are kept on this device so you can read them without a connection. Turning this off erases them.`}
       >
-        <SettingsRow label="Offline reading" htmlFor="offline-reading" inline>
+        <SettingsRow
+          label={t`Offline reading`}
+          htmlFor="offline-reading"
+          inline
+        >
           <Switch
             id="offline-reading"
             checked={readingEnabled}
@@ -182,10 +179,10 @@ export function AppSettingsPage() {
           />
         </SettingsRow>
         <SettingsRow
-          label="Storage used"
+          label={t`Storage used`}
           description={
             usageBytes === null
-              ? "This browser doesn't report storage usage."
+              ? t`This browser doesn't report storage usage.`
               : formatBytes(usageBytes)
           }
         >
@@ -194,7 +191,7 @@ export function AppSettingsPage() {
             disabled={!readingEnabled}
             onClick={() => setClearOpen(true)}
           >
-            Clear offline data
+            <Trans>Clear offline data</Trans>
           </Button>
         </SettingsRow>
       </SettingsSection>
@@ -208,9 +205,9 @@ export function AppSettingsPage() {
       <AppConfirmDialog
         open={clearOpen}
         onOpenChange={setClearOpen}
-        title="Clear offline data?"
-        description="Removes every entry cached on this device for offline reading. This does not affect your journal on the server."
-        confirmLabel="Clear"
+        title={t`Clear offline data?`}
+        description={t`Removes every entry cached on this device for offline reading. This does not affect your journal on the server.`}
+        confirmLabel={t`Clear`}
         destructive
         pending={clearing}
         onConfirm={clearOfflineData}

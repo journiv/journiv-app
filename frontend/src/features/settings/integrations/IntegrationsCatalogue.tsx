@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Info } from "lucide-react";
@@ -5,10 +6,10 @@ import {
   instanceConfigQuery,
   integrationStatusQuery,
 } from "../../../api/query/options";
+import { LibraryRow } from "../../../components/journiv/LibraryRow";
+import { StatusView } from "../../../components/journiv/StatusView";
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
-import { StatusView } from "../../../components/journiv/StatusView";
-import { LibraryRow } from "../../../components/journiv/LibraryRow";
 import { SettingsSection } from "../SettingsSection";
 import { IntegrationStatusPill } from "./IntegrationStatusPill";
 import { INTEGRATION_DETAIL_ROUTE, INTEGRATION_PROVIDERS } from "./providers";
@@ -24,6 +25,7 @@ import "./integrations.css";
  * `providers.ts`. Only Immich is real, so the one status query is enough.
  */
 export function IntegrationsCatalogue() {
+  const { t } = useLingui();
   const [config, status] = useQueries({
     queries: [instanceConfigQuery(), integrationStatusQuery()],
   });
@@ -33,11 +35,11 @@ export function IntegrationsCatalogue() {
   if (config.isError)
     return (
       <StatusView
-        title="Integrations couldn’t be loaded"
-        description="Instance capabilities are unavailable."
+        title={t`Integrations couldn’t be loaded`}
+        description={t`Instance capabilities are unavailable.`}
         action={
           <Button variant="secondary" onClick={() => config.refetch()}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -48,8 +50,8 @@ export function IntegrationsCatalogue() {
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Integrations"
-        intro="Connect Journiv to services you already run. Photos and videos you attach from a connected provider are handled by its import mode."
+        title={t`Integrations`}
+        intro={t`Connect Journiv to services you already run. Photos and videos you attach from a connected provider are handled by its import mode.`}
       >
         <ul className="jv-integrations-list">
           {INTEGRATION_PROVIDERS.map((provider) => {
@@ -69,7 +71,9 @@ export function IntegrationsCatalogue() {
                 }
                 title={provider.name}
                 meta={
-                  configured ? provider.blurb : "Not enabled on this instance."
+                  configured
+                    ? t(provider.blurb)
+                    : t`Not enabled on this instance.`
                 }
                 rowLink={
                   configured ? (
@@ -93,8 +97,8 @@ export function IntegrationsCatalogue() {
                       href={provider.docsUrl}
                       target="_blank"
                       rel="noreferrer noopener"
-                      aria-label={`${provider.name} setup guide`}
-                      title={`${provider.name} setup guide`}
+                      aria-label={t`${provider.name} setup guide`}
+                      title={t`${provider.name} setup guide`}
                       onClick={(event) => event.stopPropagation()}
                     >
                       <Info aria-hidden="true" size={15} />
@@ -107,8 +111,8 @@ export function IntegrationsCatalogue() {
 
           <LibraryRow
             className="jv-integrations-row jv-integrations-row--soon"
-            title="More integrations"
-            meta="Additional providers are on the way."
+            title={t`More integrations`}
+            meta={t`Additional providers are on the way.`}
           />
         </ul>
       </SettingsSection>

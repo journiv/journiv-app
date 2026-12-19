@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { MOOD_CATEGORY_ORDER, moodCategoryMeta } from "../moodCategories";
 
 /**
@@ -9,16 +10,21 @@ export function MoodDistributionBars({
 }: {
   distribution: Record<string, number>;
 }) {
+  const { t } = useLingui();
   const rows = MOOD_CATEGORY_ORDER.filter(
     (category) => (distribution[category] ?? 0) > 0,
   );
 
   if (rows.length === 0) {
-    return <p className="jv-caption">No mood logs in this period yet.</p>;
+    return (
+      <p className="jv-caption">
+        <Trans>No mood logs in this period yet.</Trans>
+      </p>
+    );
   }
 
   return (
-    <ul className="jv-insights__bars" aria-label="Mood distribution">
+    <ul className="jv-insights__bars" aria-label={t`Mood distribution`}>
       {rows.map((category) => {
         const meta = moodCategoryMeta(category);
         const pct = Math.round(distribution[category] ?? 0);

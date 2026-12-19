@@ -194,7 +194,13 @@ export const draftRepository = {
 
   write: (record: EditorDraftV1) =>
     withDb("Local draft could not be saved", async (db) => {
-      await db.put(DRAFT_STORE, record);
+      const tx = db.transaction(DRAFT_STORE, "readwrite");
+      const put = tx.store.put(record);
+      // Left alone, a transaction commits only once the page has handled the
+      // request's success event. A page that is closing never does, and the
+      // browser then drops the write. Asking now lets it land regardless.
+      tx.commit();
+      await Promise.all([put, tx.done]);
     }),
 
   delete: (key: string) =>

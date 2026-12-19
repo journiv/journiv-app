@@ -1,3 +1,5 @@
+import { formatLocale } from "../../app/i18n/i18n";
+
 /**
  * Pure month-grid maths for the calendar. All dates are handled as `YYYY-MM-DD`
  * strings at UTC noon so daylight-saving shifts can never move a cell to the
@@ -38,19 +40,26 @@ export function shiftMonth(month: string, delta: number): string {
 
 /** "August 2026" for a `YYYY-MM` key. */
 export function monthLabel(month: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   }).format(noon(`${month}-01`));
 }
 
-/** Long month names in the active locale, index 0 = January. */
-export const MONTH_NAMES: string[] = Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat(undefined, { month: "long", timeZone: "UTC" }).format(
-    noon(`2021-${String(i + 1).padStart(2, "0")}-01`),
-  ),
-);
+/**
+ * Long month names in the active locale, index 0 = January. A function, not a
+ * constant, so the names follow a language switch.
+ */
+export function monthNames(): string[] {
+  const format = new Intl.DateTimeFormat(formatLocale(), {
+    month: "long",
+    timeZone: "UTC",
+  });
+  return Array.from({ length: 12 }, (_, i) =>
+    format.format(noon(`2021-${String(i + 1).padStart(2, "0")}-01`)),
+  );
+}
 
 /** `{ year, monthIndex }` (0-based month) for a `YYYY-MM` key. */
 export function monthParts(month: string): {
@@ -109,11 +118,24 @@ export function gridRange(month: string): { start: string; end: string } {
   return { start: cells[0].iso, end: cells[cells.length - 1].iso };
 }
 
-export const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/**
+ * Short weekday names for the grid's columns, Sunday first like the grid, in
+ * the interface language ("Sun", "So.").
+ */
+export function weekdayLabels(): string[] {
+  const format = new Intl.DateTimeFormat(formatLocale(), {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  // 2026-08-02 is a Sunday.
+  return Array.from({ length: 7 }, (_, index) =>
+    format.format(new Date(Date.UTC(2026, 7, 2 + index, 12))),
+  );
+}
 
 /** "Friday, 8 August 2026" for a `YYYY-MM-DD` day. */
 export function formatDayHeading(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",

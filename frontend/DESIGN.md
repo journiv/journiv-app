@@ -188,6 +188,10 @@ Suspense fallback owns **geometry** — the pane element, its grid placement,
 its surface and its bar. The feature owns its **data** skeleton. A route
 fallback must not reproduce a feature's skeleton markup.
 
+A skeleton waits `--delay-skeleton` before it shows (journiv.css): data that
+arrives within a few frames replaces nothing, so a fast page change never
+flashes a skeleton. Keep that delay on any new loading placeholder.
+
 A centred spinner remains correct for a genuinely indeterminate in-place wait
 (a running job, a media transcode), never for arriving at a screen.
 
@@ -198,6 +202,13 @@ refined (a search term narrowing within one scope); it is wrong when the
 subject itself changed (All moments -> a person, journal A -> journal B). A
 skeleton during a genuine subject change is the honest answer.
 
+**Background activity is its own state, not `loading` or `error`.** A process
+that runs on its own and reports progress, such as Markdown Sync, reads as
+neutral or ok with a count (a `StatusPill` or a caption like "Syncing · 12
+queued"), because the screen stays usable while it runs. A run that failed and
+was followed by a good one is history in a recent-runs table, not a pane-level
+`StatusView`; `StatusView` is for a current error the viewer cannot get past.
+
 Selection is never colour-only. Secondary row overflow actions may be hidden
 only on fine hover pointers, must remain in the accessibility tree and tab
 order, reveal on focus, stay visible while open, and have another route to the
@@ -207,6 +218,13 @@ Use explicit Base Vega button variants. There is exactly one surface-primary
 default or brand action. Brand is reserved for the sidebar New entry action;
 destructive is serious and tinted rather than another primary. Cancel and Done
 must not look identical.
+
+**An expensive-but-safe action is not destructive.** An action that destroys
+nothing but is costly to run, such as Rebuild vault rewriting every note, is
+`outline`, never `destructive`. The weight goes in the confirmation's text,
+which states the cost plainly, not in a red button for an action that cannot
+lose data. `AppConfirmDialog` still applies; only the trigger's variant and the
+description differ from a delete.
 
 A standalone secondary action that sits beneath a field or a block of body text
 (not one of several buttons in a footer) takes `outline` or `secondary`, never
@@ -232,10 +250,14 @@ segmented controls grow their own target only on coarse pointers so hit areas
 do not overlap.
 
 Use the existing fast transition token for product hover and selected state.
-A pane, page, or workspace root additionally gets one settled fade-and-lift on
-arrival using `--duration-enter`, applied once at that root — never per card,
-row, skeleton, or nested pane. Registry dialogs and drawers retain upstream
-entry motion. Honour reduced motion globally; do not add decorative
+Arriving on another screen cross-fades from the old screen to the new one over
+`--duration-enter` (the View Transitions API, `app/router/pageTransition.ts`).
+Only a change of screen animates — a new path, list mode or Map tab — never a
+refinement of the same screen (a filter, a search term, the map camera, an
+open reading panel), and never Back or Forward. Never fade a pane in from nothing: the screen must not be
+blank, even for a frame, between two screens. Do not animate cards, rows,
+skeletons or nested panes on arrival. Registry dialogs and drawers retain
+upstream entry motion. Honour reduced motion globally; do not add decorative
 animation.
 
 - Every control has visible focus.
@@ -331,8 +353,19 @@ muted foreground and brand focus ring; the one brand button variant;
 NativeSelect; IconButton's accessible target; coarse-pointer view-switch
 growth; visually hidden native radios where a swatch or icon is the value;
 selection as surface plus rail plus aria-current; documented Journiv extra
-roles; and non-themeable radius. Any new divergence needs a concrete product
-reason and belongs here, not as a feature-local visual fork.
+roles; non-themeable radius; and the Atlas map canvas. Any new divergence needs
+a concrete product reason and belongs here, not as a feature-local visual fork.
+
+The **Atlas map canvas** (MapLibre GL, at `/atlas`) is not a Base Vega
+primitive, because no primitive draws a pannable clustered basemap. The rules
+that ship with it: every control over the map is still a Base Vega
+`IconButton` / `Button` / `ButtonGroup` / `NativeSelect`, except MapLibre's own
+zoom and attribution controls, which `atlas.css` conforms to tokens; the
+basemap's colours belong to the provider's style, with a fixed dark palette when
+no dark style is configured; markers follow the states table
+(resting carries border, fill and shadow; selection is accent plus rail plus
+`aria-current`); and brand blue never colours a marker. Atlas owns the feature
+contract ([docs/features/atlas.md](docs/features/atlas.md)).
 
 ## Data visualization
 
@@ -348,7 +381,9 @@ SVG marks in the Library workspace
 ([src/features/library/tagCharts.tsx](src/features/library/tagCharts.tsx))
 remain valid for a one- or two-mark aside where a full chart would be
 overweight. Insights owns the feature contract for the analytics surface
-([docs/features/insights.md](docs/features/insights.md)).
+([docs/features/insights.md](docs/features/insights.md)). The Atlas map is a
+spatial view, not a chart — its canvas is covered above under allowed
+divergences ([docs/features/atlas.md](docs/features/atlas.md)).
 
 ## Verification
 

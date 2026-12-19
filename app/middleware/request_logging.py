@@ -19,6 +19,8 @@ request_path_ctx: ContextVar[str] = ContextVar('request_path', default='unknown'
 
 # Default status code when response is not captured
 DEFAULT_STATUS_CODE = 500
+# Logged when the client disconnects before a response starts
+CLIENT_CLOSED_REQUEST = 499
 
 
 def _sanitize_response_body(response_body: str) -> str:
@@ -164,9 +166,11 @@ class RequestLoggingMiddleware:
                 # Determine final status code
                 if response_captured:
                     status_code = response_captured.get("status_code", DEFAULT_STATUS_CODE)
-                else:
-                    # No response was captured, likely due to an exception
+                elif error_occurred:
                     status_code = DEFAULT_STATUS_CODE
+                else:
+                    # The app stopped without an error because the client left
+                    status_code = CLIENT_CLOSED_REQUEST
 
                 # Structured logging for request completion
                 log_extra = {
@@ -184,7 +188,10 @@ class RequestLoggingMiddleware:
                     logger.error("Request completed with error", extra=log_extra)
                 else:
                     # Log at different levels based on status code
-                    if status_code >= 500:
+                    if response_captured is None:
+                        if self.log_http_requests:
+                            logger.info("Client disconnected before the response", extra=log_extra)
+                    elif status_code >= 500:
                         logger.error("Request completed with server error", extra=log_extra)
                     elif status_code >= 400:
                         # Include response body for 4xx errors to help with debugging

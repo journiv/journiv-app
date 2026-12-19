@@ -27,6 +27,12 @@ class InstanceConfigResponse(BaseModel):
     allowed_file_extensions: Optional[List[str]] = None
     disable_signup: bool
     immich_base_url: Optional[str] = None
+    # Never the path itself — only whether the admin has mounted a sync root.
+    markdown_sync_available: bool = False
     oidc_enabled: bool  # Whether OIDC authentication is available
     oidc_only: bool  # Whether OIDC is the only allowed authentication method
     plus: PlusCapability
+    # MapLibre style URL the Atlas frontend loads directly from the map provider
+    # (light, and an optional dark variant). Configurable for self-hosted tiles.
+    map_style_url: str
+    map_style_url_dark: Optional[str] = None

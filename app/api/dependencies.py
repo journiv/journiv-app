@@ -10,7 +10,7 @@ from typing import Annotated, Any, Dict, Optional, cast
 from fastapi import Cookie, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security.utils import get_authorization_scheme_param
-from jose import ExpiredSignatureError, JWTError
+from jwt import ExpiredSignatureError, PyJWTError
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -100,7 +100,7 @@ async def get_current_user(
     except ExpiredSignatureError:
         logger.info("Expired token presented", extra={"user_id": locals().get('user_id')})
         raise credentials_exception from None
-    except JWTError as e:
+    except PyJWTError as e:
         logger.warning("JWT error during token validation", extra={"error": str(e)})
         raise credentials_exception from None
     except Exception as e:
