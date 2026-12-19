@@ -3,7 +3,11 @@
 #
 # Usage:
 #   mise run dev            # start this worktree's stack on a free port and seed it
-#   docker compose -f docker-compose.dev.yml up -d
+#   mkdir -p data/sync && docker compose -f docker-compose.dev.yml up -d
+#
+# Create data/sync yourself before a plain `docker compose up`, as `mise run dev`
+# does: otherwise Docker creates it owned by root on Linux, and Markdown Sync
+# can't write there.
 #
 # Container names come from the compose project, so each worktree can run its
 # own stack. `mise run dev` saves COMPOSE_PROJECT_NAME, APP_PORT (and
