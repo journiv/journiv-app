@@ -374,7 +374,8 @@ does not warn about a recording, because there is none.
   Cancel says what happens to an unfinished voice note: on a new entry it is
   discarded (its draft key is never seen again, so nothing staged under it could
   be recovered); on an existing entry it stays on this device and is offered
-  again the next time that entry is edited.
+  again the next time that entry is edited. A draft reopened from Drafts counts
+  as an existing entry here.
 
 **The anchor.** When recording *starts* — before anything can steal focus — the
 caret index and 32 characters of text on each side (`getSelectionIndex`,
@@ -503,20 +504,39 @@ Server and local drafts solve different problems:
 | visible across devices as draft identity | device-local |
 | finalized by Done or session Cancel | retired on save or explicit discard |
 
+[Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
+from there is not owned by the session: Done publishes it, and Cancel drops only
+the new edits and returns to the list. For a local copy that means writing back
+the record the editor opened with. `fromDrafts` in the URL is what tells this
+apart from a new entry recovered after a reload, which Cancel still discards.
+If writing it back fails, the editor stays open with a retry and goes on keeping
+edits; nothing else is discarded first.
+
 Server drafts do not autosave prose. Local drafts store durable media ids only,
 never signed URLs, object URLs, or base64. Draft canonicalization is the sole
 translation layer that knows media signing.
 
+The debounce bounds what a crash or a killed page can lose. Navigating
+away, the session ending, and hiding or closing the page all write pending edits
+at once. The editor does this from a layout cleanup, the last moment its document
+can be read, and the write commits explicitly, because a closing page never sees
+an ordinary transaction finish. Only edits not yet stored are written on leaving,
+and nothing is written after Cancel, not even the edits Cancel makes when it
+removes unfinished uploads.
+
 Recovered drafts continue the same session. Never allow a recovered local draft
 to claim or cancel an existing saved Moment. Verify its recorded Moment before
 using it; only a definite 404 means it is gone. Leaving keeps the local draft;
-Cancel discards it. A retired record stays retired.
+Cancel discards it, unless it was opened from Drafts. A retired record stays
+retired.
 
 ## Conflicts, errors, and metadata
 
 For existing Entries, send expected_updated_at. A 409 leaves writing intact and
 offers Save anyway without that version. There is no merge or diff because the
-backend has no history. Do not send the version for invisible draft Entries.
+backend has no history. Do not send the version for a draft Entry this session
+created. A draft reopened from [Drafts](drafts.md) does send it, because another
+device may have changed or published it.
 
 ApiError preserves status. Never read an unavailable request as a resource
 absence. Use the shared UUID helper rather than direct crypto.randomUUID so

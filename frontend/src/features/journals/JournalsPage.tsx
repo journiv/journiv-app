@@ -1,12 +1,13 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useSearch } from "@tanstack/react-router";
 import { Menu, NotebookText, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { useSearch } from "@tanstack/react-router";
 import type { JournalResponse } from "../../api/generated/types.gen";
 import { PageBar } from "../../components/journiv/PageBar";
+import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { StatusView } from "../../components/journiv/StatusView";
 import { groupJournals, reorderWithinGroup } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
@@ -18,6 +19,7 @@ import { useJournalMutations } from "./useJournalMutations";
 import "./journals.css";
 
 export function JournalsPage() {
+  const { t } = useLingui();
   const shell = useShell();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
   const { journals, isLoading, isError, refetch } = useJournalLookup();
@@ -91,28 +93,38 @@ export function JournalsPage() {
   }
 
   return (
-    <section className="jv-shell__list" aria-label="Journals">
+    <section className="jv-shell__list" aria-label={t`Journals`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={<span className="jv-label jv-truncate">Journals</span>}
+        title={
+          <span className="jv-label jv-truncate">
+            <Trans>Journals</Trans>
+          </span>
+        }
       />
 
       <header className="jv-journals__header">
-        <h1 className="jv-display jv-journals__heading">Journals</h1>
+        <h1 className="jv-display jv-journals__heading">
+          <Trans>Journals</Trans>
+        </h1>
         <Button variant="default" onClick={openCreate}>
           <Plus aria-hidden="true" size={16} />
-          New journal
+          <Trans>New journal</Trans>
         </Button>
       </header>
 
       <div className="jv-journals__scroll" ref={scrollRef}>
         {isLoading && (
-          <ul className="jv-jlist" role="status" aria-label="Loading journals">
+          <ul
+            className="jv-jlist"
+            role="status"
+            aria-label={t`Loading journals`}
+          >
             {["a", "b", "c", "d"].map((k) => (
               <li className="jv-jrow jv-jrow--skeleton" key={k}>
                 <Skeleton height="1rem" width="1rem" />
@@ -131,11 +143,11 @@ export function JournalsPage() {
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="Journals could not be loaded"
-            description="Check your connection and try again."
+            title={t`Journals could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -144,12 +156,12 @@ export function JournalsPage() {
         {!isLoading && !isError && !journals.length && (
           <StatusView
             icon={<NotebookText size={20} />}
-            title="No journals yet"
-            description="Create a journal to group the moments you write."
+            title={t`No journals yet`}
+            description={t`Create a journal to group the moments you write.`}
             action={
               <Button variant="default" onClick={openCreate}>
                 <Plus aria-hidden="true" size={16} />
-                New journal
+                <Trans>New journal</Trans>
               </Button>
             }
           />
@@ -165,7 +177,7 @@ export function JournalsPage() {
         {!isLoading && !isError && archived.length > 0 && (
           <details className="jv-journals__archived">
             <summary className="jv-journals__archived-summary">
-              Archived ({archived.length})
+              <Trans>Archived ({archived.length})</Trans>
             </summary>
             <ul className="jv-jlist">
               {archived.map((j) => renderRow(j, []))}

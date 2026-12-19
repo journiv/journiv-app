@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
@@ -6,7 +7,7 @@ import {
   todayInTimezone,
 } from "../../lib/datetime";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
-import { InsightsTabs, type InsightsTab } from "./InsightsTabs";
+import { type InsightsTab, InsightsTabs } from "./InsightsTabs";
 import type { InsightsPeriod } from "./PeriodControl";
 import { SummaryStrip } from "./SummaryStrip";
 import "./insights.css";
@@ -20,6 +21,7 @@ import "./insights.css";
  * endpoint here is free (not Plus-gated).
  */
 export function InsightsPage() {
+  const { t } = useLingui();
   // The `/insights` route validator guarantees both are present and valid.
   const { tab, period } = useSearch({ strict: false }) as {
     tab: InsightsTab;
@@ -39,8 +41,8 @@ export function InsightsPage() {
 
   return (
     <LibraryWorkspace
-      title="Insights"
-      intro="How your journaling is going — writing rhythm, streaks and mood over time."
+      title={t`Insights`}
+      intro={t`How your journaling is going — writing rhythm, streaks and mood over time.`}
     >
       <div className="jv-insights">
         <SummaryStrip />

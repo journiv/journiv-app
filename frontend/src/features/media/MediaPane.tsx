@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import {
@@ -14,10 +15,10 @@ import type { MediaLibraryItem } from "../../api/generated/types.gen";
 import { mediaLibraryQuery } from "../../api/query/options";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
+import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { StatusView } from "../../components/journiv/StatusView";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
@@ -33,6 +34,7 @@ import "./media.css";
 const SKELETON_KEYS = Array.from({ length: 12 }, (_, i) => `sk-${i}`);
 
 export function MediaPane() {
+  const { t } = useLingui();
   const params = useParams({ strict: false }) as {
     journalId?: string;
     momentId?: string;
@@ -100,11 +102,11 @@ export function MediaPane() {
   }, [isFetching, loadedAt, failures, items, markBroken]);
 
   return (
-    <section className="jv-shell__list" aria-label="Media">
+    <section className="jv-shell__list" aria-label={t`Media`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
@@ -117,7 +119,7 @@ export function MediaPane() {
           <h1 className="jv-display jv-list-header__title">
             {isEntityScope(scope) && scope.glyph}
             <span className="jv-truncate">
-              {isEntityScope(scope) ? scope.title : "Media"}
+              {isEntityScope(scope) ? scope.title : t`Media`}
             </span>
           </h1>
           <ListViewSwitch className="jv-list-header__switch" />
@@ -132,11 +134,11 @@ export function MediaPane() {
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="Media could not be loaded"
-            description="Check your connection and try again."
+            title={t`Media could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => data.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -145,13 +147,13 @@ export function MediaPane() {
         {!data.isLoading && !data.isError && !items.length && (
           <StatusView
             icon={<Images size={20} />}
-            title="No photos yet"
+            title={t`No photos yet`}
             description={
               params.journalId
-                ? "Photos and videos added to this journal's entries will appear here."
+                ? t`Photos and videos added to this journal's entries will appear here.`
                 : isEntityScope(scope)
-                  ? `Photos and videos added to ${scope.title} moments will appear here.`
-                  : "Photos and videos you add to entries will appear here."
+                  ? t`Photos and videos added to ${scope.title} moments will appear here.`
+                  : t`Photos and videos you add to entries will appear here.`
             }
           />
         )}
@@ -183,7 +185,7 @@ export function MediaPane() {
               onClick={() => data.fetchNextPage()}
               disabled={data.isFetchingNextPage}
             >
-              {data.isFetchingNextPage ? "Loading…" : "Load more"}
+              {data.isFetchingNextPage ? t`Loading…` : t`Load more`}
             </Button>
           </div>
         )}
@@ -209,6 +211,7 @@ function MediaTile({
   broken: boolean;
   onThumbError: (id: string, src: string) => void;
 }) {
+  const { t } = useLingui();
   const className = cx("jv-media-tile", selected && "is-selected");
   const linkProps = journalId
     ? {
@@ -224,10 +227,10 @@ function MediaTile({
 
   const label =
     item.media_type === "video"
-      ? "Video"
+      ? t`Video`
       : item.media_type === "audio"
-        ? "Audio clip"
-        : item.alt_text || "Photo";
+        ? t`Audio clip`
+        : item.alt_text || t`Photo`;
 
   let inner: React.ReactNode;
   if (item.media_type === "audio") {
@@ -278,11 +281,12 @@ function MediaTile({
 }
 
 function MediaGridSkeleton() {
+  const { t } = useLingui();
   return (
     <div
       className="jv-media-grid__group"
       role="status"
-      aria-label="Loading media"
+      aria-label={t`Loading media`}
     >
       <div className="jv-media-grid__month">
         <Skeleton height="0.8rem" width="7rem" />

@@ -1,14 +1,16 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { writingStreakQuery } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 
-const NUMBER = new Intl.NumberFormat();
-
-function dayLabel(n: number) {
-  return `${NUMBER.format(n)} ${n === 1 ? "day" : "days"}`;
+function dayLabel(count: number) {
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} day`, other: `${n} days` });
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -26,6 +28,7 @@ function Stat({ label, value }: { label: string; value: string }) {
  * and unaffected by the Trend period control.
  */
 export function SummaryStrip() {
+  const { t } = useLingui();
   const streak = useQuery(writingStreakQuery());
 
   if (streak.isLoading) {
@@ -33,7 +36,7 @@ export function SummaryStrip() {
       <div
         className="jv-insights__summary"
         role="status"
-        aria-label="Loading summary"
+        aria-label={t`Loading summary`}
       >
         {["a", "b", "c", "d"].map((key) => (
           <div className="jv-insights__stat" key={key}>
@@ -51,11 +54,11 @@ export function SummaryStrip() {
         role="alert"
         tone="danger"
         icon={<TriangleAlert size={20} />}
-        title="Summary could not be loaded"
-        description="Check your connection and try again."
+        title={t`Summary could not be loaded`}
+        description={t`Check your connection and try again.`}
         action={
           <Button variant="secondary" onClick={() => streak.refetch()}>
-            Try again
+            <Trans>Try again</Trans>
           </Button>
         }
       />
@@ -64,16 +67,22 @@ export function SummaryStrip() {
 
   const data = streak.data;
   return (
-    <dl className="jv-insights__summary" aria-label="Writing summary">
-      <Stat label="Writing streak" value={dayLabel(data.current_streak ?? 0)} />
+    <dl className="jv-insights__summary" aria-label={t`Writing summary`}>
       <Stat
-        label="Total entries"
-        value={NUMBER.format(data.total_entries ?? 0)}
+        label={t`Writing streak`}
+        value={dayLabel(data.current_streak ?? 0)}
       />
-      <Stat label="Total words" value={NUMBER.format(data.total_words ?? 0)} />
       <Stat
-        label="Avg words / entry"
-        value={NUMBER.format(Math.round(data.average_words_per_entry ?? 0))}
+        label={t`Total entries`}
+        value={formatNumber(data.total_entries ?? 0)}
+      />
+      <Stat
+        label={t`Total words`}
+        value={formatNumber(data.total_words ?? 0)}
+      />
+      <Stat
+        label={t`Avg words / entry`}
+        value={formatNumber(Math.round(data.average_words_per_entry ?? 0))}
       />
     </dl>
   );

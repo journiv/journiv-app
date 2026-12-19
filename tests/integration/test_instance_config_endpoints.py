@@ -8,6 +8,15 @@ def test_instance_config_returns_public_settings(api_client):
     assert isinstance(payload["disable_signup"], bool)
 
 
+def test_instance_config_exposes_map_style_url(api_client):
+    """The Atlas frontend loads the basemap style directly from this URL."""
+    payload = api_client.request("GET", "/instance/config", expected=(200,)).json()
+
+    # A path on this server is allowed too, so don't expect "http".
+    assert isinstance(payload["map_style_url"], str) and payload["map_style_url"]
+    assert "map_style_url_dark" in payload  # present, may be null
+
+
 def test_instance_config_exposes_plus_capability(api_client):
     """The public config carries a Plus capability block for UI gating."""
     payload = api_client.request("GET", "/instance/config", expected=(200,)).json()

@@ -1,7 +1,9 @@
 """Unit tests for the license management endpoints."""
 import pytest
+from fastapi import HTTPException
 
 from app.api.v1.endpoints import license
+from app.core.exceptions import LicenseServerUnavailableError
 from app.models.user import User
 from app.schemas.license import LicenseRegisterRequest, LicenseRegisterResponse
 
@@ -95,3 +97,49 @@ async def test_register_license_preserves_server_failure_reason(monkeypatch):
     assert result.rate_limited is False
     assert result.retry_after is None
     assert result.error_message == "License already bound to another installation."
+
+
+@pytest.mark.asyncio
+async def test_license_info_is_502_not_404_when_the_license_server_is_unreachable(
+    monkeypatch,
+):
+    """A registered license + unreachable server must not read as "no license".
+
+    The settings page treats 404 as "show the registration form".
+    """
+
+    class UnreachableService:
+        def __init__(self, _db):
+            pass
+
+        async def get_license_info(self, refresh=False):
+            raise LicenseServerUnavailableError("plus server unreachable")
+
+    monkeypatch.setattr(license, "LicenseService", UnreachableService)
+
+    with pytest.raises(HTTPException) as exc:
+        await license.get_license_info(
+            http_request=_FakeRequest(), db=object(), current_user=_admin(), refresh=False
+        )
+
+    assert exc.value.status_code == 502
+    assert "unchanged" in exc.value.detail
+
+
+@pytest.mark.asyncio
+async def test_license_info_is_404_when_no_license_is_registered(monkeypatch):
+    class EmptyService:
+        def __init__(self, _db):
+            pass
+
+        async def get_license_info(self, refresh=False):
+            return None
+
+    monkeypatch.setattr(license, "LicenseService", EmptyService)
+
+    with pytest.raises(HTTPException) as exc:
+        await license.get_license_info(
+            http_request=_FakeRequest(), db=object(), current_user=_admin(), refresh=False
+        )
+
+    assert exc.value.status_code == 404

@@ -89,6 +89,7 @@ const config = (
   disable_signup: false,
   oidc_enabled: false,
   oidc_only: false,
+  map_style_url: "https://tiles.openfreemap.org/styles/liberty",
   plus,
 });
 
@@ -194,7 +195,7 @@ describe("Library · Tag detail", () => {
   it("deletes the tag and returns to the list", async () => {
     const router = await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "travel actions" }),
+      screen.getByRole("button", { name: "Actions for travel" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete tag…" }),
@@ -202,6 +203,12 @@ describe("Library · Tag detail", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: /delete #travel/i,
     });
+    // A "#" inside a plural message would print the count; keep the name.
+    expect(
+      within(dialog).getByText(
+        "This removes #travel from 4 moments. It can’t be undone.",
+      ),
+    ).toBeTruthy();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete tag" }),
     );

@@ -21,6 +21,8 @@ describe("route preload wiring", () => {
       "/library/tags/$tagId",
       "/library/prompts",
       "/insights",
+      "/atlas",
+      "/atlas/places/$placeKey",
       "/settings/journaling/people",
       "/settings/journaling/moods",
       "/settings/journaling/activities",

@@ -224,7 +224,11 @@ class MoodService:
         return mood
 
     def update_user_mood(self, user_id: uuid.UUID, mood: Mood, data: Dict[str, Any]) -> Mood:
-        """Update a user-defined mood."""
+        """Update a user-defined mood.
+
+        Only the fields in data change. Colour and icon are optional, so None
+        clears them; for the other fields None means unchanged.
+        """
         if mood.user_id != user_id:
             raise MoodNotFoundError("Mood not found")
 
@@ -243,11 +247,12 @@ class MoodService:
                 raise MoodAlreadyExistsError("Mood name already exists")
             mood.name = name
 
-        if "icon" in data and data["icon"] is not None:
+        if "icon" in data:
             mood.icon = data["icon"]
-        if "color_value" in data and data["color_value"] is not None:
+        if "color_value" in data:
+            color_value = data["color_value"]
             try:
-                mood.color_value = int(data["color_value"])
+                mood.color_value = None if color_value is None else int(color_value)
             except (TypeError, ValueError) as exc:
                 raise ValidationError("color_value must be an integer") from exc
         if "score" in data and data["score"] is not None:

@@ -1,3 +1,6 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useMemo, useState } from "react";
 import type {
   AdminUserCreate,
@@ -26,20 +29,20 @@ import {
 import { Spinner } from "../../../components/ui/spinner";
 import { SettingsSection } from "../SettingsSection";
 
-const ROLE_ITEMS: Array<{ label: string; value: UserRole }> = [
-  { label: "User", value: "user" },
-  { label: "Administrator", value: "admin" },
+const ROLE_ITEMS: Array<{ label: MessageDescriptor; value: UserRole }> = [
+  { label: msg`User`, value: "user" },
+  { label: msg`Administrator`, value: "admin" },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function passwordError(password: string, required: boolean) {
   if (!password && !required) return "";
-  if (!password) return "Enter a temporary password.";
+  if (!password) return i18n._(msg`Enter a temporary password.`);
   if (password.length < 8)
-    return "Use at least 8 characters with a letter and a number.";
+    return i18n._(msg`Use at least 8 characters with a letter and a number.`);
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-    return "Use at least 8 characters with a letter and a number.";
+    return i18n._(msg`Use at least 8 characters with a letter and a number.`);
   return "";
 }
 
@@ -60,6 +63,11 @@ export function UserForm({
   onDirtyChange: (dirty: boolean) => void;
   onSubmit: (values: UserFormValues) => Promise<void>;
 }) {
+  const { t } = useLingui();
+  const roleItems = ROLE_ITEMS.map((item) => ({
+    ...item,
+    label: t(item.label),
+  }));
   const editing = Boolean(user);
   const nameId = useId();
   const emailId = useId();
@@ -73,10 +81,10 @@ export function UserForm({
 
   const trimmedName = name.trim();
   const trimmedEmail = email.trim().toLowerCase();
-  const nameError = trimmedName ? "" : "Enter a display name.";
+  const nameError = trimmedName ? "" : t`Enter a display name.`;
   const emailError = EMAIL_PATTERN.test(trimmedEmail)
     ? ""
-    : "Enter a valid email address.";
+    : t`Enter a valid email address.`;
   const canEditPassword = !user || user.login_type === "local";
   const currentPasswordError = canEditPassword
     ? passwordError(password, !editing)
@@ -124,12 +132,12 @@ export function UserForm({
   return (
     <form className="jv-settings__body" noValidate onSubmit={submit}>
       <SettingsSection
-        title={editing ? "Edit user" : "Add user"}
+        title={editing ? t`Edit user` : t`Add user`}
         titleId="user-form-title"
         intro={
           editing
-            ? "Update this account without leaving Settings."
-            : "Create a local account that signs in with email and password."
+            ? t`Update this account without leaving Settings.`
+            : t`Create a local account that signs in with email and password.`
         }
         footer={
           <>
@@ -139,20 +147,22 @@ export function UserForm({
               disabled={saving}
               onClick={onCancel}
             >
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" variant="default" disabled={saving}>
               {saving && (
                 <Spinner data-icon="inline-start" aria-hidden="true" />
               )}
-              {saving ? "Saving…" : editing ? "Save changes" : "Create user"}
+              {saving ? t`Saving…` : editing ? t`Save changes` : t`Create user`}
             </Button>
           </>
         }
       >
         <FieldGroup>
           <Field data-invalid={touched && Boolean(nameError)}>
-            <FieldLabel htmlFor={nameId}>Display name</FieldLabel>
+            <FieldLabel htmlFor={nameId}>
+              <Trans>Display name</Trans>
+            </FieldLabel>
             <Input
               id={nameId}
               value={name}
@@ -165,7 +175,9 @@ export function UserForm({
           </Field>
 
           <Field data-invalid={touched && Boolean(emailError)}>
-            <FieldLabel htmlFor={emailId}>Email</FieldLabel>
+            <FieldLabel htmlFor={emailId}>
+              <Trans>Email</Trans>
+            </FieldLabel>
             <Input
               id={emailId}
               type="email"
@@ -178,9 +190,11 @@ export function UserForm({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor={roleId}>Role</FieldLabel>
+            <FieldLabel htmlFor={roleId}>
+              <Trans>Role</Trans>
+            </FieldLabel>
             <Select
-              items={ROLE_ITEMS}
+              items={roleItems}
               value={role}
               onValueChange={(value) => setRole(value as UserRole)}
             >
@@ -189,7 +203,7 @@ export function UserForm({
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} align="start">
                 <SelectGroup>
-                  {ROLE_ITEMS.map((item) => (
+                  {roleItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -198,14 +212,14 @@ export function UserForm({
               </SelectContent>
             </Select>
             <FieldDescription>
-              Administrators can manage every Journiv account.
+              <Trans>Administrators can manage every Journiv account.</Trans>
             </FieldDescription>
           </Field>
 
           {canEditPassword ? (
             <Field data-invalid={touched && Boolean(currentPasswordError)}>
               <FieldLabel htmlFor={passwordId}>
-                {editing ? "New password" : "Temporary password"}
+                {editing ? t`New password` : t`Temporary password`}
               </FieldLabel>
               <Input
                 id={passwordId}
@@ -217,16 +231,18 @@ export function UserForm({
               />
               <FieldDescription>
                 {editing
-                  ? "Leave blank to keep the existing password."
-                  : "The user can change it later from Security."}
+                  ? t`Leave blank to keep the existing password.`
+                  : t`The user can change it later from Security.`}
               </FieldDescription>
               {touched && <FieldError>{currentPasswordError}</FieldError>}
             </Field>
           ) : (
             <Alert>
               <AlertDescription>
-                This account signs in through OIDC. Password reset is not
-                available here.
+                <Trans>
+                  This account signs in through OIDC. Password reset is not
+                  available here.
+                </Trans>
               </AlertDescription>
             </Alert>
           )}

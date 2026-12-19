@@ -1,5 +1,8 @@
+import { plural } from "@lingui/core/macro";
+
 import { ChevronRight } from "lucide-react";
 import type { PromptResponse } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { categoryLabel, promptMetaParts } from "./promptDisplay";
@@ -32,7 +35,10 @@ export function PromptCard({
         <Badge variant="outline">{categoryLabel(prompt.category)}</Badge>
         {written && (
           <span className="jv-prompt-card__usage jv-caption">
-            Written {usageCount} {usageCount === 1 ? "time" : "times"}
+            {plural(usageCount, {
+              one: `Written ${formatNumber(usageCount)} time`,
+              other: `Written ${formatNumber(usageCount)} times`,
+            })}
           </span>
         )}
       </div>

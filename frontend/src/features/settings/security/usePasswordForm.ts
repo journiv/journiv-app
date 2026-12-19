@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../api/client/api";
@@ -6,9 +8,9 @@ import { api } from "../../../api/client/api";
  *  characters, with at least one letter and one digit. The server stays
  *  authoritative — this only spares the user a round trip. */
 export function newPasswordIssue(value: string): string | null {
-  if (value.length < 8) return "Use at least 8 characters.";
+  if (value.length < 8) return i18n._(msg`Use at least 8 characters.`);
   if (!/[A-Za-z]/.test(value) || !/\d/.test(value))
-    return "Include at least one letter and one number.";
+    return i18n._(msg`Include at least one letter and one number.`);
   return null;
 }
 
@@ -28,12 +30,14 @@ export function usePasswordForm() {
   const nextIssue = newPasswordIssue(fields.next);
   const confirmIssue =
     fields.confirm.length === 0
-      ? "Confirm your new password."
+      ? i18n._(msg`Confirm your new password.`)
       : fields.confirm !== fields.next
-        ? "This doesn’t match the new password."
+        ? i18n._(msg`This doesn’t match the new password.`)
         : null;
   const currentIssue =
-    fields.current.length === 0 ? "Enter your current password." : null;
+    fields.current.length === 0
+      ? i18n._(msg`Enter your current password.`)
+      : null;
   const valid =
     !nextIssue && !confirmIssue && !currentIssue && fields.confirm.length > 0;
   const dirty =

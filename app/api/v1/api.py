@@ -24,6 +24,7 @@ from app.api.v1.endpoints import (
     people_groups,
     prompts,
     security,
+    sync_targets,
     tags,
     users,
     version,
@@ -69,4 +70,5 @@ api_router.include_router(weather.router)
 api_router.include_router(integrations.router)
 api_router.include_router(activities.router)
 api_router.include_router(activity_groups.router)
+api_router.include_router(sync_targets.router)
 api_router.include_router(plus_api_router)

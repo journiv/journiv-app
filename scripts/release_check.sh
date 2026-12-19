@@ -4,6 +4,8 @@
 #   scripts/release_check.sh <image tag> <previous release tag> [sqlite|postgres]
 #   scripts/release_check.sh 0.1.0-beta.27 0.1.0-beta.26
 #
+# Either image can also be given as a digest (sha256:...).
+#
 # Runs on SQLite and Postgres unless one is named. For each database it:
 #   1. starts the previous release, adds data, upgrades to the new image and
 #      checks that the data is still there
@@ -28,8 +30,14 @@ if [ $# -lt 2 ]; then
 fi
 
 REPO=swalabtech/journiv-app
-NEW="$REPO:$1"
-OLD="$REPO:$2"
+image_ref() { # tag or digest
+  case "$1" in
+    sha256:*) echo "$REPO@$1" ;;
+    *) echo "$REPO:$1" ;;
+  esac
+}
+NEW="$(image_ref "$1")"
+OLD="$(image_ref "$2")"
 case "${3-both}" in
   both) DATABASES="sqlite postgres" ;;
   sqlite | postgres) DATABASES="$3" ;;
@@ -147,7 +155,9 @@ ENV
   start_app "$NEW" && run_pytest "$db-upgrade" tests/upgrade/verify_after_upgrade.py
   record "$db: data is intact after upgrading" $?
 
-  grep -q '"available":true' <<<"$(curl -fs "$URL/api/v1/instance/config")"
+  # Save the response first, so a request that fails part-way can't pass.
+  local config
+  config="$(curl -fs "$URL/api/v1/instance/config")" && grep -q '"available":true' <<<"$config"
   record "$db: Plus module loads" $?
 
   run_pytest "$db-integration" tests/integration

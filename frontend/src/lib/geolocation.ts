@@ -9,6 +9,9 @@
  * always available — nothing here may fail silently.
  */
 
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 export type GeoCoords = { latitude: number; longitude: number };
 
 /** Thrown when the API is not present at all (very old or locked-down browser). */
@@ -47,24 +50,32 @@ export function getCurrentPosition(
 /** A human sentence for any geolocation failure — never a raw error. */
 export function geolocationErrorMessage(error: unknown): string {
   if (typeof window !== "undefined" && window.isSecureContext === false) {
-    return "Sharing your location needs a secure (https) connection. Search for a place instead.";
+    return i18n._(
+      msg`Sharing your location needs a secure (https) connection. Search for a place instead.`,
+    );
   }
   if (error instanceof GeolocationUnavailableError) {
-    return "This browser can't share your location. Search for a place instead.";
+    return i18n._(
+      msg`This browser can't share your location. Search for a place instead.`,
+    );
   }
   // GeolocationPositionError: 1 = permission denied, 2 = position unavailable,
   // 3 = timeout. It is not an `Error`, so match structurally.
   if (typeof error === "object" && error !== null && "code" in error) {
     switch ((error as GeolocationPositionError).code) {
       case 1:
-        return "Location permission was denied. You can search for a place instead.";
+        return i18n._(
+          msg`Location permission was denied. You can search for a place instead.`,
+        );
       case 2:
-        return "Your location isn't available right now. Try again, or search for a place.";
+        return i18n._(
+          msg`Your location isn't available right now. Try again, or search for a place.`,
+        );
       case 3:
-        return "Finding your location took too long. Try again.";
+        return i18n._(msg`Finding your location took too long. Try again.`);
     }
   }
-  return "Couldn't get your location. Search for a place instead.";
+  return i18n._(msg`Couldn't get your location. Search for a place instead.`);
 }
 
 /** Fallback label when reverse geocoding yields nothing usable. */

@@ -28,6 +28,7 @@ celery_app = Celery(
         "app.tasks.license_refresh",
         "app.tasks.immich_import_tasks",
         "app.tasks.media_processing_tasks",
+        "app.tasks.sync_tasks",
         "app.integrations.tasks",
     ],
 )
@@ -62,6 +63,14 @@ celery_app.conf.update(
         "cleanup-stale-import-temp-files-interval": {
             "task": "app.tasks.import.cleanup_stale_import_temp_files",
             "schedule": timedelta(hours=24),
+        },
+        "reap-stale-sync-runs-interval": {
+            "task": "app.tasks.markdown_sync.reap_stale_runs",
+            "schedule": timedelta(minutes=5),
+        },
+        "tick-scheduled-sync-targets-interval": {
+            "task": "app.tasks.markdown_sync.tick_scheduled_targets",
+            "schedule": timedelta(minutes=1),
         },
     },
     task_track_started=True,

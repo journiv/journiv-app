@@ -75,15 +75,34 @@ def test_expired_token_raises_expired_error():
 
 
 @pytest.mark.parametrize(
-    "token",
+    ("make_token", "error"),
     [
-        pytest.param("not-a-token", id="malformed"),
-        pytest.param(_raw_token(_claims(), secret="x" * 40), id="wrong-secret"),
-        pytest.param(_raw_token(_claims(), alg="none"), id="alg-none"),
-        pytest.param(_raw_token(_claims(type="refresh")), id="wrong-type"),
-        pytest.param(_raw_token(_claims(sub=None)), id="missing-sub"),
+        pytest.param(lambda: "not-a-token", jwt.DecodeError, id="malformed"),
+        pytest.param(
+            lambda: _raw_token(_claims(), secret="x" * 40),
+            jwt.InvalidSignatureError,
+            id="wrong-secret",
+        ),
+        pytest.param(
+            lambda: _raw_token(_claims(), alg="none"),
+            jwt.InvalidAlgorithmError,
+            id="alg-none",
+        ),
+        pytest.param(
+            lambda: _raw_token(_claims(type="refresh")),
+            jwt.InvalidTokenError,
+            id="wrong-type",
+        ),
+        pytest.param(
+            lambda: _raw_token(_claims(sub=None)),
+            jwt.InvalidTokenError,
+            id="missing-sub",
+        ),
     ],
 )
-def test_rejects_invalid_tokens(token):
-    with pytest.raises(jwt.PyJWTError):
-        verify_token(token)
+def test_rejects_invalid_tokens(make_token, error, caplog):
+    with pytest.raises(error) as raised:
+        verify_token(make_token())
+
+    assert raised.type is error
+    assert [record.exc_info for record in caplog.records if record.exc_info] == []

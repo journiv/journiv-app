@@ -204,7 +204,7 @@ describe("Library · Goals", () => {
   it("adds a goal to the group selected from its overflow menu", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Wellness group actions" }),
+      screen.getByRole("button", { name: "Actions for group Wellness" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Add goal to group" }),
@@ -256,7 +256,7 @@ describe("Library · Goals", () => {
   it("edits every supported goal field and validates the target", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Edit goal" }),
@@ -376,7 +376,7 @@ describe("Library · Goals", () => {
   it("shows a goal's completion history from the overflow menu", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "View history" }),
@@ -400,7 +400,7 @@ describe("Library · Goals", () => {
     vi.mocked(api.goalLogs).mockRejectedValueOnce(new Error("network"));
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "View history" }),
@@ -423,7 +423,7 @@ describe("Library · Goals", () => {
     vi.mocked(api.goalLogs).mockResolvedValue([]);
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "View history" }),
@@ -437,7 +437,7 @@ describe("Library · Goals", () => {
   it("opens the goal's scoped Timeline from the overflow menu", async () => {
     const router = await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "View moments" }),
@@ -459,7 +459,7 @@ describe("Library · Goals", () => {
   it("confirms permanent deletion and refreshes goals", async () => {
     await view();
     await userEvent.click(
-      screen.getByRole("button", { name: "Run three times actions" }),
+      screen.getByRole("button", { name: "Actions for Run three times" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Delete goal…" }),

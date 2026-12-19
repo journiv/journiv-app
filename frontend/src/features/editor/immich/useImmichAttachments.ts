@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../api/client/api";
 import { ApiError } from "../../../api/client/errors";
@@ -12,10 +14,8 @@ import { pollMediaProcessing } from "../mediaProcessingPoll";
 import type { QuillSurfaceHandle } from "../QuillSurface";
 import { registerPlaceholder } from "../uploadPlaceholder";
 
-const IMPORT_FAILED_MESSAGE =
-  "Couldn’t add this item from Immich. Retry, or remove it from the entry.";
-const IMPORT_NO_ROW_MESSAGE =
-  "Immich didn’t return this item. Retry, or remove it from the entry.";
+const IMPORT_FAILED_MESSAGE = msg`Couldn’t add this item from Immich. Retry, or remove it from the entry.`;
+const IMPORT_NO_ROW_MESSAGE = msg`Immich didn’t return this item. Retry, or remove it from the entry.`;
 
 /** Immich assets the editor can inline. Audio / other are filtered out. */
 const PICKABLE: AssetType[] = ["IMAGE", "VIDEO"];
@@ -33,10 +33,11 @@ function kindForAssetType(type: AssetType): InlineMediaKind {
 function importErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 400 || error.status === 401 || error.status === 403)
-      return "Immich needs reconnecting in Settings → Integrations.";
-    if (error.status === 404) return "This entry is no longer available.";
+      return i18n._(msg`Immich needs reconnecting in Settings → Integrations.`);
+    if (error.status === 404)
+      return i18n._(msg`This entry is no longer available.`);
   }
-  return IMPORT_FAILED_MESSAGE;
+  return i18n._(IMPORT_FAILED_MESSAGE);
 }
 
 export type ImmichAttachment = {
@@ -158,7 +159,7 @@ export function useImmichAttachments({
         patch(uploadId, {
           state: "failed",
           mediaId: undefined,
-          message: IMPORT_FAILED_MESSAGE,
+          message: i18n._(IMPORT_FAILED_MESSAGE),
         });
         await api.deleteMedia(media.id).catch(() => undefined);
         return;
@@ -242,7 +243,7 @@ export function useImmichAttachments({
             surfaceRef.current?.setPlaceholderState(item.uploadId, "failed");
           patch(item.uploadId, {
             state: "failed",
-            message: IMPORT_NO_ROW_MESSAGE,
+            message: i18n._(IMPORT_NO_ROW_MESSAGE),
           });
           continue;
         }
@@ -281,7 +282,7 @@ export function useImmichAttachments({
         for (const [position, attachment] of queued.entries()) {
           registerPlaceholder(attachment.uploadId, {
             kind: attachment.kind,
-            fileName: attachment.asset.title ?? "Immich item",
+            fileName: attachment.asset.title ?? i18n._(msg`Immich item`),
           });
           surface.insertPlaceholder(index, attachment.uploadId);
           if (position < queued.length - 1) index = surface.getSelectionIndex();
@@ -298,7 +299,7 @@ export function useImmichAttachments({
             (item) => !queued.some((q) => q.uploadId === item.uploadId),
           ),
         );
-        setError("Could not add media from Immich. Try again.");
+        setError(i18n._(msg`Could not add media from Immich. Try again.`));
       }
     },
     [ensureDraft, importGroup, onDirty, surfaceRef],

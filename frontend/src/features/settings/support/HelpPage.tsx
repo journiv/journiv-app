@@ -1,5 +1,5 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ExternalLink, History } from "lucide-react";
-import { SettingsSection } from "../SettingsSection";
 import {
   Item,
   ItemActions,
@@ -9,13 +9,15 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "../../../components/ui/item";
+import { SettingsSection } from "../SettingsSection";
 
 export function HelpPage() {
+  const { t } = useLingui();
   return (
     <div className="jv-settings__body">
       <SettingsSection
-        title="Help & feedback"
-        intro="Find guidance or report a problem to the Journiv project."
+        title={t`Help & feedback`}
+        intro={t`Find guidance or report a problem to the Journiv project.`}
       >
         <ItemGroup>
           <li className="list-none">
@@ -30,7 +32,9 @@ export function HelpPage() {
               }
             >
               <ItemContent>
-                <ItemTitle>Journiv project</ItemTitle>
+                <ItemTitle>
+                  <Trans>Journiv project</Trans>
+                </ItemTitle>
               </ItemContent>
               <ItemActions>
                 <ExternalLink aria-hidden="true" />
@@ -50,7 +54,9 @@ export function HelpPage() {
               }
             >
               <ItemContent>
-                <ItemTitle>Report an issue</ItemTitle>
+                <ItemTitle>
+                  <Trans>Report an issue</Trans>
+                </ItemTitle>
               </ItemContent>
               <ItemActions>
                 <ExternalLink aria-hidden="true" />
@@ -61,9 +67,13 @@ export function HelpPage() {
           <li className="list-none">
             <Item size="sm" render={<a href="/legacy/" />}>
               <ItemContent>
-                <ItemTitle>Use legacy interface</ItemTitle>
+                <ItemTitle>
+                  <Trans>Use legacy interface</Trans>
+                </ItemTitle>
                 <ItemDescription>
-                  Temporarily switch back to the previous Journiv interface.
+                  <Trans>
+                    Temporarily switch back to the previous Journiv interface.
+                  </Trans>
                 </ItemDescription>
               </ItemContent>
               <ItemActions>

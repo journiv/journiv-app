@@ -1,3 +1,7 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Check, History, Minus, TriangleAlert, X } from "lucide-react";
 import type { ComponentType } from "react";
@@ -8,6 +12,7 @@ import type {
   GoalWithProgressResponse,
 } from "../../api/generated/types.gen";
 import { goalLogsQuery } from "../../api/query/options";
+import { formatLocale } from "../../app/i18n/i18n";
 import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
@@ -24,24 +29,24 @@ import { Skeleton } from "../../components/ui/skeleton";
  */
 
 type StatusTone = {
-  label: string;
+  label: MessageDescriptor;
   Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
   badge: string;
 };
 
 const STATUS_META: Record<GoalLogStatus, StatusTone> = {
   success: {
-    label: "Completed",
+    label: msg`Completed`,
     Icon: Check,
     badge: "bg-primary/10 text-primary",
   },
   fail: {
-    label: "Missed",
+    label: msg`Missed`,
     Icon: X,
     badge: "bg-destructive/10 text-destructive",
   },
   skipped: {
-    label: "Skipped",
+    label: msg`Skipped`,
     Icon: Minus,
     badge: "bg-muted text-muted-foreground",
   },
@@ -52,7 +57,7 @@ const STATUS_META: Record<GoalLogStatus, StatusTone> = {
 function formatBareDate(date: string, opts: Intl.DateTimeFormatOptions) {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m || !d) return date;
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     ...opts,
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, d)));
@@ -83,24 +88,26 @@ function periodLabel(log: GoalLogResponse, frequency: GoalFrequency) {
 }
 
 function sourceLabel(source: string) {
-  if (source === "auto") return "Logged automatically";
-  if (source === "manual") return "Logged by you";
+  if (source === "auto") return i18n._(msg`Logged automatically`);
+  if (source === "manual") return i18n._(msg`Logged by you`);
   return null;
 }
 
 function metaLine(log: GoalLogResponse, target: number) {
-  const status = STATUS_META[log.status]?.label ?? log.status;
+  const known = STATUS_META[log.status];
+  const status = known ? i18n._(known.label) : log.status;
   return [status, `${log.count}/${target}`, sourceLabel(log.source)]
     .filter(Boolean)
     .join(" · ");
 }
 
 function HistorySkeleton() {
+  const { t } = useLingui();
   return (
     <ul
       className="divide-y divide-border"
       role="status"
-      aria-label="Loading history"
+      aria-label={t`Loading history`}
     >
       {["a", "b", "c", "d"].map((row) => (
         <li key={row} className="flex items-center gap-3 py-3">
@@ -122,6 +129,7 @@ export function GoalHistoryDialog({
   goal: GoalWithProgressResponse;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   const logsResult = useQuery(goalLogsQuery(goal.id));
   const logs = logsResult.data ?? [];
   const target = goal.target_count ?? 1;
@@ -131,17 +139,17 @@ export function GoalHistoryDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`${goal.title} history`}
-      description="Completion for each recent period."
+      title={t`${goal.title} history`}
+      description={t`Completion for each recent period.`}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Close
+          <Trans>Close</Trans>
         </Button>
       }
     >
       {/* The overlay body is already the scroll owner (DESIGN.md), so this
           section only names the region — it must not scroll on its own. */}
-      <section aria-label="Goal completion history">
+      <section aria-label={t`Goal completion history`}>
         {logsResult.isLoading && <HistorySkeleton />}
 
         {logsResult.isError && (
@@ -149,11 +157,11 @@ export function GoalHistoryDialog({
             role="alert"
             tone="danger"
             icon={<TriangleAlert size={20} />}
-            title="History could not be loaded"
-            description="Check your connection and try again."
+            title={t`History could not be loaded`}
+            description={t`Check your connection and try again.`}
             action={
               <Button variant="secondary" onClick={() => logsResult.refetch()}>
-                Try again
+                <Trans>Try again</Trans>
               </Button>
             }
           />
@@ -162,8 +170,8 @@ export function GoalHistoryDialog({
         {!logsResult.isLoading && !logsResult.isError && logs.length === 0 && (
           <StatusView
             icon={<History size={20} />}
-            title="No history yet"
-            description="This goal has not been evaluated for a completed period yet."
+            title={t`No history yet`}
+            description={t`This goal has not been evaluated for a completed period yet.`}
           />
         )}
 

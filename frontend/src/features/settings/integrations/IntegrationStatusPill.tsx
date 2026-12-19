@@ -1,14 +1,17 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { IntegrationStatusResponse } from "../../../api/generated/types.gen";
-import { cx } from "../../../lib/cx";
-import { Badge } from "../../../components/ui/badge";
+import {
+  StatusPill,
+  type StatusPillTone,
+} from "../../../components/journiv/StatusPill";
 import { immichConnectionState } from "./immichStatus";
 
-type Tone = "ok" | "warn" | "muted";
-
 /**
- * The at-a-glance connection state for a catalogue row. A dot **plus** a label
- * — never colour alone (DESIGN.md). Derives from the same pure
- * `immichConnectionState` the detail form uses.
+ * The at-a-glance connection state for a catalogue row. Derives from the same
+ * pure `immichConnectionState` the detail form uses, and renders through the
+ * shared `StatusPill` (docs/architecture/frontend.md).
  */
 export function IntegrationStatusPill({
   configured,
@@ -21,28 +24,23 @@ export function IntegrationStatusPill({
   /** The status request itself failed — we cannot say connected or not. */
   unavailable?: boolean;
 }) {
+  const { t } = useLingui();
   const { label, tone } = unavailable
-    ? { label: "Status unavailable", tone: "muted" as Tone }
+    ? { label: t`Status unavailable`, tone: "muted" as StatusPillTone }
     : resolve(configured, status);
-  return (
-    <Badge variant="outline" className="jv-status-pill">
-      <span
-        className={cx("jv-status-pill__dot", `jv-status-pill__dot--${tone}`)}
-        aria-hidden="true"
-      />
-      {label}
-    </Badge>
-  );
+  return <StatusPill tone={tone} label={label} />;
 }
 
 function resolve(
   configured: boolean,
   status: IntegrationStatusResponse | undefined,
-): { label: string; tone: Tone } {
-  if (!configured) return { label: "Not available", tone: "muted" };
+): { label: string; tone: StatusPillTone } {
+  if (!configured) return { label: i18n._(msg`Not available`), tone: "muted" };
   const state = immichConnectionState(status);
-  if (!state.connected) return { label: "Not connected", tone: "muted" };
-  if (state.hasError) return { label: "Attention needed", tone: "warn" };
-  if (!state.active) return { label: "Paused", tone: "muted" };
-  return { label: "Connected", tone: "ok" };
+  if (!state.connected)
+    return { label: i18n._(msg`Not connected`), tone: "muted" };
+  if (state.hasError)
+    return { label: i18n._(msg`Attention needed`), tone: "warn" };
+  if (!state.active) return { label: i18n._(msg`Paused`), tone: "muted" };
+  return { label: i18n._(msg`Connected`), tone: "ok" };
 }

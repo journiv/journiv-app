@@ -8,6 +8,16 @@
 # Required Environment Variables:
 #   SECRET_KEY  - Generate with: python -c "import secrets; print(secrets.token_urlsafe(32))"
 #   DOMAIN_NAME - Needed when running in same-origin SPA mode (ENABLE_CORS=false)
+#
+# Optional: Markdown Sync (a Markdown copy of your journal, kept up to date in
+# a folder). Mount the same host folder into `app`, `celery-worker` and
+# `celery-beat`, and set JOURNIV_SYNC_ROOT on each:
+#   volumes:
+#     - ./data:/data
+#     - /path/on/host/JournivVault:/sync
+#   environment:
+#     JOURNIV_SYNC_ROOT: /sync
+# Unset (the default), the feature is unavailable.
 
 x-common-environment: &common-environment
   DB_DRIVER: sqlite

@@ -5,6 +5,16 @@ set -e
 PYTHON=/opt/venv/bin/python
 echo "Ensuring data directories exist..."
 mkdir -p /data/media /data/logs
+# The Markdown sync folder, when it sits inside /data (as in the dev stacks).
+# A separate mount is the operator's to create; it is left alone.
+case "${JOURNIV_SYNC_ROOT:-}" in
+  /data/*) mkdir -p "${JOURNIV_SYNC_ROOT}" ;;
+esac
+
+# If the container is stopped while migrations run, let the current step finish
+# and then exit. Without this the shell stops at once and the migration is killed
+# part-way. The `exec` calls below clear it, so the app handles its own signals.
+trap 'exit 143' TERM
 
 if [ "${SERVICE_ROLE}" = "celery-worker" ]; then
   echo "Starting Celery worker..."
@@ -25,6 +35,9 @@ if [ "${SERVICE_ROLE}" = "celery-worker" ]; then
     "$@"
 elif [ "${SERVICE_ROLE}" = "celery-beat" ]; then
   echo "Starting Celery beat..."
+  # A file left by a crash could name a process that now exists, such as tini,
+  # and beat would then refuse to start.
+  rm -f /tmp/celerybeat.pid
   exec "$PYTHON" -m celery -A app.core.celery_app beat --loglevel=info --scheduler redbeat.RedBeatScheduler --pidfile=/tmp/celerybeat.pid
 elif [ "${SERVICE_ROLE}" = "plus-service" ]; then
   echo "Starting Journiv Plus standalone service on port ${APP_PORT:-8000}..."

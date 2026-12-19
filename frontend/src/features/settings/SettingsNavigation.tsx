@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { cx } from "../../lib/cx";
 import { SETTINGS_NAV } from "./settingsNav";
@@ -11,17 +12,29 @@ import { SETTINGS_NAV } from "./settingsNav";
 export function SettingsNavigation({
   onNavigate,
   isAdmin = false,
+  markdownSyncAvailable = false,
 }: {
   onNavigate?: () => void;
   isAdmin?: boolean;
+  /** Markdown sync is listed only where the instance has a sync folder; its
+   *  page still explains itself to a direct link. */
+  markdownSyncAvailable?: boolean;
 }) {
+  const { t } = useLingui();
   const matchRoute = useMatchRoute();
-  const groups = SETTINGS_NAV.filter((group) => !group.adminOnly || isAdmin);
+  const groups = SETTINGS_NAV.filter(
+    (group) => !group.adminOnly || isAdmin,
+  ).map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => item.id !== "markdownSync" || markdownSyncAvailable,
+    ),
+  }));
   return (
-    <nav className="jv-settings-nav" aria-label="Settings sections">
+    <nav className="jv-settings-nav" aria-label={t`Settings sections`}>
       {groups.map((group) => (
-        <div className="jv-settings-nav__group" key={group.label}>
-          <p className="jv-settings-nav__label">{group.label}</p>
+        <div className="jv-settings-nav__group" key={group.label.id}>
+          <p className="jv-settings-nav__label">{t(group.label)}</p>
           {/* The items are wrapped separately from the label so the compact
               settings index can card the destinations and leave the group
               label on the canvas above them (docs/features/settings.md). */}
@@ -41,7 +54,7 @@ export function SettingsNavigation({
                   )}
                   aria-current={selected ? "page" : undefined}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               );
             })}

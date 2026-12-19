@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { ACCENT_PRESETS, accentPair, isAccentActive } from "./accent";
 import { contrastRatio, type Oklch, parseAccentColor } from "./contrast";
@@ -27,7 +28,7 @@ function oklch(value: string | undefined): Oklch {
 
 describe("curated accent presets", () => {
   it("offers a stable set of named presets", () => {
-    expect(ACCENT_PRESETS.map((preset) => preset.label)).toEqual([
+    expect(ACCENT_PRESETS.map((preset) => i18n._(preset.label))).toEqual([
       "Journiv blue",
       "Indigo",
       "Violet",
@@ -40,7 +41,7 @@ describe("curated accent presets", () => {
   });
 
   for (const preset of ACCENT_PRESETS) {
-    describe(preset.label, () => {
+    describe(i18n._(preset.label), () => {
       for (const theme of ["light", "dark"] as const) {
         it(`carries its own label in ${theme}`, () => {
           // The filled brand Button: --brand-foreground text on a --brand fill.

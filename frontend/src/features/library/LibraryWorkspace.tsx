@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -28,6 +29,7 @@ export function LibraryWorkspace({
   isLoading?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   const shell = useShell();
   // Distinct Library sections mount `LibraryWorkspace` from sibling routes
   // (Tags, Insights, Prompts), so the title already gives each an
@@ -41,7 +43,7 @@ export function LibraryWorkspace({
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }

@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -29,6 +32,7 @@ import {
   goalCategoriesQuery,
   goalsQuery,
 } from "../../api/query/options";
+import { formatNumber } from "../../app/i18n/i18n";
 import {
   AppAdaptiveDialog,
   useOverlayAutoFocus,
@@ -65,7 +69,7 @@ import { JOURNAL_ICONS } from "../../lib/journalIcons";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useShell } from "../shell/AppShell";
 import { GoalHistoryDialog } from "./GoalHistoryDialog";
-import { GroupsManagerDialog } from "./GroupsManagerDialog";
+import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
 import { NativeSelect } from "../../components/ui/native-select";
@@ -75,8 +79,17 @@ type GoalFormState =
   | { mode: "edit"; goal: GoalWithProgressResponse };
 
 function countLabel(count: number) {
-  return `${count} ${count === 1 ? "goal" : "goals"}`;
+  const n = formatNumber(count);
+  return plural(count, { one: `${n} goal`, other: `${n} goals` });
 }
+
+const GOAL_GROUP_COPY: GroupItemCopy = {
+  count: countLabel,
+  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its goals.`,
+  empty: msg`No groups yet. Create one to organise your goals.`,
+  formIntro: msg`A group is a way to file the goals in your journal together.`,
+  deleteNote: msg`Goals stay in your Library and are removed only from this group.`,
+};
 
 function GroupSection({
   title,
@@ -146,14 +159,17 @@ function GroupSection({
 
 function goalMeta(goal: GoalWithProgressResponse, activity?: ActivityResponse) {
   const cadence = frequencyLabel(goal.frequency_type ?? "daily");
-  const direction = goal.goal_type === "avoid" ? "Avoid" : "Achieve";
-  const progress = `${goal.current_period_completed ?? 0}/${goal.target_count ?? 1} this period`;
+  const direction =
+    goal.goal_type === "avoid" ? i18n._(msg`Avoid`) : i18n._(msg`Achieve`);
+  const done = formatNumber(goal.current_period_completed ?? 0);
+  const target = formatNumber(goal.target_count ?? 1);
+  const progress = i18n._(msg`${done}/${target} this period`);
   return [
     cadence,
     direction,
     progress,
     activity?.name,
-    goal.is_paused && "Paused",
+    goal.is_paused && i18n._(msg`Paused`),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -172,6 +188,7 @@ function GoalListItem({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <LibraryRow
       leading={
@@ -181,28 +198,28 @@ function GoalListItem({
       meta={goalMeta(goal, activity)}
       actions={
         <AppAdaptiveMenu
-          label={`${goal.title} actions`}
+          label={t`Actions for ${goal.title}`}
           align="end"
           actions={[
             viewMomentsAction({ goal: goal.id }),
             {
               kind: "command",
               id: "history",
-              label: "View history",
+              label: t`View history`,
               icon: History,
               onSelect: onHistory,
             },
             {
               kind: "command",
               id: "edit",
-              label: "Edit goal",
+              label: t`Edit goal`,
               icon: Pencil,
               onSelect: onEdit,
             },
             {
               kind: "command",
               id: "delete",
-              label: "Delete goal…",
+              label: t`Delete goal…`,
               icon: Trash2,
               destructive: true,
               separatorBefore: true,
@@ -216,6 +233,7 @@ function GoalListItem({
 }
 
 export function GoalsPage() {
+  const { t } = useLingui();
   const shell = useShell();
   const qc = useQueryClient();
   const goalsResult = useQuery(goalsQuery());
@@ -333,33 +351,39 @@ export function GoalsPage() {
     });
 
   return (
-    <main className="jv-library" aria-label="Goals">
+    <main className="jv-library" aria-label={t`Goals`}>
       <PageBar
         className="jv-page-bar--compact-only"
         leading={
-          <IconButton label="Open navigation" onClick={shell.openNavigation}>
+          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
             <Menu aria-hidden="true" size={19} />
           </IconButton>
         }
-        title={<span className="jv-label jv-truncate">Goals</span>}
+        title={
+          <span className="jv-label jv-truncate">
+            <Trans>Goals</Trans>
+          </span>
+        }
       />
       <header className="jv-library__header">
         <div className="jv-library__headings">
-          <h1 className="jv-display jv-library__heading">Goals</h1>
+          <h1 className="jv-display jv-library__heading">
+            <Trans>Goals</Trans>
+          </h1>
           <p className="jv-library__intro jv-body">
-            Track the habits and targets that matter to you.
+            <Trans>Track the habits and targets that matter to you.</Trans>
           </p>
         </div>
         <div className="jv-library__actions">
           <Button variant="secondary" onClick={() => setGroupsManager({})}>
-            Manage groups
+            <Trans>Manage groups</Trans>
           </Button>
           <Button
             variant="default"
             onClick={() => setGoalForm({ mode: "create", categoryId: null })}
           >
             <Plus aria-hidden="true" size={16} />
-            Add goal
+            <Trans>Add goal</Trans>
           </Button>
         </div>
       </header>
@@ -368,8 +392,8 @@ export function GoalsPage() {
         <div className="jv-library__body">
           <SearchInput
             className="jv-search-wrap"
-            label="Search goals"
-            placeholder="Search goals or groups…"
+            label={t`Search goals`}
+            placeholder={t`Search goals or groups…`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onClear={() => setSearch("")}
@@ -381,8 +405,8 @@ export function GoalsPage() {
               role="alert"
               tone="danger"
               icon={<TriangleAlert size={20} />}
-              title="Goals could not be loaded"
-              description="Check your connection and try again."
+              title={t`Goals could not be loaded`}
+              description={t`Check your connection and try again.`}
               action={
                 <Button
                   variant="secondary"
@@ -392,7 +416,7 @@ export function GoalsPage() {
                     activitiesResult.refetch();
                   }}
                 >
-                  Try again
+                  <Trans>Try again</Trans>
                 </Button>
               }
             />
@@ -400,8 +424,8 @@ export function GoalsPage() {
           {!loading && !loadError && !goals.length && !categories.length && (
             <StatusView
               icon={<Sparkles size={20} />}
-              title="No goals yet"
-              description="Add a goal or create a group to begin tracking what matters."
+              title={t`No goals yet`}
+              description={t`Add a goal or create a group to begin tracking what matters.`}
               action={
                 <Button
                   variant="default"
@@ -410,7 +434,7 @@ export function GoalsPage() {
                   }
                 >
                   <Plus aria-hidden="true" size={16} />
-                  Add goal
+                  <Trans>Add goal</Trans>
                 </Button>
               }
             />
@@ -434,13 +458,13 @@ export function GoalsPage() {
                         onToggle={() => toggleCategory(category.id)}
                         menu={
                           <AppAdaptiveMenu
-                            label={`${category.name} group actions`}
+                            label={t`Actions for group ${category.name}`}
                             align="end"
                             actions={[
                               {
                                 kind: "command",
                                 id: "add-goal",
-                                label: "Add goal to group",
+                                label: t`Add goal to group`,
                                 icon: Plus,
                                 onSelect: () =>
                                   setGoalForm({
@@ -451,7 +475,7 @@ export function GoalsPage() {
                               {
                                 kind: "command",
                                 id: "edit-group",
-                                label: "Edit group",
+                                label: t`Edit group`,
                                 icon: Pencil,
                                 onSelect: () =>
                                   setGroupsManager({ initialGroup: category }),
@@ -459,7 +483,7 @@ export function GoalsPage() {
                               {
                                 kind: "command",
                                 id: "delete-group",
-                                label: "Delete group…",
+                                label: t`Delete group…`,
                                 icon: Trash2,
                                 destructive: true,
                                 separatorBefore: true,
@@ -492,10 +516,14 @@ export function GoalsPage() {
                         ) : (
                           <div className="jv-lib-section__empty">
                             {searching ? (
-                              <span>No matching goals in this group.</span>
+                              <span>
+                                <Trans>No matching goals in this group.</Trans>
+                              </span>
                             ) : (
                               <>
-                                <span>No goals in this group yet.</span>
+                                <span>
+                                  <Trans>No goals in this group yet.</Trans>
+                                </span>
                                 <Button
                                   variant="ghost"
                                   onClick={() =>
@@ -506,7 +534,7 @@ export function GoalsPage() {
                                   }
                                 >
                                   <Plus aria-hidden="true" size={15} />
-                                  Add goal
+                                  <Trans>Add goal</Trans>
                                 </Button>
                               </>
                             )}
@@ -520,7 +548,7 @@ export function GoalsPage() {
                 {ungrouped.length > 0 && (
                   <GroupSection
                     quiet
-                    title="Without a group"
+                    title={t`Without a group`}
                     count={ungrouped.length}
                     open={
                       searching || (ungroupedOpen ?? categories.length === 0)
@@ -553,14 +581,14 @@ export function GoalsPage() {
                 {nothingMatches && (
                   <div className="jv-lib-dir__nomatch">
                     <StatusView
-                      title="No goals found"
-                      description={`No goals or groups match “${search.trim()}”.`}
+                      title={t`No goals found`}
+                      description={t`No goals or groups match “${search.trim()}”.`}
                       action={
                         <Button
                           variant="secondary"
                           onClick={() => setSearch("")}
                         >
-                          Clear search
+                          <Trans>Clear search</Trans>
                         </Button>
                       }
                     />
@@ -607,7 +635,7 @@ export function GoalsPage() {
         <GroupsManagerDialog
           groups={categories}
           initialGroup={groupsManager.initialGroup}
-          itemNoun={{ singular: "goal", plural: "goals" }}
+          itemCopy={GOAL_GROUP_COPY}
           itemCount={(group) =>
             goals.filter((goal) => goal.category_id === group.id).length
           }
@@ -637,16 +665,16 @@ export function GoalsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteGoalTarget(undefined)}
-          title={`Delete ${deleteGoalTarget.title}?`}
-          description="This permanently removes the goal and its completion history. This cannot be undone."
-          confirmLabel={removeGoal.isPending ? "Deleting…" : "Delete goal"}
+          title={t`Delete ${deleteGoalTarget.title}?`}
+          description={t`This permanently removes the goal and its completion history. This cannot be undone.`}
+          confirmLabel={removeGoal.isPending ? t`Deleting…` : t`Delete goal`}
           destructive
           pending={removeGoal.isPending}
           onConfirm={() => removeGoal.mutate(deleteGoalTarget.id)}
         >
           {removeGoal.isError && (
             <p className="jv-library__alert" role="alert">
-              The goal could not be deleted. Try again.
+              <Trans>The goal could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -655,16 +683,18 @@ export function GoalsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleteCategoryTarget(undefined)}
-          title={`Delete ${deleteCategoryTarget.name}?`}
-          description="Goals remain in your Library and move to Without a group."
-          confirmLabel={removeCategory.isPending ? "Deleting…" : "Delete group"}
+          title={t`Delete ${deleteCategoryTarget.name}?`}
+          description={t`Goals remain in your Library and move to Without a group.`}
+          confirmLabel={
+            removeCategory.isPending ? t`Deleting…` : t`Delete group`
+          }
           destructive
           pending={removeCategory.isPending}
           onConfirm={() => removeCategory.mutate(deleteCategoryTarget.id)}
         >
           {removeCategory.isError && (
             <p className="jv-library__alert" role="alert">
-              The group could not be deleted. Try again.
+              <Trans>The group could not be deleted. Try again.</Trans>
             </p>
           )}
         </AppConfirmDialog>
@@ -682,12 +712,16 @@ function comparePositionThenTitle(
 }
 
 function frequencyLabel(value: GoalFrequency) {
-  return `${value[0].toUpperCase()}${value.slice(1)}`;
+  if (value === "daily") return i18n._(msg`Daily`);
+  if (value === "weekly") return i18n._(msg`Weekly`);
+  if (value === "monthly") return i18n._(msg`Monthly`);
+  return value;
 }
 
 function GoalsSkeleton() {
+  const { t } = useLingui();
   return (
-    <div className="jv-lib-dir" role="status" aria-label="Loading goals">
+    <div className="jv-lib-dir" role="status" aria-label={t`Loading goals`}>
       {["a", "b"].map((section) => (
         <section className="jv-lib-section" key={section}>
           <div className="jv-lib-section__head">
@@ -732,6 +766,7 @@ function GoalFormDialog({
   onClose: () => void;
   onSubmit: (body: GoalCreate | GoalUpdate) => Promise<void>;
 }) {
+  const { t } = useLingui();
   const goal = state.mode === "edit" ? state.goal : undefined;
   const formId = useId();
   const autoFocus = useOverlayAutoFocus();
@@ -792,13 +827,13 @@ function GoalFormDialog({
     <AppAdaptiveDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={goal ? `Edit ${goal.title}` : "Add goal"}
-      description="Define what to track and how this goal appears in your Library."
+      title={goal ? t`Edit ${goal.title}` : t`Add goal`}
+      description={t`Define what to track and how this goal appears in your Library.`}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button
             type="submit"
@@ -806,7 +841,7 @@ function GoalFormDialog({
             variant="default"
             disabled={!trimmed || !validTarget || !dirty || submitting}
           >
-            {submitting ? "Saving…" : goal ? "Save" : "Add goal"}
+            {submitting ? t`Saving…` : goal ? t`Save` : t`Add goal`}
           </Button>
         </>
       }
@@ -838,10 +873,12 @@ function GoalFormDialog({
       >
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={titleId}>Goal title</FieldLabel>
+            <FieldLabel htmlFor={titleId}>
+              <Trans>Goal title</Trans>
+            </FieldLabel>
             <Input
               id={titleId}
-              aria-label="Goal title"
+              aria-label={t`Goal title`}
               value={title}
               maxLength={200}
               autoFocus={autoFocus}
@@ -850,13 +887,15 @@ function GoalFormDialog({
           </Field>
           <div className="jv-library-form__columns">
             <Field>
-              <FieldLabel htmlFor={categorySelectId}>Group</FieldLabel>
+              <FieldLabel htmlFor={categorySelectId}>
+                <Trans>Group</Trans>
+              </FieldLabel>
               <NativeSelect
                 id={categorySelectId}
                 value={selectedCategory}
                 onChange={(event) => setSelectedCategory(event.target.value)}
               >
-                <option value="">Without a group</option>
+                <option value="">{t`Without a group`}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -866,14 +905,14 @@ function GoalFormDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor={activitySelectId}>
-                Linked activity
+                <Trans>Linked activity</Trans>
               </FieldLabel>
               <NativeSelect
                 id={activitySelectId}
                 value={selectedActivity}
                 onChange={(event) => setSelectedActivity(event.target.value)}
               >
-                <option value="">Manual progress</option>
+                <option value="">{t`Manual progress`}</option>
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>
                     {activity.name}
@@ -882,7 +921,9 @@ function GoalFormDialog({
               </NativeSelect>
             </Field>
             <Field>
-              <FieldLabel htmlFor={typeId}>Direction</FieldLabel>
+              <FieldLabel htmlFor={typeId}>
+                <Trans>Direction</Trans>
+              </FieldLabel>
               <NativeSelect
                 id={typeId}
                 value={goalType}
@@ -890,12 +931,14 @@ function GoalFormDialog({
                   setGoalType(event.target.value as GoalType)
                 }
               >
-                <option value="achieve">Achieve</option>
-                <option value="avoid">Avoid</option>
+                <option value="achieve">{t`Achieve`}</option>
+                <option value="avoid">{t`Avoid`}</option>
               </NativeSelect>
             </Field>
             <Field>
-              <FieldLabel htmlFor={frequencyId}>Frequency</FieldLabel>
+              <FieldLabel htmlFor={frequencyId}>
+                <Trans>Frequency</Trans>
+              </FieldLabel>
               <NativeSelect
                 id={frequencyId}
                 value={frequency}
@@ -903,16 +946,18 @@ function GoalFormDialog({
                   setFrequency(event.target.value as GoalFrequency)
                 }
               >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
+                <option value="daily">{t`Daily`}</option>
+                <option value="weekly">{t`Weekly`}</option>
+                <option value="monthly">{t`Monthly`}</option>
               </NativeSelect>
             </Field>
             <Field data-invalid={!validTarget}>
-              <FieldLabel htmlFor={targetId}>Target count</FieldLabel>
+              <FieldLabel htmlFor={targetId}>
+                <Trans>Target count</Trans>
+              </FieldLabel>
               <Input
                 id={targetId}
-                aria-label="Target count"
+                aria-label={t`Target count`}
                 type="number"
                 min={1}
                 step={1}
@@ -922,15 +967,17 @@ function GoalFormDialog({
               />
               {!validTarget && (
                 <FieldError role="alert">
-                  Enter a whole number of at least 1.
+                  <Trans>Enter a whole number of at least 1.</Trans>
                 </FieldError>
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor={reminderId}>Reminder time</FieldLabel>
+              <FieldLabel htmlFor={reminderId}>
+                <Trans>Reminder time</Trans>
+              </FieldLabel>
               <Input
                 id={reminderId}
-                aria-label="Reminder time"
+                aria-label={t`Reminder time`}
                 type="time"
                 value={reminder}
                 onChange={(event) => setReminder(event.target.value)}
@@ -944,14 +991,20 @@ function GoalFormDialog({
               onCheckedChange={(checked) => setPaused(checked === true)}
             />
             <FieldContent>
-              <FieldLabel htmlFor={pausedId}>Pause this goal</FieldLabel>
+              <FieldLabel htmlFor={pausedId}>
+                <Trans>Pause this goal</Trans>
+              </FieldLabel>
               <FieldDescription>
-                Keep it in your Library without tracking progress.
+                <Trans>
+                  Keep it in your Library without tracking progress.
+                </Trans>
               </FieldDescription>
             </FieldContent>
           </Field>
           <FieldSet>
-            <FieldLegend variant="label">Colour</FieldLegend>
+            <FieldLegend variant="label">
+              <Trans>Colour</Trans>
+            </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
                 <input
@@ -961,7 +1014,9 @@ function GoalFormDialog({
                   checked={!color}
                   onChange={() => setColor("")}
                 />
-                <span className="sr-only">No colour</span>
+                <span className="sr-only">
+                  <Trans>No colour</Trans>
+                </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (
                 <label
@@ -976,13 +1031,15 @@ function GoalFormDialog({
                     checked={color.toLowerCase() === preset.hex.toLowerCase()}
                     onChange={() => setColor(preset.hex)}
                   />
-                  <span className="sr-only">{preset.label}</span>
+                  <span className="sr-only">{i18n._(preset.label)}</span>
                 </label>
               ))}
             </div>
           </FieldSet>
           <FieldSet>
-            <FieldLegend variant="label">Icon</FieldLegend>
+            <FieldLegend variant="label">
+              <Trans>Icon</Trans>
+            </FieldLegend>
             <div className="jv-groups-form__icons">
               <label className="jv-groups-form__icon jv-groups-form__icon--none">
                 <input
@@ -992,7 +1049,7 @@ function GoalFormDialog({
                   checked={!icon}
                   onChange={() => setIcon("")}
                 />
-                None
+                <Trans>None</Trans>
               </label>
               {JOURNAL_ICONS.map(({ key, label, Icon }) => (
                 <label
@@ -1007,7 +1064,7 @@ function GoalFormDialog({
                     checked={icon === key}
                     onChange={() => setIcon(key)}
                   />
-                  <span className="sr-only">{label}</span>
+                  <span className="sr-only">{i18n._(label)}</span>
                   <Icon size={17} aria-hidden="true" />
                 </label>
               ))}
@@ -1016,7 +1073,9 @@ function GoalFormDialog({
         </FieldGroup>
         {failed && (
           <p className="jv-library__alert" role="alert">
-            The goal could not be saved. Your changes are still here.
+            <Trans>
+              The goal could not be saved. Your changes are still here.
+            </Trans>
           </p>
         )}
       </form>

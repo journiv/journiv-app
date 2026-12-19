@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.enums import (
+    ExportFormat,
     ExportType,
     GoalFrequency,
     GoalLogSource,
@@ -569,8 +570,19 @@ class ExportJobCreateRequest(BaseModel):
     Maps to: ExportJob model (app/models/export_job.py)
     """
     export_type: ExportType = Field(..., description="Export type: full, journal")
+    export_format: ExportFormat = Field(
+        ExportFormat.JOURNIV,
+        description="Output format: journiv (data.json archive), markdown_vault, or pdf",
+    )
     journal_ids: Optional[List[str]] = Field(None, description="Specific journal IDs for selective export")
     include_media: bool = Field(True, description="Whether to include media files")
+    include_entryless: bool = Field(
+        False,
+        description=(
+            "PDF only: also export Moments without an entry as their own PDF. "
+            "Applies to full-scope exports; entry-less Moments belong to no journal."
+        ),
+    )
 
 
 class JobStatusResponse(BaseModel):
@@ -598,7 +610,12 @@ class ExportJobStatusResponse(JobStatusResponse):
     Maps to: ExportJob model (app/models/export_job.py)
     """
     export_type: ExportType = Field(..., description="Export type: full, journal")
+    export_format: ExportFormat = Field(
+        ExportFormat.JOURNIV,
+        description="Output format: journiv (data.json archive), markdown_vault, or pdf",
+    )
     include_media: bool = Field(..., description="Whether media is included")
+    include_entryless: bool = Field(False, description="PDF only: whether Moments without an entry are included")
     file_path: Optional[str] = Field(None, description="Path to export file (internal use)")
     file_size: Optional[int] = Field(None, description="Export file size in bytes")
     download_url: Optional[str] = Field(None, description="URL to download export file")
@@ -611,6 +628,14 @@ class ImportJobStatusResponse(JobStatusResponse):
     Maps to: ImportJob model (app/models/import_job.py)
     """
     source_type: ImportSourceType = Field(..., description="Source type: journiv, markdown, dayone")
+
+    @field_validator("result_data")
+    @classmethod
+    def drop_id_mappings(cls, value: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """Jobs saved before beta.28 still hold a large ID list that no client uses."""
+        if value and "id_mappings" in value:
+            return {key: item for key, item in value.items() if key != "id_mappings"}
+        return value
 
 
 class ExportJobListResponse(BaseModel):
@@ -685,8 +710,11 @@ class ImportResultSummary(BaseModel):
         default_factory=dict,
         description="Count of warnings by category (e.g., 'Skipped due to size', 'Skipped due to dimensions')"
     )
+    # Only needed while importing. It has a pair for every imported item, so it is
+    # left out of the saved job and the API response.
     id_mappings: Dict[str, Dict[str, str]] = Field(
         default_factory=dict,
+        exclude=True,
         description="Mapping of external IDs to newly created IDs grouped by entity type"
     )
 

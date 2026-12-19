@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ImageOff } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import Lightbox, {
@@ -83,11 +84,11 @@ function ErrorSlide({ onRetry }: { onRetry?: () => void }) {
     <div className="jv-media-viewer__error" role="status">
       <ImageOff aria-hidden="true" size={28} />
       <p className="jv-media-viewer__error-text">
-        This media couldn’t be loaded.
+        <Trans>This media couldn’t be loaded.</Trans>
       </p>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          Try again
+          <Trans>Try again</Trans>
         </Button>
       )}
     </div>
@@ -118,6 +119,7 @@ export function MediaViewerImpl({
   brokenIds,
   onRetry,
 }: MediaViewerProps) {
+  const { t } = useLingui();
   const reduceMotion = usePrefersReducedMotion();
 
   const slides = useMemo(
@@ -188,7 +190,7 @@ export function MediaViewerImpl({
       carousel={{ finite: true }}
       controller={{ closeOnBackdropClick: true }}
       video={{ controls: true, preload: "metadata", playsInline: true }}
-      labels={{ Lightbox: "Media viewer" }}
+      labels={{ Lightbox: t`Media viewer` }}
       on={{ view: handleView }}
       render={render}
       animation={

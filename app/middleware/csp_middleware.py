@@ -76,6 +76,17 @@ class CSPMiddleware:
         for header_name, header_value in security_headers.items():
             headers[header_name] = header_value
 
+        # Files under /media are user-uploaded. Serve them so they can never run
+        # as script on the app origin (stored XSS), even if a crafted file was
+        # stored before imports were restricted. `sandbox` blocks script on a
+        # direct navigation; `<img>`/`<video>` embedding ignores a response's own
+        # CSP, so inline display still works.
+        if request.url.path.startswith("/media/"):
+            headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+            headers["X-Content-Type-Options"] = "nosniff"
+            headers["X-Frame-Options"] = "DENY"
+            return
+
         # Published embed pages must be frameable by third-party sites.
         if request.url.path.startswith("/pub/") and request.query_params.get("embed") == "1":
             csp_value = headers.get("Content-Security-Policy")

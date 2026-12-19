@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { sessionStore } from "../../api/auth/session";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 
@@ -31,15 +33,15 @@ export class MediaUploadError extends Error {
 }
 
 /** Human messages. The backend's own text is never shown to the reader. */
-const MESSAGES: Record<UploadErrorKind, string> = {
-  "unsupported-type": "That file type isn’t supported.",
-  "too-large": "That file is too large to upload.",
-  invalid: "That file couldn’t be read.",
-  unauthorized: "Your session expired. Sign in and try again.",
-  "moment-missing": "This moment is no longer available.",
-  network: "Upload failed. Check your connection and try again.",
-  server: "Upload failed. Try again in a moment.",
-  aborted: "Upload cancelled.",
+const MESSAGES: Record<UploadErrorKind, MessageDescriptor> = {
+  "unsupported-type": msg`That file type isn’t supported.`,
+  "too-large": msg`That file is too large to upload.`,
+  invalid: msg`That file couldn’t be read.`,
+  unauthorized: msg`Your session expired. Sign in and try again.`,
+  "moment-missing": msg`This moment is no longer available.`,
+  network: msg`Upload failed. Check your connection and try again.`,
+  server: msg`Upload failed. Try again in a moment.`,
+  aborted: msg`Upload cancelled.`,
 };
 
 function kindForStatus(status: number): UploadErrorKind {
@@ -53,8 +55,8 @@ function kindForStatus(status: number): UploadErrorKind {
 }
 
 export function uploadErrorMessage(error: unknown): string {
-  if (error instanceof MediaUploadError) return MESSAGES[error.kind];
-  return MESSAGES.server;
+  if (error instanceof MediaUploadError) return i18n._(MESSAGES[error.kind]);
+  return i18n._(MESSAGES.server);
 }
 
 /**

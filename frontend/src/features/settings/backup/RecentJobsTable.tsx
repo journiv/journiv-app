@@ -1,3 +1,7 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
   useMutation,
@@ -18,6 +22,7 @@ import type {
 } from "../../../api/generated/types.gen";
 import { queryKeys } from "../../../api/query/keys";
 import { exportJobsQuery, importJobsQuery } from "../../../api/query/options";
+import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { StatusView } from "../../../components/journiv/StatusView";
 import { Button } from "../../../components/ui/button";
@@ -35,17 +40,18 @@ import {
 import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsSection } from "../SettingsSection";
 import { ExportDetailsDialog } from "./ExportDetailsDialog";
+import { exportDownloadLabel } from "./exportLabels";
 import { ImportDetailsDialog } from "./ImportDetailsDialog";
 
 type AnyJob = ExportJobStatusResponse | ImportJobStatusResponse;
 
-const STATUS_LABEL: Record<JobStatus, string> = {
-  pending: "Queued",
-  running: "Running",
-  completed: "Completed",
-  partial: "Partial",
-  failed: "Failed",
-  cancelled: "Cancelled",
+const STATUS_LABEL: Record<JobStatus, MessageDescriptor> = {
+  pending: msg`Queued`,
+  running: msg`Running`,
+  completed: msg`Completed`,
+  partial: msg`Partial`,
+  failed: msg`Failed`,
+  cancelled: msg`Cancelled`,
 };
 
 const STATUS_TONE: Record<JobStatus, string> = {
@@ -60,7 +66,7 @@ const STATUS_TONE: Record<JobStatus, string> = {
 function dateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -73,10 +79,13 @@ function isActive(status: JobStatus) {
 function importResult(job: ImportJobStatusResponse) {
   const created = Number(job.result_data?.entries_created);
   if (Number.isFinite(created) && created > 0) {
-    return `${created.toLocaleString()} ${created === 1 ? "entry" : "entries"}`;
+    const n = formatNumber(created);
+    return plural(created, { one: `${n} entry`, other: `${n} entries` });
   }
   if (job.total_items > 0) {
-    return `${job.processed_items.toLocaleString()} of ${job.total_items.toLocaleString()}`;
+    const processed = formatNumber(job.processed_items);
+    const total = formatNumber(job.total_items);
+    return i18n._(msg`${processed} of ${total}`);
   }
   return "—";
 }
@@ -89,6 +98,7 @@ function importResult(job: ImportJobStatusResponse) {
  * confirmation. A running job shows no destructive action (the API 409s it).
  */
 export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const listKey =
     kind === "export" ? queryKeys.exportJobs : queryKeys.importJobs;
@@ -139,11 +149,11 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
     },
   });
 
-  const title = kind === "export" ? "Recent exports" : "Recent imports";
+  const title = kind === "export" ? t`Recent exports` : t`Recent imports`;
   const intro =
     kind === "export"
-      ? "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
-      : "Your import jobs, newest first. View what each run brought in, or remove a record.";
+      ? t`Your export jobs, newest first. View what each archive contains, re-download it, or remove it.`
+      : t`Your import jobs, newest first. View what each run brought in, or remove a record.`;
 
   if (jobs.isLoading) {
     return (
@@ -157,13 +167,13 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
     return (
       <SettingsSection title={title} intro={intro}>
         <StatusView
-          title="History couldn’t be loaded"
-          description="Check your connection and try again."
+          title={t`History couldn’t be loaded`}
+          description={t`Check your connection and try again.`}
           tone="danger"
           role="alert"
           action={
             <Button variant="secondary" onClick={() => void jobs.refetch()}>
-              Try again
+              <Trans>Try again</Trans>
             </Button>
           }
         />
@@ -191,22 +201,28 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
     <SettingsSection title={title} intro={intro}>
       {rows.length === 0 ? (
         <StatusView
-          title={kind === "export" ? "No exports yet" : "No imports yet"}
+          title={kind === "export" ? t`No exports yet` : t`No imports yet`}
           description={
             kind === "export"
-              ? "Exports you create appear here."
-              : "Imports you run appear here."
+              ? t`Exports you create appear here.`
+              : t`Imports you run appear here.`
           }
         />
       ) : (
         <Table className="jv-backup-table">
           <TableHeader>
             <TableRow>
-              <TableHead>Created</TableHead>
-              <TableHead>{kind === "export" ? "Scope" : "Source"}</TableHead>
-              <TableHead>{kind === "export" ? "Size" : "Result"}</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>
+                <Trans>Created</Trans>
+              </TableHead>
+              <TableHead>{kind === "export" ? t`Scope` : t`Source`}</TableHead>
+              <TableHead>{kind === "export" ? t`Size` : t`Result`}</TableHead>
+              <TableHead>
+                <Trans>Status</Trans>
+              </TableHead>
+              <TableHead className="text-right">
+                <Trans>Actions</Trans>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -223,8 +239,8 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                   <TableCell>
                     {isExport
                       ? exportJob.export_type === "journal"
-                        ? "Selected journals"
-                        : "Everything"
+                        ? t`Selected journals`
+                        : t`Everything`
                       : sourceLabel(
                           (job as ImportJobStatusResponse).source_type,
                         )}
@@ -241,7 +257,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                       {active ? (
                         <Spinner aria-hidden="true" className="size-3.5" />
                       ) : null}
-                      {STATUS_LABEL[status] ?? status}
+                      {STATUS_LABEL[status] ? t(STATUS_LABEL[status]) : status}
                       {active && job.progress > 0
                         ? ` · ${Math.round(job.progress)}%`
                         : ""}
@@ -250,7 +266,9 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                   <TableCell className="jv-backup-table__actions">
                     <IconButton
                       label={
-                        isExport ? "View export details" : "View import details"
+                        isExport
+                          ? t`View export details`
+                          : t`View import details`
                       }
                       size="sm"
                       onClick={() => setDetailsId(job.id)}
@@ -259,7 +277,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                     </IconButton>
                     {canDownload ? (
                       <IconButton
-                        label="Download archive"
+                        label={exportDownloadLabel(exportJob)}
                         size="sm"
                         disabled={downloadingId === job.id}
                         onClick={() => download.mutate(job.id)}
@@ -269,7 +287,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                     ) : null}
                     {active ? (
                       <IconButton
-                        label={isExport ? "Cancel export" : "Cancel import"}
+                        label={isExport ? t`Cancel export` : t`Cancel import`}
                         size="sm"
                         onClick={() => setPendingCancel(job)}
                       >
@@ -279,7 +297,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                     {!active ? (
                       <IconButton
                         label={
-                          isExport ? "Delete export" : "Delete import record"
+                          isExport ? t`Delete export` : t`Delete import record`
                         }
                         size="sm"
                         onClick={() => setPendingDelete(job)}
@@ -302,13 +320,13 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
           disabled={jobs.isFetchingNextPage}
           onClick={() => void jobs.fetchNextPage()}
         >
-          {jobs.isFetchingNextPage ? "Loading…" : "Load older jobs"}
+          {jobs.isFetchingNextPage ? t`Loading…` : t`Load older jobs`}
         </Button>
       ) : null}
 
       {download.isError ? (
         <p className="jv-settings__alert" role="alert">
-          The download link couldn’t be prepared. Try again.
+          <Trans>The download link couldn’t be prepared. Try again.</Trans>
         </p>
       ) : null}
 
@@ -331,14 +349,14 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
           }
         }}
         title={
-          kind === "export" ? "Cancel this export?" : "Cancel this import?"
+          kind === "export" ? t`Cancel this export?` : t`Cancel this import?`
         }
         description={
           kind === "export"
-            ? "The job stops and no archive is produced."
-            : "The job stops at its next checkpoint. Anything already written by an import is kept."
+            ? t`The job stops and no archive is produced.`
+            : t`The job stops at its next checkpoint. Anything already written by an import is kept.`
         }
-        confirmLabel="Cancel job"
+        confirmLabel={t`Cancel job`}
         pending={cancel.isPending}
         onConfirm={() => {
           if (pendingCancel) cancel.mutate(pendingCancel.id);
@@ -346,7 +364,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
       >
         {cancel.isError ? (
           <p className="jv-settings__alert" role="alert">
-            It couldn’t be cancelled. Try again.
+            <Trans>It couldn’t be cancelled. Try again.</Trans>
           </p>
         ) : undefined}
       </AppConfirmDialog>
@@ -361,15 +379,15 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
         }}
         title={
           kind === "export"
-            ? "Delete this export?"
-            : "Delete this import record?"
+            ? t`Delete this export?`
+            : t`Delete this import record?`
         }
         description={
           kind === "export"
-            ? "The archive file and this job record are removed. Your journal data is untouched."
-            : "The job record is removed. The entries this import created are kept."
+            ? t`The archive file and this job record are removed. Your journal data is untouched.`
+            : t`The job record is removed. The entries this import created are kept.`
         }
-        confirmLabel="Delete"
+        confirmLabel={t`Delete`}
         destructive
         pending={remove.isPending}
         onConfirm={() => {
@@ -378,7 +396,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
       >
         {remove.isError ? (
           <p className="jv-settings__alert" role="alert">
-            It couldn’t be deleted. Try again.
+            <Trans>It couldn’t be deleted. Try again.</Trans>
           </p>
         ) : undefined}
       </AppConfirmDialog>

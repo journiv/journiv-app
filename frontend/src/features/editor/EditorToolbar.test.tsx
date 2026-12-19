@@ -17,6 +17,7 @@ const editor = (): QuillSurfaceHandle => ({
   replacePlaceholder: vi.fn(() => true),
   removePlaceholder: vi.fn(() => true),
   removeEmbedForMediaId: vi.fn(() => null),
+  updateMediaSourceForMediaId: vi.fn(() => true),
   hasPlaceholder: vi.fn(() => false),
   setPlaceholderState: vi.fn(),
   focus: vi.fn(),
