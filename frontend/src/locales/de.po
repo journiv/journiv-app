@@ -1896,6 +1896,14 @@ msgstr "Nach diesem Ort konnte nicht gesucht werden. Versuch es noch einmal."
 msgid "Couldn’t start a sync. Try again."
 msgstr "Die Synchronisierung konnte nicht gestartet werden. Versuche es erneut."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Create a journal"
+msgstr "Journal erstellen"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Create a journal first so you can save this entry."
+msgstr "Erstelle zuerst ein Journal, damit du diesen Eintrag speichern kannst."
+
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
 msgstr "Lege ein Journal an, um deine Momente zu gruppieren."
