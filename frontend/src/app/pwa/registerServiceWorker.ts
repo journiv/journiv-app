@@ -18,6 +18,35 @@ let needRefresh = false;
 let offlineReady = false;
 let reloadAndActivate: ((reloadPage?: boolean) => Promise<void>) | undefined;
 let registered = false;
+let stopWatching: (() => void) | undefined;
+
+/**
+ * The browser only looks for a new worker when a page loads, so a tab or
+ * installed app left open would keep running the old app against an
+ * upgraded server. Check hourly while visible, and when the app comes back
+ * into view. A found update still waits for the user (registerType: "prompt").
+ */
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/** Switching tabs back and forth shouldn't refetch the worker each time. */
+export const MIN_UPDATE_CHECK_GAP_MS = 5 * 60 * 1000;
+
+function watchForUpdates(registration: ServiceWorkerRegistration) {
+  let lastCheck = Date.now();
+  const check = () => {
+    if (document.visibilityState !== "visible") return;
+    if (needRefresh || registration.installing || !navigator.onLine) return;
+    if (Date.now() - lastCheck < MIN_UPDATE_CHECK_GAP_MS) return;
+    lastCheck = Date.now();
+    // Offline or a server restart: try again at the next check.
+    registration.update().catch(() => {});
+  };
+  const timer = setInterval(check, UPDATE_CHECK_INTERVAL_MS);
+  document.addEventListener("visibilitychange", check);
+  stopWatching = () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", check);
+  };
+}
 
 function notify() {
   for (const listener of listeners) listener();
@@ -33,6 +62,9 @@ export function registerServiceWorker() {
     onNeedRefresh() {
       needRefresh = true;
       notify();
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (registration) watchForUpdates(registration);
     },
     onOfflineReady() {
       offlineReady = true;
@@ -59,6 +91,8 @@ export async function activateWaitingServiceWorker(): Promise<void> {
 }
 
 export function resetServiceWorkerRegistrationForTests() {
+  stopWatching?.();
+  stopWatching = undefined;
   registered = false;
   needRefresh = false;
   offlineReady = false;
