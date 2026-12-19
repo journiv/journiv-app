@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
+import { useBootMode } from "../../app/offline/offlineMode";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
@@ -77,6 +78,7 @@ export function ReaderPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const offline = useBootMode() === "offline-restricted";
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -362,11 +364,15 @@ export function ReaderPage() {
         {
           kind: "command",
           id: "delete-entry",
-          label: t`Delete entry…`,
+          label: offline
+            ? t`Delete entry (needs a connection)`
+            : t`Delete entry…`,
           icon: Trash2,
           destructive: true,
           separatorBefore: true,
+          disabled: offline,
           onSelect: () => {
+            if (offline) return;
             remove.reset();
             setDeleteOpen(true);
           },

@@ -2117,6 +2117,10 @@ msgstr ""
 msgid "Delete entry"
 msgstr ""
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete entry (needs a connection)"
+msgstr ""
+
 #: src/features/reader/DeleteEntryDialog.tsx
 msgid "Delete entry?"
 msgstr ""

@@ -2117,6 +2117,10 @@ msgstr "Entwurf löschen: {0}"
 msgid "Delete entry"
 msgstr "Eintrag löschen"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete entry (needs a connection)"
+msgstr "Eintrag löschen (Verbindung nötig)"
+
 #: src/features/reader/DeleteEntryDialog.tsx
 msgid "Delete entry?"
 msgstr "Eintrag löschen?"

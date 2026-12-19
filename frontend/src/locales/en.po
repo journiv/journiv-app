@@ -2117,6 +2117,10 @@ msgstr "Delete draft: {0}"
 msgid "Delete entry"
 msgstr "Delete entry"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete entry (needs a connection)"
+msgstr "Delete entry (needs a connection)"
+
 #: src/features/reader/DeleteEntryDialog.tsx
 msgid "Delete entry?"
 msgstr "Delete entry?"
