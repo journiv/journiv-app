@@ -44,7 +44,10 @@ SEED_EMAIL = "dev@example.com"
 COMPOSE_FILES = {"sqlite": "docker-compose.dev.sqlite.yml", "postgres": "docker-compose.dev.yml"}
 
 
-def read_env() -> dict[str, str]:
+SHELL_FIRST = ("APP_PORT", "POSTGRES_HOST_PORT", "COMPOSE_PROJECT_NAME")
+
+
+def read_env(with_shell: bool = True) -> dict[str, str]:
     values: dict[str, str] = {}
     if ENV_FILE.exists():
         for raw in ENV_FILE.read_text().splitlines():
@@ -59,9 +62,10 @@ def read_env() -> dict[str, str]:
                     value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
                 values[key.strip()] = value
     # Compose takes these from the shell before .env, so this script does too.
-    for key in ("APP_PORT", "POSTGRES_HOST_PORT", "COMPOSE_PROJECT_NAME"):
-        if os.environ.get(key):
-            values[key] = os.environ[key]
+    if with_shell:
+        for key in SHELL_FIRST:
+            if os.environ.get(key):
+                values[key] = os.environ[key]
     return values
 
 
@@ -70,9 +74,9 @@ def append_env(values: dict[str, str]) -> None:
     existing = ENV_FILE.read_text() if ENV_FILE.exists() else ""
     if existing and not existing.endswith("\n"):
         existing += "\n"
+    # Not made owner-only: the dev containers mount the checkout and read .env
+    # as UID 1000, which isn't the host user on every Linux machine.
     ENV_FILE.write_text(existing + "\n".join(lines) + "\n")
-    # It holds SECRET_KEY and, for PostgreSQL, the database password.
-    ENV_FILE.chmod(0o600)
 
 
 def free_port(start: int, taken: set[int]) -> int:
@@ -105,6 +109,7 @@ def ports_used_by_docker() -> set[int]:
 
 def ensure_env() -> dict[str, str]:
     """Write the development settings this stack needs, keeping any already set."""
+    saved = read_env(with_shell=False)
     env = read_env()
     added: dict[str, str] = {}
     database = env.get("JOURNIV_DEV_DB") or os.environ.get("JOURNIV_DEV_DB", "sqlite")
@@ -125,10 +130,11 @@ def ensure_env() -> dict[str, str]:
         defaults["POSTGRES_PASSWORD"] = secrets.token_urlsafe(18)
         defaults["POSTGRES_HOST_PORT"] = str(free_port(15432, taken))
     for key, value in defaults.items():
-        if key not in env:
-            added[key] = value
+        if key not in saved:
+            # A value given only in the shell is saved too, so later commands agree.
+            added[key] = env.get(key, value)
     if added:
-        if not env:
+        if not ENV_FILE.exists():
             ENV_FILE.write_text("# Development settings written by scripts/dev.py\n")
         append_env(added)
         print(f"Wrote {', '.join(added)} to .env")
@@ -218,6 +224,10 @@ def main() -> None:
     argv = sys.argv[1:]
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
     args = parser.parse_args(argv[: argv.index("--")] if "--" in argv else argv)
+    # The checkout's password goes only to this checkout's stack.
+    refused = [arg for arg in extra if arg.split("=", 1)[0] in ("--api-url", "--email", "--password")]
+    if refused:
+        parser.error(f"{', '.join(refused)} can't be passed through; run scripts/seed_dev_data.py directly")
 
     env = ensure_env()
     if args.command == "down":
@@ -241,6 +251,9 @@ def main() -> None:
                 answer = ""
             if answer.strip().lower() not in ("y", "yes"):
                 raise SystemExit("Nothing deleted.")
+        if DATA.is_symlink() or (DATA.exists() and DATA.resolve().parent != ROOT.resolve()):
+            raise SystemExit(f"{DATA.relative_to(ROOT)} is a link or lies outside this checkout; "
+                             "delete it yourself if that's what you want.")
         compose(env, "down", "-v")
         # Containers may have written files as root; remove them from inside one.
         if DATA.exists():

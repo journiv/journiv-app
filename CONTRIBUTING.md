@@ -68,6 +68,9 @@ Before you begin, ensure you have:
    - `mise run dev:reset` deletes this checkout's data and starts again.
    - `mise run dev:down` stops the stack, and `mise run dev:status` shows it.
    - For PostgreSQL, run `JOURNIV_DEV_DB=postgres mise run dev` the first time.
+   - Already running this checkout with plain `docker compose`? Stop it first
+     (`docker compose -f docker-compose.dev.sqlite.yml down`), because `mise run dev` starts its
+     own project on the same `data/`.
    - For many Moments, run `python3 scripts/dev.py seed -- --bulk 2000`.
 
    **Option A: Docker (Recommended)**
