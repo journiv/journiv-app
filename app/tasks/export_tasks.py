@@ -56,6 +56,13 @@ def process_export_job(job_id: str):
             def check_cancelled() -> None:
                 """Abort the job at the next safe point if it was cancelled."""
                 raise_if_cancelled(db, ExportJob, job_uuid)
+                # Release the read transaction immediately. This check runs every
+                # N media files while the archive is written, which for large
+                # exports (hundreds of MB) can span minutes. Holding a SQLite read
+                # transaction open that long makes the final "mark completed"
+                # write fail with SQLITE_BUSY_SNAPSHOT ("database is locked") the
+                # moment any other connection commits a write in between.
+                db.commit()
 
             # Mark as running
             job.mark_running()
