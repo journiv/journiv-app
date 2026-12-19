@@ -135,23 +135,26 @@ Give each thing you test its own git worktree. It gets its own containers, data 
 it never touches the `.env` or `data/` of your main checkout, and several can run at once.
 
 ```bash
-git fetch origin
-git worktree add ../journiv-test origin/main
+git fetch https://github.com/journiv/journiv-app.git main
+git worktree add --detach ../journiv-test FETCH_HEAD
 cd ../journiv-test
 mise trust
 mise run dev
 ```
 
-- **A pull request:** fetch it from this project, not your fork:
-  `git fetch https://github.com/journiv/journiv-app.git pull/123/head`, then
-  `git worktree add --detach ../journiv-test FETCH_HEAD`.
-- **A branch of your own:** `git worktree add --detach ../journiv-test origin/my-branch`.
+This fetches `main` from the project itself, so it works the same when `origin` is your fork.
+To test something else, change only the first command, and run the rest as they are:
+
+- **A pull request:** `git fetch https://github.com/journiv/journiv-app.git pull/123/head`.
+- **A branch of your fork:** `git fetch origin my-branch`.
+
+More:
+
 - `../journiv-test` is only an example. Use another folder to test two things at once, and use
   the same folder in the `cd` and clean-up commands.
 - **Newer code:** the worktree is on a fixed commit, not a branch, so `git pull` won't work in
-  it. In the worktree, run `git fetch origin && git checkout --detach origin/main` (or your
-  branch). For a pull request, run its `git fetch` again, then
-  `git checkout --detach FETCH_HEAD`. Then run `mise run dev` again.
+  it. In the worktree, run the same `git fetch` again, then `git checkout --detach FETCH_HEAD`
+  and `mise run dev`.
 - **PostgreSQL:** `JOURNIV_DEV_DB=postgres mise run dev` the first time. The choice is saved in
   `.env`, so later commands use it too.
 - `mise trust` is needed once for each new folder, because mise only reads a trusted
@@ -229,6 +232,13 @@ git worktree remove ../journiv-test
 
 If git refuses because the worktree has changes, check that you don't need them first. Only
 then add `--force`, which deletes them.
+
+On Linux, the PostgreSQL container leaves files in `data/` that belong to root, and git can't
+delete them ("Permission denied"). Delete them from a container first, in the worktree:
+
+```bash
+docker run --rm -v "$PWD/data:/data" alpine sh -c 'rm -rf /data/postgres'
+```
 
 ## Development Setup
 
