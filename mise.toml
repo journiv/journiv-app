@@ -30,3 +30,23 @@ flag "--db <db>" help="The database to use for the tests (sqlite or postgres)" d
 '''
 run = "uv run pytest tests/integration/ -v --tb=short --strict-markers --no-cov --junit-xml=pytest-results-${usage_db}.xml"
 description = "Run integration tests in CI"
+
+[tasks.dev]
+run = "python3 scripts/dev.py up"
+description = "Start this checkout's dev stack on a free port and seed it"
+
+[tasks."dev:seed"]
+run = "python3 scripts/dev.py seed"
+description = "Seed the dev stack again (adds only what is missing)"
+
+[tasks."dev:reset"]
+run = "python3 scripts/dev.py reset"
+description = "Delete this checkout's dev data, start again and seed"
+
+[tasks."dev:down"]
+run = "python3 scripts/dev.py down"
+description = "Stop this checkout's dev stack"
+
+[tasks."dev:status"]
+run = "python3 scripts/dev.py status"
+description = "Show the dev stack's URL, login and containers"
