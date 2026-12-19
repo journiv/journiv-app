@@ -7,6 +7,7 @@ on:
     paths:
       - "app/**"
       - "tests/**"
+      - "scripts/seed_dev_data.py"
       - "pyproject.toml"
       - "uv.lock"
       - "docker-compose*.yml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "app/**"
       - "tests/**"
+      - "scripts/seed_dev_data.py"
       - "pyproject.toml"
       - "uv.lock"
       - "docker-compose*.yml"
@@ -190,6 +192,16 @@ jobs:
           # Import/Export tests require Celery
           CELERY_BROKER_URL: redis://redis:6379/0
           CELERY_RESULT_BACKEND: redis://redis:6379/0
+
+      # The seed calls many endpoints, so it breaks when one changes. Run it
+      # after the tests, then again to check that a second run adds nothing.
+      - name: Seed dev data twice
+        run: |
+          uv run --no-sync python scripts/seed_dev_data.py --api-url "$JOURNIV_API_BASE_URL" --media-dir "$RUNNER_TEMP/seed-media"
+          uv run --no-sync python scripts/seed_dev_data.py --api-url "$JOURNIV_API_BASE_URL" --media-dir "$RUNNER_TEMP/seed-media" --expect-no-changes
+        env:
+          JOURNIV_API_BASE_URL: http://localhost:8000/api/v1
+          JOURNIV_SEED_PASSWORD: Seed-password-ci-only-1
 
       - name: Upload test results
         if: always()

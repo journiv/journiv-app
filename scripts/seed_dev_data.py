@@ -60,6 +60,9 @@ from zoneinfo import ZoneInfo
 DEFAULT_API_URL = "http://127.0.0.1:8000/api/v1"
 DEFAULT_EMAIL = "dev@example.com"
 SECOND_EMAIL = "casey@example.com"
+
+# Every request that changes data, so a run that should add nothing can prove it.
+WRITES: list[str] = []
 TIMEZONE = "America/Los_Angeles"
 
 
@@ -74,6 +77,8 @@ class Api:
         self.token: str | None = None
 
     def request(self, method: str, path: str, payload: Any = None, _retried: bool = False) -> Any:
+        if method != "GET" and not path.startswith("/auth/") and not _retried:
+            WRITES.append(f"{method} {path.split('?')[0]}")
         body = None if payload is None else json.dumps(payload).encode()
         headers = {"Content-Type": "application/json"}
         if self.token:
@@ -102,6 +107,7 @@ class Api:
 
     def upload(self, path: str, file_path: Path, fields: dict[str, str]) -> Any:
         """Minimal multipart/form-data upload, so there is no requests dependency."""
+        WRITES.append(f"POST {path}")
         boundary = f"----journiv{uuid.uuid4().hex}"
         parts: list[bytes] = []
         for name, value in fields.items():
@@ -906,6 +912,8 @@ def main() -> None:
                         help="Where to write generated media (default: a temp dir)")
     parser.add_argument("--bulk", type=int, default=0,
                         help="Also add this many long Moments spread over the world (load testing)")
+    parser.add_argument("--expect-no-changes", action="store_true",
+                        help="Fail if this run changes anything (to check that a second run adds nothing)")
     parser.add_argument("--no-second-user", action="store_true",
                         help=f"Don't create {SECOND_EMAIL}, the account used to check privacy")
     args = parser.parse_args()
@@ -934,6 +942,11 @@ def main() -> None:
     seed(api, media_dir, args.bulk)
     if not args.no_second_user:
         seed_second_user(args.api_url, args.password)
+    if args.expect_no_changes and WRITES:
+        print(f"\nExpected no changes, but this run made {len(WRITES)}:", file=sys.stderr)
+        for write in WRITES[:20]:
+            print(f"  {write}", file=sys.stderr)
+        raise SystemExit(1)
     print(f"\nDone. Sign in as {args.email}.")
     print(f"Generated media kept in {media_dir}")
 

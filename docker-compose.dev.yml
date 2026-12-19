@@ -2,7 +2,12 @@
 # Recommended for testing PostgreSQL-specific features or multi-user scenarios.
 #
 # Usage:
+#   mise run dev            # start this worktree's stack on a free port and seed it
 #   docker compose -f docker-compose.dev.yml up -d
+#
+# Container names come from the compose project (the folder name by default),
+# so each worktree can run its own stack. Set APP_PORT (and POSTGRES_HOST_PORT
+# for PostgreSQL) in .env to pick the ports.
 # Note: dev compose files use the main tag (docker image from main
 # branch) for development purposes. Do not run this for production;
 # use prod compose files instead which use the latest tag.
@@ -44,10 +49,9 @@ x-celery-healthcheck: &celery-healthcheck
 services:
   postgres:
     image: postgres:18.1
-    container_name: journiv-dev-postgres
     # Expose the port to the host in dev mode for local development
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     healthcheck:
       test:
         [
@@ -68,7 +72,6 @@ services:
   valkey:
     # Journiv uses Valkey which is similar to Redis for cache.
     image: valkey/valkey:9.0-alpine
-    container_name: journiv-dev-valkey
     restart: unless-stopped
     volumes:
       - ./data/valkey:/data
@@ -81,7 +84,6 @@ services:
 
   celery-worker:
     <<: *dev-common
-    container_name: journiv-dev-celery-worker
     command: celery -A app.core.celery_app worker --loglevel=info
     environment:
       <<: *base-env
@@ -99,7 +101,6 @@ services:
 
   celery-beat:
     <<: *dev-common
-    container_name: journiv-dev-celery-beat
     command: celery -A app.core.celery_app beat --loglevel=info --scheduler redbeat.RedBeatScheduler --pidfile=/tmp/celerybeat.pid
     environment:
       <<: *base-env
@@ -124,7 +125,6 @@ services:
 
   app:
     <<: *dev-common
-    container_name: journiv-dev-postgres-app
     ports:
       - "${APP_PORT:-8000}:8000"
     environment:
@@ -145,7 +145,6 @@ services:
 
   admin-cli:
     <<: *dev-common
-    container_name: journiv-dev-admin-cli
     profiles: ["admin"]
     command: ["sleep", "infinity"]
     environment:

@@ -50,6 +50,24 @@ Before you begin, ensure you have:
 
 2. **Choose your development approach**
 
+   **Quickest: one command, with test data**
+
+   With [mise](https://mise.jdx.dev), Docker and uv installed:
+   ```bash
+   mise run dev
+   ```
+
+   This writes a development `.env` (if you don't have one), builds and starts the stack on a
+   free port, and fills it with test data for every feature using `scripts/seed_dev_data.py`.
+   It prints the address and the login; the password is kept in `data/.dev-login`. Each clone
+   or git worktree gets its own containers, data and port, so several can run at once.
+
+   - `mise run dev:seed` adds any test data that is missing.
+   - `mise run dev:reset` deletes this checkout's data and starts again.
+   - `mise run dev:down` stops the stack, and `mise run dev:status` shows it.
+   - For PostgreSQL, run `JOURNIV_DEV_DB=postgres mise run dev` the first time.
+   - For many Moments, run `python3 scripts/dev.py seed -- --bulk 2000`.
+
    **Option A: Docker (Recommended)**
 
    First, create your local `.env` file from the template:
