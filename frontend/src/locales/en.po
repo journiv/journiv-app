@@ -1896,6 +1896,14 @@ msgstr "Couldn't search for that place. Try again."
 msgid "Couldn’t start a sync. Try again."
 msgstr "Couldn’t start a sync. Try again."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Create a journal"
+msgstr "Create a journal"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Create a journal first so you can save this entry."
+msgstr "Create a journal first so you can save this entry."
+
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
 msgstr "Create a journal to group the moments you write."
