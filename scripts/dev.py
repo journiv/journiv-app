@@ -177,7 +177,7 @@ def wait_healthy(env: dict[str, str], timeout: float = 240) -> None:
 def login_password() -> str:
     if LOGIN_FILE.exists():
         return LOGIN_FILE.read_text().strip()
-    DATA.mkdir(exist_ok=True)
+    (DATA / "sync").mkdir(parents=True, exist_ok=True)
     password = secrets.token_urlsafe(12) + "aA1!"
     LOGIN_FILE.write_text(password + "\n")
     LOGIN_FILE.chmod(0o600)
@@ -262,8 +262,9 @@ def main() -> None:
             shutil.rmtree(DATA, ignore_errors=True)
         if DATA.exists():
             raise SystemExit(f"Couldn't delete {DATA.relative_to(ROOT)}/; nothing was started.")
-    # Created here, so Docker doesn't create it owned by root (rootful Docker on Linux).
-    DATA.mkdir(exist_ok=True)
+    # Created here, so Docker doesn't create them owned by root (rootful Docker on
+    # Linux). data/sync is mounted on its own, so it needs creating too.
+    (DATA / "sync").mkdir(parents=True, exist_ok=True)
     compose(env, "up", "-d", "--build")
     wait_healthy(env)
     if not args.no_seed:
