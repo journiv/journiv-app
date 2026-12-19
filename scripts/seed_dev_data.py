@@ -452,7 +452,7 @@ def seed(api: Api, media_dir: Path, bulk: int = 0) -> None:
 
     moods = {m["name"]: m["id"] for m in api.request("GET", "/moods/")}
 
-    existing = api.request("GET", "/moments?limit=200&include_empty=true")["items"]
+    existing = all_moments(api)
     seen = _signatures(existing)
 
     print("Moments…")
@@ -506,7 +506,7 @@ def seed(api: Api, media_dir: Path, bulk: int = 0) -> None:
 
     # --- sparse Moment scenarios from frontend/docs/domain/moments.md -----
     print("Sparse Moments…")
-    current = api.request("GET", "/moments?limit=200&include_empty=true")["items"]
+    current = all_moments(api)
     notes = {(m.get("note") or "").strip() for m in current}
     if NOTE_ONLY_TEXT not in notes:
         api.request("POST", "/moments", {
@@ -849,7 +849,8 @@ def seed_second_user(api_url: str, password: str) -> None:
         return
     if "Only Casey can see this" in all_keys(all_moments(other)):
         return
-    journal = other.request("POST", "/journals/", {"title": "Casey's journal"})
+    journals = by_name(other.request("GET", "/journals/?include_archived=true"))
+    journal = ensure(other, "/journals/", journals, "Casey's journal", {"title": "Casey's journal"})
     other.request("POST", "/moments", {
         **at_local(dt.date.today() - dt.timedelta(days=30), 12, 0, "Australia/Sydney"),
         "latitude": -33.8568, "longitude": 151.2153,
