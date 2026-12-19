@@ -22,6 +22,7 @@ Set JOURNIV_DEV_DB=postgres on the first run to use PostgreSQL instead of SQLite
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -50,7 +51,17 @@ def read_env() -> dict[str, str]:
             line = raw.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
-                values[key.strip()] = value.strip().strip("'\"")
+                value = value.strip()
+                if value[:1] in ("'", '"'):
+                    value = value[1:].split(value[0], 1)[0]
+                else:
+                    # An unquoted value ends at an inline comment, as Compose reads it.
+                    value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+                values[key.strip()] = value
+    # Compose takes these from the shell before .env, so this script does too.
+    for key in ("APP_PORT", "POSTGRES_HOST_PORT", "COMPOSE_PROJECT_NAME"):
+        if os.environ.get(key):
+            values[key] = os.environ[key]
     return values
 
 
@@ -60,6 +71,8 @@ def append_env(values: dict[str, str]) -> None:
     if existing and not existing.endswith("\n"):
         existing += "\n"
     ENV_FILE.write_text(existing + "\n".join(lines) + "\n")
+    # It holds SECRET_KEY and, for PostgreSQL, the database password.
+    ENV_FILE.chmod(0o600)
 
 
 def free_port(start: int, taken: set[int]) -> int:
@@ -76,15 +89,18 @@ def free_port(start: int, taken: set[int]) -> int:
 
 
 def ports_used_by_docker() -> set[int]:
-    """Ports other stacks have reserved, even while they are stopped."""
+    """Host ports that containers ask for, including stopped ones."""
     try:
+        ids = subprocess.run(["docker", "ps", "-aq"], capture_output=True, text=True, check=True).stdout.split()
+        if not ids:
+            return set()
         out = subprocess.run(
-            ["docker", "ps", "-a", "--format", "{{.Ports}}"],
+            ["docker", "inspect", "--format", "{{json .HostConfig.PortBindings}}", *ids],
             capture_output=True, text=True, check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         return set()
-    return {int(port) for port in re.findall(r":(\d+)->", out)}
+    return {int(port) for port in re.findall(r'"HostPort":"(\d+)"', out)}
 
 
 def ensure_env() -> dict[str, str]:
@@ -102,6 +118,8 @@ def ensure_env() -> dict[str, str]:
         "APP_PORT": str(free_port(8000, taken)),
         # The seed signs in more often than the login limit allows.
         "RATE_LIMITING_ENABLED": "false",
+        # Saved so plain `docker compose` and scripts/migrate.sh use the same stack.
+        "COMPOSE_PROJECT_NAME": default_project_name(),
     }
     if database == "postgres":
         defaults["POSTGRES_PASSWORD"] = secrets.token_urlsafe(18)
@@ -117,14 +135,15 @@ def ensure_env() -> dict[str, str]:
     return read_env()
 
 
-def project_name() -> str:
+def default_project_name() -> str:
+    """The folder name, plus a short hash of the path so two folders with one name differ."""
     name = re.sub(r"[^a-z0-9_-]+", "-", ROOT.name.lower()).strip("-") or "journiv"
-    return f"journiv-dev-{name}"
+    return f"journiv-dev-{name}-{hashlib.sha256(str(ROOT).encode()).hexdigest()[:6]}"
 
 
 def compose(env: dict[str, str], *args: str, check: bool = True) -> subprocess.CompletedProcess:
     command = [
-        "docker", "compose", "-p", project_name(),
+        "docker", "compose", "-p", env["COMPOSE_PROJECT_NAME"],
         "-f", COMPOSE_FILES[env["JOURNIV_DEV_DB"]], *args,
     ]
     return subprocess.run(command, cwd=ROOT, check=check)
@@ -146,7 +165,7 @@ def wait_healthy(env: dict[str, str], timeout: float = 240) -> None:
             pass
         time.sleep(2)
     raise SystemExit("Journiv didn't become healthy. See: docker compose -p "
-                     f"{project_name()} -f {COMPOSE_FILES[env['JOURNIV_DEV_DB']]} logs app")
+                     f"{env['COMPOSE_PROJECT_NAME']} -f {COMPOSE_FILES[env['JOURNIV_DEV_DB']]} logs app")
 
 
 def login_password() -> str:
@@ -159,7 +178,21 @@ def login_password() -> str:
     return password
 
 
+def check_owner(env: dict[str, str]) -> None:
+    """Make sure the port is this stack's app before sending it the seed login."""
+    result = subprocess.run(
+        ["docker", "compose", "-p", env["COMPOSE_PROJECT_NAME"], "-f", COMPOSE_FILES[env["JOURNIV_DEV_DB"]],
+         "port", "app", "8000"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    published = {line.rsplit(":", 1)[-1] for line in result.stdout.split()}
+    if env["APP_PORT"] not in published:
+        raise SystemExit(f"Port {env['APP_PORT']} isn't this checkout's dev stack "
+                         f"({env['COMPOSE_PROJECT_NAME']}). Start it with: mise run dev")
+
+
 def seed(env: dict[str, str], extra: list[str]) -> None:
+    check_owner(env)
     if not shutil.which("uv"):
         raise SystemExit("uv is needed to seed (it provides Pillow for the photos)")
     subprocess.run(
@@ -195,6 +228,7 @@ def main() -> None:
         show(env)
         return
     if args.command == "seed":
+        check_owner(env)
         wait_healthy(env)
         seed(env, extra)
         show(env)
@@ -213,6 +247,10 @@ def main() -> None:
             subprocess.run(["docker", "run", "--rm", "-v", f"{DATA}:/data", "alpine",
                             "sh", "-c", "rm -rf /data/* /data/.[!.]*"], check=False)
             shutil.rmtree(DATA, ignore_errors=True)
+        if DATA.exists():
+            raise SystemExit(f"Couldn't delete {DATA.relative_to(ROOT)}/; nothing was started.")
+    # Created here, so Docker doesn't create it owned by root (rootful Docker on Linux).
+    DATA.mkdir(exist_ok=True)
     compose(env, "up", "-d", "--build")
     wait_healthy(env)
     if not args.no_seed:

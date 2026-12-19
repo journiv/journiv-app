@@ -5,9 +5,10 @@
 #   mise run dev            # start this worktree's stack on a free port and seed it
 #   docker compose -f docker-compose.dev.yml up -d
 #
-# Container names come from the compose project (the folder name by default),
-# so each worktree can run its own stack. Set APP_PORT (and POSTGRES_HOST_PORT
-# for PostgreSQL) in .env to pick the ports.
+# Container names come from the compose project, so each worktree can run its
+# own stack. `mise run dev` saves COMPOSE_PROJECT_NAME, APP_PORT (and
+# POSTGRES_HOST_PORT for PostgreSQL) in .env, so plain `docker compose` uses
+# the same stack and ports.
 # Note: dev compose files use the main tag (docker image from main
 # branch) for development purposes. Do not run this for production;
 # use prod compose files instead which use the latest tag.

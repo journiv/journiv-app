@@ -60,7 +60,9 @@ Before you begin, ensure you have:
    This writes a development `.env` (if you don't have one), builds and starts the stack on a
    free port, and fills it with test data for every feature using `scripts/seed_dev_data.py`.
    It prints the address and the login; the password is kept in `data/.dev-login`. Each clone
-   or git worktree gets its own containers, data and port, so several can run at once.
+   or git worktree gets its own containers, data and port, so several can run at once. The
+   project name and ports are saved in `.env`, so plain `docker compose` commands and
+   `scripts/migrate.sh` use the same stack.
 
    - `mise run dev:seed` adds any test data that is missing.
    - `mise run dev:reset` deletes this checkout's data and starts again.
