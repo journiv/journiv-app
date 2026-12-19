@@ -97,14 +97,17 @@ export function useSidebarLayout() {
     const left =
       event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0;
     setDragging(true);
+    // The width to come back to if this drag snaps the sidebar to the rail:
+    // the widths passed on the way there are not a choice the user made.
+    const restoreWidth = stateRef.current.width;
 
     const onMove = (move: PointerEvent) => {
       if (move.pointerId !== pointerId) return;
       const raw = move.clientX - left;
-      const { width } = stateRef.current;
       if (raw < NAV_COLLAPSE_BELOW) {
-        if (!stateRef.current.collapsed) setState({ width, collapsed: true });
-        stateRef.current = { width, collapsed: true };
+        const next = { width: restoreWidth, collapsed: true };
+        if (!stateRef.current.collapsed) setState(next);
+        stateRef.current = next;
       } else {
         const next = { width: clampWidth(raw), collapsed: false };
         stateRef.current = next;
