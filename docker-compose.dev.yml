@@ -3,7 +3,11 @@
 #
 # Usage:
 #   mise run dev            # start this worktree's stack on a free port and seed it
-#   docker compose -f docker-compose.dev.yml up -d
+#   mkdir -p data/sync && docker compose -f docker-compose.dev.yml up -d
+#
+# Create data/sync yourself before a plain `docker compose up`, as `mise run dev`
+# does: otherwise Docker creates it owned by root on Linux, and Markdown Sync
+# can't write there.
 #
 # Container names come from the compose project, so each worktree can run its
 # own stack. `mise run dev` saves COMPOSE_PROJECT_NAME, APP_PORT (and
@@ -35,6 +39,9 @@ x-dev-common: &dev-common
   volumes:
     - .:/app
     - ./data:/data
+    # Markdown Sync writes here. It's a separate mount because on SQLite Journiv
+    # won't sync into the database folder (/data), so /data/sync would be refused.
+    - ./data/sync:/sync
   depends_on:
     postgres:
       condition: service_healthy
@@ -89,7 +96,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-worker
-      JOURNIV_SYNC_ROOT: /data/sync
+      JOURNIV_SYNC_ROOT: /sync
     restart: unless-stopped
     healthcheck:
       <<: *celery-healthcheck
@@ -106,7 +113,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: celery-beat
-      JOURNIV_SYNC_ROOT: /data/sync
+      JOURNIV_SYNC_ROOT: /sync
       REDBEAT_REDIS_URL: redis://valkey:6379/2
     restart: unless-stopped
     deploy:
@@ -131,7 +138,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: app
-      JOURNIV_SYNC_ROOT: /data/sync
+      JOURNIV_SYNC_ROOT: /sync
     deploy:
       resources:
         limits:
@@ -151,7 +158,7 @@ services:
     environment:
       <<: *base-env
       SERVICE_ROLE: admin-cli
-      JOURNIV_SYNC_ROOT: /data/sync
+      JOURNIV_SYNC_ROOT: /sync
     # No healthcheck needed for idle container
     healthcheck:
       disable: true
