@@ -71,7 +71,8 @@ Before you begin, ensure you have:
    - Already running this checkout with plain `docker compose`? Stop it first
      (`docker compose -f docker-compose.dev.sqlite.yml down`), because `mise run dev` starts its
      own project on the same `data/`.
-   - For many Moments, run `python3 scripts/dev.py seed -- --bulk 2000`.
+   - For many Moments, run `mise run dev:seed -- -- --bulk 2000`.
+   - To test a branch or pull request by hand, see [Testing by hand](#testing-by-hand).
 
    **Option A: Docker (Recommended)**
 
@@ -121,6 +122,103 @@ Before you begin, ensure you have:
    - Interactive API Docs: http://localhost:8000/docs
    - Alternative Docs: http://localhost:8000/redoc
    - Health Check: http://localhost:8000/api/v1/health
+
+## Testing by hand
+
+Use this to try `main`, a branch or a pull request in a real browser, with test data for
+every feature. You need [mise](https://mise.jdx.dev), Docker and
+[uv](https://docs.astral.sh/uv/). The commands below start in your clone of this repository.
+
+### Start a stack for what you want to test
+
+Give each thing you test its own git worktree. It gets its own containers, data and port, so
+it never touches the `.env` or `data/` of your main checkout, and several can run at once.
+
+```bash
+git fetch origin
+git worktree add ../journiv-test origin/main
+cd ../journiv-test
+mise trust
+mise run dev
+```
+
+- **A pull request:** fetch it first, then use it in place of `origin/main`:
+  `git fetch origin pull/123/head:pr-123`, then `git worktree add ../journiv-pr-123 pr-123`.
+- **A branch:** `git worktree add ../journiv-my-branch origin/my-branch`.
+- **PostgreSQL:** `JOURNIV_DEV_DB=postgres mise run dev` the first time. The choice is saved in
+  `.env`, so later commands use it too.
+- `mise trust` is needed once for each new folder, because mise only reads a trusted
+  `mise.toml`.
+
+The first run builds the image, which takes a few minutes. It ends by printing the address,
+usually <http://localhost:8000>, or the next free port when another stack is using it.
+
+### Sign in
+
+There are two accounts, `dev@example.com` and `casey@example.com`, with the same password:
+
+```bash
+cat data/.dev-login
+```
+
+The password is made for each stack and changes after `mise run dev:reset`. Casey exists to
+check privacy: neither account should ever see the other's Moments.
+
+### What the test data covers
+
+| Area | What to look for |
+| --- | --- |
+| Timeline and Calendar | About 14 months of daily Moments, with gaps where streaks break. |
+| On this day | Moments from exactly one and two years ago. |
+| Journals | Personal, Travel (a favourite), Family, Running, Work notes, and "Old blog" (archived). |
+| Entries | Rich text and photos, a note-only and a media-only Moment, and an entry with photos inline. Video and audio too when FFmpeg is installed on your computer. |
+| Drafts | "Half-written thought". |
+| Prompts | "Answering the daily prompt". |
+| People | Maya, Charles ("Dad"), Sarah Chen and Tom Whitfield, in the groups Family and Work. |
+| Moods, activities and goals | The Energy mood group, the Outdoors activity group, and Health goals with about six weeks of logs. |
+| Map and Places | 67 Moments with locations around the world. These pages need Journiv Plus, so they show as locked on a dev stack. |
+| Second account | Casey's journal and "Only Casey can see this". |
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `mise run dev` | Builds, starts and seeds the stack. Run it again after pulling new code. |
+| `mise run dev:status` | Shows the address, the login and the containers. |
+| `mise run dev:seed` | Adds any test data that is missing. It never duplicates what is there. |
+| `mise run dev:seed -- -- --bulk 2000` | Adds 2,000 extra Moments, for testing with a large journal. |
+| `mise run dev:reset` | Deletes this stack's data and starts again from nothing. It asks first; add `--yes` to skip the question. |
+| `mise run dev:down` | Stops the stack. The data is kept for next time. |
+
+mise takes the first `--` for itself, so options for the seed script need two. To see the
+app's logs, run `docker compose -f docker-compose.dev.sqlite.yml logs -f app` (or
+`docker-compose.dev.yml` for PostgreSQL). Without `-f`, Compose reads the production
+`docker-compose.yml` instead.
+
+### Things that can look like bugs
+
+- **An old version of the page.** Journiv is an installable web app and keeps a copy of itself
+  in the browser, per address. If you switch between stacks on the same address, the browser
+  may show the copy from the last one, or the bar "A new version of Journiv is ready". Use
+  **Restart to update**, or hard-refresh once (Cmd+Shift+R or Ctrl+Shift+R).
+- **"Incorrect email or password" in the seed output** on a first run is expected: the seed
+  tries to sign in, then creates the account.
+- **Map and Places are locked**, because a dev stack has no Journiv Plus licence.
+
+### Clean up
+
+Stop the stack, then remove the worktree. `--force` is needed because `.env` and `data/` aren't
+tracked by git:
+
+```bash
+mise run dev:down
+```
+
+Then, from your main clone:
+
+```bash
+git worktree remove --force ../journiv-test
+```
 
 ## Development Setup
 
