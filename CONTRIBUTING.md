@@ -142,9 +142,16 @@ mise trust
 mise run dev
 ```
 
-- **A pull request:** fetch it first, then use it in place of `origin/main`:
-  `git fetch origin pull/123/head:pr-123`, then `git worktree add ../journiv-pr-123 pr-123`.
-- **A branch:** `git worktree add ../journiv-my-branch origin/my-branch`.
+- **A pull request:** fetch it from this project, not your fork:
+  `git fetch https://github.com/journiv/journiv-app.git pull/123/head`, then
+  `git worktree add --detach ../journiv-test FETCH_HEAD`.
+- **A branch of your own:** `git worktree add --detach ../journiv-test origin/my-branch`.
+- `../journiv-test` is only an example. Use another folder to test two things at once, and use
+  the same folder in the `cd` and clean-up commands.
+- **Newer code:** the worktree is on a fixed commit, not a branch, so `git pull` won't work in
+  it. In the worktree, run `git fetch origin && git checkout --detach origin/main` (or your
+  branch). For a pull request, run its `git fetch` again, then
+  `git checkout --detach FETCH_HEAD`. Then run `mise run dev` again.
 - **PostgreSQL:** `JOURNIV_DEV_DB=postgres mise run dev` the first time. The choice is saved in
   `.env`, so later commands use it too.
 - `mise trust` is needed once for each new folder, because mise only reads a trusted
@@ -169,7 +176,7 @@ check privacy: neither account should ever see the other's Moments.
 | Area | What to look for |
 | --- | --- |
 | Timeline and Calendar | About 14 months of daily Moments, with gaps where streaks break. |
-| On this day | Moments from exactly one and two years ago. |
+| On this day | Moments from exactly one and two years before the day you first seeded. Seeding again later doesn't move them; `mise run dev:reset` does. |
 | Journals | Personal, Travel (a favourite), Family, Running, Work notes, and "Old blog" (archived). |
 | Entries | Rich text and photos, a note-only and a media-only Moment, and an entry with photos inline. Video and audio too when FFmpeg is installed on your computer. |
 | Drafts | "Half-written thought". |
@@ -183,7 +190,7 @@ check privacy: neither account should ever see the other's Moments.
 
 | Command | What it does |
 | --- | --- |
-| `mise run dev` | Builds, starts and seeds the stack. Run it again after pulling new code. |
+| `mise run dev` | Builds, starts and seeds the stack. Run it again after updating the code. |
 | `mise run dev:status` | Shows the address, the login and the containers. |
 | `mise run dev:seed` | Adds any test data that is missing. It never duplicates what is there. |
 | `mise run dev:seed -- -- --bulk 2000` | Adds 2,000 extra Moments, for testing with a large journal. |
@@ -207,8 +214,8 @@ app's logs, run `docker compose -f docker-compose.dev.sqlite.yml logs -f app` (o
 
 ### Clean up
 
-Stop the stack, then remove the worktree. `--force` is needed because `.env` and `data/` aren't
-tracked by git:
+Stop the stack, then remove the worktree. This also deletes its `.env` and `data/`, including
+the test data:
 
 ```bash
 mise run dev:down
@@ -217,8 +224,11 @@ mise run dev:down
 Then, from your main clone:
 
 ```bash
-git worktree remove --force ../journiv-test
+git worktree remove ../journiv-test
 ```
+
+If git refuses because the worktree has changes, check that you don't need them first. Only
+then add `--force`, which deletes them.
 
 ## Development Setup
 
