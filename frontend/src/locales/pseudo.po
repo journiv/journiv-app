@@ -1066,8 +1066,6 @@ msgid "All groups"
 msgstr ""
 
 #: src/features/atlas/AtlasFilterBar.tsx
-#: src/features/calendar/CalendarPane.tsx
-#: src/features/media/MediaPane.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "All journals"
@@ -1077,7 +1075,7 @@ msgstr ""
 msgid "All levels"
 msgstr ""
 
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/momentScope.tsx
 msgid "All moments"
 msgstr ""
 
@@ -5025,6 +5023,11 @@ msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Photos and video"
+msgstr ""
+
+#. placeholder {0}: scope.title
+#: src/features/media/MediaPane.tsx
+msgid "Photos and videos added to {0} moments will appear here."
 msgstr ""
 
 #: src/features/media/MediaPane.tsx

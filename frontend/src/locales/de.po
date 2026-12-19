@@ -1066,8 +1066,6 @@ msgid "All groups"
 msgstr "Alle Gruppen"
 
 #: src/features/atlas/AtlasFilterBar.tsx
-#: src/features/calendar/CalendarPane.tsx
-#: src/features/media/MediaPane.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "All journals"
@@ -1077,7 +1075,7 @@ msgstr "Alle Journale"
 msgid "All levels"
 msgstr "Alle Stufen"
 
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/momentScope.tsx
 msgid "All moments"
 msgstr "Alle Momente"
 
@@ -5026,6 +5024,11 @@ msgstr "Foto nicht verfügbar"
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Photos and video"
 msgstr "Fotos und Videos"
+
+#. placeholder {0}: scope.title
+#: src/features/media/MediaPane.tsx
+msgid "Photos and videos added to {0} moments will appear here."
+msgstr "Fotos und Videos aus Momenten mit {0} erscheinen hier."
 
 #: src/features/media/MediaPane.tsx
 msgid "Photos and videos added to this journal's entries will appear here."
