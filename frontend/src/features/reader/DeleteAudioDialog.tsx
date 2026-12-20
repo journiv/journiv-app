@@ -5,8 +5,9 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 
 /**
  * Confirms deleting one audio clip from a Moment (docs/features/reader.md,
- * "Audio clips"). Sibling of `DeleteEntryDialog`, and the same shape: this
- * component owns the wording only.
+ * "Audio clips and videos"). Sibling of `DeleteEntryDialog` and
+ * `DeleteVideoDialog`, and the same shape: this component owns the wording
+ * only.
  *
  * The caller owns the mutation and closes on success, so a failed delete keeps
  * the surface up and shows `failed` rather than losing the user's place. The

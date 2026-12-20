@@ -2155,20 +2155,12 @@ msgid "Delete audio clip"
 msgstr "Audioclip löschen"
 
 #: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({altText})?"
-msgstr "Audioclip {n} ({altText}) löschen?"
+msgid "Delete audio clip {n} ({detail})?"
+msgstr "Audioclip {n} ({detail}) löschen?"
 
 #: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({altText})…"
-msgstr "Audioclip {n} ({altText}) löschen…"
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({clock})?"
-msgstr "Audioclip {n} ({clock}) löschen?"
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({clock})…"
-msgstr "Audioclip {n} ({clock}) löschen…"
+msgid "Delete audio clip {n} ({detail})…"
+msgstr "Audioclip {n} ({detail}) löschen…"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n}?"
@@ -2288,6 +2280,10 @@ msgstr "Diesen Export löschen?"
 msgid "Delete this import record?"
 msgstr "Diesen Importeintrag löschen?"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete this video?"
+msgstr "Dieses Video löschen?"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete this voice note?"
 msgstr "Diese Sprachnotiz löschen?"
@@ -2295,6 +2291,30 @@ msgstr "Diese Sprachnotiz löschen?"
 #: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Delete user"
 msgstr "Benutzer löschen"
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "Delete video"
+msgstr "Video löschen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n} ({detail})?"
+msgstr "Video {n} ({detail}) löschen?"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n} ({detail})…"
+msgstr "Video {n} ({detail}) löschen…"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n}?"
+msgstr "Video {n} löschen?"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n}…"
+msgstr "Video {n} löschen…"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video…"
+msgstr "Video löschen…"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete voice note"
@@ -2319,6 +2339,7 @@ msgstr "Löschen…"
 #: src/features/library/TagsPage.tsx
 #: src/features/reader/DeleteAudioDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
+#: src/features/reader/DeleteVideoDialog.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Deleting…"
@@ -3495,6 +3516,10 @@ msgstr "Weiter aufnehmen"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
 msgstr "Halte diese Installation über neue Journiv-Versionen auf dem Laufenden."
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "Keep video"
+msgstr "Video behalten"
 
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -6708,6 +6733,14 @@ msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
 msgstr "Der Benutzer kann es später unter Sicherheit ändern."
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "The video couldn’t be deleted. Check your connection and try again."
+msgstr "Das Video konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "The video is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
+msgstr "Das Video wird von diesem Moment entfernt und endgültig gelöscht. Der Text und alles andere, was hier festgehalten ist, bleiben unverändert. Das kann nicht rückgängig gemacht werden."
 
 #: src/features/editor/DictationBar.tsx
 msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."

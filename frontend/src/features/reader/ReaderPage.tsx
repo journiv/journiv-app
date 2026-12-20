@@ -54,11 +54,14 @@ import { PromptBanner } from "../prompts/PromptBanner";
 import { scopeSearchFrom } from "../timeline/momentScope";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
+import { DeleteVideoDialog } from "./DeleteVideoDialog";
 import "./reader.css";
 
 // One stable id so the pending toast can be resolved (closed) on settle rather
 // than lingering next to the outcome.
 const PDF_TOAST_ID = "reader-entry-pdf";
+
+type DeletableMediaKind = "audio" | "video";
 
 /**
  * One Moment, read-only (docs/features/reader.md).
@@ -69,8 +72,8 @@ const PDF_TOAST_ID = "reader-entry-pdf";
  * inline embeds from it, and the gallery renders whatever is left over.
  *
  * The PageBar carries Edit (or Write) and one `Moment actions` menu. That menu
- * is not entry-scoped — it also deletes audio clips, so it appears on a Moment
- * with no writing at all.
+ * is not entry-scoped — it also deletes audio clips and videos, so it appears
+ * on a Moment with no writing at all.
  *
  * The full-screen viewer's open item lives in the URL as `?media=<id>`, so it
  * survives a reload and is linkable; this component owns the history rules
@@ -100,9 +103,13 @@ export function ReaderPage() {
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const offline = useBootMode() === "offline-restricted";
-  const [deleteAudioOpen, setDeleteAudioOpen] = useState(false);
+  const [deleteMediaOpen, setDeleteMediaOpen] = useState(false);
   // Kept after close so the dialog keeps its title while it animates out.
-  const [audioToDelete, setAudioToDelete] = useState({ id: "", title: "" });
+  const [mediaToDelete, setMediaToDelete] = useState<{
+    id: string;
+    kind: DeletableMediaKind;
+    title: string;
+  }>({ id: "", kind: "audio", title: "" });
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -171,12 +178,12 @@ export function ReaderPage() {
   // Reader detail routes reuse this component when their path parameters
   // change. A history entry pushed for one Moment must never affect a
   // deep-linked viewer for the next Moment (or for the same Moment in a
-  // different journal), and an audio confirmation opened for one Moment must
+  // different journal), and a media confirmation opened for one Moment must
   // never submit against the next. Search-only updates deliberately keep both.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the route params intentionally trigger this reset without being read in its body.
   useEffect(() => {
     viewerPushed.current = false;
-    setDeleteAudioOpen(false);
+    setDeleteMediaOpen(false);
   }, [momentId, journalId]);
 
   const setMediaParam = useCallback(
@@ -299,10 +306,10 @@ export function ReaderPage() {
   });
   // Deleting one attachment never prunes its Moment, so the reader stays where
   // it is and simply loses the item.
-  const removeAudio = useMutation({
+  const removeMedia = useMutation({
     mutationFn: (mediaId: string) =>
       deleteMomentMedia(queryClient, momentId, mediaId),
-    onSuccess: () => setDeleteAudioOpen(false),
+    onSuccess: () => setDeleteMediaOpen(false),
   });
   const download = useMutation({
     mutationFn: async (entryId: string) => {
@@ -422,57 +429,104 @@ export function ReaderPage() {
   // to plain text without saying what it embeds.
   const inlineMediaKnown =
     !hasWriting || (entry.isSuccess && readerContent?.renderable === true);
-  let galleryAudio: MomentMediaResponse[] = [];
-  if (inlineMediaKnown) {
-    galleryAudio = (media.items ?? []).filter(
+  const galleryMediaOf = (kind: DeletableMediaKind) => {
+    if (!inlineMediaKnown) return [];
+    return (media.items ?? []).filter(
       (item) =>
-        item.media_type === "audio" &&
+        item.media_type === kind &&
         !inlinePaths?.has(mediaPath(item.signed_url ?? "")),
     );
-  }
-  // A clip is numbered by its row among the audio rows the gallery shows, so a
+  };
+  // An item is numbered by its row among the gallery rows of its kind, so a
   // recording still processing above it counts even though it is not on offer.
-  const firstReadyRow = galleryAudio.findIndex(
-    (item) => !isUploadBusy(item.upload_status),
-  );
-  const audioActions: AppMenuAction[] = galleryAudio.flatMap((item, row) => {
-    if (isUploadBusy(item.upload_status)) return [];
-    let label = t`Delete audio clip…`;
-    let dialogTitle = t`Delete this audio clip?`;
-    if (galleryAudio.length > 1) {
-      const n = row + 1;
-      const altText = item.alt_text?.trim();
-      if (altText) {
-        label = t`Delete audio clip ${n} (${altText})…`;
-        dialogTitle = t`Delete audio clip ${n} (${altText})?`;
-      } else if (item.duration) {
-        const clock = formatClock(item.duration);
-        label = t`Delete audio clip ${n} (${clock})…`;
-        dialogTitle = t`Delete audio clip ${n} (${clock})?`;
-      } else {
-        label = t`Delete audio clip ${n}…`;
-        dialogTitle = t`Delete audio clip ${n}?`;
+  const deleteActions = (
+    kind: DeletableMediaKind,
+    items: MomentMediaResponse[],
+    precedingActions: number,
+    wording: (
+      n: number | null,
+      detail: string | null,
+    ) => { label: string; dialogTitle: string },
+  ): AppMenuAction[] => {
+    const firstReadyRow = items.findIndex(
+      (item) => !isUploadBusy(item.upload_status),
+    );
+    return items.flatMap((item, row) => {
+      if (isUploadBusy(item.upload_status)) return [];
+      let n: number | null = null;
+      let detail: string | null = null;
+      if (items.length > 1) {
+        n = row + 1;
+        detail = item.alt_text?.trim() || null;
+        if (!detail && item.duration) detail = formatClock(item.duration);
       }
-    }
-    return [
-      {
-        kind: "command",
-        id: `delete-audio-${item.id}`,
-        label,
-        icon: Trash2,
-        destructive: true,
-        separatorBefore: row === firstReadyRow && entryActions.length > 0,
-        disabled: offline,
-        onSelect: () => {
-          if (offline) return;
-          removeAudio.reset();
-          setAudioToDelete({ id: item.id, title: dialogTitle });
-          setDeleteAudioOpen(true);
+      const { label, dialogTitle } = wording(n, detail);
+      return [
+        {
+          kind: "command",
+          id: `delete-${kind}-${item.id}`,
+          label,
+          icon: Trash2,
+          destructive: true,
+          separatorBefore: row === firstReadyRow && precedingActions > 0,
+          disabled: offline,
+          onSelect: () => {
+            if (offline) return;
+            removeMedia.reset();
+            setMediaToDelete({ id: item.id, kind, title: dialogTitle });
+            setDeleteMediaOpen(true);
+          },
         },
-      },
-    ];
-  });
-  const momentActions = [...entryActions, ...audioActions];
+      ];
+    });
+  };
+  const audioActions = deleteActions(
+    "audio",
+    galleryMediaOf("audio"),
+    entryActions.length,
+    (n, detail) => {
+      if (n === null) {
+        return {
+          label: t`Delete audio clip…`,
+          dialogTitle: t`Delete this audio clip?`,
+        };
+      }
+      if (detail) {
+        return {
+          label: t`Delete audio clip ${n} (${detail})…`,
+          dialogTitle: t`Delete audio clip ${n} (${detail})?`,
+        };
+      }
+      return {
+        label: t`Delete audio clip ${n}…`,
+        dialogTitle: t`Delete audio clip ${n}?`,
+      };
+    },
+  );
+  const videoActions = deleteActions(
+    "video",
+    galleryMediaOf("video"),
+    entryActions.length + audioActions.length,
+    (n, detail) => {
+      if (n === null) {
+        return {
+          label: t`Delete video…`,
+          dialogTitle: t`Delete this video?`,
+        };
+      }
+      if (detail) {
+        return {
+          label: t`Delete video ${n} (${detail})…`,
+          dialogTitle: t`Delete video ${n} (${detail})?`,
+        };
+      }
+      return {
+        label: t`Delete video ${n}…`,
+        dialogTitle: t`Delete video ${n}?`,
+      };
+    },
+  );
+  const momentActions = [...entryActions, ...audioActions, ...videoActions];
 
   return (
     <article className="jv-reader">
@@ -523,12 +577,20 @@ export function ReaderPage() {
       )}
 
       <DeleteAudioDialog
-        open={deleteAudioOpen}
-        title={audioToDelete.title}
-        onOpenChange={setDeleteAudioOpen}
-        deleting={removeAudio.isPending}
-        failed={removeAudio.isError}
-        onConfirm={() => removeAudio.mutate(audioToDelete.id)}
+        open={deleteMediaOpen && mediaToDelete.kind === "audio"}
+        title={mediaToDelete.title}
+        onOpenChange={setDeleteMediaOpen}
+        deleting={removeMedia.isPending}
+        failed={removeMedia.isError}
+        onConfirm={() => removeMedia.mutate(mediaToDelete.id)}
+      />
+      <DeleteVideoDialog
+        open={deleteMediaOpen && mediaToDelete.kind === "video"}
+        title={mediaToDelete.title}
+        onOpenChange={setDeleteMediaOpen}
+        deleting={removeMedia.isPending}
+        failed={removeMedia.isError}
+        onConfirm={() => removeMedia.mutate(mediaToDelete.id)}
       />
 
       <div className="jv-reader__scroll">
