@@ -1,11 +1,43 @@
 import { api } from "../../api/client/api";
 import { isConflict, isNotFound } from "../../api/client/errors";
-import { draftKeyFor, draftRepository } from "../editor/draftRepository";
-import { recordingRepository } from "../editor/recordingRepository";
+import {
+  DraftStorageError,
+  draftKeyFor,
+  draftRepository,
+} from "../editor/draftRepository";
+import {
+  RecordingStorageError,
+  recordingRepository,
+} from "../editor/recordingRepository";
 import type { DraftItem } from "./draftList";
 
 /** The draft was published somewhere else after this list was loaded. */
 export class DraftPublishedError extends Error {}
+
+/** One or more drafts in a bulk delete were skipped or could not be removed. */
+export class DeleteAllDraftsError extends Error {
+  readonly deleted: number;
+  readonly published: number;
+  readonly failed: number;
+  readonly storageError: boolean;
+  /** Drafts that failed to delete and can be retried (excludes 409-published drafts). */
+  readonly failedItems: DraftItem[];
+
+  constructor(stats: {
+    deleted: number;
+    published: number;
+    failed: number;
+    storageError: boolean;
+    failedItems: DraftItem[];
+  }) {
+    super("Not all drafts could be deleted");
+    this.deleted = stats.deleted;
+    this.published = stats.published;
+    this.failed = stats.failed;
+    this.storageError = stats.storageError;
+    this.failedItems = stats.failedItems;
+  }
+}
 
 /**
  * Deletes a draft everywhere it is stored. Safe to repeat after a failure.
@@ -46,6 +78,55 @@ export async function deleteDraft(
   for (const key of item.localKeys) await draftRepository.delete(key);
   for (const session of recordings)
     await recordingRepository.deleteSession(session.id);
+}
+
+/**
+ * Deletes every draft in `items` sequentially using `deleteDraft`.
+ *
+ * Continues past per-item failures so a draft that was published elsewhere
+ * (409) or failed to delete does not block removing the rest. Throws
+ * `DeleteAllDraftsError` if any draft was skipped or failed.
+ */
+export async function deleteAllDrafts(
+  items: readonly DraftItem[],
+  userId: string,
+  resolvedEntries: Map<string, string>,
+) {
+  let deleted = 0;
+  let published = 0;
+  let failed = 0;
+  let storageError = false;
+  const failedItems: DraftItem[] = [];
+
+  for (const item of items) {
+    try {
+      await deleteDraft(item, userId, resolvedEntries);
+      deleted += 1;
+    } catch (error) {
+      if (error instanceof DraftPublishedError) {
+        published += 1;
+      } else {
+        failed += 1;
+        failedItems.push(item);
+        if (
+          error instanceof DraftStorageError ||
+          error instanceof RecordingStorageError
+        ) {
+          storageError = true;
+        }
+      }
+    }
+  }
+
+  if (published > 0 || failed > 0) {
+    throw new DeleteAllDraftsError({
+      deleted,
+      published,
+      failed,
+      storageError,
+      failedItems,
+    });
+  }
 }
 
 async function recordingsOf(item: DraftItem, userId: string, entryId?: string) {

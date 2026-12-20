@@ -3,7 +3,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../api/auth/session";
+import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import type {
@@ -12,6 +12,10 @@ import type {
   JournalResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
+import {
+  initBootMode,
+  resetBootModeForTests,
+} from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "../editor/draftCanonical";
@@ -88,6 +92,7 @@ const writeLocal = (text: string, entryId?: string, momentId?: string) =>
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  resetBootModeForTests();
   sessionStore.adopt({ accessToken: "a", userId: user.id });
   await draftRepository.deleteForUser(user.id);
   vi.mocked(api.me).mockResolvedValue(user);
@@ -401,5 +406,193 @@ describe("Drafts", () => {
     await waitFor(async () =>
       expect(await draftRepository.read(LOCAL_KEY)).not.toBeNull(),
     );
+  });
+
+  describe("Delete all drafts", () => {
+    it("is disabled when there are no drafts", async () => {
+      await view();
+      await screen.findByText("No drafts");
+      const button = screen.getByRole("button", { name: "Delete all drafts…" });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("is disabled in offline-restricted mode", async () => {
+      vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+      resetSessionForTests();
+      resetBootModeForTests();
+      initBootMode("offline");
+      const queryClient = createAppQueryClient();
+      queryClient.setDefaultOptions({ queries: { retry: false } });
+      const { DraftsPage } = await import("./DraftsPage");
+      const router = createAppRouter(
+        createMemoryHistory({ initialEntries: ["/timeline"] }),
+      );
+      render(
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider
+            router={router}
+            InnerWrap={({ children }) => (
+              <>
+                {children}
+                <DraftsPage />
+              </>
+            )}
+          />
+        </QueryClientProvider>,
+      );
+      await router.load();
+      await screen.findByRole("list", { name: "Drafts" });
+      const deleteAllButton = screen.getByRole("button", {
+        name: "Delete all drafts…",
+      });
+      expect((deleteAllButton as HTMLButtonElement).disabled).toBe(true);
+      const singleDelete = screen.getByRole("button", {
+        name: "Delete draft: Title a",
+      });
+      expect((singleDelete as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("confirms with the draft count and deletes both server and local drafts", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue([draft("a"), draft("b")]);
+      await writeLocal("Local only");
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      expect(dialog.getByText("Delete 3 drafts?")).toBeTruthy();
+      expect(api.deleteDraftEntry).not.toHaveBeenCalled();
+
+      vi.mocked(api.deleteDraftEntry).mockImplementation(async () => {
+        vi.mocked(api.drafts).mockResolvedValue([]);
+        return undefined as never;
+      });
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(await screen.findByText("No drafts")).toBeTruthy();
+      expect(api.deleteDraftEntry).toHaveBeenCalledTimes(2);
+      expect(api.deleteDraftEntry).toHaveBeenCalledWith("a");
+      expect(api.deleteDraftEntry).toHaveBeenCalledWith("b");
+      expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
+    });
+
+    it("protects a published draft while deleting the rest", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue([draft("a"), draft("b")]);
+      vi.mocked(api.deleteDraftEntry).mockImplementation(async (id) => {
+        if (id === "a") throw new ApiError("published", { status: 409 });
+        vi.mocked(api.drafts).mockResolvedValue([]);
+        return undefined as never;
+      });
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await dialog.findByText(/1 draft has since been added to your journal/);
+      expect(api.deleteDraftEntry).toHaveBeenCalledWith("a");
+      expect(api.deleteDraftEntry).toHaveBeenCalledWith("b");
+    });
+
+    it("reports both published drafts and deletion failures in a mixed outcome", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue([draft("a"), draft("b")]);
+      vi.mocked(api.deleteDraftEntry).mockImplementation(async (id) => {
+        if (id === "a") throw new ApiError("published", { status: 409 });
+        throw new ApiError("down", { status: 500 });
+      });
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await dialog.findByText(/1 draft has since been added to your journal/);
+      expect(dialog.getByText(/Some drafts couldn’t be deleted/)).toBeTruthy();
+    });
+
+    it("retains failed items so retrying cleans up voice notes even after local draft removal", async () => {
+      const actor = userEvent.setup();
+      await writeLocal("Local with voice note");
+      const list = vi
+        .spyOn(recordingRepository, "listUnfinished")
+        .mockResolvedValue([{ id: "rec-1", draftKey: LOCAL_KEY }] as never);
+      const removeSession = vi
+        .spyOn(recordingRepository, "deleteSession")
+        .mockRejectedValueOnce(new RecordingStorageError("blocked"))
+        .mockResolvedValueOnce(undefined as never);
+
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await dialog.findByText(/browser’s storage couldn’t be reached/);
+      // Local draft was deleted before deleteSession failed, so the list refreshed empty,
+      // yet closing and reopening keeps the failed item retryable.
+      expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
+
+      await actor.click(dialog.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+      const retryButton = screen.getByRole("button", {
+        name: "Delete all drafts…",
+      });
+      expect((retryButton as HTMLButtonElement).disabled).toBe(false);
+      await actor.click(retryButton);
+
+      const reopened = within(await screen.findByRole("alertdialog"));
+      await actor.click(reopened.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(removeSession).toHaveBeenCalledTimes(2);
+      expect(removeSession).toHaveBeenLastCalledWith("rec-1");
+      list.mockRestore();
+      removeSession.mockRestore();
+    });
+
+    it("labels bulk delete as loaded drafts when more pages exist", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue(
+        Array.from({ length: 50 }, (_, i) => draft(`p${i}`)),
+      );
+      await view();
+      await rows();
+
+      const button = screen.getByRole("button", {
+        name: "Delete loaded drafts…",
+      });
+      await actor.click(button);
+      const dialog = within(await screen.findByRole("alertdialog"));
+      expect(dialog.getByText("Delete 50 loaded drafts?")).toBeTruthy();
+      expect(
+        dialog.getByText(/Only the drafts currently loaded on this page/),
+      ).toBeTruthy();
+      expect(
+        dialog.getByRole("button", { name: "Delete loaded drafts" }),
+      ).toBeTruthy();
+    });
   });
 });

@@ -229,6 +229,30 @@ describe("choosing a date for a new entry", () => {
       wallTimePartsInZone(body.logged_at_utc as string, browserTimeZone()).day,
     ).toBe(20);
   });
+
+  it("keeps a local draft when the writer picks a date on an otherwise empty new entry", async () => {
+    const actor = userEvent.setup();
+    await draftRepository.deleteForUser(user.id);
+    await renderRoute("/timeline/new");
+    await findDateTrigger();
+
+    await pickDay(actor, "20");
+
+    await waitFor(
+      async () => {
+        const stored = await draftRepository.listForUser(user.id);
+        expect(stored).toHaveLength(1);
+        expect(stored[0].loggedAtUtc).toBeTruthy();
+        expect(
+          wallTimePartsInZone(
+            stored[0].loggedAtUtc as string,
+            browserTimeZone(),
+          ).day,
+        ).toBe(20);
+      },
+      { timeout: 4_000 },
+    );
+  });
 });
 
 describe("the save shortcut", () => {

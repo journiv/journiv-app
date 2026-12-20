@@ -318,3 +318,24 @@ export function draftPlainText(delta: DurableDraftDelta): string {
   }
   return text.trim();
 }
+
+/**
+ * Whether a new-entry draft holds any user-written content worth keeping.
+ *
+ * A non-blank title, inline media, or body text beyond whitespace and an
+ * untouched seeded prompt heading all count. Empty, whitespace-only, and
+ * prompt-only drafts do not.
+ */
+export function hasDraftContent(
+  delta: DurableDraftDelta,
+  title: string,
+  seededPromptText?: string | null,
+): boolean {
+  if (title.trim().length > 0) return true;
+  if (draftMediaIds(delta).length > 0) return true;
+  const plain = draftPlainText(delta);
+  if (!plain) return false;
+  const prompt = seededPromptText?.trim();
+  if (prompt && plain === prompt) return false;
+  return true;
+}

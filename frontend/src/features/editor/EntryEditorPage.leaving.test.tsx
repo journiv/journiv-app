@@ -262,6 +262,15 @@ describe("leaving within the debounce", () => {
     expect(await stored()).toEqual([]);
   }, 25_000);
 
+  it("stores nothing when a new entry has only whitespace", async () => {
+    const { router } = await open("/timeline/new");
+    setTitle("   ");
+    write("   \n");
+    await act(() => router.navigate({ to: "/timeline", search: { q: "" } }));
+    await settle();
+    expect(await stored()).toEqual([]);
+  }, 25_000);
+
   it("leaves a recovered draft as it was when nothing was changed", async () => {
     const record: EditorDraftV1 = {
       key: `${user.id}:new:${LOCAL_ID}`,

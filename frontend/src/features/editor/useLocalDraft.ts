@@ -1,12 +1,15 @@
+import { QueryClientContext } from "@tanstack/react-query";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
-import { canonicalizeDeltaForDraft } from "./draftCanonical";
+import { queryKeys } from "../../api/query/keys";
+import { canonicalizeDeltaForDraft, hasDraftContent } from "./draftCanonical";
 import {
   DraftStorageError,
   draftRepository,
@@ -91,10 +94,24 @@ export type UseLocalDraftOptions = {
    * really something to come back to.
    */
   onFirstStore?: () => void;
+  /**
+   * When true, skip saving (and remove any previously stored copy) if the
+   * draft has no meaningful user content — empty, whitespace-only, or only
+   * `seededPromptText` with no title or media. Used for brand-new entries that
+   * have no server Moment yet.
+   */
+  skipWhenEmpty?: boolean;
+  /**
+   * Prompt heading text seeded into a new entry's body. Treated as non-user
+   * content when `skipWhenEmpty` is true.
+   */
+  seededPromptText?: string | null;
 };
 
 type Snapshot =
   | { kind: "nothing" }
+  /** Brand-new entry with no user-written content yet (or cleared back to empty). */
+  | { kind: "empty" }
   /** Durable content this build cannot represent: refuse, do not store. */
   | { kind: "unsupported" }
   | { kind: "record"; record: EditorDraftV1 };
@@ -111,7 +128,10 @@ export function useLocalDraft({
   dirty,
   getDocument,
   onFirstStore,
+  skipWhenEmpty = false,
+  seededPromptText = null,
 }: UseLocalDraftOptions) {
+  const queryClient = useContext(QueryClientContext);
   const [status, setStatus] = useState<DraftStatus>("idle");
   /**
    * In-flight uploads left out of the last stored draft. Not damage — a draft
@@ -148,6 +168,10 @@ export function useLocalDraft({
    * edits Cancel itself makes when it takes unfinished uploads out.
    */
   const closing = useRef(false);
+  /** Serializes IndexedDB write/cleanup operations so an earlier slow write cannot restore a draft after cleanup. */
+  const inFlight = useRef<Promise<void> | null>(null);
+  /** Monotonic counter for write/cleanup operations so superseded operations do not clobber newer state. */
+  const opSeq = useRef(0);
   // Everything a write needs, read at write time rather than captured when the
   // write was scheduled — otherwise a flush would persist a stale document.
   const latest = useRef({
@@ -162,6 +186,8 @@ export function useLocalDraft({
     dirty,
     getDocument,
     onFirstStore,
+    skipWhenEmpty,
+    seededPromptText,
   });
   latest.current = {
     key,
@@ -175,6 +201,8 @@ export function useLocalDraft({
     dirty,
     getDocument,
     onFirstStore,
+    skipWhenEmpty,
+    seededPromptText,
   };
 
   const cancelPending = useCallback(() => {
@@ -187,8 +215,7 @@ export function useLocalDraft({
   /** The record to store right now, or why there is not one. */
   const snapshot = useCallback((): Snapshot => {
     const current = latest.current;
-    if (!current.key || !current.identity || !current.dirty)
-      return { kind: "nothing" };
+    if (!current.key || !current.identity) return { kind: "nothing" };
 
     let document: QuillDelta | null = null;
     try {
@@ -210,7 +237,18 @@ export function useLocalDraft({
     // durable content Journiv supports is actually in the draft. Here it is
     // not, so nothing is written — and in particular an earlier, complete draft
     // is left exactly where it is rather than overwritten by a lossy one.
-    if (unsupportedEmbeds > 0) return { kind: "unsupported" };
+    if (unsupportedEmbeds > 0) {
+      return current.dirty ? { kind: "unsupported" } : { kind: "nothing" };
+    }
+
+    if (
+      current.skipWhenEmpty &&
+      !hasDraftContent(delta, current.title, current.seededPromptText)
+    ) {
+      return { kind: "empty" };
+    }
+
+    if (!current.dirty) return { kind: "nothing" };
 
     const record: EditorDraftV1 = {
       key: current.key,
@@ -252,34 +290,82 @@ export function useLocalDraft({
       if (mounted.current) setStatus("unsupported");
       return;
     }
-    const { record } = next;
-    if (mounted.current) setStatus("saving");
-    // Cleared before the write, so an edit made during it counts as unstored.
+
+    const seq = ++opSeq.current;
+    const targetKey = latest.current.key;
+    const targetUserId = latest.current.identity?.userId;
+    // Cleared at snapshot capture time (not when a queued op later starts), so
+    // any edit made while an earlier write is still in flight stays unstored.
     unstored.current = false;
-    try {
-      await draftRepository.write(record);
-      if (mounted.current) {
-        setStatus("saved");
-        setOmittedTransientUploads(record.omittedTransientUploads ?? 0);
+    const run = async () => {
+      if (retired.current || closing.current || seq !== opSeq.current) return;
+
+      if (next.kind === "empty") {
+        if (!targetKey) return;
+        try {
+          await draftRepository.delete(targetKey);
+          if (targetUserId) {
+            void queryClient?.invalidateQueries({
+              queryKey: queryKeys.localDrafts(targetUserId),
+            });
+          }
+          if (seq !== opSeq.current) return;
+          stored.current = false;
+          if (mounted.current) {
+            setStatus("idle");
+            setOmittedTransientUploads(0);
+          }
+        } catch (error) {
+          if (seq !== opSeq.current) return;
+          unstored.current = true;
+          if (!mounted.current) return;
+          setStatus(
+            error instanceof DraftStorageError && error.unavailable
+              ? "unavailable"
+              : "failed",
+          );
+        }
+        return;
       }
-      // Announced once, and only for a write that actually landed — the editor
-      // puts the draft id in the URL from this, and there should be nothing in
-      // the URL to come back to until there is really something stored. Never
-      // after the editor has gone: that would navigate straight back into it.
-      if (!stored.current) {
-        stored.current = true;
-        if (mounted.current) latest.current.onFirstStore?.();
+
+      const { record } = next;
+      if (mounted.current) setStatus("saving");
+      try {
+        await draftRepository.write(record);
+        if (seq !== opSeq.current || retired.current || closing.current) return;
+        if (mounted.current) {
+          setStatus("saved");
+          setOmittedTransientUploads(record.omittedTransientUploads ?? 0);
+        }
+        // Announced once, and only for a write that actually landed — the editor
+        // puts the draft id in the URL from this, and there should be nothing in
+        // the URL to come back to until there is really something stored. Never
+        // after the editor has gone: that would navigate straight back into it.
+        if (!stored.current) {
+          stored.current = true;
+          if (mounted.current) latest.current.onFirstStore?.();
+        }
+      } catch (error) {
+        if (seq !== opSeq.current || retired.current || closing.current) return;
+        unstored.current = true;
+        if (!mounted.current) return;
+        setStatus(
+          error instanceof DraftStorageError && error.unavailable
+            ? "unavailable"
+            : "failed",
+        );
       }
-    } catch (error) {
-      unstored.current = true;
-      if (!mounted.current) return;
-      setStatus(
-        error instanceof DraftStorageError && error.unavailable
-          ? "unavailable"
-          : "failed",
-      );
-    }
-  }, [snapshot]);
+    };
+
+    const prev = inFlight.current;
+    // Start synchronously when idle so teardown flushes open their IndexedDB
+    // transaction ahead of the next route's read (e.g. navigating to /drafts).
+    const chained = (prev ? prev.then(run, run) : run()).finally(() => {
+      if (inFlight.current === chained) inFlight.current = null;
+    });
+    inFlight.current = chained;
+    await chained;
+  }, [queryClient, snapshot]);
 
   /** Write now. Used by every lifecycle flush point. */
   const flush = useCallback(() => {
@@ -308,6 +394,7 @@ export function useLocalDraft({
   const remove = useCallback(async () => {
     cancelPending();
     retired.current = true;
+    opSeq.current += 1;
     const target = latest.current.key;
     if (!target) return;
     try {
@@ -345,6 +432,7 @@ export function useLocalDraft({
     async (record: EditorDraftV1) => {
       cancelPending();
       closing.current = true;
+      opSeq.current += 1;
       try {
         await draftRepository.write(record);
       } catch (error) {

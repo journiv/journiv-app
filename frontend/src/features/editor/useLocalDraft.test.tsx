@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "fake-indexeddb/auto";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuillDelta } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
 import {
   closeDraftDb,
   DraftStorageError,
@@ -620,5 +622,274 @@ describe("restore", () => {
     await settle();
     expect((await draftRepository.read(KEY))?.title).toBe("Still here");
     write.mockRestore();
+  });
+});
+
+describe("skipWhenEmpty", () => {
+  const PROMPT = "What are you grateful for?";
+
+  it("does not store whitespace-only or prompt-only drafts", async () => {
+    const onFirstStore = vi.fn();
+    let body: QuillDelta = text("   \n\n");
+    const { seen, rerender } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      seededPromptText: PROMPT,
+      getDocument: () => body,
+      onFirstStore,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+
+    body = {
+      ops: [
+        { insert: PROMPT },
+        { insert: "\n", attributes: { header: 3 } },
+        { insert: "\n" },
+      ],
+    } as QuillDelta;
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+
+    // Typing real text stores the draft normally.
+    body = {
+      ops: [
+        { insert: PROMPT },
+        { insert: "\n", attributes: { header: 3 } },
+        { insert: "Sunshine.\n" },
+      ],
+    } as QuillDelta;
+    rerender({ getDocument: () => body });
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+    expect(seen.current?.status).toBe("saved");
+    expect(onFirstStore).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes a previously stored draft when cleared back to empty", async () => {
+    let body = text("Hello\n");
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+    expect(seen.current?.status).toBe("saved");
+
+    body = text("   \n");
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+
+  it("removes a pre-existing stored draft even before this session has written", async () => {
+    await draftRepository.write({
+      key: KEY,
+      userId: "user-1",
+      localDraftId: "local-1",
+      journalId: "journal-1",
+      title: "",
+      promptId: null,
+      contentDelta: text("Recovered words\n") as never,
+      modifiedAt: "2026-08-24T08:30:00Z",
+      dirty: true,
+    });
+
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => text("   \n"),
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+
+  it("waits for an in-flight write before cleaning up an emptied draft", async () => {
+    const onFirstStore = vi.fn();
+    let body = text("Hello\n");
+    let finishWrite = () => {};
+    const gate = new Promise<void>((resolve) => {
+      finishWrite = resolve;
+    });
+    const realWrite = draftRepository.write;
+    const writeSpy = vi
+      .spyOn(draftRepository, "write")
+      .mockImplementationOnce(async (record) => {
+        await gate;
+        await realWrite(record);
+      });
+
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+      onFirstStore,
+    });
+
+    // Trigger first write, which stays in flight behind `gate`.
+    act(() => seen.current?.flush());
+    await idle();
+
+    // User clears the body while the first write is still in flight.
+    body = text("\n");
+    act(() => seen.current?.flush());
+
+    // Now the slow first write finishes; the queued cleanup must run after it.
+    finishWrite();
+    await idle();
+
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+    writeSpy.mockRestore();
+  });
+
+  it("surfaces failure status and retries when empty-draft cleanup fails", async () => {
+    let body = text("Hello\n");
+    const { seen, unmount } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(seen.current?.status).toBe("saved");
+
+    const delSpy = vi
+      .spyOn(draftRepository, "delete")
+      .mockRejectedValueOnce(new DraftStorageError("locked"));
+
+    body = text("\n");
+    act(() => seen.current?.schedule());
+    await settle();
+
+    expect(seen.current?.status).toBe("failed");
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    // Teardown flushes the pending cleanup once storage recovers.
+    delSpy.mockRestore();
+    unmount();
+    await idle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+  });
+
+  it("cleans up when a title-only draft is cleared back to clean/empty", async () => {
+    const { seen, rerender } = setup({
+      title: "Temporary",
+      dirty: true,
+      skipWhenEmpty: true,
+      getDocument: () => text("\n"),
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    // Clearing the title back to "" makes dirty false; cleanup must still run.
+    rerender({ title: "", dirty: false });
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+
+  it("preserves edits made after a queued write snapshot and flushes them on teardown", async () => {
+    let body = text("First\n");
+    let finishFirst = () => {};
+    const firstGate = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+    const realWrite = draftRepository.write;
+    const writeSpy = vi
+      .spyOn(draftRepository, "write")
+      .mockImplementationOnce(async (record) => {
+        await firstGate;
+        await realWrite(record);
+      });
+
+    const { seen, unmount } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    // Write #1 stays in flight behind firstGate.
+    act(() => seen.current?.flush());
+    await idle();
+
+    // Write #2 snapshots "Second" and queues behind Write #1.
+    body = text("Second\n");
+    act(() => seen.current?.flush());
+
+    // Edit #3 happens while Write #1 is still in flight (before Write #2 starts).
+    body = text("Third\n");
+    act(() => seen.current?.schedule());
+
+    // Finish Write #1 (which lets queued Write #2 start and finish).
+    finishFirst();
+    await idle();
+
+    // Unmount before Edit #3's debounce fires: teardown must still flush "Third".
+    unmount();
+    await idle();
+
+    expect(await draftRepository.read(KEY)).toMatchObject({
+      contentDelta: { ops: [{ insert: "Third\n" }] },
+    });
+    writeSpy.mockRestore();
+  });
+
+  it("invalidates localDrafts query after empty-draft cleanup", async () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    let body = text("Hello\n");
+    const seen: { current: LocalDraftState | null } = { current: null };
+    function Probe() {
+      seen.current = useLocalDraft({
+        key: KEY,
+        identity: { userId: "user-1", localDraftId: "local-1" },
+        journalId: "journal-1",
+        title: "",
+        promptId: null,
+        dirty: true,
+        skipWhenEmpty: true,
+        getDocument: () => body,
+      });
+      return null;
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    body = text("\n");
+    act(() => seen.current?.schedule());
+    await settle();
+
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.localDrafts("user-1"),
+    });
   });
 });

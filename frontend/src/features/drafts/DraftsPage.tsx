@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   useInfiniteQuery,
@@ -18,6 +18,7 @@ import {
   draftsQuery,
   momentQuery,
 } from "../../api/query/options";
+import { useBootMode } from "../../app/offline/offlineMode";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { JournalDot } from "../../components/journiv/JournalBadge";
 import { LibraryRow } from "../../components/journiv/LibraryRow";
@@ -32,7 +33,12 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { DraftStorageError, draftRepository } from "../editor/draftRepository";
 import { RecordingStorageError } from "../editor/recordingRepository";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
-import { DraftPublishedError, deleteDraft } from "./deleteDraft";
+import {
+  DeleteAllDraftsError,
+  DraftPublishedError,
+  deleteAllDrafts,
+  deleteDraft,
+} from "./deleteDraft";
 import {
   buildDraftList,
   type DraftItem,
@@ -91,10 +97,41 @@ function deleteErrorMessage(error: Error) {
   );
 }
 
+function deleteAllErrorMessage(error: Error) {
+  if (error instanceof DeleteAllDraftsError) {
+    const parts: string[] = [];
+    if (error.published > 0) {
+      parts.push(
+        plural(error.published, {
+          one: "1 draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.",
+          other:
+            "# drafts have since been added to your journal, so they were not deleted. You can find them in the Timeline.",
+        }),
+      );
+    }
+    if (error.failed > 0) {
+      parts.push(
+        error.storageError
+          ? i18n._(
+              msg`This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again.`,
+            )
+          : i18n._(
+              msg`Some drafts couldn’t be deleted. Check your connection and try again.`,
+            ),
+      );
+    }
+    if (parts.length > 0) return parts.join(" ");
+  }
+  return i18n._(
+    msg`The drafts couldn’t be deleted. Check your connection and try again.`,
+  );
+}
+
 /** `/drafts` — every entry started and not finished (docs/features/drafts.md). */
 export function DraftsPage() {
   const { t } = useLingui();
   const queryClient = useQueryClient();
+  const offline = useBootMode() === "offline-restricted";
   const journals = useJournalLookup();
   const user = useQuery(currentUserQuery());
   const userId = user.data?.id;
@@ -110,6 +147,13 @@ export function DraftsPage() {
   // Without the user there is no telling whose writing on this device to read.
   const userUnknown = user.isError && !userId;
   const [target, setTarget] = useState<DraftItem>();
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  /**
+   * Failed items retained from a partial bulk delete (with their original
+   * `localKeys`) so retrying still cleans up voice notes even after the local
+   * draft record has disappeared from the refreshed list.
+   */
+  const [retryBatch, setRetryBatch] = useState<DraftItem[] | null>(null);
 
   const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
   const settled = !drafts.isLoading && !user.isLoading && !local.isLoading;
@@ -164,11 +208,75 @@ export function DraftsPage() {
       ),
   });
 
+  const removeAll = useMutation({
+    mutationFn: async (batch: readonly DraftItem[]) => {
+      if (!userId) throw new Error("The signed-in user is not known");
+      await deleteAllDrafts(batch, userId, resolvedEntries.current);
+    },
+    onSuccess: () => {
+      setRetryBatch(null);
+      setConfirmDeleteAll(false);
+    },
+    onError: (error) => {
+      if (error instanceof DeleteAllDraftsError) {
+        setRetryBatch(error.failedItems);
+      }
+    },
+    onSettled: (_data, _error, batch) =>
+      Promise.all(
+        [
+          queryKeys.drafts,
+          queryKeys.localDrafts(userId ?? ""),
+          queryKeys.allMoments,
+          queryKeys.allMomentCalendars,
+          queryKeys.allMediaLibraries,
+          queryKeys.insights,
+          ...batch.flatMap((item) =>
+            item.server
+              ? [
+                  queryKeys.entry(item.server.entryId),
+                  queryKeys.moment(item.server.momentId),
+                ]
+              : item.momentId
+                ? [queryKeys.moment(item.momentId)]
+                : [],
+          ),
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
+  });
+
+  const hasMore = Boolean(drafts.hasNextPage);
+  const hasPendingRetry = Boolean(retryBatch && retryBatch.length > 0);
+  const deleteAllTarget = retryBatch ?? items;
+
   return (
     <LibraryWorkspace
       title={t`Drafts`}
       intro={t`Entries you started and haven’t added to a journal yet.`}
       isLoading={loading}
+      actions={
+        <Button
+          variant="destructive"
+          disabled={
+            offline ||
+            loading ||
+            (items.length === 0 && !hasPendingRetry) ||
+            remove.isPending ||
+            removeAll.isPending
+          }
+          onClick={() => {
+            if (!hasPendingRetry) removeAll.reset();
+            setConfirmDeleteAll(true);
+          }}
+        >
+          <Trash2 aria-hidden="true" size={16} />
+          {hasMore ? (
+            <Trans>Delete loaded drafts…</Trans>
+          ) : (
+            <Trans>Delete all drafts…</Trans>
+          )}
+        </Button>
+      }
     >
       {loading && <DraftsSkeleton />}
 
@@ -244,6 +352,7 @@ export function DraftsPage() {
                 actions={
                   <IconButton
                     label={t`Delete draft: ${draftName(item)}`}
+                    disabled={offline || removeAll.isPending}
                     onClick={() => {
                       remove.reset();
                       setTarget(item);
@@ -296,6 +405,73 @@ export function DraftsPage() {
               <TriangleAlert aria-hidden="true" />
               <AlertDescription>
                 {deleteErrorMessage(remove.error)}
+              </AlertDescription>
+            </Alert>
+          )}
+        </AppConfirmDialog>
+      )}
+
+      {confirmDeleteAll && (
+        <AppConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !removeAll.isPending) {
+              setConfirmDeleteAll(false);
+              // Keep non-empty retryBatch across close/reopen so failed items
+              // (e.g. orphaned voice notes after local draft removal) remain
+              // retryable until removeAll succeeds.
+              setRetryBatch((current) =>
+                current && current.length > 0 ? current : null,
+              );
+            }
+          }}
+          title={
+            retryBatch !== null && deleteAllTarget.length === 0
+              ? t`Some drafts were not deleted`
+              : hasMore && retryBatch === null
+                ? plural(deleteAllTarget.length, {
+                    one: "Delete 1 loaded draft?",
+                    other: "Delete # loaded drafts?",
+                  })
+                : plural(deleteAllTarget.length, {
+                    one: "Delete 1 draft?",
+                    other: "Delete # drafts?",
+                  })
+          }
+          description={
+            hasMore && retryBatch === null
+              ? t`Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone.`
+              : deleteAllTarget.some((item) => item.server || item.unverified)
+                ? t`All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone.`
+                : t`All writing in these drafts is only on this device and will be permanently removed. This cannot be undone.`
+          }
+          confirmLabel={
+            removeAll.isPending
+              ? t`Deleting…`
+              : retryBatch !== null
+                ? deleteAllTarget.length > 0
+                  ? t`Try again`
+                  : t`Close`
+                : hasMore
+                  ? t`Delete loaded drafts`
+                  : t`Delete all drafts`
+          }
+          destructive={deleteAllTarget.length > 0}
+          pending={removeAll.isPending}
+          onConfirm={() => {
+            if (deleteAllTarget.length === 0) {
+              setConfirmDeleteAll(false);
+              setRetryBatch(null);
+              return;
+            }
+            removeAll.mutate(deleteAllTarget);
+          }}
+        >
+          {removeAll.isError && (
+            <Alert variant="destructive">
+              <TriangleAlert aria-hidden="true" />
+              <AlertDescription>
+                {deleteAllErrorMessage(removeAll.error)}
               </AlertDescription>
             </Alert>
           )}
