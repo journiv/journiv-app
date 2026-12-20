@@ -49,14 +49,20 @@ function num(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** The API's own reason for a refusal or unavailable worker, else `null`. */
+/** Structured API `detail` string for a refusal or unavailable worker, else `null`. */
 function exportErrorDetail(error: unknown): string | null {
   if (
-    error instanceof ApiError &&
-    (error.status === 400 || error.status === 503) &&
-    error.message
+    !(error instanceof ApiError) ||
+    (error.status !== 400 && error.status !== 503)
   ) {
-    return error.message;
+    return null;
+  }
+  const body = error.body;
+  if (body && typeof body === "object" && "detail" in body) {
+    const detail = (body as { detail: unknown }).detail;
+    if (typeof detail === "string" && detail.trim()) {
+      return detail.trim();
+    }
   }
   return null;
 }

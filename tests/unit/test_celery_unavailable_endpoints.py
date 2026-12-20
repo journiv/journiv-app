@@ -150,6 +150,47 @@ class TestImportEndpointBrokerHandling:
         assert not staged_file.exists()
         assert list(db_session.exec(select(ImportJob))) == []
 
+    @pytest.mark.asyncio
+    async def test_upload_import_still_deletes_job_and_returns_503_when_unlink_fails(
+        self, db_session: Session, test_user: User, tmp_path: Path, monkeypatch, disable_eager_celery
+    ):
+        from app.api.v1.endpoints import import_data
+
+        monkeypatch.setattr(settings, "celery_broker_url", "redis://valkey:6379/0")
+
+        staged_file = tmp_path / "locked_import.zip"
+        staged_file.write_bytes(b"PK\x03\x04")
+
+        upload_file = UploadFile(file=io.BytesIO(b"PK\x03\x04"), filename="backup.zip")
+        with (
+            patch(
+                "app.utils.import_export.UploadManager.process_upload",
+                new_callable=AsyncMock,
+                return_value=staged_file,
+            ),
+            patch.object(
+                import_data.process_import_job,
+                "delay",
+                side_effect=KombuOperationalError("Connection refused"),
+            ),
+            patch.object(
+                Path,
+                "unlink",
+                side_effect=PermissionError("Permission denied"),
+            ),
+        ):
+            with pytest.raises(HTTPException) as exc_info:
+                await import_data.upload_import(
+                    file=upload_file,
+                    source_type="journiv",
+                    current_user=test_user,
+                    session=db_session,
+                )
+
+        assert exc_info.value.status_code == 503
+        assert exc_info.value.detail == BACKGROUND_WORKER_UNREACHABLE_DETAIL
+        assert list(db_session.exec(select(ImportJob))) == []
+
 
 class TestExportEndpointBrokerHandling:
     @pytest.mark.asyncio

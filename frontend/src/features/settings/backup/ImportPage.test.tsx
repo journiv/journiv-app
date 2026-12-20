@@ -276,7 +276,7 @@ describe("Settings · Import", () => {
     const detail =
       "Background worker is not configured. This feature requires Redis/Valkey and a Celery worker (not included in Quick Start).";
     vi.mocked(api.uploadImport).mockRejectedValue(
-      new ApiError(detail, { status: 503 }),
+      new ApiError(detail, { status: 503, body: { detail } }),
     );
 
     renderPage(<ImportPage />);
@@ -287,10 +287,31 @@ describe("Settings · Import", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(detail);
   });
 
+  it("falls back to the generic message when a 503 response has an unstructured HTML body", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const html =
+      "<html><body>503 Service Temporarily Unavailable</body></html>";
+    vi.mocked(api.uploadImport).mockRejectedValue(
+      new ApiError(html, { status: 503, body: html }),
+    );
+
+    renderPage(<ImportPage />);
+
+    await user.upload(await screen.findByLabelText("Import archive"), zip());
+    await user.click(screen.getByRole("button", { name: "Start import" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/The import couldn’t be started/);
+    expect(alert.textContent).not.toContain("<html>");
+  });
+
   it("falls back to the generic message when the server returns 500", async () => {
     const user = userEvent.setup({ applyAccept: false });
     vi.mocked(api.uploadImport).mockRejectedValue(
-      new ApiError("Internal error", { status: 500 }),
+      new ApiError("Internal error", {
+        status: 500,
+        body: { detail: "Internal error" },
+      }),
     );
 
     renderPage(<ImportPage />);

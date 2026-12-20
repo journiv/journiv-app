@@ -571,7 +571,7 @@ describe("Settings · Export", () => {
     const detail =
       "Background worker broker (Redis/Valkey) is currently unreachable.";
     vi.mocked(api.createExport).mockRejectedValue(
-      new ApiError(detail, { status: 503 }),
+      new ApiError(detail, { status: 503, body: { detail } }),
     );
 
     renderPage(<ExportPage />);
@@ -581,5 +581,24 @@ describe("Settings · Export", () => {
     );
 
     expect((await screen.findByRole("alert")).textContent).toContain(detail);
+  });
+
+  it("falls back to the generic message when a 503 response has an unstructured HTML body", async () => {
+    const user = userEvent.setup();
+    const html =
+      "<html><body>503 Service Temporarily Unavailable</body></html>";
+    vi.mocked(api.createExport).mockRejectedValue(
+      new ApiError(html, { status: 503, body: html }),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Create export" }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/The export couldn’t be started/);
+    expect(alert.textContent).not.toContain("<html>");
   });
 });

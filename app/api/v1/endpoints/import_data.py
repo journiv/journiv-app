@@ -3,6 +3,7 @@ Import endpoints for importing data into Journiv.
 """
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, List, Literal, Union
 
 from fastapi import (
@@ -35,6 +36,35 @@ from app.services.import_service import ImportService
 from app.tasks.import_tasks import process_import_job
 
 router = APIRouter(prefix="/import", tags=["import-export"])
+
+
+def _cleanup_failed_import_upload(
+    session: Session,
+    job: ImportJob | None,
+    upload_path: Path | None,
+    user_email: str,
+) -> None:
+    """Best-effort cleanup of a staged upload file and pending ImportJob record."""
+    if upload_path is not None:
+        try:
+            upload_path.unlink(missing_ok=True)
+        except OSError as cleanup_err:
+            log_warning(
+                f"Failed to remove staged import upload {upload_path}: {cleanup_err}",
+                user_email=user_email,
+                context="import_upload_cleanup",
+            )
+    if job is not None:
+        try:
+            session.delete(job)
+            session.commit()
+        except Exception as cleanup_err:
+            session.rollback()
+            log_warning(
+                f"Failed to delete pending import job {job.id}: {cleanup_err}",
+                user_email=user_email,
+                context="import_job_cleanup",
+            )
 
 
 @router.post(
@@ -154,14 +184,7 @@ async def upload_import(
     except HTTPException:
         raise
     except BROKER_UNAVAILABLE_ERRORS as e:
-        if upload_path and upload_path.exists():
-            upload_path.unlink(missing_ok=True)
-        if job is not None:
-            try:
-                session.delete(job)
-                session.commit()
-            except Exception:
-                session.rollback()
+        _cleanup_failed_import_upload(session, job, upload_path, current_user.email)
 
         log_warning(
             f"Celery broker unavailable while queueing import job: {type(e).__name__}: {e}",
@@ -174,14 +197,7 @@ async def upload_import(
         ) from None
     except Exception as e:
         # Clean up if job creation or dispatch failed
-        if upload_path and upload_path.exists():
-            upload_path.unlink(missing_ok=True)
-        if job is not None:
-            try:
-                session.delete(job)
-                session.commit()
-            except Exception:
-                session.rollback()
+        _cleanup_failed_import_upload(session, job, upload_path, current_user.email)
 
         log_error(e, request_id=None, user_email=current_user.email, context="import_job_creation")
         raise HTTPException(
