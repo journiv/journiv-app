@@ -583,6 +583,12 @@ function EntryEditorForm({
   const [pickedPromptText, setPickedPromptText] = useState<string | undefined>(
     initialPromptText,
   );
+  // Tracks prompt text seeded into a brand-new entry so a prompt-only body
+  // (with no user-written text, title, or media) is not saved as an accidental
+  // local draft. Kept even if the prompt banner is removed without typing.
+  const [seededPromptText, setSeededPromptText] = useState<string | null>(() =>
+    !moment && !reopenedDraft && initialPromptText ? initialPromptText : null,
+  );
   const [promptPickerOpen, setPromptPickerOpen] = useState(false);
   // The picker and the `?prompt=` seed carry the text; an existing entry only
   // has the id, so fetch it for the banner.
@@ -696,6 +702,8 @@ function EntryEditorForm({
       [],
     ),
     onFirstStore: onDraftStored,
+    skipWhenEmpty: !moment && !reopenedDraft && !draft.draft,
+    seededPromptText,
   });
 
   /**
@@ -1470,6 +1478,7 @@ function EntryEditorForm({
             onSelect={(prompt) => {
               setPromptId(prompt.id);
               setPickedPromptText(prompt.text);
+              if (!moment && !reopenedDraft) setSeededPromptText(prompt.text);
               surfaceRef.current?.seedPromptHeading(prompt.text);
               setBodyDirty(true);
               keepLocally();

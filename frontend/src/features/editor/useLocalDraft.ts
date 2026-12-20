@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
-import { canonicalizeDeltaForDraft } from "./draftCanonical";
+import { canonicalizeDeltaForDraft, hasDraftContent } from "./draftCanonical";
 import {
   DraftStorageError,
   draftRepository,
@@ -91,10 +91,24 @@ export type UseLocalDraftOptions = {
    * really something to come back to.
    */
   onFirstStore?: () => void;
+  /**
+   * When true, skip saving (and remove any previously stored copy) if the
+   * draft has no meaningful user content — empty, whitespace-only, or only
+   * `seededPromptText` with no title or media. Used for brand-new entries that
+   * have no server Moment yet.
+   */
+  skipWhenEmpty?: boolean;
+  /**
+   * Prompt heading text seeded into a new entry's body. Treated as non-user
+   * content when `skipWhenEmpty` is true.
+   */
+  seededPromptText?: string | null;
 };
 
 type Snapshot =
   | { kind: "nothing" }
+  /** Brand-new entry with no user-written content yet (or cleared back to empty). */
+  | { kind: "empty" }
   /** Durable content this build cannot represent: refuse, do not store. */
   | { kind: "unsupported" }
   | { kind: "record"; record: EditorDraftV1 };
@@ -111,6 +125,8 @@ export function useLocalDraft({
   dirty,
   getDocument,
   onFirstStore,
+  skipWhenEmpty = false,
+  seededPromptText = null,
 }: UseLocalDraftOptions) {
   const [status, setStatus] = useState<DraftStatus>("idle");
   /**
@@ -162,6 +178,8 @@ export function useLocalDraft({
     dirty,
     getDocument,
     onFirstStore,
+    skipWhenEmpty,
+    seededPromptText,
   });
   latest.current = {
     key,
@@ -175,6 +193,8 @@ export function useLocalDraft({
     dirty,
     getDocument,
     onFirstStore,
+    skipWhenEmpty,
+    seededPromptText,
   };
 
   const cancelPending = useCallback(() => {
@@ -212,6 +232,13 @@ export function useLocalDraft({
     // is left exactly where it is rather than overwritten by a lossy one.
     if (unsupportedEmbeds > 0) return { kind: "unsupported" };
 
+    if (
+      current.skipWhenEmpty &&
+      !hasDraftContent(delta, current.title, current.seededPromptText)
+    ) {
+      return { kind: "empty" };
+    }
+
     const record: EditorDraftV1 = {
       key: current.key,
       userId: current.identity.userId,
@@ -248,6 +275,22 @@ export function useLocalDraft({
     if (retired.current || closing.current) return;
     const next = snapshot();
     if (next.kind === "nothing") return;
+    if (next.kind === "empty") {
+      unstored.current = false;
+      if (stored.current && latest.current.key) {
+        try {
+          await draftRepository.delete(latest.current.key);
+          stored.current = false;
+          if (mounted.current) {
+            setStatus("idle");
+            setOmittedTransientUploads(0);
+          }
+        } catch {
+          // Best-effort cleanup when a brand-new draft is cleared back to empty.
+        }
+      }
+      return;
+    }
     if (next.kind === "unsupported") {
       if (mounted.current) setStatus("unsupported");
       return;

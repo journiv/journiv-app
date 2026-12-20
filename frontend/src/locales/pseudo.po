@@ -108,6 +108,11 @@ msgstr ""
 msgid "{0, plural, one {# moment} other {# moments}}"
 msgstr ""
 
+#. placeholder {0}: error.published
+#: src/features/drafts/DraftsPage.tsx
+msgid "{0, plural, one {1 draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.} other {# drafts have since been added to your journal, so they were not deleted. You can find them in the Timeline.}}"
+msgstr ""
+
 #. placeholder {0}: Math.max(1, Math.ceil(live.remainingMs / 1000))
 #: src/features/editor/DictationBar.tsx
 msgid "{0, plural, one {About # second left before this server’s upload limit.} other {About # seconds left before this server’s upload limit.}}"
@@ -116,6 +121,11 @@ msgstr ""
 #. placeholder {0}: notes.length
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
+msgstr ""
+
+#. placeholder {0}: items.length
+#: src/features/drafts/DraftsPage.tsx
+msgid "{0, plural, one {Delete 1 draft?} other {Delete # drafts?}}"
 msgstr ""
 
 #. placeholder {0}: readyItems.length
@@ -1083,6 +1093,14 @@ msgstr ""
 #: src/features/insights/InsightsTabs.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "All time"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "All writing in these drafts is only on this device and will be permanently removed. This cannot be undone."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
@@ -2112,6 +2130,14 @@ msgstr ""
 
 #: src/features/library/ActivitiesPage.tsx
 msgid "Delete activity…"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete all drafts"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete all drafts…"
 msgstr ""
 
 #: src/features/reader/DeleteAudioDialog.tsx
@@ -6002,6 +6028,10 @@ msgstr ""
 msgid "Some changes could not be saved. They are still here, so you can try again."
 msgstr ""
 
+#: src/features/drafts/DraftsPage.tsx
+msgid "Some drafts couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."
 msgstr ""
@@ -6404,6 +6434,10 @@ msgstr ""
 msgid "The draft couldn’t be deleted. Check your connection and try again."
 msgstr ""
 
+#: src/features/drafts/DraftsPage.tsx
+msgid "The drafts couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
 #: src/features/reader/NewEntryPlaceholder.tsx
 msgid "The editor arrives in Phase C. This first-class route validates the browser and mobile navigation state without creating server data."
 msgstr ""
@@ -6729,6 +6763,10 @@ msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "This browser won’t keep a local copy. Press Done before leaving this page."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again."
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx

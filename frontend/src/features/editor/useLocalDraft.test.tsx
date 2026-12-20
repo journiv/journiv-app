@@ -622,3 +622,73 @@ describe("restore", () => {
     write.mockRestore();
   });
 });
+
+describe("skipWhenEmpty", () => {
+  const PROMPT = "What are you grateful for?";
+
+  it("does not store whitespace-only or prompt-only drafts", async () => {
+    const onFirstStore = vi.fn();
+    let body: QuillDelta = text("   \n\n");
+    const { seen, rerender } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      seededPromptText: PROMPT,
+      getDocument: () => body,
+      onFirstStore,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+
+    body = {
+      ops: [
+        { insert: PROMPT },
+        { insert: "\n", attributes: { header: 3 } },
+        { insert: "\n" },
+      ],
+    } as QuillDelta;
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+
+    // Typing real text stores the draft normally.
+    body = {
+      ops: [
+        { insert: PROMPT },
+        { insert: "\n", attributes: { header: 3 } },
+        { insert: "Sunshine.\n" },
+      ],
+    } as QuillDelta;
+    rerender({ getDocument: () => body });
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+    expect(seen.current?.status).toBe("saved");
+    expect(onFirstStore).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes a previously stored draft when cleared back to empty", async () => {
+    let body = text("Hello\n");
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+    expect(seen.current?.status).toBe("saved");
+
+    body = text("   \n");
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+});

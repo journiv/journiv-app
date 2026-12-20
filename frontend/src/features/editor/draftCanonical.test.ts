@@ -7,6 +7,7 @@ import {
   draftContentEquals,
   draftMediaIds,
   durableMediaId,
+  hasDraftContent,
   isDurableDraftDelta,
   rehydrateDraftDelta,
 } from "./draftCanonical";
@@ -354,6 +355,48 @@ describe("isDurableDraftDelta", () => {
       isDurableDraftDelta({
         ops: [{ insert: "Hi\n" }, { insert: { image: PHOTO } }],
       }),
+    ).toBe(true);
+  });
+});
+
+describe("hasDraftContent", () => {
+  const durable = (ops: unknown[]) =>
+    canonicalizeDeltaForDraft(delta(ops)).delta;
+
+  it("returns false for empty or whitespace-only body with no title or media", () => {
+    expect(hasDraftContent(durable([{ insert: "\n" }]), "")).toBe(false);
+    expect(hasDraftContent(durable([{ insert: "   \n\n\t " }]), "   ")).toBe(
+      false,
+    );
+  });
+
+  it("returns false when body contains only the seeded prompt heading", () => {
+    const prompt = "What made you smile today?";
+    const promptOnly = durable([
+      { insert: prompt },
+      { insert: "\n", attributes: { header: 3 } },
+      { insert: "  \n\n" },
+    ]);
+    expect(hasDraftContent(promptOnly, "", prompt)).toBe(false);
+  });
+
+  it("returns true when user writes below a seeded prompt", () => {
+    const prompt = "What made you smile today?";
+    const answered = durable([
+      { insert: prompt },
+      { insert: "\n", attributes: { header: 3 } },
+      { insert: "Coffee with a friend.\n" },
+    ]);
+    expect(hasDraftContent(answered, "", prompt)).toBe(true);
+  });
+
+  it("returns true for title-only or media-only drafts", () => {
+    expect(hasDraftContent(durable([{ insert: "\n" }]), "Morning")).toBe(true);
+    expect(
+      hasDraftContent(
+        durable([{ insert: { image: PHOTO } }, { insert: "\n" }]),
+        "",
+      ),
     ).toBe(true);
   });
 });

@@ -41,9 +41,13 @@ Deletion sends `draft_only=true`. The list may be old, and another device may
 have published the entry, so the backend checks and deletes in one transaction
 and answers 409 if it is no longer a draft. Nothing local is removed then.
 
+The header also offers "Delete all drafts…" (disabled when empty or in
+offline-restricted mode), which confirms with the loaded count and deletes each
+draft through the same `deleteDraft` path so published entries (409) are still
+protected.
+
 ## Known gaps
 
-- There is no bulk delete.
 - The list cannot show that a draft holds photos; `GET /entries/drafts` does not
   report media.
 - Like all Library routes, `/drafts` is unavailable in offline-restricted mode.

@@ -263,4 +263,23 @@ describe("new entry from a prompt", () => {
       expect.objectContaining({ prompt_id: PROMPT_ID }),
     );
   });
+
+  it("does not store a local draft when no user text is written beyond the seeded prompt", async () => {
+    const person = userEvent.setup();
+    await draftRepository.deleteForUser(user.id);
+    await renderRoute(`/timeline/new?prompt=${PROMPT_ID}`);
+
+    await screen.findByRole(
+      "complementary",
+      { name: "Writing from a prompt" },
+      { timeout: 10_000 },
+    );
+
+    // Removing the prompt banner triggers keepLocally(), but with no user-written
+    // text, title, or media, no local draft should be persisted.
+    await person.click(screen.getByRole("button", { name: "Remove prompt" }));
+    await new Promise((resolve) => setTimeout(resolve, 650));
+
+    expect(await draftRepository.listForUser(user.id)).toEqual([]);
+  });
 });
