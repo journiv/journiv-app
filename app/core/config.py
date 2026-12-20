@@ -813,7 +813,7 @@ class Settings(BaseSettings):
         if redis_url and not v:
             field_display = field_name.upper() if field_name else "CELERY_URL"
             logger.info(
-                f"{field_display} not set. Defaulting to REDIS_URL: {redis_url}"
+                f"{field_display} not set. Defaulting to REDIS_URL: {cls._sanitize_url(redis_url)}"
             )
             return redis_url
 

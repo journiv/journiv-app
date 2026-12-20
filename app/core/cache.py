@@ -9,6 +9,8 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
+from app.core.logging_config import _sanitize_data
+
 logger = logging.getLogger(__name__)
 
 
@@ -214,8 +216,9 @@ def create_cache(redis_url: Optional[str] = None):
                 "Falling back to in-memory cache."
             )
         except Exception as exc:
+            safe_redis_url = _sanitize_data(redis_url)
             logger.error(
-                f"Failed to connect to Redis at {redis_url}: {exc}. "
+                f"Failed to connect to Redis at {safe_redis_url}: {exc}. "
                 "Falling back to in-memory cache."
             )
 
