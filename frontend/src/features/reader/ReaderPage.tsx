@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client/api";
+import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
@@ -24,6 +25,7 @@ import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
 import { MomentChips } from "../../components/journiv/MomentChips";
@@ -33,6 +35,7 @@ import {
   momentMediaToViewerItems,
 } from "../../components/journiv/media/MediaViewer";
 import { shouldClearMediaParam } from "../../components/journiv/media/mediaViewerNav";
+import { formatClock } from "../../components/journiv/media/waveformPeaks";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { useMomentMedia } from "../../components/journiv/useMomentMedia";
@@ -42,12 +45,14 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
+import { isUploadBusy } from "../../lib/uploadStatus";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { scopeSearchFrom } from "../timeline/momentScope";
+import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import "./reader.css";
 
@@ -55,6 +60,22 @@ import "./reader.css";
 // than lingering next to the outcome.
 const PDF_TOAST_ID = "reader-entry-pdf";
 
+/**
+ * One Moment, read-only (docs/features/reader.md).
+ *
+ * It resolves the Moment, its Entry, its prompt attribution and its media as
+ * four independent queries, so supplementary context can fail without taking
+ * the Moment down with it. The media query is shared: the prose resolves its
+ * inline embeds from it, and the gallery renders whatever is left over.
+ *
+ * The PageBar carries Edit (or Write) and one `Moment actions` menu. That menu
+ * is not entry-scoped — it also deletes audio clips, so it appears on a Moment
+ * with no writing at all.
+ *
+ * The full-screen viewer's open item lives in the URL as `?media=<id>`, so it
+ * survives a reload and is linkable; this component owns the history rules
+ * around it.
+ */
 export function ReaderPage() {
   const { t } = useLingui();
   const { momentId, journalId } = useParams({ strict: false }) as {
@@ -79,6 +100,9 @@ export function ReaderPage() {
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const offline = useBootMode() === "offline-restricted";
+  const [deleteAudioOpen, setDeleteAudioOpen] = useState(false);
+  // Kept after close so the dialog keeps its title while it animates out.
+  const [audioToDelete, setAudioToDelete] = useState({ id: "", title: "" });
   const isPdfRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
@@ -147,10 +171,12 @@ export function ReaderPage() {
   // Reader detail routes reuse this component when their path parameters
   // change. A history entry pushed for one Moment must never affect a
   // deep-linked viewer for the next Moment (or for the same Moment in a
-  // different journal). Search-only updates deliberately keep this ref.
+  // different journal), and an audio confirmation opened for one Moment must
+  // never submit against the next. Search-only updates deliberately keep both.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the route params intentionally trigger this reset without being read in its body.
   useEffect(() => {
     viewerPushed.current = false;
+    setDeleteAudioOpen(false);
   }, [momentId, journalId]);
 
   const setMediaParam = useCallback(
@@ -271,6 +297,13 @@ export function ReaderPage() {
       if (!momentSurvived) goBack();
     },
   });
+  // Deleting one attachment never prunes its Moment, so the reader stays where
+  // it is and simply loses the item.
+  const removeAudio = useMutation({
+    mutationFn: (mediaId: string) =>
+      deleteMomentMedia(queryClient, momentId, mediaId),
+    onSuccess: () => setDeleteAudioOpen(false),
+  });
   const download = useMutation({
     mutationFn: async (entryId: string) => {
       const { blob, filename } = await api.downloadEntryPdf(entryId);
@@ -380,9 +413,66 @@ export function ReaderPage() {
       ]
     : [];
   // Media shown inside the prose must not be repeated in the gallery.
-  const inlinePaths = hasWriting
-    ? planReaderContent(content).inlinePaths
-    : undefined;
+  const readerContent = hasWriting ? planReaderContent(content) : null;
+  const inlinePaths = readerContent?.inlinePaths;
+  // A clip the prose embeds belongs to the document, and the delete endpoint
+  // does not read the Delta — deleting one from here would leave a broken
+  // embed. Knowing which they are needs the entry in hand and readable: a
+  // pending entry has reported nothing yet, and an unreadable one falls back
+  // to plain text without saying what it embeds.
+  const inlineMediaKnown =
+    !hasWriting || (entry.isSuccess && readerContent?.renderable === true);
+  let galleryAudio: MomentMediaResponse[] = [];
+  if (inlineMediaKnown) {
+    galleryAudio = (media.items ?? []).filter(
+      (item) =>
+        item.media_type === "audio" &&
+        !inlinePaths?.has(mediaPath(item.signed_url ?? "")),
+    );
+  }
+  // A clip is numbered by its row among the audio rows the gallery shows, so a
+  // recording still processing above it counts even though it is not on offer.
+  const firstReadyRow = galleryAudio.findIndex(
+    (item) => !isUploadBusy(item.upload_status),
+  );
+  const audioActions: AppMenuAction[] = galleryAudio.flatMap((item, row) => {
+    if (isUploadBusy(item.upload_status)) return [];
+    let label = t`Delete audio clip…`;
+    let dialogTitle = t`Delete this audio clip?`;
+    if (galleryAudio.length > 1) {
+      const n = row + 1;
+      const altText = item.alt_text?.trim();
+      if (altText) {
+        label = t`Delete audio clip ${n} (${altText})…`;
+        dialogTitle = t`Delete audio clip ${n} (${altText})?`;
+      } else if (item.duration) {
+        const clock = formatClock(item.duration);
+        label = t`Delete audio clip ${n} (${clock})…`;
+        dialogTitle = t`Delete audio clip ${n} (${clock})?`;
+      } else {
+        label = t`Delete audio clip ${n}…`;
+        dialogTitle = t`Delete audio clip ${n}?`;
+      }
+    }
+    return [
+      {
+        kind: "command",
+        id: `delete-audio-${item.id}`,
+        label,
+        icon: Trash2,
+        destructive: true,
+        separatorBefore: row === firstReadyRow && entryActions.length > 0,
+        disabled: offline,
+        onSelect: () => {
+          if (offline) return;
+          removeAudio.reset();
+          setAudioToDelete({ id: item.id, title: dialogTitle });
+          setDeleteAudioOpen(true);
+        },
+      },
+    ];
+  });
+  const momentActions = [...entryActions, ...audioActions];
 
   return (
     <article className="jv-reader">
@@ -411,10 +501,10 @@ export function ReaderPage() {
                 </>
               )}
             </Button>
-            {entryId && (
+            {momentActions.length > 0 && (
               <AppAdaptiveMenu
-                label={t`Entry actions`}
-                actions={entryActions}
+                label={t`Moment actions`}
+                actions={momentActions}
               />
             )}
           </>
@@ -432,6 +522,15 @@ export function ReaderPage() {
         />
       )}
 
+      <DeleteAudioDialog
+        open={deleteAudioOpen}
+        title={audioToDelete.title}
+        onOpenChange={setDeleteAudioOpen}
+        deleting={removeAudio.isPending}
+        failed={removeAudio.isError}
+        onConfirm={() => removeAudio.mutate(audioToDelete.id)}
+      />
+
       <div className="jv-reader__scroll">
         <div className="jv-reader__column">
           <EntryHeader
@@ -448,7 +547,6 @@ export function ReaderPage() {
           {prompt.data && <PromptBanner text={prompt.data.text} readOnly />}
 
           <MomentMediaGallery
-            moment={data}
             media={media}
             excludePaths={inlinePaths}
             onOpenItem={openViewer}

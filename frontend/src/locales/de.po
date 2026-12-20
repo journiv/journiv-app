@@ -2114,6 +2114,38 @@ msgstr "Aktivität löschen"
 msgid "Delete activity…"
 msgstr "Aktivität löschen …"
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "Delete audio clip"
+msgstr "Audioclip löschen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({altText})?"
+msgstr "Audioclip {n} ({altText}) löschen?"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({altText})…"
+msgstr "Audioclip {n} ({altText}) löschen…"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({clock})?"
+msgstr "Audioclip {n} ({clock}) löschen?"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n} ({clock})…"
+msgstr "Audioclip {n} ({clock}) löschen…"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n}?"
+msgstr "Audioclip {n} löschen?"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip {n}…"
+msgstr "Audioclip {n} löschen…"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete audio clip…"
+msgstr "Audioclip löschen…"
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete draft"
 msgstr "Entwurf löschen"
@@ -2196,6 +2228,10 @@ msgstr "Tag löschen …"
 msgid "Delete the Markdown copy"
 msgstr "Die Markdown-Kopie löschen"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete this audio clip?"
+msgstr "Diesen Audioclip löschen?"
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete this draft?"
 msgstr "Diesen Entwurf löschen?"
@@ -2237,6 +2273,7 @@ msgstr "Löschen…"
 #: src/features/library/PeoplePage.tsx
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
+#: src/features/reader/DeleteAudioDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
@@ -2569,10 +2606,6 @@ msgstr "Einträge, die du begonnen, aber noch keinem Journal hinzugefügt hast."
 #: src/features/timeline/momentScope.tsx
 msgid "Entries you write in this journal will appear here."
 msgstr "Einträge, die du in diesem Journal schreibst, erscheinen hier."
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Entry actions"
-msgstr "Eintragsaktionen"
 
 #: src/features/editor/QuillSurface.tsx
 msgid "Entry body"
@@ -3395,6 +3428,10 @@ msgstr "Journiv.base"
 msgid "Keep a plain-Markdown copy of every Moment in a folder you can open as an Obsidian vault."
 msgstr "Behalte eine einfache Markdown-Kopie jedes Moments in einem Ordner, den du als Obsidian-Vault öffnen kannst."
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "Keep audio clip"
+msgstr "Audioclip behalten"
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Keep editing"
 msgstr "Weiter bearbeiten"
@@ -4070,6 +4107,10 @@ msgstr "Fehlende Medien"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Mode"
 msgstr "Modus"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment actions"
+msgstr "Momentaktionen"
 
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
@@ -6327,6 +6368,10 @@ msgstr "Die Aktivität wird in aktiven Listen ausgeblendet. Bestehende Verweise 
 msgid "The archive file and this job record are removed. Your journal data is untouched."
 msgstr "Die Archivdatei und dieser Auftragseintrag werden entfernt. Deine Journaldaten bleiben unberührt."
 
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "The audio clip couldn’t be deleted. Check your connection and try again."
+msgstr "Der Audioclip konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
+
 #: src/features/editor/DictationBar.tsx
 msgid "The audio you have recorded so far will be deleted. This can’t be undone."
 msgstr "Das bisher Aufgenommene wird gelöscht. Das kann nicht rückgängig gemacht werden."
@@ -6545,6 +6590,10 @@ msgstr "Die Plus-Lizenz dieser Instanz ist inaktiv oder konnte nicht geprüft we
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "The rebuild couldn’t be started. Try again."
 msgstr "Der Neuaufbau konnte nicht gestartet werden. Versuche es erneut."
+
+#: src/features/reader/DeleteAudioDialog.tsx
+msgid "The recording is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
+msgstr "Die Aufnahme wird von diesem Moment entfernt und endgültig gelöscht. Der Text und alles andere, was hier festgehalten ist, bleiben unverändert. Das kann nicht rückgängig gemacht werden."
 
 #. placeholder {0}: retryDuration(cooldown.seconds)
 #: src/features/settings/admin/UpdatesLicensePage.tsx
