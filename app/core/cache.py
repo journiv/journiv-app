@@ -5,6 +5,7 @@ Supports Redis (production) and in-memory fallback (development).
 """
 import json
 import logging
+import threading
 import time
 from typing import Any, Dict, Optional
 
@@ -21,6 +22,7 @@ class InMemoryCache:
 
     def __init__(self):
         self._store: Dict[str, tuple[Any, Optional[float]]] = {}
+        self._lock = threading.Lock()
         logger.warning(
             "Using in-memory cache. This is only suitable for development "
             "with a single worker. Use Redis (REDIS_URL) for production."
@@ -36,7 +38,8 @@ class InMemoryCache:
             ex: Expiration time in seconds (optional)
         """
         expiry = time.time() + ex if ex else None
-        self._store[key] = (value, expiry)
+        with self._lock:
+            self._store[key] = (value, expiry)
 
     def get(self, key: str) -> Optional[Any]:
         """
@@ -48,17 +51,41 @@ class InMemoryCache:
         Returns:
             Cached value or None if not found/expired
         """
-        if key not in self._store:
-            return None
+        with self._lock:
+            entry = self._store.get(key)
+            if entry is None:
+                return None
 
-        value, expiry = self._store[key]
+            value, expiry = entry
 
-        # Check if expired
-        if expiry and time.time() > expiry:
-            del self._store[key]
-            return None
+            # Check if expired
+            if expiry is not None and time.time() > expiry:
+                del self._store[key]
+                return None
 
-        return value
+            return value
+
+    def getdel(self, key: str) -> Optional[Any]:
+        """
+        Atomically get and delete a value from cache.
+
+        Args:
+            key: Cache key
+
+        Returns:
+            Cached value or None if not found/expired
+        """
+        with self._lock:
+            entry = self._store.pop(key, None)
+            if entry is None:
+                return None
+
+            value, expiry = entry
+
+            if expiry is not None and time.time() > expiry:
+                return None
+
+            return value
 
     def delete(self, key: str) -> None:
         """
@@ -67,11 +94,21 @@ class InMemoryCache:
         Args:
             key: Cache key
         """
-        self._store.pop(key, None)
+        with self._lock:
+            self._store.pop(key, None)
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Delete all keys matching prefix and return the number deleted."""
+        with self._lock:
+            keys_to_delete = [key for key in self._store if key.startswith(prefix)]
+            for key in keys_to_delete:
+                del self._store[key]
+            return len(keys_to_delete)
 
     def clear(self) -> None:
         """Clear all cached data."""
-        self._store.clear()
+        with self._lock:
+            self._store.clear()
 
 
 class RedisCache:
@@ -111,6 +148,21 @@ class RedisCache:
             Cached value or None if not found
         """
         value = self._redis.get(key)
+        if value is None:
+            return None
+        return json.loads(value)
+
+    def getdel(self, key: str) -> Optional[Any]:
+        """
+        Atomically get and delete a value from cache using Redis GETDEL.
+
+        Args:
+            key: Cache key
+
+        Returns:
+            Cached value or None if not found
+        """
+        value = self._redis.getdel(key)
         if value is None:
             return None
         return json.loads(value)

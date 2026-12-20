@@ -40,6 +40,9 @@ class _Cache:
     def get(self, key):
         return {"nonce": "expected-nonce", "verifier": "verifier"} if key == "oidc:state" else None
 
+    def getdel(self, key):
+        return self.get(key)
+
 
 @pytest.fixture
 def callback(monkeypatch):
