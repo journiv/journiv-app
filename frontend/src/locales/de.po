@@ -123,10 +123,15 @@ msgstr "{0, plural, one {Noch etwa # Sekunde bis zum Upload-Limit dieses Servers
 msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 msgstr "{0, plural, one {Übernommen. # Angabe übersprungen: {skipped}} other {Übernommen. # Angaben übersprungen: {skipped}}}"
 
-#. placeholder {0}: items.length
+#. placeholder {0}: deleteAllTarget.length
 #: src/features/drafts/DraftsPage.tsx
 msgid "{0, plural, one {Delete 1 draft?} other {Delete # drafts?}}"
 msgstr "{0, plural, one {1 Entwurf löschen?} other {# Entwürfe löschen?}}"
+
+#. placeholder {0}: deleteAllTarget.length
+#: src/features/drafts/DraftsPage.tsx
+msgid "{0, plural, one {Delete 1 loaded draft?} other {Delete # loaded drafts?}}"
+msgstr "{0, plural, one {1 geladenen Entwurf löschen?} other {# geladene Entwürfe löschen?}}"
 
 #. placeholder {0}: readyItems.length
 #. placeholder {1}: formatNumber(readyItems.length)
@@ -1689,6 +1694,7 @@ msgid "Clear search"
 msgstr "Suche leeren"
 
 #: src/components/ui/dialog.tsx
+#: src/features/drafts/DraftsPage.tsx
 #: src/features/library/GoalHistoryDialog.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2231,6 +2237,14 @@ msgstr "Importeintrag löschen"
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Delete journal"
 msgstr "Journal löschen"
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts"
+msgstr "Geladene Entwürfe löschen"
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts…"
+msgstr "Geladene Entwürfe löschen…"
 
 #: src/features/library/MoodsPage.tsx
 msgid "Delete mood"
@@ -4902,6 +4916,10 @@ msgid "Only on this device"
 msgstr "Nur auf diesem Gerät"
 
 #: src/features/drafts/DraftsPage.tsx
+msgid "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
+msgstr "Nur die aktuell auf dieser Seite geladenen Entwürfe werden entfernt. Alle Texte in diesen Entwürfen werden endgültig entfernt. Fotos, Stimmungen, Tags oder andere Details bleiben als Momente in deiner Zeitleiste. Das kann nicht rückgängig gemacht werden."
+
+#: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
 msgstr "Unten steht nur, was geladen werden konnte. Prüfe deine Verbindung und versuch es noch einmal."
 
@@ -6031,6 +6049,10 @@ msgstr "Einige Änderungen konnten nicht gespeichert werden. Sie sind noch da, d
 #: src/features/drafts/DraftsPage.tsx
 msgid "Some drafts couldn’t be deleted. Check your connection and try again."
 msgstr "Einige Entwürfe konnten nicht gelöscht werden. Prüfe deine Verbindung und versuch es noch einmal."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Some drafts were not deleted"
+msgstr "Einige Entwürfe wurden nicht gelöscht"
 
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."

@@ -702,7 +702,8 @@ function EntryEditorForm({
       [],
     ),
     onFirstStore: onDraftStored,
-    skipWhenEmpty: !moment && !reopenedDraft && !draft.draft,
+    skipWhenEmpty:
+      !moment && !reopenedDraft && !draft.draft && !dateChosen.current,
     seededPromptText,
   });
 

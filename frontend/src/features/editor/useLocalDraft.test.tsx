@@ -691,4 +691,99 @@ describe("skipWhenEmpty", () => {
     expect(await draftRepository.read(KEY)).toBeNull();
     expect(seen.current?.status).toBe("idle");
   });
+
+  it("removes a pre-existing stored draft even before this session has written", async () => {
+    await draftRepository.write({
+      key: KEY,
+      userId: "user-1",
+      localDraftId: "local-1",
+      journalId: "journal-1",
+      title: "",
+      promptId: null,
+      contentDelta: text("Recovered words\n") as never,
+      modifiedAt: "2026-08-24T08:30:00Z",
+      dirty: true,
+    });
+
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => text("   \n"),
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+
+  it("waits for an in-flight write before cleaning up an emptied draft", async () => {
+    const onFirstStore = vi.fn();
+    let body = text("Hello\n");
+    let finishWrite = () => {};
+    const gate = new Promise<void>((resolve) => {
+      finishWrite = resolve;
+    });
+    const realWrite = draftRepository.write;
+    const writeSpy = vi
+      .spyOn(draftRepository, "write")
+      .mockImplementationOnce(async (record) => {
+        await gate;
+        await realWrite(record);
+      });
+
+    const { seen } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+      onFirstStore,
+    });
+
+    // Trigger first write, which stays in flight behind `gate`.
+    act(() => seen.current?.flush());
+    await idle();
+
+    // User clears the body while the first write is still in flight.
+    body = text("\n");
+    act(() => seen.current?.flush());
+
+    // Now the slow first write finishes; the queued cleanup must run after it.
+    finishWrite();
+    await idle();
+
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+    expect(onFirstStore).not.toHaveBeenCalled();
+    writeSpy.mockRestore();
+  });
+
+  it("surfaces failure status and retries when empty-draft cleanup fails", async () => {
+    let body = text("Hello\n");
+    const { seen, unmount } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(seen.current?.status).toBe("saved");
+
+    const delSpy = vi
+      .spyOn(draftRepository, "delete")
+      .mockRejectedValueOnce(new DraftStorageError("locked"));
+
+    body = text("\n");
+    act(() => seen.current?.schedule());
+    await settle();
+
+    expect(seen.current?.status).toBe("failed");
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    // Teardown flushes the pending cleanup once storage recovers.
+    delSpy.mockRestore();
+    unmount();
+    await idle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+  });
 });

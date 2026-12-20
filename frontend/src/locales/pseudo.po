@@ -123,9 +123,14 @@ msgstr ""
 msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 msgstr ""
 
-#. placeholder {0}: items.length
+#. placeholder {0}: deleteAllTarget.length
 #: src/features/drafts/DraftsPage.tsx
 msgid "{0, plural, one {Delete 1 draft?} other {Delete # drafts?}}"
+msgstr ""
+
+#. placeholder {0}: deleteAllTarget.length
+#: src/features/drafts/DraftsPage.tsx
+msgid "{0, plural, one {Delete 1 loaded draft?} other {Delete # loaded drafts?}}"
 msgstr ""
 
 #. placeholder {0}: readyItems.length
@@ -1689,6 +1694,7 @@ msgid "Clear search"
 msgstr ""
 
 #: src/components/ui/dialog.tsx
+#: src/features/drafts/DraftsPage.tsx
 #: src/features/library/GoalHistoryDialog.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2230,6 +2236,14 @@ msgstr ""
 
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Delete journal"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts"
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts…"
 msgstr ""
 
 #: src/features/library/MoodsPage.tsx
@@ -4902,6 +4916,10 @@ msgid "Only on this device"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
+msgid "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
 msgstr ""
 
@@ -6030,6 +6048,10 @@ msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Some drafts couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Some drafts were not deleted"
 msgstr ""
 
 #: src/features/editor/QuillReader.tsx

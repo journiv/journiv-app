@@ -20,18 +20,22 @@ export class DeleteAllDraftsError extends Error {
   readonly published: number;
   readonly failed: number;
   readonly storageError: boolean;
+  /** Drafts that failed to delete and can be retried (excludes 409-published drafts). */
+  readonly failedItems: DraftItem[];
 
   constructor(stats: {
     deleted: number;
     published: number;
     failed: number;
     storageError: boolean;
+    failedItems: DraftItem[];
   }) {
     super("Not all drafts could be deleted");
     this.deleted = stats.deleted;
     this.published = stats.published;
     this.failed = stats.failed;
     this.storageError = stats.storageError;
+    this.failedItems = stats.failedItems;
   }
 }
 
@@ -92,6 +96,7 @@ export async function deleteAllDrafts(
   let published = 0;
   let failed = 0;
   let storageError = false;
+  const failedItems: DraftItem[] = [];
 
   for (const item of items) {
     try {
@@ -102,6 +107,7 @@ export async function deleteAllDrafts(
         published += 1;
       } else {
         failed += 1;
+        failedItems.push(item);
         if (
           error instanceof DraftStorageError ||
           error instanceof RecordingStorageError
@@ -118,6 +124,7 @@ export async function deleteAllDrafts(
       published,
       failed,
       storageError,
+      failedItems,
     });
   }
 }

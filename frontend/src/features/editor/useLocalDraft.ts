@@ -164,6 +164,10 @@ export function useLocalDraft({
    * edits Cancel itself makes when it takes unfinished uploads out.
    */
   const closing = useRef(false);
+  /** Serializes IndexedDB write/cleanup operations so an earlier slow write cannot restore a draft after cleanup. */
+  const inFlight = useRef<Promise<void> | null>(null);
+  /** Monotonic counter for write/cleanup operations so superseded operations do not clobber newer state. */
+  const opSeq = useRef(0);
   // Everything a write needs, read at write time rather than captured when the
   // write was scheduled — otherwise a flush would persist a stale document.
   const latest = useRef({
@@ -275,53 +279,79 @@ export function useLocalDraft({
     if (retired.current || closing.current) return;
     const next = snapshot();
     if (next.kind === "nothing") return;
-    if (next.kind === "empty") {
-      unstored.current = false;
-      if (stored.current && latest.current.key) {
+    if (next.kind === "unsupported") {
+      if (mounted.current) setStatus("unsupported");
+      return;
+    }
+
+    const seq = ++opSeq.current;
+    const run = async () => {
+      if (retired.current || closing.current || seq !== opSeq.current) return;
+
+      if (next.kind === "empty") {
+        const target = latest.current.key;
+        if (!target) return;
+        unstored.current = false;
         try {
-          await draftRepository.delete(latest.current.key);
+          await draftRepository.delete(target);
+          if (seq !== opSeq.current) return;
           stored.current = false;
           if (mounted.current) {
             setStatus("idle");
             setOmittedTransientUploads(0);
           }
-        } catch {
-          // Best-effort cleanup when a brand-new draft is cleared back to empty.
+        } catch (error) {
+          if (seq !== opSeq.current) return;
+          unstored.current = true;
+          if (!mounted.current) return;
+          setStatus(
+            error instanceof DraftStorageError && error.unavailable
+              ? "unavailable"
+              : "failed",
+          );
         }
+        return;
       }
-      return;
-    }
-    if (next.kind === "unsupported") {
-      if (mounted.current) setStatus("unsupported");
-      return;
-    }
-    const { record } = next;
-    if (mounted.current) setStatus("saving");
-    // Cleared before the write, so an edit made during it counts as unstored.
-    unstored.current = false;
-    try {
-      await draftRepository.write(record);
-      if (mounted.current) {
-        setStatus("saved");
-        setOmittedTransientUploads(record.omittedTransientUploads ?? 0);
+
+      const { record } = next;
+      if (mounted.current) setStatus("saving");
+      // Cleared before the write, so an edit made during it counts as unstored.
+      unstored.current = false;
+      try {
+        await draftRepository.write(record);
+        if (seq !== opSeq.current || retired.current || closing.current) return;
+        if (mounted.current) {
+          setStatus("saved");
+          setOmittedTransientUploads(record.omittedTransientUploads ?? 0);
+        }
+        // Announced once, and only for a write that actually landed — the editor
+        // puts the draft id in the URL from this, and there should be nothing in
+        // the URL to come back to until there is really something stored. Never
+        // after the editor has gone: that would navigate straight back into it.
+        if (!stored.current) {
+          stored.current = true;
+          if (mounted.current) latest.current.onFirstStore?.();
+        }
+      } catch (error) {
+        if (seq !== opSeq.current || retired.current || closing.current) return;
+        unstored.current = true;
+        if (!mounted.current) return;
+        setStatus(
+          error instanceof DraftStorageError && error.unavailable
+            ? "unavailable"
+            : "failed",
+        );
       }
-      // Announced once, and only for a write that actually landed — the editor
-      // puts the draft id in the URL from this, and there should be nothing in
-      // the URL to come back to until there is really something stored. Never
-      // after the editor has gone: that would navigate straight back into it.
-      if (!stored.current) {
-        stored.current = true;
-        if (mounted.current) latest.current.onFirstStore?.();
-      }
-    } catch (error) {
-      unstored.current = true;
-      if (!mounted.current) return;
-      setStatus(
-        error instanceof DraftStorageError && error.unavailable
-          ? "unavailable"
-          : "failed",
-      );
-    }
+    };
+
+    const prev = inFlight.current;
+    // Start synchronously when idle so teardown flushes open their IndexedDB
+    // transaction ahead of the next route's read (e.g. navigating to /drafts).
+    const chained = (prev ? prev.then(run, run) : run()).finally(() => {
+      if (inFlight.current === chained) inFlight.current = null;
+    });
+    inFlight.current = chained;
+    await chained;
   }, [snapshot]);
 
   /** Write now. Used by every lifecycle flush point. */
@@ -351,6 +381,7 @@ export function useLocalDraft({
   const remove = useCallback(async () => {
     cancelPending();
     retired.current = true;
+    opSeq.current += 1;
     const target = latest.current.key;
     if (!target) return;
     try {
@@ -388,6 +419,7 @@ export function useLocalDraft({
     async (record: EditorDraftV1) => {
       cancelPending();
       closing.current = true;
+      opSeq.current += 1;
       try {
         await draftRepository.write(record);
       } catch (error) {

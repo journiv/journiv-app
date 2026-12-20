@@ -41,10 +41,11 @@ Deletion sends `draft_only=true`. The list may be old, and another device may
 have published the entry, so the backend checks and deletes in one transaction
 and answers 409 if it is no longer a draft. Nothing local is removed then.
 
-The header also offers "Delete all drafts…" (disabled when empty or in
-offline-restricted mode), which confirms with the loaded count and deletes each
-draft through the same `deleteDraft` path so published entries (409) are still
-protected.
+The header also offers "Delete all drafts…" (or "Delete loaded drafts…" when
+more pages exist; disabled when empty or in offline-restricted mode), which
+confirms with the loaded count and deletes each draft through the same
+`deleteDraft` path so published entries (409) are still protected and failed
+deletes can be retried cleanly.
 
 ## Known gaps
 

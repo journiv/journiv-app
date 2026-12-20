@@ -99,21 +99,28 @@ function deleteErrorMessage(error: Error) {
 
 function deleteAllErrorMessage(error: Error) {
   if (error instanceof DeleteAllDraftsError) {
-    if (error.published > 0 && error.failed === 0) {
-      return plural(error.published, {
-        one: "1 draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.",
-        other:
-          "# drafts have since been added to your journal, so they were not deleted. You can find them in the Timeline.",
-      });
-    }
-    if (error.storageError) {
-      return i18n._(
-        msg`This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again.`,
+    const parts: string[] = [];
+    if (error.published > 0) {
+      parts.push(
+        plural(error.published, {
+          one: "1 draft has since been added to your journal, so it was not deleted. You can find it in the Timeline.",
+          other:
+            "# drafts have since been added to your journal, so they were not deleted. You can find them in the Timeline.",
+        }),
       );
     }
-    return i18n._(
-      msg`Some drafts couldn’t be deleted. Check your connection and try again.`,
-    );
+    if (error.failed > 0) {
+      parts.push(
+        error.storageError
+          ? i18n._(
+              msg`This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again.`,
+            )
+          : i18n._(
+              msg`Some drafts couldn’t be deleted. Check your connection and try again.`,
+            ),
+      );
+    }
+    if (parts.length > 0) return parts.join(" ");
   }
   return i18n._(
     msg`The drafts couldn’t be deleted. Check your connection and try again.`,
@@ -141,6 +148,12 @@ export function DraftsPage() {
   const userUnknown = user.isError && !userId;
   const [target, setTarget] = useState<DraftItem>();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  /**
+   * Failed items retained from a partial bulk delete (with their original
+   * `localKeys`) so retrying still cleans up voice notes even after the local
+   * draft record has disappeared from the refreshed list.
+   */
+  const [retryBatch, setRetryBatch] = useState<DraftItem[] | null>(null);
 
   const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
   const settled = !drafts.isLoading && !user.isLoading && !local.isLoading;
@@ -200,7 +213,15 @@ export function DraftsPage() {
       if (!userId) throw new Error("The signed-in user is not known");
       await deleteAllDrafts(batch, userId, resolvedEntries.current);
     },
-    onSuccess: () => setConfirmDeleteAll(false),
+    onSuccess: () => {
+      setRetryBatch(null);
+      setConfirmDeleteAll(false);
+    },
+    onError: (error) => {
+      if (error instanceof DeleteAllDraftsError) {
+        setRetryBatch(error.failedItems);
+      }
+    },
     onSettled: (_data, _error, batch) =>
       Promise.all(
         [
@@ -224,6 +245,9 @@ export function DraftsPage() {
       ),
   });
 
+  const hasMore = Boolean(drafts.hasNextPage);
+  const deleteAllTarget = retryBatch ?? items;
+
   return (
     <LibraryWorkspace
       title={t`Drafts`}
@@ -241,11 +265,16 @@ export function DraftsPage() {
           }
           onClick={() => {
             removeAll.reset();
+            setRetryBatch(null);
             setConfirmDeleteAll(true);
           }}
         >
           <Trash2 aria-hidden="true" size={16} />
-          <Trans>Delete all drafts…</Trans>
+          {hasMore ? (
+            <Trans>Delete loaded drafts…</Trans>
+          ) : (
+            <Trans>Delete all drafts…</Trans>
+          )}
         </Button>
       }
     >
@@ -386,28 +415,51 @@ export function DraftsPage() {
         <AppConfirmDialog
           open
           onOpenChange={(open) => {
-            if (!open && !removeAll.isPending) setConfirmDeleteAll(false);
+            if (!open && !removeAll.isPending) {
+              setConfirmDeleteAll(false);
+              setRetryBatch(null);
+            }
           }}
-          title={plural(items.length, {
-            one: "Delete 1 draft?",
-            other: "Delete # drafts?",
-          })}
+          title={
+            retryBatch !== null && deleteAllTarget.length === 0
+              ? t`Some drafts were not deleted`
+              : hasMore && retryBatch === null
+                ? plural(deleteAllTarget.length, {
+                    one: "Delete 1 loaded draft?",
+                    other: "Delete # loaded drafts?",
+                  })
+                : plural(deleteAllTarget.length, {
+                    one: "Delete 1 draft?",
+                    other: "Delete # drafts?",
+                  })
+          }
           description={
-            items.some((item) => item.server || item.unverified)
-              ? t`All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone.`
-              : t`All writing in these drafts is only on this device and will be permanently removed. This cannot be undone.`
+            hasMore && retryBatch === null
+              ? t`Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone.`
+              : deleteAllTarget.some((item) => item.server || item.unverified)
+                ? t`All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone.`
+                : t`All writing in these drafts is only on this device and will be permanently removed. This cannot be undone.`
           }
           confirmLabel={
-            removeAll.isPending ? t`Deleting…` : t`Delete all drafts`
+            removeAll.isPending
+              ? t`Deleting…`
+              : retryBatch !== null
+                ? deleteAllTarget.length > 0
+                  ? t`Try again`
+                  : t`Close`
+                : hasMore
+                  ? t`Delete loaded drafts`
+                  : t`Delete all drafts`
           }
-          destructive
+          destructive={deleteAllTarget.length > 0}
           pending={removeAll.isPending}
           onConfirm={() => {
-            if (items.length === 0) {
+            if (deleteAllTarget.length === 0) {
               setConfirmDeleteAll(false);
+              setRetryBatch(null);
               return;
             }
-            removeAll.mutate(items);
+            removeAll.mutate(deleteAllTarget);
           }}
         >
           {removeAll.isError && (

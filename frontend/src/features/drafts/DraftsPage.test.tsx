@@ -505,5 +505,84 @@ describe("Drafts", () => {
       expect(api.deleteDraftEntry).toHaveBeenCalledWith("a");
       expect(api.deleteDraftEntry).toHaveBeenCalledWith("b");
     });
+
+    it("reports both published drafts and deletion failures in a mixed outcome", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue([draft("a"), draft("b")]);
+      vi.mocked(api.deleteDraftEntry).mockImplementation(async (id) => {
+        if (id === "a") throw new ApiError("published", { status: 409 });
+        throw new ApiError("down", { status: 500 });
+      });
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await dialog.findByText(/1 draft has since been added to your journal/);
+      expect(dialog.getByText(/Some drafts couldn’t be deleted/)).toBeTruthy();
+    });
+
+    it("retains failed items so retrying cleans up voice notes even after local draft removal", async () => {
+      const actor = userEvent.setup();
+      await writeLocal("Local with voice note");
+      const list = vi
+        .spyOn(recordingRepository, "listUnfinished")
+        .mockResolvedValue([{ id: "rec-1", draftKey: LOCAL_KEY }] as never);
+      const removeSession = vi
+        .spyOn(recordingRepository, "deleteSession")
+        .mockRejectedValueOnce(new RecordingStorageError("blocked"))
+        .mockResolvedValueOnce(undefined as never);
+
+      await view();
+      await rows();
+
+      await actor.click(
+        screen.getByRole("button", { name: "Delete all drafts…" }),
+      );
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await actor.click(
+        dialog.getByRole("button", { name: "Delete all drafts" }),
+      );
+
+      await dialog.findByText(/browser’s storage couldn’t be reached/);
+      // Local draft was deleted before deleteSession failed, so the list refreshed empty,
+      // yet the dialog keeps the failed item so Try again still deletes the recording.
+      expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
+
+      await actor.click(dialog.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(removeSession).toHaveBeenCalledTimes(2);
+      expect(removeSession).toHaveBeenLastCalledWith("rec-1");
+      list.mockRestore();
+      removeSession.mockRestore();
+    });
+
+    it("labels bulk delete as loaded drafts when more pages exist", async () => {
+      const actor = userEvent.setup();
+      vi.mocked(api.drafts).mockResolvedValue(
+        Array.from({ length: 50 }, (_, i) => draft(`p${i}`)),
+      );
+      await view();
+      await rows();
+
+      const button = screen.getByRole("button", {
+        name: "Delete loaded drafts…",
+      });
+      await actor.click(button);
+      const dialog = within(await screen.findByRole("alertdialog"));
+      expect(dialog.getByText("Delete 50 loaded drafts?")).toBeTruthy();
+      expect(
+        dialog.getByText(/Only the drafts currently loaded on this page/),
+      ).toBeTruthy();
+      expect(
+        dialog.getByRole("button", { name: "Delete loaded drafts" }),
+      ).toBeTruthy();
+    });
   });
 });

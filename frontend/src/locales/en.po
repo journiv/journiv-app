@@ -123,10 +123,15 @@ msgstr "{0, plural, one {About # second left before this server’s upload limit
 msgid "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 msgstr "{0, plural, one {Applied. # declaration skipped: {skipped}} other {Applied. # declarations skipped: {skipped}}}"
 
-#. placeholder {0}: items.length
+#. placeholder {0}: deleteAllTarget.length
 #: src/features/drafts/DraftsPage.tsx
 msgid "{0, plural, one {Delete 1 draft?} other {Delete # drafts?}}"
 msgstr "{0, plural, one {Delete 1 draft?} other {Delete # drafts?}}"
+
+#. placeholder {0}: deleteAllTarget.length
+#: src/features/drafts/DraftsPage.tsx
+msgid "{0, plural, one {Delete 1 loaded draft?} other {Delete # loaded drafts?}}"
+msgstr "{0, plural, one {Delete 1 loaded draft?} other {Delete # loaded drafts?}}"
 
 #. placeholder {0}: readyItems.length
 #. placeholder {1}: formatNumber(readyItems.length)
@@ -1689,6 +1694,7 @@ msgid "Clear search"
 msgstr "Clear search"
 
 #: src/components/ui/dialog.tsx
+#: src/features/drafts/DraftsPage.tsx
 #: src/features/library/GoalHistoryDialog.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2231,6 +2237,14 @@ msgstr "Delete import record"
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Delete journal"
 msgstr "Delete journal"
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts"
+msgstr "Delete loaded drafts"
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Delete loaded drafts…"
+msgstr "Delete loaded drafts…"
 
 #: src/features/library/MoodsPage.tsx
 msgid "Delete mood"
@@ -4902,6 +4916,10 @@ msgid "Only on this device"
 msgstr "Only on this device"
 
 #: src/features/drafts/DraftsPage.tsx
+msgid "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
+msgstr "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
+
+#: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
 msgstr "Only what could be loaded is shown below. Check your connection and try again."
 
@@ -6031,6 +6049,10 @@ msgstr "Some changes could not be saved. They are still here, so you can try aga
 #: src/features/drafts/DraftsPage.tsx
 msgid "Some drafts couldn’t be deleted. Check your connection and try again."
 msgstr "Some drafts couldn’t be deleted. Check your connection and try again."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Some drafts were not deleted"
+msgstr "Some drafts were not deleted"
 
 #: src/features/editor/QuillReader.tsx
 msgid "Some formatting or media in this entry cannot be displayed yet."
