@@ -3,7 +3,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../api/auth/session";
+import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import type {
@@ -13,6 +13,10 @@ import type {
   UserResponse,
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
+import {
+  initBootMode,
+  resetBootModeForTests,
+} from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 
@@ -110,6 +114,8 @@ let deleted = false;
 beforeEach(() => {
   vi.clearAllMocks();
   deleted = false;
+  resetBootModeForTests();
+  localStorage.clear();
   sessionStorage.clear();
   sessionStore.adopt({ accessToken: "a", userId: user.id });
   vi.mocked(api.me).mockResolvedValue(user);
@@ -481,5 +487,27 @@ describe("reader audio actions", () => {
     expect(
       screen.queryByRole("menuitem", { name: "Delete audio clip…" }),
     ).toBeNull();
+  });
+
+  it("disables audio clip deletion in offline-restricted mode", async () => {
+    resetSessionForTests();
+    localStorage.setItem(
+      "journiv.session-hint.v1",
+      JSON.stringify({ version: 1, userId: user.id, signedInAt: now }),
+    );
+    initBootMode("offline");
+    await openReader();
+    await screen.findByRole("slider", { name: "Seek audio" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Moment actions" }),
+    );
+    const deleteItem = await screen.findByRole("menuitem", {
+      name: "Delete audio clip…",
+    });
+    expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(deleteItem);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(api.deleteMedia).not.toHaveBeenCalled();
   });
 });

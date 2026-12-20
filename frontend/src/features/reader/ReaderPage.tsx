@@ -462,7 +462,9 @@ export function ReaderPage() {
         icon: Trash2,
         destructive: true,
         separatorBefore: row === firstReadyRow && entryActions.length > 0,
+        disabled: offline,
         onSelect: () => {
+          if (offline) return;
           removeAudio.reset();
           setAudioToDelete({ id: item.id, title: dialogTitle });
           setDeleteAudioOpen(true);

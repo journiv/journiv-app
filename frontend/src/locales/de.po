@@ -2116,35 +2116,35 @@ msgstr "Aktivität löschen …"
 
 #: src/features/reader/DeleteAudioDialog.tsx
 msgid "Delete audio clip"
-msgstr ""
+msgstr "Audioclip löschen"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n} ({altText})?"
-msgstr ""
+msgstr "Audioclip {n} ({altText}) löschen?"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n} ({altText})…"
-msgstr ""
+msgstr "Audioclip {n} ({altText}) löschen…"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n} ({clock})?"
-msgstr ""
+msgstr "Audioclip {n} ({clock}) löschen?"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n} ({clock})…"
-msgstr ""
+msgstr "Audioclip {n} ({clock}) löschen…"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n}?"
-msgstr ""
+msgstr "Audioclip {n} löschen?"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip {n}…"
-msgstr ""
+msgstr "Audioclip {n} löschen…"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete audio clip…"
-msgstr ""
+msgstr "Audioclip löschen…"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete draft"
@@ -2230,7 +2230,7 @@ msgstr "Die Markdown-Kopie löschen"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete this audio clip?"
-msgstr ""
+msgstr "Diesen Audioclip löschen?"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Delete this draft?"
@@ -3430,7 +3430,7 @@ msgstr "Behalte eine einfache Markdown-Kopie jedes Moments in einem Ordner, den 
 
 #: src/features/reader/DeleteAudioDialog.tsx
 msgid "Keep audio clip"
-msgstr ""
+msgstr "Audioclip behalten"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Keep editing"
@@ -4110,7 +4110,7 @@ msgstr "Modus"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Moment actions"
-msgstr ""
+msgstr "Momentaktionen"
 
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
@@ -6370,7 +6370,7 @@ msgstr "Die Archivdatei und dieser Auftragseintrag werden entfernt. Deine Journa
 
 #: src/features/reader/DeleteAudioDialog.tsx
 msgid "The audio clip couldn’t be deleted. Check your connection and try again."
-msgstr ""
+msgstr "Der Audioclip konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
 
 #: src/features/editor/DictationBar.tsx
 msgid "The audio you have recorded so far will be deleted. This can’t be undone."
@@ -6593,7 +6593,7 @@ msgstr "Der Neuaufbau konnte nicht gestartet werden. Versuche es erneut."
 
 #: src/features/reader/DeleteAudioDialog.tsx
 msgid "The recording is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
-msgstr ""
+msgstr "Die Aufnahme wird von diesem Moment entfernt und endgültig gelöscht. Der Text und alles andere, was hier festgehalten ist, bleiben unverändert. Das kann nicht rückgängig gemacht werden."
 
 #. placeholder {0}: retryDuration(cooldown.seconds)
 #: src/features/settings/admin/UpdatesLicensePage.tsx
