@@ -151,6 +151,7 @@ async def upload_import(
             detail="An error occurred while processing the uploaded file"
         ) from e
 
+    user_email = current_user.email
     job: ImportJob | None = None
     try:
         # Create import job
@@ -165,7 +166,7 @@ async def upload_import(
         process_import_job.delay(str(job.id))
 
         log_user_action(
-            current_user.email,
+            user_email,
             f"created import job {job.id} (type: {source_type})",
             request_id=None
         )
@@ -188,11 +189,11 @@ async def upload_import(
     except HTTPException:
         raise
     except BROKER_UNAVAILABLE_ERRORS as e:
-        _cleanup_failed_import_upload(session, job, upload_path, current_user.email)
+        _cleanup_failed_import_upload(session, job, upload_path, user_email)
 
         log_warning(
             f"Celery broker unavailable while queueing import job: {type(e).__name__}: {e}",
-            user_email=current_user.email,
+            user_email=user_email,
             context="import_job_dispatch",
         )
         raise HTTPException(
@@ -201,9 +202,9 @@ async def upload_import(
         ) from None
     except Exception as e:
         # Clean up if job creation or dispatch failed
-        _cleanup_failed_import_upload(session, job, upload_path, current_user.email)
+        _cleanup_failed_import_upload(session, job, upload_path, user_email)
 
-        log_error(e, request_id=None, user_email=current_user.email, context="import_job_creation")
+        log_error(e, request_id=None, user_email=user_email, context="import_job_creation")
         raise HTTPException(
             status_code=500,
             detail="An error occurred while creating the import job"
