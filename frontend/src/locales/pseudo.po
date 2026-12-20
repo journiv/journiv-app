@@ -1447,6 +1447,10 @@ msgstr ""
 msgid "Category totals are available after the import finishes."
 msgstr ""
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Celsius (°C)"
+msgstr ""
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Change entry date and time"
 msgstr ""
@@ -2720,6 +2724,10 @@ msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Exports you create appear here."
+msgstr ""
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Fahrenheit (°F)"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -4923,6 +4931,10 @@ msgstr ""
 msgid "Or type it, e.g. Clear 14°C"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Or type it, e.g. Clear 57°F"
+msgstr ""
+
 #: src/lib/journalColors.ts
 msgid "Orange"
 msgstr ""
@@ -6282,6 +6294,10 @@ msgstr ""
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Teal"
+msgstr ""
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Temperature unit"
 msgstr ""
 
 #: src/features/settings/support/HelpPage.tsx

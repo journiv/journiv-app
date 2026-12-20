@@ -4,9 +4,13 @@ import type {
   MomentResponse,
   JournalResponse,
 } from "../../api/generated/types.gen";
-import { moodsQuery } from "../../api/query/options";
+import { moodsQuery, userSettingsQuery } from "../../api/query/options";
 import { colorFromArgb } from "../../lib/color";
 import { cx } from "../../lib/cx";
+import {
+  formatMomentWeather,
+  normalizeTemperatureUnit,
+} from "../../lib/weather";
 import { JournalBadge, JournalDot } from "./JournalBadge";
 
 /**
@@ -65,7 +69,17 @@ export function MomentMeta({
   });
   const mood = moods.data?.find((item) => item.id === moment.primary_mood_id);
   const location = locationLabel(moment);
-  const weather = moment.weather_summary?.trim() || null;
+  const hasWeather = Boolean(
+    moment.weather_summary?.trim() || moment.weather_json,
+  );
+  const settings = useQuery({
+    ...userSettingsQuery(),
+    enabled: hasWeather,
+  });
+  const temperatureUnit = normalizeTemperatureUnit(
+    settings.data?.temperature_unit,
+  );
+  const weather = formatMomentWeather(moment, temperatureUnit);
 
   // Priority order. Only facts the API actually returned may appear here.
   const items: Array<{ key: string; node: React.ReactNode }> = [];

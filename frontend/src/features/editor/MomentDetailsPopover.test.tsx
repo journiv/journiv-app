@@ -18,6 +18,7 @@ vi.mock("../../api/client/api", () => ({
   api: {
     moods: vi.fn(),
     people: vi.fn(),
+    userSettings: vi.fn(),
     searchTags: vi.fn(),
     searchLocation: vi.fn(),
     reverseGeocode: vi.fn(),
@@ -102,6 +103,12 @@ beforeEach(() => {
       user_id: "u1",
     },
   ] as never);
+  vi.mocked(api.userSettings).mockResolvedValue({
+    user_id: "u1",
+    temperature_unit: "celsius",
+    created_at: "",
+    updated_at: "",
+  } as never);
   vi.mocked(api.searchTags).mockResolvedValue([]);
   vi.mocked(api.reverseGeocode).mockResolvedValue({
     name: "Kyoto, Japan",
@@ -122,6 +129,15 @@ describe("formatWeatherSummary", () => {
     expect(
       formatWeatherSummary({ condition: "Clear", temp_c: 13.6 } as WeatherData),
     ).toBe("Clear 14°C");
+  });
+
+  it("renders condition and rounded Fahrenheit when requested", () => {
+    expect(
+      formatWeatherSummary(
+        { condition: "Clear", temp_c: 13.6, temp_f: 56.5 } as WeatherData,
+        "fahrenheit",
+      ),
+    ).toBe("Clear 57°F");
   });
 });
 
@@ -348,6 +364,38 @@ describe("MomentDetailsPanel", () => {
       expect(api.updateMoment).toHaveBeenCalledWith(
         "moment-1",
         expect.objectContaining({ weather_summary: "Rain 18°C" }),
+      ),
+    );
+  });
+
+  it("fetches and displays weather in Fahrenheit when user prefers fahrenheit", async () => {
+    vi.mocked(api.userSettings).mockResolvedValue({
+      user_id: "u1",
+      temperature_unit: "fahrenheit",
+      created_at: "",
+      updated_at: "",
+    } as never);
+    vi.mocked(api.fetchWeather).mockResolvedValue({
+      provider: "openweather",
+      timestamp: "2026-08-26T10:00:00Z",
+      weather: { condition: "Rain", temp_c: 18.2, temp_f: 64.8 },
+    } as never);
+    setup({
+      moment: moment({
+        latitude: 35,
+        longitude: 135,
+        weather_summary: "Clear 14°C",
+        weather_json: { condition: "Clear", temp_c: 14, temp_f: 57.2 },
+      }),
+    });
+    expect(await screen.findByText("Clear 57°F")).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Fetch for this location" }),
+    );
+    await waitFor(() =>
+      expect(api.updateMoment).toHaveBeenCalledWith(
+        "moment-1",
+        expect.objectContaining({ weather_summary: "Rain 65°F" }),
       ),
     );
   });
