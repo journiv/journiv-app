@@ -70,7 +70,7 @@
     "@types/node": "24.13.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vite-pwa/assets-generator": "^1.0.4",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "6.2.9",
