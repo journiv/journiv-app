@@ -865,9 +865,13 @@ async def fetch_proxy_asset(
             and response.status_code == 404
             and target_asset_id == asset_id
         ):
-            parent_id = await immich.resolve_live_photo_parent_id(
-                str(user_id), integration_base_url, api_key, asset_id
-            )
+            try:
+                parent_id = await immich.resolve_live_photo_parent_id(
+                    str(user_id), integration_base_url, api_key, asset_id
+                )
+            except BaseException:
+                await response.aclose()
+                raise
             if (
                 parent_id
                 and parent_id != asset_id

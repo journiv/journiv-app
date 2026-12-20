@@ -6,6 +6,7 @@ points to a companion VIDEO asset. Immich often does not generate a thumbnail
 for the companion VIDEO asset (`GET /api/assets/{video_id}/thumbnail` returns
 404), so Journiv must fall back to the parent IMAGE's thumbnail.
 """
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -222,6 +223,93 @@ class TestImmichResolveLivePhotoParent:
 
         assert parent_id is None
 
+    @pytest.mark.asyncio
+    async def test_resolve_parent_follows_pagination_to_page_two(self):
+        user_id = str(uuid4())
+        cache = ScopedCache(namespace="integrations:immich", cache_backend=InMemoryCache())
+
+        video_info = {
+            "id": "video-1",
+            "type": "VIDEO",
+            "fileCreatedAt": "2026-05-01T12:00:00.000Z",
+        }
+        page_1_response = MagicMock()
+        page_1_response.status_code = 200
+        page_1_response.json.return_value = {
+            "assets": {
+                "items": [
+                    {"id": "other-photo-1", "type": "IMAGE", "livePhotoVideoId": None},
+                ],
+                "nextPage": "2",
+            }
+        }
+        page_2_response = MagicMock()
+        page_2_response.status_code = 200
+        page_2_response.json.return_value = {
+            "assets": {
+                "items": [
+                    {"id": "photo-page-2", "type": "IMAGE", "livePhotoVideoId": "video-1"},
+                ],
+                "nextPage": None,
+            }
+        }
+
+        mock_client = AsyncMock()
+        mock_client.post.side_effect = [page_1_response, page_2_response]
+
+        with (
+            patch("app.integrations.immich._get_cache", return_value=cache),
+            patch("app.integrations.immich.get_asset_info", new=AsyncMock(return_value=video_info)),
+            patch("app.integrations.immich._get_client", return_value=mock_client),
+        ):
+            parent_id = await immich.resolve_live_photo_parent_id(
+                user_id, "http://immich.test", "api-key", "video-1"
+            )
+            assert immich.get_cached_live_photo_parent_id(user_id, "video-1") == "photo-page-2"
+
+        assert parent_id == "photo-page-2"
+        assert mock_client.post.await_count == 2
+        assert mock_client.post.call_args_list[0].kwargs["json"]["page"] == 1
+        assert mock_client.post.call_args_list[1].kwargs["json"]["page"] == 2
+
+    @pytest.mark.asyncio
+    async def test_resolve_parent_stops_at_max_pages_cap(self):
+        user_id = str(uuid4())
+        cache = ScopedCache(namespace="integrations:immich", cache_backend=InMemoryCache())
+
+        video_info = {
+            "id": "video-1",
+            "type": "VIDEO",
+            "fileCreatedAt": "2026-05-01T12:00:00.000Z",
+        }
+
+        def _make_page(_url, **_kwargs):
+            page = _kwargs["json"]["page"]
+            resp = MagicMock()
+            resp.status_code = 200
+            resp.json.return_value = {
+                "assets": {
+                    "items": [{"id": f"other-{page}", "type": "IMAGE", "livePhotoVideoId": None}],
+                    "nextPage": str(page + 1),
+                }
+            }
+            return resp
+
+        mock_client = AsyncMock()
+        mock_client.post.side_effect = _make_page
+
+        with (
+            patch("app.integrations.immich._get_cache", return_value=cache),
+            patch("app.integrations.immich.get_asset_info", new=AsyncMock(return_value=video_info)),
+            patch("app.integrations.immich._get_client", return_value=mock_client),
+        ):
+            parent_id = await immich.resolve_live_photo_parent_id(
+                user_id, "http://immich.test", "api-key", "video-1"
+            )
+
+        assert parent_id is None
+        assert mock_client.post.await_count == immich.IMMICH_LIVE_PHOTO_SEARCH_MAX_PAGES
+
 
 class TestFetchProxyAssetLivePhotoFallback:
     @pytest.mark.asyncio
@@ -355,3 +443,81 @@ class TestFetchProxyAssetLivePhotoFallback:
 
         assert result is response_404
         response_404.aclose.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_thumbnail_404_closes_response_on_cancelled_error(self):
+        user_id = uuid4()
+
+        response_404 = MagicMock(spec=httpx.Response)
+        response_404.status_code = 404
+        response_404.aclose = AsyncMock()
+
+        mock_client = MagicMock()
+        mock_client.build_request.side_effect = lambda method, url, headers=None, extensions=None: (
+            httpx.Request(method, url, headers=headers, extensions=extensions)
+        )
+        mock_client.send = AsyncMock(return_value=response_404)
+
+        with (
+            patch.object(
+                service_module,
+                "get_integration_credentials",
+                new=AsyncMock(return_value=("http://immich.test", "encrypted")),
+            ),
+            patch.object(service_module, "decrypt_token", return_value="api-key"),
+            patch.object(service_module, "_get_proxy_client", new=AsyncMock(return_value=mock_client)),
+            patch.object(immich, "get_cached_live_photo_parent_id", return_value=None),
+            patch.object(
+                immich,
+                "resolve_live_photo_parent_id",
+                new=AsyncMock(side_effect=asyncio.CancelledError()),
+            ),
+        ):
+            with pytest.raises(asyncio.CancelledError):
+                await service_module.fetch_proxy_asset(
+                    user_id=user_id,
+                    provider=IntegrationProvider.IMMICH,
+                    asset_id="video-1",
+                    variant="thumbnail",
+                )
+
+        response_404.aclose.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_thumbnail_404_closes_response_on_unexpected_exception(self):
+        user_id = uuid4()
+
+        response_404 = MagicMock(spec=httpx.Response)
+        response_404.status_code = 404
+        response_404.aclose = AsyncMock()
+
+        mock_client = MagicMock()
+        mock_client.build_request.side_effect = lambda method, url, headers=None, extensions=None: (
+            httpx.Request(method, url, headers=headers, extensions=extensions)
+        )
+        mock_client.send = AsyncMock(return_value=response_404)
+
+        with (
+            patch.object(
+                service_module,
+                "get_integration_credentials",
+                new=AsyncMock(return_value=("http://immich.test", "encrypted")),
+            ),
+            patch.object(service_module, "decrypt_token", return_value="api-key"),
+            patch.object(service_module, "_get_proxy_client", new=AsyncMock(return_value=mock_client)),
+            patch.object(immich, "get_cached_live_photo_parent_id", return_value=None),
+            patch.object(
+                immich,
+                "resolve_live_photo_parent_id",
+                new=AsyncMock(side_effect=RuntimeError("boom")),
+            ),
+        ):
+            with pytest.raises(RuntimeError, match="boom"):
+                await service_module.fetch_proxy_asset(
+                    user_id=user_id,
+                    provider=IntegrationProvider.IMMICH,
+                    asset_id="video-1",
+                    variant="thumbnail",
+                )
+
+        response_404.aclose.assert_awaited_once()

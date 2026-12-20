@@ -45,6 +45,7 @@ _clients_guard = threading.Lock()
 IMMICH_SEARCH_PEOPLE_WARNING_THRESHOLD = 1000
 IMMICH_LIVE_PHOTO_PARENT_CACHE_TTL_SECONDS = 86400
 IMMICH_LIVE_PHOTO_SEARCH_WINDOW_SECONDS = 60
+IMMICH_LIVE_PHOTO_SEARCH_MAX_PAGES = 10
 
 
 def _create_client() -> httpx.AsyncClient:
@@ -955,22 +956,36 @@ async def resolve_live_photo_parent_id(
         "Accept": "application/json",
     }
 
-    for payload in search_payloads:
+    for base_payload in search_payloads:
         try:
-            response = await client.post(
-                f"{base_url}{IMMICH_API_SEARCH_METADATA}",
-                headers=headers,
-                json=payload,
-            )
-            if response.status_code != 200:
-                continue
-            items = response.json().get("assets", {}).get("items", [])
-            for item in items:
-                if item.get("livePhotoVideoId") == asset_id:
-                    parent_id = item.get("id")
-                    if isinstance(parent_id, str) and parent_id and parent_id != asset_id:
-                        _cache_live_photo_parent_id(user_id, asset_id, parent_id)
-                        return parent_id
+            page = 1
+            for _ in range(IMMICH_LIVE_PHOTO_SEARCH_MAX_PAGES):
+                response = await client.post(
+                    f"{base_url}{IMMICH_API_SEARCH_METADATA}",
+                    headers=headers,
+                    json={**base_payload, "page": page},
+                )
+                if response.status_code != 200:
+                    break
+                assets_section = response.json().get("assets") or {}
+                items = assets_section.get("items", [])
+                for item in items:
+                    if item.get("livePhotoVideoId") == asset_id:
+                        parent_id = item.get("id")
+                        if isinstance(parent_id, str) and parent_id and parent_id != asset_id:
+                            _cache_live_photo_parent_id(user_id, asset_id, parent_id)
+                            return parent_id
+
+                raw_next_page = assets_section.get("nextPage")
+                if raw_next_page is None:
+                    break
+                try:
+                    next_page = int(raw_next_page)
+                except (TypeError, ValueError):
+                    break
+                if next_page <= page:
+                    break
+                page = next_page
         except Exception as e:
             log_warning(e, f"Live Photo parent search failed for Immich asset {asset_id}: {e}")
 
