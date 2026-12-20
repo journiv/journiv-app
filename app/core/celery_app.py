@@ -4,11 +4,30 @@ Celery application configuration for async tasks.
 from datetime import timedelta
 
 from celery import Celery
+from kombu.exceptions import OperationalError as KombuOperationalError
 
 from app.core.config import (
     LICENSE_REFRESH_INTERVAL_HOURS,
     VERSION_CHECK_INTERVAL_HOURS,
     settings,
+)
+
+BROKER_UNAVAILABLE_ERRORS = (
+    KombuOperationalError,
+    ConnectionError,
+    TimeoutError,
+    OSError,
+)
+
+BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL = (
+    "Background worker is not configured. This feature requires Redis/Valkey "
+    "and a Celery worker (not included in Quick Start). Configure "
+    "CELERY_BROKER_URL or REDIS_URL and run the worker service."
+)
+
+BACKGROUND_WORKER_UNREACHABLE_DETAIL = (
+    "Background worker broker (Redis/Valkey) is currently unreachable. "
+    "Check that Redis/Valkey is running and CELERY_BROKER_URL is configured correctly."
 )
 
 # Create Celery app instance
@@ -90,3 +109,11 @@ celery_app.autodiscover_tasks(["app.tasks", "app.integrations"])
 def get_celery_app() -> Celery:
     """Get Celery app instance."""
     return celery_app
+
+
+def is_celery_broker_configured() -> bool:
+    """Return True when Celery has a broker URL configured or runs in eager mode."""
+    if settings.celery_task_always_eager or celery_app.conf.task_always_eager:
+        return True
+    broker_url = settings.celery_broker_url
+    return bool(broker_url and broker_url.strip())

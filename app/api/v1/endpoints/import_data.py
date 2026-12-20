@@ -19,8 +19,14 @@ from fastapi import (
 from sqlmodel import Session, and_, col, or_, select
 
 from app.api.dependencies import get_current_user
+from app.core.celery_app import (
+    BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+    BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+    BROKER_UNAVAILABLE_ERRORS,
+    is_celery_broker_configured,
+)
 from app.core.database import get_session
-from app.core.logging_config import log_error, log_user_action
+from app.core.logging_config import log_error, log_user_action, log_warning
 from app.models.enums import ImportSourceType, JobStatus
 from app.models.import_job import ImportJob
 from app.models.user import User
@@ -82,6 +88,17 @@ async def upload_import(
             detail=f"Import source '{source_type}' not yet supported. Currently supported: journiv, dayone, daylio"
         )
 
+    if not is_celery_broker_configured():
+        log_warning(
+            "Import rejected: Celery broker is not configured",
+            user_email=current_user.email,
+            context="import_job_dispatch",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+        )
+
     # Process upload using UploadManager
     from app.utils.import_export import UploadManager
 
@@ -100,6 +117,7 @@ async def upload_import(
             detail="An error occurred while processing the uploaded file"
         ) from e
 
+    job: ImportJob | None = None
     try:
         # Create import job
         import_service = ImportService(session)
@@ -133,10 +151,37 @@ async def upload_import(
             source_type=job.source_type.value,
         )
 
-    except Exception as e:
-        # Clean up if job creation failed
+    except HTTPException:
+        raise
+    except BROKER_UNAVAILABLE_ERRORS as e:
         if upload_path and upload_path.exists():
             upload_path.unlink(missing_ok=True)
+        if job is not None:
+            try:
+                session.delete(job)
+                session.commit()
+            except Exception:
+                session.rollback()
+
+        log_warning(
+            f"Celery broker unavailable while queueing import job: {type(e).__name__}: {e}",
+            user_email=current_user.email,
+            context="import_job_dispatch",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+        ) from None
+    except Exception as e:
+        # Clean up if job creation or dispatch failed
+        if upload_path and upload_path.exists():
+            upload_path.unlink(missing_ok=True)
+        if job is not None:
+            try:
+                session.delete(job)
+                session.commit()
+            except Exception:
+                session.rollback()
 
         log_error(e, request_id=None, user_email=current_user.email, context="import_job_creation")
         raise HTTPException(

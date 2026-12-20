@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import type {
   ImportJobListResponse,
   ImportJobStatusResponse,
@@ -268,5 +269,37 @@ describe("Settings · Import", () => {
 
     await waitFor(() => expect(api.cancelImport).toHaveBeenCalledWith("i9"));
     expect(await screen.findByText(/Import cancelled/)).toBeTruthy();
+  });
+
+  it("shows the backend message when the server rejects an import with 503", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const detail =
+      "Background worker is not configured. This feature requires Redis/Valkey and a Celery worker (not included in Quick Start).";
+    vi.mocked(api.uploadImport).mockRejectedValue(
+      new ApiError(detail, { status: 503 }),
+    );
+
+    renderPage(<ImportPage />);
+
+    await user.upload(await screen.findByLabelText("Import archive"), zip());
+    await user.click(screen.getByRole("button", { name: "Start import" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(detail);
+  });
+
+  it("falls back to the generic message when the server returns 500", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    vi.mocked(api.uploadImport).mockRejectedValue(
+      new ApiError("Internal error", { status: 500 }),
+    );
+
+    renderPage(<ImportPage />);
+
+    await user.upload(await screen.findByLabelText("Import archive"), zip());
+    await user.click(screen.getByRole("button", { name: "Start import" }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /The import couldn’t be started/,
+    );
   });
 });

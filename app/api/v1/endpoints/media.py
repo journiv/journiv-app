@@ -26,7 +26,13 @@ from starlette.background import BackgroundTask
 
 from app.api.dependencies import get_current_user, get_current_user_detached
 from app.core import database as database_module
-from app.core.celery_app import celery_app
+from app.core.celery_app import (
+    BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+    BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+    BROKER_UNAVAILABLE_ERRORS,
+    celery_app,
+    is_celery_broker_configured,
+)
 from app.core.config import settings
 from app.core.exceptions import (
     FileTooLargeError,
@@ -228,22 +234,31 @@ async def upload_media(
         full_file_path = result["full_file_path"]
 
         if media_record and full_file_path:
-            try:
-                celery_app.send_task(
-                    "app.tasks.media.process_media_upload",
-                    args=[str(media_record.id), full_file_path, str(current_user.id)]
-                )
-            except Exception as e:
-                error_logger.error(
-                    "Failed to queue media processing task - media will remain in PENDING state",
+            if not is_celery_broker_configured():
+                file_logger.warning(
+                    "Skipping background media processing: Celery broker is not configured",
                     extra={
                         "user_id": str(current_user.id),
                         "media_id": str(media_record.id),
-                        "error": str(e),
-                        "error_type": type(e).__name__
                     },
-                    exc_info=True
                 )
+            else:
+                try:
+                    celery_app.send_task(
+                        "app.tasks.media.process_media_upload",
+                        args=[str(media_record.id), full_file_path, str(current_user.id)]
+                    )
+                except Exception as e:
+                    error_logger.error(
+                        "Failed to queue media processing task - media will remain in PENDING state",
+                        extra={
+                            "user_id": str(current_user.id),
+                            "media_id": str(media_record.id),
+                            "error": str(e),
+                            "error_type": type(e).__name__
+                        },
+                        exc_info=True
+                    )
 
         response = MomentMediaResponse.model_validate(media_record)
         return attach_signed_urls_with_original_fallback(
@@ -874,6 +889,16 @@ async def import_from_immich_async(
     from app.models.integration import ImportMode
     from app.services.import_job_service import ImportJobService
 
+    if not is_celery_broker_configured():
+        file_logger.warning(
+            "Immich import rejected: Celery broker is not configured",
+            extra={"user_id": str(current_user.id), "moment_id": str(request.moment_id)},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+        )
+
     try:
         # 1. Verify Immich integration exists and is active
         media_service = _get_media_service()
@@ -968,6 +993,22 @@ async def import_from_immich_async(
                     f"Starting Immich import job (link-only): {len(request.asset_ids)} assets",
                     extra={"user_id": str(current_user.id), "asset_count": len(request.asset_ids)}
                 )
+            except BROKER_UNAVAILABLE_ERRORS as e:
+                file_logger.warning(
+                    "Celery broker unavailable while dispatching Immich link-only import job",
+                    extra={"user_id": str(current_user.id), "job_id": str(job.id), "error": str(e)},
+                )
+                try:
+                    job.mark_failed(BACKGROUND_WORKER_UNREACHABLE_DETAIL)
+                    session.add(job)
+                    session.commit()
+                except Exception:
+                    session.rollback()
+                    file_logger.error("Failed to update job status after dispatch failure", extra={"job_id": str(job.id)})
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+                ) from None
             except Exception as e:
                 file_logger.error(
                     "Failed to dispatch Immich link-only import job",
@@ -994,6 +1035,26 @@ async def import_from_immich_async(
                     f"Starting Immich import job (copy mode): {len(request.asset_ids)} assets",
                     extra={"user_id": str(current_user.id), "asset_count": len(request.asset_ids)}
                 )
+            except BROKER_UNAVAILABLE_ERRORS as e:
+                file_logger.warning(
+                    "Celery broker unavailable while dispatching Immich copy import job",
+                    extra={"user_id": str(current_user.id), "job_id": str(job.id), "error": str(e)},
+                )
+                job.mark_failed(BACKGROUND_WORKER_UNREACHABLE_DETAIL)
+                session.add(job)
+                try:
+                    session.commit()
+                except Exception:
+                    session.rollback()
+                    file_logger.error(
+                        "Failed to update job status after dispatch failure",
+                        extra={"user_id": str(current_user.id), "job_id": str(job.id)},
+                        exc_info=True
+                    )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+                ) from None
             except Exception as e:
                 file_logger.error(
                     "Failed to dispatch Immich copy import job",
@@ -1140,11 +1201,30 @@ async def repair_immich_thumbnails(
             }
 
         # Schedule background task using Celery to ensure fresh DB session
+        if not is_celery_broker_configured():
+            file_logger.warning(
+                "Immich thumbnail repair rejected: Celery broker is not configured",
+                extra={"user_id": str(current_user.id)},
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+            )
+
         try:
             celery_app.send_task(
                 "app.tasks.immich.repair_thumbnails",
                 args=[str(current_user.id), [str(m.external_asset_id) for m in media_to_repair if m.external_asset_id]]
             )
+        except BROKER_UNAVAILABLE_ERRORS as e:
+            file_logger.warning(
+                "Celery broker unavailable while dispatching Immich thumbnail repair job",
+                extra={"user_id": str(current_user.id), "error": str(e)},
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+            ) from None
         except Exception as e:
             file_logger.error(
                 "Failed to dispatch Immich thumbnail repair job",

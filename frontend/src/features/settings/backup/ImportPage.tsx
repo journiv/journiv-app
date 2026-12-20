@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import { queryKeys } from "../../../api/query/keys";
 import {
   importJobQuery,
@@ -29,6 +30,18 @@ import "./backup.css";
 import { formatNumber } from "../../../app/i18n/i18n";
 
 const ACCEPT = ".zip,.daylio,application/zip";
+
+/** The API's own reason for a refusal or unavailable worker, else `null`. */
+function uploadErrorDetail(error: unknown): string | null {
+  if (
+    error instanceof ApiError &&
+    (error.status === 400 || error.status === 413 || error.status === 503) &&
+    error.message
+  ) {
+    return error.message;
+  }
+  return null;
+}
 
 export function ImportPage() {
   const { t } = useLingui();
@@ -202,10 +215,12 @@ export function ImportPage() {
 
       {upload.isError ? (
         <p className="jv-settings__alert" role="alert">
-          <Trans>
-            The import couldn’t be started. Check the file and use Start import
-            to try again.
-          </Trans>
+          {uploadErrorDetail(upload.error) ?? (
+            <Trans>
+              The import couldn’t be started. Check the file and use Start
+              import to try again.
+            </Trans>
+          )}
         </p>
       ) : null}
 

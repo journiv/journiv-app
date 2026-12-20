@@ -25,7 +25,13 @@ from sqlmodel import select
 from starlette.background import BackgroundTask
 
 from app.api.dependencies import get_current_user_detached
-from app.core.celery_app import celery_app
+from app.core.celery_app import (
+    BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+    BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+    BROKER_UNAVAILABLE_ERRORS,
+    celery_app,
+    is_celery_broker_configured,
+)
 from app.core.config import settings
 from app.core.database import get_session_context
 from app.core.logging_config import log_error, log_info, log_warning
@@ -358,11 +364,26 @@ async def trigger_sync(
             raise ValueError(f"{provider} integration is disabled")
 
         # Schedule background task via Celery
+        if not is_celery_broker_configured():
+            log_warning(f"Integration sync rejected for {provider}: Celery broker is not configured")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+            )
+
         try:
             celery_app.send_task(
                 "app.integrations.tasks.sync_provider_task",
                 args=[str(current_user.id), provider.value]
             )
+        except BROKER_UNAVAILABLE_ERRORS as e:
+            log_warning(
+                f"Celery broker unavailable while starting sync for {provider}: {type(e).__name__}: {e}"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+            ) from None
         except Exception as e:
             log_error(e, provider=provider, user_id=current_user.id)
             raise HTTPException(
@@ -376,6 +397,8 @@ async def trigger_sync(
             "status": "accepted",
             "message": f"Sync started for {provider}. Check status endpoint for results."
         }
+    except HTTPException:
+        raise
     except ValueError as e:
         log_warning(f"Invalid sync request: {e}")
         raise HTTPException(

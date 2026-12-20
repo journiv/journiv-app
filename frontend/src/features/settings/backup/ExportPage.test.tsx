@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import type {
   ExportJobListResponse,
   ExportJobStatusResponse,
@@ -563,5 +564,22 @@ describe("Settings · Export", () => {
     expect(
       screen.queryByRole("button", { name: "Load older jobs" }),
     ).toBeNull();
+  });
+
+  it("shows the backend message when the server rejects an export with 503", async () => {
+    const user = userEvent.setup();
+    const detail =
+      "Background worker broker (Redis/Valkey) is currently unreachable.";
+    vi.mocked(api.createExport).mockRejectedValue(
+      new ApiError(detail, { status: 503 }),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Create export" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toContain(detail);
   });
 });

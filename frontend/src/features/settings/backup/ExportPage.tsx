@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { api } from "../../../api/client/api";
+import { ApiError } from "../../../api/client/errors";
 import type {
   ExportFormat,
   ExportType,
@@ -46,6 +47,18 @@ import { formatNumber } from "../../../app/i18n/i18n";
 function num(value: unknown): number | null {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
+}
+
+/** The API's own reason for a refusal or unavailable worker, else `null`. */
+function exportErrorDetail(error: unknown): string | null {
+  if (
+    error instanceof ApiError &&
+    (error.status === 400 || error.status === 503) &&
+    error.message
+  ) {
+    return error.message;
+  }
+  return null;
 }
 
 export function ExportPage() {
@@ -367,9 +380,11 @@ export function ExportPage() {
 
       {create.isError ? (
         <p className="jv-settings__alert" role="alert">
-          <Trans>
-            The export couldn’t be started. Use Create export to try again.
-          </Trans>
+          {exportErrorDetail(create.error) ?? (
+            <Trans>
+              The export couldn’t be started. Use Create export to try again.
+            </Trans>
+          )}
         </p>
       ) : null}
 
