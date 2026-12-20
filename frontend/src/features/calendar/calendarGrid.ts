@@ -1,10 +1,13 @@
 import { formatLocale } from "../../app/i18n/i18n";
+import {
+  DEFAULT_WEEK_STARTS_ON,
+  type WeekStartsOn,
+} from "../../lib/useWeekStartsOn";
 
 /**
  * Pure month-grid maths for the calendar. All dates are handled as `YYYY-MM-DD`
  * strings at UTC noon so daylight-saving shifts can never move a cell to the
- * wrong day. The week starts on Sunday, matching the reference apps; a
- * first-day-of-week preference is a later refinement.
+ * wrong day.
  */
 
 const MS_DAY = 86_400_000;
@@ -97,9 +100,13 @@ export type CalendarCell = { iso: string; day: number; inMonth: boolean };
  * Six weeks of cells (always 42) covering `month`, padded with the tail of the
  * previous month and the head of the next so every row is full.
  */
-export function buildMonthGrid(month: string): CalendarCell[] {
+export function buildMonthGrid(
+  month: string,
+  weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON,
+): CalendarCell[] {
   const first = noon(`${month}-01`);
-  const gridStart = new Date(first.getTime() - first.getUTCDay() * MS_DAY);
+  const offset = (first.getUTCDay() - weekStartsOn + 7) % 7;
+  const gridStart = new Date(first.getTime() - offset * MS_DAY);
   const cells: CalendarCell[] = [];
   for (let i = 0; i < 42; i += 1) {
     const date = new Date(gridStart.getTime() + i * MS_DAY);
@@ -113,23 +120,28 @@ export function buildMonthGrid(month: string): CalendarCell[] {
 }
 
 /** First and last ISO day the grid displays — the calendar query's range. */
-export function gridRange(month: string): { start: string; end: string } {
-  const cells = buildMonthGrid(month);
+export function gridRange(
+  month: string,
+  weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON,
+): { start: string; end: string } {
+  const cells = buildMonthGrid(month, weekStartsOn);
   return { start: cells[0].iso, end: cells[cells.length - 1].iso };
 }
 
 /**
- * Short weekday names for the grid's columns, Sunday first like the grid, in
- * the interface language ("Sun", "So.").
+ * Short weekday names for the grid's columns, starting on `weekStartsOn`
+ * (0 = Sunday … 6 = Saturday), in the interface language ("Sun", "So.").
  */
-export function weekdayLabels(): string[] {
+export function weekdayLabels(
+  weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON,
+): string[] {
   const format = new Intl.DateTimeFormat(formatLocale(), {
     weekday: "short",
     timeZone: "UTC",
   });
-  // 2026-08-02 is a Sunday.
+  // 2026-08-02 is a Sunday (JS day 0).
   return Array.from({ length: 7 }, (_, index) =>
-    format.format(new Date(Date.UTC(2026, 7, 2 + index, 12))),
+    format.format(new Date(Date.UTC(2026, 7, 2 + weekStartsOn + index, 12))),
   );
 }
 

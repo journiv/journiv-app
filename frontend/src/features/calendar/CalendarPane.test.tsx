@@ -13,6 +13,7 @@ import type {
   MomentResponse,
   MoodResponse,
   UserResponse,
+  UserSettingsResponse,
 } from "../../api/generated/types.gen";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
@@ -28,6 +29,7 @@ vi.mock("../../api/client/api", () => ({
     momentCalendar: vi.fn(),
     mediaLibrary: vi.fn(),
     activities: vi.fn(),
+    userSettings: vi.fn(),
   },
 }));
 
@@ -93,11 +95,22 @@ const activity = {
   updated_at: now,
 } as unknown as ActivityResponse;
 
+const userSettings: UserSettingsResponse = {
+  user_id: "u1",
+  theme: "system",
+  time_format: "system",
+  start_of_week_day: 0,
+  time_zone: "UTC",
+  created_at: now,
+  updated_at: now,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   sessionStore.adopt({ accessToken: "a", userId: "user-1" });
   vi.mocked(api.me).mockResolvedValue(user);
+  vi.mocked(api.userSettings).mockResolvedValue(userSettings);
   vi.mocked(api.journals).mockResolvedValue([journal]);
   vi.mocked(api.moods).mockResolvedValue([mood]);
   vi.mocked(api.momentCalendar).mockResolvedValue(calendarItems);
@@ -144,11 +157,38 @@ describe("CalendarPane", () => {
     await waitFor(() =>
       expect(vi.mocked(api.momentCalendar)).toHaveBeenCalledWith(
         expect.objectContaining({
+          start_date: "2026-07-27",
+          end_date: "2026-09-06",
+        }),
+      ),
+    );
+    const weekdays = Array.from(
+      document.querySelectorAll(".jv-calendar__weekday"),
+    ).map((el) => el.textContent);
+    expect(weekdays[0]).toMatch(/mon/i);
+    expect(weekdays[6]).toMatch(/sun/i);
+  });
+
+  it("starts the grid on Sunday when the user's start_of_week_day is 6", async () => {
+    vi.mocked(api.userSettings).mockResolvedValue({
+      ...userSettings,
+      start_of_week_day: 6,
+    });
+    await renderRoute("/timeline?view=calendar&month=2026-08");
+
+    await waitFor(() =>
+      expect(vi.mocked(api.momentCalendar)).toHaveBeenCalledWith(
+        expect.objectContaining({
           start_date: "2026-07-26",
           end_date: "2026-09-05",
         }),
       ),
     );
+    const weekdays = Array.from(
+      document.querySelectorAll(".jv-calendar__weekday"),
+    ).map((el) => el.textContent);
+    expect(weekdays[0]).toMatch(/sun/i);
+    expect(weekdays[6]).toMatch(/sat/i);
   });
 
   it("opens the selected day's moments and keeps the calendar mounted when one is read", async () => {

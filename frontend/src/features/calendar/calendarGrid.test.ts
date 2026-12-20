@@ -10,20 +10,39 @@ import {
   monthNames,
   monthParts,
   shiftMonth,
+  weekdayLabels,
   yearOptions,
 } from "./calendarGrid";
 
 describe("calendarGrid", () => {
-  it("builds a 42-cell grid that starts on a Sunday and covers the month", () => {
+  it("builds a 42-cell grid starting on Monday by default and covers the month", () => {
     const cells = buildMonthGrid("2026-08");
     expect(cells).toHaveLength(42);
-    // 1 August 2026 is a Saturday, so the grid opens with the last week of July.
-    expect(cells[0].iso).toBe("2026-07-26");
+    // 1 August 2026 is a Saturday, so a Monday-start grid opens on Monday 27 July.
+    expect(cells[0].iso).toBe("2026-07-27");
     expect(cells[0].inMonth).toBe(false);
     const first = cells.find((c) => c.iso === "2026-08-01");
     expect(first?.inMonth).toBe(true);
     expect(first?.day).toBe(1);
     expect(cells.filter((c) => c.inMonth)).toHaveLength(31);
+  });
+
+  it("builds a 42-cell grid starting on Sunday when weekStartsOn = 0", () => {
+    const cells = buildMonthGrid("2026-08", 0);
+    expect(cells).toHaveLength(42);
+    // 1 August 2026 is a Saturday, so a Sunday-start grid opens on Sunday 26 July.
+    expect(cells[0].iso).toBe("2026-07-26");
+    expect(cells[6].iso).toBe("2026-08-01");
+    expect(cells[41].iso).toBe("2026-09-05");
+  });
+
+  it("builds a 42-cell grid starting on Saturday when weekStartsOn = 6", () => {
+    const cells = buildMonthGrid("2026-08", 6);
+    expect(cells).toHaveLength(42);
+    // 1 August 2026 is a Saturday, so the month starts on the very first cell.
+    expect(cells[0].iso).toBe("2026-08-01");
+    expect(cells[0].inMonth).toBe(true);
+    expect(cells[41].iso).toBe("2026-09-11");
   });
 
   it("does not shift a cell across a DST boundary", () => {
@@ -33,11 +52,27 @@ describe("calendarGrid", () => {
     expect(cells.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.iso))).toBe(true);
   });
 
-  it("derives the query range from the visible grid", () => {
-    expect(gridRange("2026-08")).toEqual({
+  it("derives the query range from the visible grid for Monday and Sunday starts", () => {
+    expect(gridRange("2026-08", 1)).toEqual({
+      start: "2026-07-27",
+      end: "2026-09-06",
+    });
+    expect(gridRange("2026-08", 0)).toEqual({
       start: "2026-07-26",
       end: "2026-09-05",
     });
+  });
+
+  it("orders weekday labels according to weekStartsOn", () => {
+    const mondayFirst = weekdayLabels(1);
+    expect(mondayFirst).toHaveLength(7);
+    expect(mondayFirst[0]).toMatch(/mon/i);
+    expect(mondayFirst[6]).toMatch(/sun/i);
+
+    const sundayFirst = weekdayLabels(0);
+    expect(sundayFirst).toHaveLength(7);
+    expect(sundayFirst[0]).toMatch(/sun/i);
+    expect(sundayFirst[6]).toMatch(/sat/i);
   });
 
   it("shifts months across year boundaries", () => {
