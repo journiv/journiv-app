@@ -191,6 +191,58 @@ class TestImportEndpointBrokerHandling:
         assert exc_info.value.detail == BACKGROUND_WORKER_UNREACHABLE_DETAIL
         assert list(db_session.exec(select(ImportJob))) == []
 
+    @pytest.mark.asyncio
+    async def test_upload_import_still_returns_503_when_job_cleanup_commit_and_rollback_fail(
+        self, db_session: Session, test_user: User, tmp_path: Path, monkeypatch, disable_eager_celery
+    ):
+        from app.api.v1.endpoints import import_data
+
+        monkeypatch.setattr(settings, "celery_broker_url", "redis://valkey:6379/0")
+
+        staged_file = tmp_path / "cleanup_fail_import.zip"
+        staged_file.write_bytes(b"PK\x03\x04")
+
+        upload_file = UploadFile(file=io.BytesIO(b"PK\x03\x04"), filename="backup.zip")
+        real_commit = db_session.commit
+        commit_calls = 0
+
+        def flaky_commit():
+            nonlocal commit_calls
+            commit_calls += 1
+            if commit_calls == 1:
+                return real_commit()
+            raise RuntimeError("DB commit failed during cleanup")
+
+        with (
+            patch(
+                "app.utils.import_export.UploadManager.process_upload",
+                new_callable=AsyncMock,
+                return_value=staged_file,
+            ),
+            patch.object(
+                import_data.process_import_job,
+                "delay",
+                side_effect=KombuOperationalError("Connection refused"),
+            ),
+            patch.object(db_session, "commit", side_effect=flaky_commit),
+            patch.object(
+                db_session,
+                "rollback",
+                side_effect=RuntimeError("DB rollback failed"),
+            ),
+        ):
+            with pytest.raises(HTTPException) as exc_info:
+                await import_data.upload_import(
+                    file=upload_file,
+                    source_type="journiv",
+                    current_user=test_user,
+                    session=db_session,
+                )
+
+        assert exc_info.value.status_code == 503
+        assert exc_info.value.detail == BACKGROUND_WORKER_UNREACHABLE_DETAIL
+        assert not staged_file.exists()
+
 
 class TestExportEndpointBrokerHandling:
     @pytest.mark.asyncio

@@ -55,13 +55,17 @@ def _cleanup_failed_import_upload(
                 context="import_upload_cleanup",
             )
     if job is not None:
+        job_id = job.id
         try:
             session.delete(job)
             session.commit()
         except Exception as cleanup_err:
-            session.rollback()
+            try:
+                session.rollback()
+            except Exception:
+                pass
             log_warning(
-                f"Failed to delete pending import job {job.id}: {cleanup_err}",
+                f"Failed to delete pending import job {job_id}: {cleanup_err}",
                 user_email=user_email,
                 context="import_job_cleanup",
             )
