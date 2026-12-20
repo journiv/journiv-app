@@ -1,8 +1,32 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { browserTimeZone } from "@/lib/datetime";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../../api/client/api";
+import type { UserSettingsResponse } from "../../api/generated/types.gen";
+import { createAppQueryClient } from "../../app/queryClient";
 import { EntryDateControl } from "./EntryDateControl";
+
+vi.mock("../../api/client/api", () => ({
+  api: {
+    userSettings: vi.fn(),
+  },
+}));
+
+const baseSettings: UserSettingsResponse = {
+  user_id: "u1",
+  theme: "system",
+  time_format: "system",
+  start_of_week_day: 0,
+  time_zone: "UTC",
+  created_at: "2026-01-15T19:00:00.000Z",
+  updated_at: "2026-01-15T19:00:00.000Z",
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 // 20:00 on 15 January 2026 in Vienna (UTC+1 in winter).
 const VIENNA_UTC = "2026-01-15T19:00:00.000Z";
@@ -126,5 +150,61 @@ describe("EntryDateControl", () => {
     const call = onChange.mock.calls.at(-1)?.[0];
     expect(call.timezone).toBe(browserTimeZone());
     expect(Date.now() - Date.parse(call.utc)).toBeLessThan(5000);
+  });
+
+  it("orders date-picker weekdays starting on Monday when start_of_week_day = 0", async () => {
+    vi.mocked(api.userSettings).mockResolvedValue({
+      ...baseSettings,
+      start_of_week_day: 0,
+    });
+    const qc = createAppQueryClient();
+    qc.setDefaultOptions({ queries: { retry: false } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={qc}>
+        <EntryDateControl
+          loggedAtUtc={VIENNA_UTC}
+          loggedTimezone="Europe/Vienna"
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await open(user);
+
+    await waitFor(() => {
+      const headers = screen
+        .getAllByRole("columnheader", { hidden: true })
+        .map((el) => el.textContent?.trim());
+      expect(headers[0]).toMatch(/^mo/i);
+      expect(headers[6]).toMatch(/^su/i);
+    });
+  });
+
+  it("orders date-picker weekdays starting on Sunday when start_of_week_day = 6", async () => {
+    vi.mocked(api.userSettings).mockResolvedValue({
+      ...baseSettings,
+      start_of_week_day: 6,
+    });
+    const qc = createAppQueryClient();
+    qc.setDefaultOptions({ queries: { retry: false } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={qc}>
+        <EntryDateControl
+          loggedAtUtc={VIENNA_UTC}
+          loggedTimezone="Europe/Vienna"
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await open(user);
+
+    await waitFor(() => {
+      const headers = screen
+        .getAllByRole("columnheader", { hidden: true })
+        .map((el) => el.textContent?.trim());
+      expect(headers[0]).toMatch(/^su/i);
+      expect(headers[6]).toMatch(/^sa/i);
+    });
   });
 });

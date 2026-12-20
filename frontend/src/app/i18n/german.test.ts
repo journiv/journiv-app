@@ -32,7 +32,8 @@ describe("German", () => {
       "Die Karte gehört zu Journiv Plus",
     );
     expect(formatLocale()).toBe("de");
-    expect(weekdayLabels()[0]).toMatch(/^So/);
+    expect(weekdayLabels()[0]).toMatch(/^Mo/);
+    expect(weekdayLabels(0)[0]).toMatch(/^So/);
     expect(monthNames()[0]).toBe("Januar");
     expect(formatNumber(1234)).toBe("1.234");
     expect(formatRelativeTime(Date.now() - 5 * 60_000)).toBe("vor 5 Minuten");

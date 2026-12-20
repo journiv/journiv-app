@@ -28,6 +28,7 @@ import { todayInTimezone } from "../../lib/datetime";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
 import { useShell } from "../shell/AppShell";
 import { MomentListItem } from "../timeline/MomentListItem";
 import {
@@ -82,8 +83,9 @@ export function CalendarPane() {
     search.month && isMonthKey(search.month)
       ? search.month
       : currentMonth(timezone);
-  const { start, end } = gridRange(month);
-  const cells = buildMonthGrid(month);
+  const weekStartsOn = useWeekStartsOn();
+  const { start, end } = gridRange(month, weekStartsOn);
+  const cells = buildMonthGrid(month, weekStartsOn);
   const { year, monthIndex } = monthParts(month);
   const years = yearOptions(year);
 
@@ -236,7 +238,7 @@ export function CalendarPane() {
         ) : (
           <>
             <div className="jv-calendar__grid">
-              {weekdayLabels().map((label) => (
+              {weekdayLabels(weekStartsOn).map((label) => (
                 <div key={label} className="jv-calendar__weekday">
                   {label}
                 </div>
