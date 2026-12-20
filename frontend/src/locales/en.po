@@ -1447,6 +1447,10 @@ msgstr "Cat"
 msgid "Category totals are available after the import finishes."
 msgstr "Category totals are available after the import finishes."
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Celsius (°C)"
+msgstr "Celsius (°C)"
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Change entry date and time"
 msgstr "Change entry date and time"
@@ -2721,6 +2725,10 @@ msgstr "Export warnings"
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Exports you create appear here."
 msgstr "Exports you create appear here."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Fahrenheit (°F)"
+msgstr "Fahrenheit (°F)"
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -4923,6 +4931,10 @@ msgstr "or"
 msgid "Or type it, e.g. Clear 14°C"
 msgstr "Or type it, e.g. Clear 14°C"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Or type it, e.g. Clear 57°F"
+msgstr "Or type it, e.g. Clear 57°F"
+
 #: src/lib/journalColors.ts
 msgid "Orange"
 msgstr "Orange"
@@ -6283,6 +6295,10 @@ msgstr "Target count"
 #: src/lib/journalColors.ts
 msgid "Teal"
 msgstr "Teal"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Temperature unit"
+msgstr "Temperature unit"
 
 #: src/features/settings/support/HelpPage.tsx
 msgid "Temporarily switch back to the previous Journiv interface."

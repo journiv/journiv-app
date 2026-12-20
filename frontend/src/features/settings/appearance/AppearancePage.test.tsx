@@ -25,6 +25,7 @@ const settings: UserSettingsResponse = {
   user_id: "user-1",
   theme: "light",
   time_format: "system",
+  temperature_unit: "celsius",
   start_of_week_day: 0,
   time_zone: "UTC",
   created_at: now,
@@ -87,6 +88,9 @@ describe("Settings · Appearance", () => {
         .value,
     ).toBe("light");
     expect(
+      (page.getByLabelText("Temperature unit") as HTMLSelectElement).value,
+    ).toBe("celsius");
+    expect(
       (page.getByRole("button", { name: "Save changes" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
@@ -97,6 +101,7 @@ describe("Settings · Appearance", () => {
       ...settings,
       theme: body.theme ?? settings.theme,
       time_format: body.time_format ?? settings.time_format,
+      temperature_unit: body.temperature_unit ?? settings.temperature_unit,
       start_of_week_day: body.start_of_week_day ?? settings.start_of_week_day,
     }));
     const page = await view();
@@ -109,11 +114,16 @@ describe("Settings · Appearance", () => {
       "twenty_four_hour",
     );
     await userEvent.selectOptions(page.getByLabelText("Week starts on"), "1");
+    await userEvent.selectOptions(
+      page.getByLabelText("Temperature unit"),
+      "fahrenheit",
+    );
     await userEvent.click(page.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(api.updateUserSettings).toHaveBeenCalledWith({
         theme: "dark",
         time_format: "twenty_four_hour",
+        temperature_unit: "fahrenheit",
         start_of_week_day: 1,
       }),
     );

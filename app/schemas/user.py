@@ -85,6 +85,7 @@ class UserSettingsBase(BaseModel):
     writing_goal_daily: Optional[int] = None
     start_of_week_day: int = Field(0, ge=0, le=6)  # 0=Monday ... 6=Sunday
     time_format: str = "system"
+    temperature_unit: str = "celsius"
     theme: str = "light"
 
 
@@ -102,6 +103,7 @@ class UserSettingsUpdate(BaseModel):
     writing_goal_daily: Optional[int] = None
     start_of_week_day: Optional[int] = Field(None, ge=0, le=6)
     time_format: Optional[str] = None
+    temperature_unit: Optional[str] = None
     theme: Optional[str] = None
 
     @validator('time_zone')
@@ -125,6 +127,12 @@ class UserSettingsUpdate(BaseModel):
     def validate_time_format(cls, v):
         if v is not None and v not in {'system', 'twelve_hour', 'twenty_four_hour'}:
             raise ValueError('time_format must be system, twelve_hour, or twenty_four_hour')
+        return v
+
+    @validator('temperature_unit')
+    def validate_temperature_unit(cls, v):
+        if v is not None and v not in {'celsius', 'fahrenheit'}:
+            raise ValueError('temperature_unit must be celsius or fahrenheit')
         return v
 
 

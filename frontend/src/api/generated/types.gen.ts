@@ -5725,6 +5725,10 @@ export type UserSettingsResponse = {
      */
     time_format?: string;
     /**
+     * Temperature Unit
+     */
+    temperature_unit?: string;
+    /**
      * Theme
      */
     theme?: string;
@@ -5768,6 +5772,10 @@ export type UserSettingsUpdate = {
      * Time Format
      */
     time_format?: string | null;
+    /**
+     * Temperature Unit
+     */
+    temperature_unit?: string | null;
     /**
      * Theme
      */

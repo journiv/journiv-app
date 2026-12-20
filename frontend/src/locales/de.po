@@ -1447,6 +1447,10 @@ msgstr "Katze"
 msgid "Category totals are available after the import finishes."
 msgstr "Die Summen pro Kategorie gibt es, sobald der Import fertig ist."
 
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Celsius (°C)"
+msgstr "Celsius (°C)"
+
 #: src/features/editor/EntryDateControl.tsx
 msgid "Change entry date and time"
 msgstr "Datum und Uhrzeit des Eintrags ändern"
@@ -2721,6 +2725,10 @@ msgstr "Exportwarnungen"
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Exports you create appear here."
 msgstr "Hier erscheinen deine Exporte."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Fahrenheit (°F)"
+msgstr "Fahrenheit (°F)"
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -4923,6 +4931,10 @@ msgstr "oder"
 msgid "Or type it, e.g. Clear 14°C"
 msgstr "Oder gib es ein, z. B. Klar 14 °C"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Or type it, e.g. Clear 57°F"
+msgstr "Oder gib es ein, z. B. Klar 57 °F"
+
 #: src/lib/journalColors.ts
 msgid "Orange"
 msgstr "Orange"
@@ -6283,6 +6295,10 @@ msgstr "Zielanzahl"
 #: src/lib/journalColors.ts
 msgid "Teal"
 msgstr "Blaugrün"
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "Temperature unit"
+msgstr "Temperatureinheit"
 
 #: src/features/settings/support/HelpPage.tsx
 msgid "Temporarily switch back to the previous Journiv interface."

@@ -9,7 +9,6 @@ import type {
   LocationResult,
   MomentMoodActivityInput,
   MomentResponse,
-  WeatherData,
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import {
@@ -17,12 +16,19 @@ import {
   moodsQuery,
   peopleQuery,
   tagSearchQuery,
+  userSettingsQuery,
 } from "../../api/query/options";
 import {
   coordinateLabel,
   geolocationErrorMessage,
   getCurrentPosition,
 } from "../../lib/geolocation";
+import {
+  formatMomentWeather,
+  formatWeatherSummary,
+  normalizeTemperatureUnit,
+  type TemperatureUnit,
+} from "../../lib/weather";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
@@ -104,10 +110,7 @@ export type MomentDetailsPanelProps = {
   hasImmichMedia?: boolean;
 };
 
-/** Free-text weather summary, matching the seed-data shape ("Clear 14°C"). */
-export function formatWeatherSummary(weather: WeatherData): string {
-  return `${weather.condition} ${Math.round(weather.temp_c)}°C`;
-}
+export { formatWeatherSummary };
 
 /** The `location_json` the backend stores — documented keys only, no coords derived. */
 function locationJson(result: LocationResult): Record<string, unknown> {
@@ -135,6 +138,7 @@ async function fetchAndStoreWeather(
   coords: { latitude: number; longitude: number },
   loggedAtUtc: string,
   loggedTimezone: string,
+  temperatureUnit: TemperatureUnit,
 ): Promise<{ disabledMessage?: string; weatherError?: string }> {
   const response = await api.fetchWeather({
     latitude: coords.latitude,
@@ -143,7 +147,7 @@ async function fetchAndStoreWeather(
     entry_timezone: loggedTimezone,
   });
   if (!("weather" in response)) return { disabledMessage: response.message };
-  const summary = formatWeatherSummary(response.weather);
+  const summary = formatWeatherSummary(response.weather, temperatureUnit);
   await runWithMoment((id) =>
     api.updateMoment(id, {
       weather_summary: summary,
@@ -556,6 +560,10 @@ function LocationSection({
   runWithMoment,
 }: SectionProps & { loggedAtUtc: string; loggedTimezone: string }) {
   const { t } = useLingui();
+  const settings = useQuery(userSettingsQuery());
+  const temperatureUnit = normalizeTemperatureUnit(
+    settings.data?.temperature_unit,
+  );
   const [query, setQuery] = useState("");
   const search = useMutation({
     mutationFn: (value: string) => api.searchLocation(value),
@@ -607,6 +615,7 @@ function LocationSection({
           place,
           loggedAtUtc,
           loggedTimezone,
+          temperatureUnit,
         );
       } catch {
         // The location write already succeeded. Keep that mutation successful
@@ -748,6 +757,10 @@ function WeatherSection({
   runWithMoment,
 }: SectionProps & { loggedAtUtc: string; loggedTimezone: string }) {
   const { t } = useLingui();
+  const settings = useQuery(userSettingsQuery());
+  const temperatureUnit = normalizeTemperatureUnit(
+    settings.data?.temperature_unit,
+  );
   const [manual, setManual] = useState("");
   const [disabledMessage, setDisabledMessage] = useState<string | null>(null);
   const hasCoords =
@@ -765,6 +778,7 @@ function WeatherSection({
         },
         loggedAtUtc,
         loggedTimezone,
+        temperatureUnit,
       );
       if (off) setDisabledMessage(off);
     },
@@ -772,12 +786,15 @@ function WeatherSection({
   const saveManual = useMutation({
     mutationFn: (value: string) =>
       runWithMoment((id) =>
-        api.updateMoment(id, { weather_summary: value || null }),
+        api.updateMoment(id, {
+          weather_summary: value || null,
+          weather_json: null,
+        }),
       ),
     onSuccess: () => setManual(""),
   });
 
-  const current = moment?.weather_summary?.trim() || null;
+  const current = moment ? formatMomentWeather(moment, temperatureUnit) : null;
   const busy = disabled || fetchWeather.isPending || saveManual.isPending;
   const fetchError = sectionError(
     fetchWeather.isError,
@@ -833,7 +850,11 @@ function WeatherSection({
       >
         <Input
           aria-label={t`Weather summary`}
-          placeholder={t`Or type it, e.g. Clear 14°C`}
+          placeholder={
+            temperatureUnit === "fahrenheit"
+              ? t`Or type it, e.g. Clear 57°F`
+              : t`Or type it, e.g. Clear 14°C`
+          }
           value={manual}
           disabled={busy}
           onChange={(event) => setManual(event.target.value)}

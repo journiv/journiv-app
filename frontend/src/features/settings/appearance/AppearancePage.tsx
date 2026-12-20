@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
 import { NativeSelect } from "../../../components/ui/native-select";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { normalizeTemperatureUnit } from "../../../lib/weather";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { LanguageSection } from "./LanguageSection";
@@ -85,6 +86,20 @@ export function AppearancePage() {
             <option value={4}>{t`Friday`}</option>
             <option value={5}>{t`Saturday`}</option>
             <option value={6}>{t`Sunday`}</option>
+          </NativeSelect>
+        </SettingsRow>
+        <SettingsRow label={t`Temperature unit`} htmlFor="temperature-unit">
+          <NativeSelect
+            id="temperature-unit"
+            value={form.temperatureUnit}
+            onChange={(event) =>
+              form.setTemperatureUnit(
+                normalizeTemperatureUnit(event.target.value),
+              )
+            }
+          >
+            <option value="celsius">{t`Celsius (°C)`}</option>
+            <option value="fahrenheit">{t`Fahrenheit (°F)`}</option>
           </NativeSelect>
         </SettingsRow>
       </SettingsSection>
