@@ -1,0 +1,71 @@
+name: Attach Plus Release Assets
+
+# Uploads the pinned Journiv Plus native modules (.so) and their SHA-256
+# checksums to a published GitHub Release so non-Docker installs (such as
+# Proxmox LXC) can download the exact binaries built for that release.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach Plus assets to (e.g. v0.1.0-beta.31)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  attach-plus-assets:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve release tag
+        id: resolve
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$EVENT_TAG}"
+          if ! [[ "$tag" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+            echo "ERROR: Invalid release tag '$tag'"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: Download pinned Plus modules
+        env:
+          GH_TOKEN: ${{ secrets.PLUS_FEATURES_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "ERROR: PLUS_FEATURES_REPO_TOKEN secret not set"
+            exit 1
+          fi
+          ./scripts/fetch_plus_module.sh
+
+      - name: Generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          (cd app/plus && sha256sum plus_features.cpython-312-*.so) > plus_features.sha256
+          cat plus_features.sha256
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" \
+            -R "$GITHUB_REPOSITORY" \
+            app/plus/plus_features.cpython-312-*.so \
+            plus_features.sha256 \
+            --clobber
