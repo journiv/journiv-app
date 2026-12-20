@@ -800,6 +800,7 @@ async def fetch_proxy_asset(
         raise ValueError("Failed to decrypt integration credentials") from e
 
     # Build URL
+    target_asset_id = asset_id
     if provider == IntegrationProvider.IMMICH:
         import re
         if not re.match(r'^[a-zA-Z0-9_-]+$', asset_id):
@@ -823,8 +824,16 @@ async def fetch_proxy_asset(
                 )
                 if info.get("type") == "VIDEO":
                     asset_type = AssetType.VIDEO
+        elif variant == "thumbnail":
+            cached_parent_id = immich.get_cached_live_photo_parent_id(str(user_id), asset_id)
+            if (
+                cached_parent_id
+                and cached_parent_id != asset_id
+                and re.match(r'^[a-zA-Z0-9_-]+$', cached_parent_id)
+            ):
+                target_asset_id = cached_parent_id
 
-        url = immich.get_asset_url(integration_base_url, asset_id, variant, asset_type)
+        url = immich.get_asset_url(integration_base_url, target_asset_id, variant, asset_type)
     else:
         raise ValueError(f"Proxy not implemented for {provider}")
 
@@ -837,15 +846,43 @@ async def fetch_proxy_asset(
     client = await _get_proxy_client()
     try:
         allowed_url = httpx.URL(integration_base_url)
+        ssrf_extensions = {
+            ALLOWED_HOST_EXTENSION: allowed_url.host,
+            ALLOWED_SCHEME_EXTENSION: allowed_url.scheme,
+        }
         request = client.build_request(
             "GET", url, headers=headers,
-            extensions={
-                ALLOWED_HOST_EXTENSION: allowed_url.host,
-                ALLOWED_SCHEME_EXTENSION: allowed_url.scheme,
-            },
+            extensions=ssrf_extensions,
         )
         # The timeout is already configured on the client itself at initialization
         response = await client.send(request, stream=True)
+
+        # Live Photo motion-video assets in Immich often have no thumbnail of their
+        # own (404); fall back to the parent still photo's thumbnail when available.
+        if (
+            provider == IntegrationProvider.IMMICH
+            and variant == "thumbnail"
+            and response.status_code == 404
+            and target_asset_id == asset_id
+        ):
+            parent_id = await immich.resolve_live_photo_parent_id(
+                str(user_id), integration_base_url, api_key, asset_id
+            )
+            if (
+                parent_id
+                and parent_id != asset_id
+                and re.match(r'^[a-zA-Z0-9_-]+$', parent_id)
+            ):
+                await response.aclose()
+                fallback_url = immich.get_asset_url(
+                    integration_base_url, parent_id, "thumbnail", AssetType.IMAGE
+                )
+                fallback_request = client.build_request(
+                    "GET", fallback_url, headers=headers,
+                    extensions=ssrf_extensions,
+                )
+                return await client.send(fallback_request, stream=True)
+
         return response
     except Exception as e:
         log_error(f"Proxy request failed: {e}", user_id=user_id)
