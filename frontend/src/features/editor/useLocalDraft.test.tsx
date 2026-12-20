@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "fake-indexeddb/auto";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuillDelta } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
 import {
   closeDraftDb,
   DraftStorageError,
@@ -785,5 +787,109 @@ describe("skipWhenEmpty", () => {
     unmount();
     await idle();
     expect(await draftRepository.read(KEY)).toBeNull();
+  });
+
+  it("cleans up when a title-only draft is cleared back to clean/empty", async () => {
+    const { seen, rerender } = setup({
+      title: "Temporary",
+      dirty: true,
+      skipWhenEmpty: true,
+      getDocument: () => text("\n"),
+    });
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    // Clearing the title back to "" makes dirty false; cleanup must still run.
+    rerender({ title: "", dirty: false });
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(seen.current?.status).toBe("idle");
+  });
+
+  it("preserves edits made after a queued write snapshot and flushes them on teardown", async () => {
+    let body = text("First\n");
+    let finishFirst = () => {};
+    const firstGate = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+    const realWrite = draftRepository.write;
+    const writeSpy = vi
+      .spyOn(draftRepository, "write")
+      .mockImplementationOnce(async (record) => {
+        await firstGate;
+        await realWrite(record);
+      });
+
+    const { seen, unmount } = setup({
+      title: "",
+      skipWhenEmpty: true,
+      getDocument: () => body,
+    });
+
+    // Write #1 stays in flight behind firstGate.
+    act(() => seen.current?.flush());
+    await idle();
+
+    // Write #2 snapshots "Second" and queues behind Write #1.
+    body = text("Second\n");
+    act(() => seen.current?.flush());
+
+    // Edit #3 happens while Write #1 is still in flight (before Write #2 starts).
+    body = text("Third\n");
+    act(() => seen.current?.schedule());
+
+    // Finish Write #1 (which lets queued Write #2 start and finish).
+    finishFirst();
+    await idle();
+
+    // Unmount before Edit #3's debounce fires: teardown must still flush "Third".
+    unmount();
+    await idle();
+
+    expect(await draftRepository.read(KEY)).toMatchObject({
+      contentDelta: { ops: [{ insert: "Third\n" }] },
+    });
+    writeSpy.mockRestore();
+  });
+
+  it("invalidates localDrafts query after empty-draft cleanup", async () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    let body = text("Hello\n");
+    const seen: { current: LocalDraftState | null } = { current: null };
+    function Probe() {
+      seen.current = useLocalDraft({
+        key: KEY,
+        identity: { userId: "user-1", localDraftId: "local-1" },
+        journalId: "journal-1",
+        title: "",
+        promptId: null,
+        dirty: true,
+        skipWhenEmpty: true,
+        getDocument: () => body,
+      });
+      return null;
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+
+    act(() => seen.current?.schedule());
+    await settle();
+    expect(await draftRepository.read(KEY)).not.toBeNull();
+
+    body = text("\n");
+    act(() => seen.current?.schedule());
+    await settle();
+
+    expect(await draftRepository.read(KEY)).toBeNull();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.localDrafts("user-1"),
+    });
   });
 });

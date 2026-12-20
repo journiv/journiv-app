@@ -552,10 +552,20 @@ describe("Drafts", () => {
 
       await dialog.findByText(/browser’s storage couldn’t be reached/);
       // Local draft was deleted before deleteSession failed, so the list refreshed empty,
-      // yet the dialog keeps the failed item so Try again still deletes the recording.
+      // yet closing and reopening keeps the failed item retryable.
       expect(await draftRepository.read(LOCAL_KEY)).toBeNull();
 
-      await actor.click(dialog.getByRole("button", { name: "Try again" }));
+      await actor.click(dialog.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+      const retryButton = screen.getByRole("button", {
+        name: "Delete all drafts…",
+      });
+      expect((retryButton as HTMLButtonElement).disabled).toBe(false);
+      await actor.click(retryButton);
+
+      const reopened = within(await screen.findByRole("alertdialog"));
+      await actor.click(reopened.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
       expect(removeSession).toHaveBeenCalledTimes(2);
       expect(removeSession).toHaveBeenLastCalledWith("rec-1");

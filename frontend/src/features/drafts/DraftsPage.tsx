@@ -246,6 +246,7 @@ export function DraftsPage() {
   });
 
   const hasMore = Boolean(drafts.hasNextPage);
+  const hasPendingRetry = Boolean(retryBatch && retryBatch.length > 0);
   const deleteAllTarget = retryBatch ?? items;
 
   return (
@@ -259,13 +260,12 @@ export function DraftsPage() {
           disabled={
             offline ||
             loading ||
-            items.length === 0 ||
+            (items.length === 0 && !hasPendingRetry) ||
             remove.isPending ||
             removeAll.isPending
           }
           onClick={() => {
-            removeAll.reset();
-            setRetryBatch(null);
+            if (!hasPendingRetry) removeAll.reset();
             setConfirmDeleteAll(true);
           }}
         >
@@ -417,7 +417,12 @@ export function DraftsPage() {
           onOpenChange={(open) => {
             if (!open && !removeAll.isPending) {
               setConfirmDeleteAll(false);
-              setRetryBatch(null);
+              // Keep non-empty retryBatch across close/reopen so failed items
+              // (e.g. orphaned voice notes after local draft removal) remain
+              // retryable until removeAll succeeds.
+              setRetryBatch((current) =>
+                current && current.length > 0 ? current : null,
+              );
             }
           }}
           title={

@@ -1,11 +1,14 @@
+import { QueryClientContext } from "@tanstack/react-query";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
 import { canonicalizeDeltaForDraft, hasDraftContent } from "./draftCanonical";
 import {
   DraftStorageError,
@@ -128,6 +131,7 @@ export function useLocalDraft({
   skipWhenEmpty = false,
   seededPromptText = null,
 }: UseLocalDraftOptions) {
+  const queryClient = useContext(QueryClientContext);
   const [status, setStatus] = useState<DraftStatus>("idle");
   /**
    * In-flight uploads left out of the last stored draft. Not damage — a draft
@@ -211,8 +215,7 @@ export function useLocalDraft({
   /** The record to store right now, or why there is not one. */
   const snapshot = useCallback((): Snapshot => {
     const current = latest.current;
-    if (!current.key || !current.identity || !current.dirty)
-      return { kind: "nothing" };
+    if (!current.key || !current.identity) return { kind: "nothing" };
 
     let document: QuillDelta | null = null;
     try {
@@ -234,7 +237,9 @@ export function useLocalDraft({
     // durable content Journiv supports is actually in the draft. Here it is
     // not, so nothing is written — and in particular an earlier, complete draft
     // is left exactly where it is rather than overwritten by a lossy one.
-    if (unsupportedEmbeds > 0) return { kind: "unsupported" };
+    if (unsupportedEmbeds > 0) {
+      return current.dirty ? { kind: "unsupported" } : { kind: "nothing" };
+    }
 
     if (
       current.skipWhenEmpty &&
@@ -242,6 +247,8 @@ export function useLocalDraft({
     ) {
       return { kind: "empty" };
     }
+
+    if (!current.dirty) return { kind: "nothing" };
 
     const record: EditorDraftV1 = {
       key: current.key,
@@ -285,15 +292,23 @@ export function useLocalDraft({
     }
 
     const seq = ++opSeq.current;
+    const targetKey = latest.current.key;
+    const targetUserId = latest.current.identity?.userId;
+    // Cleared at snapshot capture time (not when a queued op later starts), so
+    // any edit made while an earlier write is still in flight stays unstored.
+    unstored.current = false;
     const run = async () => {
       if (retired.current || closing.current || seq !== opSeq.current) return;
 
       if (next.kind === "empty") {
-        const target = latest.current.key;
-        if (!target) return;
-        unstored.current = false;
+        if (!targetKey) return;
         try {
-          await draftRepository.delete(target);
+          await draftRepository.delete(targetKey);
+          if (targetUserId) {
+            void queryClient?.invalidateQueries({
+              queryKey: queryKeys.localDrafts(targetUserId),
+            });
+          }
           if (seq !== opSeq.current) return;
           stored.current = false;
           if (mounted.current) {
@@ -315,8 +330,6 @@ export function useLocalDraft({
 
       const { record } = next;
       if (mounted.current) setStatus("saving");
-      // Cleared before the write, so an edit made during it counts as unstored.
-      unstored.current = false;
       try {
         await draftRepository.write(record);
         if (seq !== opSeq.current || retired.current || closing.current) return;
@@ -352,7 +365,7 @@ export function useLocalDraft({
     });
     inFlight.current = chained;
     await chained;
-  }, [snapshot]);
+  }, [queryClient, snapshot]);
 
   /** Write now. Used by every lifecycle flush point. */
   const flush = useCallback(() => {
