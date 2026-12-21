@@ -12,9 +12,14 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session, and_, col, or_, select
 
 from app.api.dependencies import get_current_user
+from app.core.celery_app import (
+    BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+    BROKER_UNAVAILABLE_ERRORS,
+    is_celery_broker_configured,
+)
 from app.core.config import settings
 from app.core.database import get_session
-from app.core.logging_config import log_error, log_user_action
+from app.core.logging_config import log_error, log_user_action, log_warning
 from app.models.enums import ExportType, JobStatus
 from app.models.export_job import ExportJob
 from app.models.user import User
@@ -143,6 +148,7 @@ async def create_export(
                 detail="journal_ids required for journal export"
             )
 
+    job: Optional[ExportJob] = None
     try:
         export_service = ExportService(session)
 
@@ -159,8 +165,24 @@ async def create_export(
         # Queue Celery task
         if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
             process_export_job(str(job.id))
-        elif settings.celery_broker_url:
-            process_export_job.delay(str(job.id))
+        elif is_celery_broker_configured():
+            try:
+                process_export_job.delay(str(job.id))
+            except BROKER_UNAVAILABLE_ERRORS as e:
+                try:
+                    session.delete(job)
+                    session.commit()
+                except Exception:
+                    session.rollback()
+                log_warning(
+                    f"Celery broker unavailable while queueing export job: {type(e).__name__}: {e}",
+                    user_email=current_user.email,
+                    context="export_job_dispatch",
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+                ) from None
         else:
             process_export_job(str(job.id))
 
@@ -173,9 +195,17 @@ async def create_export(
         # Return job status
         return _job_status_response(job, request)
 
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
+        if job is not None:
+            try:
+                session.delete(job)
+                session.commit()
+            except Exception:
+                session.rollback()
         log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(
             status_code=500,

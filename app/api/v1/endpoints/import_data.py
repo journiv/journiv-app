@@ -3,6 +3,7 @@ Import endpoints for importing data into Journiv.
 """
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, List, Literal, Union
 
 from fastapi import (
@@ -19,8 +20,14 @@ from fastapi import (
 from sqlmodel import Session, and_, col, or_, select
 
 from app.api.dependencies import get_current_user
+from app.core.celery_app import (
+    BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+    BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+    BROKER_UNAVAILABLE_ERRORS,
+    is_celery_broker_configured,
+)
 from app.core.database import get_session
-from app.core.logging_config import log_error, log_user_action
+from app.core.logging_config import log_error, log_user_action, log_warning
 from app.models.enums import ImportSourceType, JobStatus
 from app.models.import_job import ImportJob
 from app.models.user import User
@@ -29,6 +36,39 @@ from app.services.import_service import ImportService
 from app.tasks.import_tasks import process_import_job
 
 router = APIRouter(prefix="/import", tags=["import-export"])
+
+
+def _cleanup_failed_import_upload(
+    session: Session,
+    job: ImportJob | None,
+    upload_path: Path | None,
+    user_email: str,
+) -> None:
+    """Best-effort cleanup of a staged upload file and pending ImportJob record."""
+    if upload_path is not None:
+        try:
+            upload_path.unlink(missing_ok=True)
+        except OSError as cleanup_err:
+            log_warning(
+                f"Failed to remove staged import upload {upload_path}: {cleanup_err}",
+                user_email=user_email,
+                context="import_upload_cleanup",
+            )
+    if job is not None:
+        job_id = job.id
+        try:
+            session.delete(job)
+            session.commit()
+        except Exception as cleanup_err:
+            try:
+                session.rollback()
+            except Exception:
+                pass
+            log_warning(
+                f"Failed to delete pending import job {job_id}: {cleanup_err}",
+                user_email=user_email,
+                context="import_job_cleanup",
+            )
 
 
 @router.post(
@@ -82,6 +122,17 @@ async def upload_import(
             detail=f"Import source '{source_type}' not yet supported. Currently supported: journiv, dayone, daylio"
         )
 
+    if not is_celery_broker_configured():
+        log_warning(
+            "Import rejected: Celery broker is not configured",
+            user_email=current_user.email,
+            context="import_job_dispatch",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
+        )
+
     # Process upload using UploadManager
     from app.utils.import_export import UploadManager
 
@@ -100,6 +151,8 @@ async def upload_import(
             detail="An error occurred while processing the uploaded file"
         ) from e
 
+    user_email = current_user.email
+    job: ImportJob | None = None
     try:
         # Create import job
         import_service = ImportService(session)
@@ -113,7 +166,7 @@ async def upload_import(
         process_import_job.delay(str(job.id))
 
         log_user_action(
-            current_user.email,
+            user_email,
             f"created import job {job.id} (type: {source_type})",
             request_id=None
         )
@@ -133,12 +186,25 @@ async def upload_import(
             source_type=job.source_type.value,
         )
 
-    except Exception as e:
-        # Clean up if job creation failed
-        if upload_path and upload_path.exists():
-            upload_path.unlink(missing_ok=True)
+    except HTTPException:
+        raise
+    except BROKER_UNAVAILABLE_ERRORS as e:
+        _cleanup_failed_import_upload(session, job, upload_path, user_email)
 
-        log_error(e, request_id=None, user_email=current_user.email, context="import_job_creation")
+        log_warning(
+            f"Celery broker unavailable while queueing import job: {type(e).__name__}: {e}",
+            user_email=user_email,
+            context="import_job_dispatch",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
+        ) from None
+    except Exception as e:
+        # Clean up if job creation or dispatch failed
+        _cleanup_failed_import_upload(session, job, upload_path, user_email)
+
+        log_error(e, request_id=None, user_email=user_email, context="import_job_creation")
         raise HTTPException(
             status_code=500,
             detail="An error occurred while creating the import job"
