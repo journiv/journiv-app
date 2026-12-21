@@ -20,7 +20,7 @@ from app.core.celery_app import (
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action, log_warning
-from app.models.enums import ExportType, JobStatus
+from app.models.enums import ExportFormat, ExportType, JobStatus
 from app.models.export_job import ExportJob
 from app.models.user import User
 from app.schemas.dto import (
@@ -68,6 +68,8 @@ def _job_status_response(job: ExportJob, request: Request) -> ExportJobStatusRes
         export_format=job.export_format.value,
         include_media=job.include_media,
         include_entryless=job.include_entryless,
+        start_date=job.start_date,
+        end_date=job.end_date,
         file_path=None,  # Don't expose internal path
         file_size=job.file_size,
         download_url=(
@@ -148,6 +150,25 @@ async def create_export(
                 detail="journal_ids required for journal export"
             )
 
+    if (
+        export_request.export_format != ExportFormat.PDF
+        and (export_request.start_date is not None or export_request.end_date is not None)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="start_date and end_date are only supported for PDF exports",
+        )
+
+    if (
+        export_request.start_date is not None
+        and export_request.end_date is not None
+        and export_request.start_date > export_request.end_date
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="start_date must be before or equal to end_date",
+        )
+
     job: Optional[ExportJob] = None
     try:
         export_service = ExportService(session)
@@ -160,6 +181,8 @@ async def create_export(
             include_media=export_request.include_media,
             export_format=export_request.export_format,
             include_entryless=export_request.include_entryless,
+            start_date=export_request.start_date,
+            end_date=export_request.end_date,
         )
 
         # Queue Celery task

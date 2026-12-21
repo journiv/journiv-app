@@ -92,7 +92,9 @@ confirmation.
   and shown on the finished job's details overlay. A PDF export makes one PDF
   per journal: a single journal downloads as a bare `.pdf`, several as a `.zip`
   (the download action says which, from the job's `result_data.pdf_count`). It
-  adds one option, "Include Moments without an entry" (`include_entryless`, off
+  supports an optional inclusive calendar date range (`start_date` / `end_date`,
+  compared against each Moment's local `logged_date_tz` and printed on the cover
+  page when set) and adds "Include Moments without an entry" (`include_entryless`, off
   by default), offered only under the Everything scope because such Moments
   belong to no journal and become a separate "Moments without an entry" PDF. A
   journal over the server's entry limit (`PDF_EXPORT_MAX_ENTRIES_PER_JOURNAL`)

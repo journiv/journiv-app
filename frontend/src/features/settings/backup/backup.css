@@ -89,6 +89,17 @@
   color: var(--muted-foreground);
 }
 
+/* Optional PDF export date range ("From" / "To") inputs. */
+.jv-backup-daterange {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.jv-backup-daterange__actions {
+  margin-top: var(--space-2);
+}
+
 .jv-backup-table__actions {
   display: flex;
   justify-content: flex-end;

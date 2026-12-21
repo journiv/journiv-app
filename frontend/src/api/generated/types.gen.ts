@@ -1155,6 +1155,18 @@ export type ExportJobCreateRequest = {
      * PDF only: also export Moments without an entry as their own PDF. Applies to full-scope exports; entry-less Moments belong to no journal.
      */
     include_entryless?: boolean;
+    /**
+     * Start Date
+     *
+     * PDF only: include entries on or after this calendar date (inclusive, using each moment's local date).
+     */
+    start_date?: string | null;
+    /**
+     * End Date
+     *
+     * PDF only: include entries on or before this calendar date (inclusive, using each moment's local date).
+     */
+    end_date?: string | null;
 };
 
 /**
@@ -1269,6 +1281,18 @@ export type ExportJobStatusResponse = {
      * PDF only: whether Moments without an entry are included
      */
     include_entryless?: boolean;
+    /**
+     * Start Date
+     *
+     * PDF only: inclusive start date filter
+     */
+    start_date?: string | null;
+    /**
+     * End Date
+     *
+     * PDF only: inclusive end date filter
+     */
+    end_date?: string | null;
     /**
      * File Path
      *

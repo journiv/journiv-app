@@ -226,6 +226,161 @@ describe("Settings · Export", () => {
     );
   });
 
+  it("offers optional From/To date inputs for PDF and posts them when set", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.journals).mockResolvedValue([
+      journal({ id: "j1", title: "Work" }),
+    ]);
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    // Hidden for non-PDF formats.
+    expect(screen.queryByLabelText("From")).toBeNull();
+    expect(screen.queryByLabelText("To")).toBeNull();
+
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    await user.click(screen.getByRole("radio", { name: /Choose journals/ }));
+    await user.click(await screen.findByRole("checkbox", { name: /Work/ }));
+
+    await user.type(screen.getByLabelText("From"), "2024-03-01");
+    await user.type(screen.getByLabelText("To"), "2024-03-31");
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "journal",
+        export_format: "pdf",
+        include_media: true,
+        journal_ids: ["j1"],
+        start_date: "2024-03-01",
+        end_date: "2024-03-31",
+      }),
+    );
+  });
+
+  it("validates that From date is not after To date and allows clearing dates", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    await user.type(screen.getByLabelText("From"), "2024-03-20");
+    await user.type(screen.getByLabelText("To"), "2024-03-10");
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Start date must be on or before the end date.",
+    );
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Create export",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Clear dates" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Create export",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "pdf",
+        include_media: true,
+      }),
+    );
+  });
+
+  it("hides date range inputs and omits stale dates when switching away from PDF", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
+
+    renderPage(<ExportPage />);
+
+    await user.click(await screen.findByRole("radio", { name: /PDF/ }));
+    await user.type(screen.getByLabelText("From"), "2024-03-01");
+    await user.click(screen.getByRole("radio", { name: /Markdown vault/ }));
+
+    expect(screen.queryByLabelText("From")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Create export" }));
+
+    await waitFor(() =>
+      expect(api.createExport).toHaveBeenCalledWith({
+        export_type: "full",
+        export_format: "markdown_vault",
+        include_media: true,
+      }),
+    );
+  });
+
+  it("shows the selected date range in Export details for a previous PDF export", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listExports).mockResolvedValue(
+      page([
+        job({
+          id: "e-pdf-range",
+          status: "completed",
+          export_format: "pdf",
+          start_date: "2024-03-01",
+          end_date: "2024-03-31",
+          result_data: { journal_count: 1, entry_count: 3, pdf_count: 1 },
+        }),
+      ]),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "View export details" }),
+    );
+
+    const details = await screen.findByRole("dialog", {
+      name: "Export details",
+    });
+    expect(within(details).getByText("Date range")).toBeTruthy();
+    expect(
+      within(details).getByText(/Mar 1, 2024 – Mar 31, 2024/),
+    ).toBeTruthy();
+  });
+
+  it("preserves years below 100 when formatting date range bounds", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listExports).mockResolvedValue(
+      page([
+        job({
+          id: "e-pdf-year-1",
+          status: "completed",
+          export_format: "pdf",
+          start_date: "0001-01-01",
+          end_date: "0099-12-31",
+          result_data: { journal_count: 1, entry_count: 1, pdf_count: 1 },
+        }),
+      ]),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "View export details" }),
+    );
+
+    const details = await screen.findByRole("dialog", {
+      name: "Export details",
+    });
+    expect(within(details).queryByText(/1901/)).toBeNull();
+    expect(within(details).queryByText(/1999/)).toBeNull();
+    expect(within(details).getByText(/Jan 1, 1\b.*Dec 31, 99\b/)).toBeTruthy();
+  });
+
   it("names what a partial PDF export skipped and offers the file it did make", async () => {
     const user = userEvent.setup();
     vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));

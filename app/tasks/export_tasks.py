@@ -105,6 +105,8 @@ def process_export_job(job_id: str):
                     user_id=job.user_id,
                     export_type=job.export_type,
                     journal_ids=job.journal_ids,
+                    start_date=job.start_date,
+                    end_date=job.end_date,
                 )
                 job.processed_items = 0
                 job.set_progress(ProgressStages.EXPORT_BUILDING_DATA)
@@ -130,6 +132,8 @@ def process_export_job(job_id: str):
                     journal_ids=job.journal_ids,
                     include_media=job.include_media,
                     include_entryless=job.include_entryless,
+                    start_date=job.start_date,
+                    end_date=job.end_date,
                     cancellation_check=check_cancelled,
                     progress_callback=handle_progress,
                 )

@@ -1679,6 +1679,10 @@ msgstr "Ungenutzte Tags aufräumen?"
 msgid "Clear"
 msgstr "Leeren"
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Clear dates"
+msgstr "Zeitraum leeren"
+
 #: src/features/prompts/PromptBrowser.tsx
 msgid "Clear filters"
 msgstr "Filter zurücksetzen"
@@ -2073,6 +2077,11 @@ msgstr "Daten & Sicherung"
 #: src/features/insights/charts/WritingFrequencyChart.tsx
 msgid "Date"
 msgstr "Datum"
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Date range"
+msgstr "Zeitraum"
 
 #: src/features/settings/backup/importSources.ts
 msgid "Day One → Settings → Import/Export → Export JSON, then upload that .zip."
@@ -2949,6 +2958,15 @@ msgstr "Häufigkeit"
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Friday"
 msgstr "Freitag"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "From"
+msgstr "Von"
+
+#. placeholder {0}: calendarDate(job.start_date)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "From {0}"
+msgstr "Ab {0}"
 
 #: src/lib/journalColors.ts
 msgid "Fuchsia"
@@ -5053,6 +5071,10 @@ msgstr "Video im Vollbild öffnen"
 msgid "Opening…"
 msgstr "Wird geöffnet…"
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Optional. Leave blank to export all dates. Both dates are included."
+msgstr "Optional. Leer lassen, um alle Einträge zu exportieren. Start- und Enddatum sind eingeschlossen."
+
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
 msgid "or"
@@ -6214,6 +6236,10 @@ msgstr "Markiere einen Eintrag beim Lesen mit einem Stern, um ihn hier griffbere
 msgid "Start another import"
 msgstr "Weiteren Import starten"
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Start date must be on or before the end date."
+msgstr "Das Startdatum muss vor oder am Enddatum liegen."
+
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Start import"
 msgstr "Import starten"
@@ -7071,6 +7097,11 @@ msgstr "Dieses Jahr"
 msgid "Thoughtful"
 msgstr "Nachdenklich"
 
+#. placeholder {0}: calendarDate(job.end_date as string)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Through {0}"
+msgstr "Bis {0}"
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Thursday"
 msgstr "Donnerstag"
@@ -7104,6 +7135,10 @@ msgstr "Titel"
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Title size"
 msgstr "Titelgröße"
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "To"
+msgstr "Bis"
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/lib/datetime.ts
