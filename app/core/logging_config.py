@@ -6,6 +6,7 @@ import logging.handlers
 from enum import Enum
 from pathlib import Path
 from typing import Optional
+from urllib.parse import parse_qsl, quote_plus, urlsplit, urlunsplit
 
 
 class LogCategory(str, Enum):
@@ -51,6 +52,55 @@ SENSITIVE_FIELDS = {
     'oidc_client_secret',
     'oidcclientsecret',
 }
+
+_SENSITIVE_URL_QUERY_KEYS = (
+    'password',
+    'passwd',
+    'token',
+    'secret',
+    'api_key',
+    'apikey',
+    'ticket',
+    'auth',
+    'credential',
+    'sig',
+)
+
+
+def _sanitize_url_string(url: str) -> str:
+    """Mask userinfo passwords and sensitive query parameters in a URL string."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+
+    if not parts.scheme or not parts.netloc:
+        return url
+
+    safe_netloc = parts.netloc
+    if '@' in safe_netloc:
+        user_pass, host_part = safe_netloc.rsplit('@', 1)
+        if ':' in user_pass:
+            user, _ = user_pass.split(':', 1)
+            safe_netloc = f"{user}:***@{host_part}"
+        else:
+            safe_netloc = f"{user_pass}@{host_part}"
+
+    safe_query = parts.query
+    if parts.query:
+        masked_pairs = []
+        query_changed = False
+        for key, value in parse_qsl(parts.query, keep_blank_values=True):
+            key_lower = key.lower()
+            if any(sensitive in key_lower for sensitive in _SENSITIVE_URL_QUERY_KEYS):
+                masked_pairs.append(f"{quote_plus(key)}=***")
+                query_changed = True
+            else:
+                masked_pairs.append(f"{quote_plus(key)}={quote_plus(value)}")
+        if query_changed:
+            safe_query = "&".join(masked_pairs)
+
+    return urlunsplit((parts.scheme, safe_netloc, parts.path, safe_query, parts.fragment))
 
 
 def redact_coordinates(latitude: Optional[float] = None, longitude: Optional[float] = None) -> Optional[dict]:
@@ -115,19 +165,9 @@ def _sanitize_data(data):
         return [_sanitize_data(item) for item in data]
 
     if isinstance(data, str):
-        # Check if it's a URL with credentials that should be sanitized
-        if '@' in data and '://' in data:
-            # Try to mask credentials in URLs (postgresql://, redis://, etc.)
-            try:
-                scheme_part, rest = data.split('://', 1)
-                if '@' in rest:
-                    user_pass, host_part = rest.rsplit('@', 1)
-                    if ':' in user_pass:
-                        user, _ = user_pass.split(':', 1)
-                        return f"{scheme_part}://{user}:***@{host_part}"
-                    return f"{scheme_part}://{user_pass}@{host_part}"
-            except (ValueError, IndexError):
-                pass
+        # Check if it's a URL with credentials in userinfo or query parameters
+        if '://' in data:
+            return _sanitize_url_string(data)
 
         # Check if the entire string looks like a sensitive value
         # (e.g., long random strings that might be tokens)

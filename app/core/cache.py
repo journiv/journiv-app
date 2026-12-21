@@ -206,8 +206,9 @@ def create_cache(redis_url: Optional[str] = None):
                 socket_timeout=5,
             )
 
-            # Test connection
+            # Test connection and verify GETDEL support (required for atomic OIDC ticket/state consumption)
             redis_client.ping()
+            redis_client.getdel("__journiv_getdel_probe__")
 
             return RedisCache(redis_client)
         except ImportError:

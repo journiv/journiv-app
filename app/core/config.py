@@ -667,29 +667,22 @@ class Settings(BaseSettings):
             return "<empty>"
 
         # Try to use SQLAlchemy's URL parser for proper sanitization
+        from app.core.logging_config import _sanitize_url_string
+
         if make_url is not None:
             try:
                 parsed = cast(Any, make_url(url))
-                return str(parsed.render_as_string(hide_password=True))
+                rendered = str(parsed.render_as_string(hide_password=True))
+                return _sanitize_url_string(rendered) if "://" in rendered else rendered
             except Exception as exc:  # noqa: BLE001
                 logger.debug(
                     "Failed to sanitize database URL with SQLAlchemy (%s); falling back to manual masking.",
                     type(exc).__name__,
                 )
 
-        # Fallback: manually mask password if present
-        # Pattern: scheme://user:password@host/path
-        if "@" in url and "://" in url:
-            try:
-                scheme_part, rest = url.split("://", 1)
-                if "@" in rest:
-                    user_pass, host_part = rest.rsplit("@", 1)
-                    if ":" in user_pass:
-                        user, _ = user_pass.split(":", 1)
-                        return f"{scheme_part}://{user}:***@{host_part}"
-                    return f"{scheme_part}://{user_pass}@{host_part}"
-            except (ValueError, IndexError):
-                pass
+        # Fallback: manually mask userinfo passwords and sensitive query parameters
+        if "://" in url:
+            return _sanitize_url_string(url)
 
         # If no credentials detected, return as-is (safe for SQLite)
         return url

@@ -161,3 +161,63 @@ def test_plus_proxy_error_log_redacts_service_url_credentials(monkeypatch, caplo
     assert any("Cannot reach Plus sidecar" in rec.message for rec in caplog.records)
     assert all(secret not in rec.message for rec in caplog.records)
     assert any("http://svc:***@plus-sidecar:8001/api/v1/plus/status" in rec.message for rec in caplog.records)
+
+
+def test_create_cache_redacts_query_string_password_and_checks_getdel(monkeypatch, caplog):
+    secret = "query-redis-secret-789"
+    query_url = f"redis://valkey.example:6379/0?password={secret}&ssl=true"
+
+    import redis
+
+    mock_client = MagicMock()
+    mock_client.ping.return_value = True
+    mock_client.getdel.side_effect = redis.ResponseError("unknown command `GETDEL`")
+    monkeypatch.setattr(redis, "from_url", lambda *_a, **_kw: mock_client)
+
+    with caplog.at_level(logging.ERROR, logger=cache_module.__name__):
+        instance = create_cache(query_url)
+
+    assert isinstance(instance, InMemoryCache)
+    mock_client.ping.assert_called_once()
+    mock_client.getdel.assert_called_once()
+    assert all(secret not in rec.message for rec in caplog.records)
+    assert any("password=***" in rec.message for rec in caplog.records)
+
+
+def test_settings_celery_default_log_redacts_query_string_password(caplog):
+    secret = "celery-query-secret-456"
+    redis_url = f"redis://valkey.example:6379/0?password={secret}"
+
+    with caplog.at_level(logging.INFO, logger="app.core.config"):
+        settings_obj = Settings(
+            secret_key="a" * 40,
+            redis_url=redis_url,
+            celery_broker_url=None,
+            celery_result_backend=None,
+        )
+
+    assert settings_obj.celery_broker_url == redis_url
+    assert any("Defaulting to REDIS_URL" in rec.message for rec in caplog.records)
+    assert all(secret not in rec.message for rec in caplog.records)
+    assert any("password=***" in rec.message for rec in caplog.records)
+
+
+def test_plus_proxy_error_log_redacts_query_string_token(monkeypatch, caplog):
+    secret = "sidecar-query-token-321"
+    api_router, _ = plus_proxy.build_proxy_routers(
+        f"http://plus-sidecar:8001?token={secret}"
+    )
+    test_app = FastAPI()
+    test_app.include_router(api_router, prefix="/api/v1")
+
+    async def _fail_request(*_args, **_kwargs):
+        raise httpx.TimeoutException("timed out")
+
+    monkeypatch.setattr(plus_proxy._proxy_client, "request", _fail_request)
+
+    with caplog.at_level(logging.ERROR, logger=plus_proxy.__name__):
+        resp = TestClient(test_app).get("/api/v1/plus/status")
+
+    assert resp.status_code == 504
+    assert all(secret not in rec.message for rec in caplog.records)
+    assert any("token=***" in rec.message for rec in caplog.records)
