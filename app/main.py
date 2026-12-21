@@ -17,6 +17,7 @@ from starlette.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.api.v1.endpoints import public
+from app.core.access.errors import AccessDenied, NotVisible
 from app.core.cache import create_cache
 from app.core.config import settings
 from app.core.cors import add_cors_middleware
@@ -329,9 +330,12 @@ async def journal_app_exception_handler(request: Request, exc: JournivAppExcepti
             PromptNotFoundError,
             MediaNotFoundError,
             TagNotFoundError,
+            NotVisible,
         ),
     ):
         status_code = status.HTTP_404_NOT_FOUND
+    elif isinstance(exc, AccessDenied):
+        status_code = status.HTTP_403_FORBIDDEN
     elif isinstance(exc, UserAlreadyExistsError):
         status_code = status.HTTP_409_CONFLICT
     elif isinstance(exc, InvalidCredentialsError):
@@ -351,7 +355,8 @@ async def journal_app_exception_handler(request: Request, exc: JournivAppExcepti
     return JSONResponse(
         status_code=status_code,
         content={
-            "error": type(exc).__name__,
+            # A machine-readable code where the exception has one (sharing)
+            "error": getattr(exc, "code", None) or type(exc).__name__,
             "message": message,
             "request_id": request_id,
         },
