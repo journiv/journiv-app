@@ -27,6 +27,7 @@ import {
   Settings,
   Smile,
   Sparkles,
+  Star,
   Sun,
   Tags,
   Target,
@@ -188,6 +189,13 @@ export function AppSidebar({
         <InsightsNavItem onNavigate={onNavigate} />
         <MapNavItem onNavigate={onNavigate} />
         <NavItem
+          to="/favorites"
+          onNavigate={onNavigate}
+          icon={<Star aria-hidden="true" size={16} />}
+        >
+          {t`Favorites`}
+        </NavItem>
+        <NavItem
           to="/drafts"
           onNavigate={onNavigate}
           icon={<FilePen aria-hidden="true" size={16} />}
@@ -343,6 +351,7 @@ function NavItem({
 }: {
   to:
     | "/timeline"
+    | "/favorites"
     | "/drafts"
     | "/settings/journaling/people"
     | "/library/prompts"

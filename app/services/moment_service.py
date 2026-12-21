@@ -626,6 +626,15 @@ class MomentService:
         # Left outer join to include moments without entries (Quick Logs)
         return statement.outerjoin(Entry, Entry.moment_id == Moment.id)
 
+    def _apply_favorites_filter(self, statement: Any, favorites_only: bool) -> Any:
+        """Filter to moments whose entry is marked as a favorite."""
+        if not favorites_only:
+            return statement
+        return statement.where(
+            col(Entry.id).is_not(None),
+            col(Entry.is_favorite).is_(True),
+        )
+
     def _apply_draft_filter(
         self,
         statement: Any,
@@ -1133,6 +1142,7 @@ class MomentService:
         search: Optional[str] = None,
         include_drafts: bool = False,
         include_empty: bool = False,
+        favorites_only: bool = False,
     ) -> Tuple[List[Moment], Optional[datetime], Optional[uuid.UUID]]:
         """Get moments for a user with filtering."""
         statement = (
@@ -1153,6 +1163,7 @@ class MomentService:
 
         statement = self._apply_journal_join(statement, journal_id)
         statement = self._apply_draft_filter(statement, include_drafts, None)
+        statement = self._apply_favorites_filter(statement, favorites_only)
         statement = self.apply_scope_filters(
             statement,
             mood_ids=mood_ids,

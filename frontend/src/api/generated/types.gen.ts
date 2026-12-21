@@ -977,6 +977,10 @@ export type EntryPreviewResponse = {
      */
     is_draft?: boolean;
     /**
+     * Is Favorite
+     */
+    is_favorite?: boolean;
+    /**
      * Public Id
      *
      * Public URL-safe identifier (12 chars, generated on first publish)
@@ -1042,6 +1046,10 @@ export type EntryResponse = {
      */
     is_draft?: boolean;
     /**
+     * Is Favorite
+     */
+    is_favorite?: boolean;
+    /**
      * User Id
      */
     user_id: string;
@@ -1094,6 +1102,10 @@ export type EntryUpdate = {
      * Is Draft
      */
     is_draft?: boolean | null;
+    /**
+     * Is Favorite
+     */
+    is_favorite?: boolean | null;
     /**
      * Expected Updated At
      *
@@ -7124,6 +7136,10 @@ export type GetUserEntriesApiV1EntriesGetData = {
          * Include Drafts
          */
         include_drafts?: boolean;
+        /**
+         * Favorites Only
+         */
+        favorites_only?: boolean;
     };
     url: '/api/v1/entries/';
 };
@@ -7618,6 +7634,10 @@ export type GetMomentsApiV1MomentsGetData = {
          * Include Empty
          */
         include_empty?: boolean;
+        /**
+         * Favorites Only
+         */
+        favorites_only?: boolean;
     };
     url: '/api/v1/moments';
 };
@@ -14934,3 +14954,49 @@ export type GetOembedApiV1OembedGetResponses = {
 };
 
 export type GetOembedApiV1OembedGetResponse = GetOembedApiV1OembedGetResponses[keyof GetOembedApiV1OembedGetResponses];
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/api/v1/entries/{entry_id}/favorite';
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Entry not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostError = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors];
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryResponse;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponse = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses];

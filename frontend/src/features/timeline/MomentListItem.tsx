@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { FileQuestion, ImageOff, Music, Pin, Video } from "lucide-react";
+import { FileQuestion, ImageOff, Music, Pin, Star, Video } from "lucide-react";
 import { useState } from "react";
 import type {
   JournalResponse,
@@ -72,6 +72,14 @@ export function MomentListItem({
           {kindLabel && <Badge variant="outline">{kindLabel}</Badge>}
           {moment.is_pinned && (
             <Pin className="jv-moment__pin" aria-label={t`Pinned`} size={12} />
+          )}
+          {moment.entry?.is_favorite && (
+            <Star
+              className="jv-moment__favorite"
+              aria-label={t`Favorite`}
+              size={12}
+              fill="currentColor"
+            />
           )}
         </span>
         {title && <span className="jv-moment-title jv-clamp-2">{title}</span>}

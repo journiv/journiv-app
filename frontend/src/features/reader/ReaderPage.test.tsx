@@ -34,6 +34,7 @@ vi.mock("../../api/client/api", () => ({
     momentMedia: vi.fn(),
     mediaLibrary: vi.fn(),
     entry: vi.fn(),
+    toggleEntryFavorite: vi.fn(),
     deleteEntry: vi.fn(),
     downloadEntryPdf: vi.fn(),
     mediaFormats: vi.fn(),
@@ -131,6 +132,10 @@ beforeEach(() => {
   vi.mocked(api.momentMedia).mockResolvedValue([]);
   vi.mocked(api.mediaLibrary).mockResolvedValue({ items: [] });
   vi.mocked(api.entry).mockResolvedValue(entryRecord);
+  vi.mocked(api.toggleEntryFavorite).mockResolvedValue({
+    ...entryRecord,
+    is_favorite: true,
+  });
   vi.mocked(api.deleteEntry).mockResolvedValue(undefined);
   vi.mocked(api.mediaFormats).mockResolvedValue({});
 });
@@ -270,5 +275,40 @@ describe("ReaderPage entry deletion", () => {
     await waitFor(() => {
       expect(api.deleteEntry).toHaveBeenCalledWith(entryRecord.id);
     });
+  });
+});
+
+describe("ReaderPage entry favorite toggle", () => {
+  it("toggles favorite status when online", async () => {
+    const person = userEvent.setup();
+    await renderReader();
+
+    const starButton = await screen.findByRole("button", {
+      name: "Add to favorites",
+    });
+    expect(starButton.getAttribute("aria-pressed")).toBe("false");
+
+    await person.click(starButton);
+
+    await waitFor(() => {
+      expect(api.toggleEntryFavorite).toHaveBeenCalledWith(entryRecord.id);
+    });
+    expect(
+      await screen.findByRole("button", { name: "Remove from favorites" }),
+    ).toBeTruthy();
+  });
+
+  it("disables the favorite toggle in offline-restricted mode", async () => {
+    resetSessionForTests();
+    resetBootModeForTests();
+    initBootMode("offline");
+
+    await renderReader(true);
+
+    const starButton = await screen.findByRole("button", {
+      name: "Favorites need a connection",
+    });
+    expect((starButton as HTMLButtonElement).disabled).toBe(true);
+    expect(api.toggleEntryFavorite).not.toHaveBeenCalled();
   });
 });

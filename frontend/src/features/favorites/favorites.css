@@ -1,0 +1,22 @@
+/* Full-width rows so entry titles and excerpts read comfortably and truncate
+   cleanly before the star toggle on narrow screens. */
+.jv-favorites__list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.jv-favorites__list [data-slot="item-title"] {
+  display: block;
+  max-width: 100%;
+}
+
+/* Unfavoriting is this row's only action, so it never rests hidden (DESIGN.md,
+   "States and actions"). */
+.jv-favorites__list .jv-lib-row__actions {
+  opacity: 1;
+}
+
+.jv-favorites__more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-4);
+}

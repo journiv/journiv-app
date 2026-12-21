@@ -232,6 +232,7 @@ async def get_user_entries(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
     include_drafts: Annotated[bool, Query()] = False,
+    favorites_only: Annotated[bool, Query()] = False,
 ):
     """
     Get all entries for the current user.
@@ -247,6 +248,7 @@ async def get_user_entries(
             limit=limit,
             offset=offset,
             include_drafts=include_drafts,
+            favorites_only=favorites_only,
         )
         return _build_entry_responses(session, entries, current_user.id)
     except Exception as e:
@@ -400,6 +402,48 @@ async def update_entry(
         )
         raise HTTPException(
             status_code=500, detail="An error occurred while updating entry"
+        ) from None
+
+
+@router.post(
+    "/{entry_id}/favorite",
+    response_model=EntryResponse,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+        404: {"description": "Entry not found"},
+        500: {"description": "Internal server error"},
+    },
+)
+async def toggle_entry_favorite(
+    entry_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    """Toggle favorite status of an entry (on/off)."""
+    entry_service = EntryService(session)
+    try:
+        entry = entry_service.toggle_favorite(entry_id, current_user.id)
+        log_user_action(
+            current_user.email,
+            f"toggled favorite for entry {entry_id}",
+            request_id=None,
+        )
+        return _build_entry_response(session, entry, current_user.id)
+    except EntryNotFoundError:
+        raise HTTPException(status_code=404, detail="Entry not found") from None
+    except Exception as e:
+        logger.error(
+            "Unexpected error toggling favorite status for entry",
+            extra={
+                "user_id": str(current_user.id),
+                "entry_id": str(entry_id),
+                "error": str(e),
+            },
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="An error occurred while toggling favorite status",
         ) from None
 
 

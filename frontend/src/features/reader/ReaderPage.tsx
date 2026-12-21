@@ -12,6 +12,7 @@ import {
   Images,
   NotebookPen,
   Pencil,
+  Star,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
@@ -111,6 +112,7 @@ export function ReaderPage() {
     title: string;
   }>({ id: "", kind: "audio", title: "" });
   const isPdfRetryInFlight = useRef(false);
+  const isFavoriteRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
   const listSearch = {
@@ -311,6 +313,50 @@ export function ReaderPage() {
       deleteMomentMedia(queryClient, momentId, mediaId),
     onSuccess: () => setDeleteMediaOpen(false),
   });
+  const toggleFavorite = useMutation({
+    mutationFn: (entryId: string) => api.toggleEntryFavorite(entryId),
+    onSuccess: (updatedEntry) => {
+      queryClient.setQueryData(queryKeys.entry(updatedEntry.id), updatedEntry);
+      queryClient.setQueryData(queryKeys.moment(momentId), (current) => {
+        if (!current || typeof current !== "object" || !("entry" in current)) {
+          return current;
+        }
+        const momentData = current as typeof moment.data;
+        if (!momentData?.entry || momentData.entry.id !== updatedEntry.id) {
+          return current;
+        }
+        return {
+          ...momentData,
+          entry: {
+            ...momentData.entry,
+            is_favorite: updatedEntry.is_favorite,
+          },
+        };
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allMoments });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.moment(momentId),
+      });
+    },
+    onSettled: () => {
+      isFavoriteRetryInFlight.current = false;
+    },
+    onError: (_error, entryId) => {
+      toast.add({
+        type: "error",
+        priority: "high",
+        description: t`Couldn’t update favorite status. Try again.`,
+        actionProps: {
+          children: t`Retry`,
+          onClick: () => {
+            if (isFavoriteRetryInFlight.current) return;
+            isFavoriteRetryInFlight.current = true;
+            toggleFavorite.mutate(entryId);
+          },
+        },
+      });
+    },
+  });
   const download = useMutation({
     mutationFn: async (entryId: string) => {
       const { blob, filename } = await api.downloadEntryPdf(entryId);
@@ -386,6 +432,8 @@ export function ReaderPage() {
 
   const data = moment.data;
   const entryId = data.entry?.id;
+  const isFavorite =
+    entry.data?.is_favorite ?? data.entry?.is_favorite ?? false;
   const kind = momentKind(data);
   const title = momentTitle(data);
   const journal = journals.get(data.entry?.journal_id ?? journalId);
@@ -539,6 +587,29 @@ export function ReaderPage() {
         title={<JournalBadge journal={journal} />}
         actions={
           <>
+            {entryId && (
+              <IconButton
+                label={
+                  offline
+                    ? t`Favorites need a connection`
+                    : isFavorite
+                      ? t`Remove from favorites`
+                      : t`Add to favorites`
+                }
+                aria-pressed={isFavorite}
+                disabled={offline || toggleFavorite.isPending}
+                onClick={() => {
+                  if (offline) return;
+                  toggleFavorite.mutate(entryId);
+                }}
+              >
+                <Star
+                  aria-hidden="true"
+                  size={16}
+                  fill={isFavorite ? "currentColor" : "none"}
+                />
+              </IconButton>
+            )}
             <Button
               variant={hasWriting ? "secondary" : "default"}
               onClick={edit}

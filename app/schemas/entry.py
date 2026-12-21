@@ -108,6 +108,7 @@ class EntryUpdate(BaseModel):
     content_delta: Optional[QuillDelta] = None
     journal_id: Optional[uuid.UUID] = None
     is_draft: Optional[bool] = None
+    is_favorite: Optional[bool] = None
     expected_updated_at: Optional[datetime] = Field(
         default=None,
         description=(
@@ -126,6 +127,7 @@ class EntryResponse(EntryBase, TimestampMixin):
     moment_id: uuid.UUID
     word_count: int
     is_draft: bool = False
+    is_favorite: bool = False
     user_id: uuid.UUID
     public_id: Optional[str] = Field(
         default=None,
@@ -157,6 +159,7 @@ class EntryPreviewResponse(TimestampMixin):
     moment_id: uuid.UUID
     word_count: int = 0
     is_draft: bool = False
+    is_favorite: bool = False
     public_id: Optional[str] = Field(
         default=None,
         description="Public URL-safe identifier (12 chars, generated on first publish)",

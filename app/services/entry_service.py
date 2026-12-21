@@ -382,6 +382,7 @@ class EntryService:
         limit: int = DEFAULT_ENTRY_PAGE_LIMIT,
         offset: int = 0,
         include_drafts: bool = False,
+        favorites_only: bool = False,
     ) -> List[Entry]:
         """Get all entries for a user across all journals."""
         statement = select(Entry).where(
@@ -390,6 +391,8 @@ class EntryService:
 
         if not include_drafts:
             statement = statement.where(col(Entry.is_draft).is_(False))
+        if favorites_only:
+            statement = statement.where(col(Entry.is_favorite).is_(True))
 
         statement = statement.offset(offset).limit(limit)
 
@@ -476,6 +479,8 @@ class EntryService:
             entry.title = entry_data.title
         if entry_data.is_draft is not None:
             entry.is_draft = entry_data.is_draft
+        if entry_data.is_favorite is not None:
+            entry.is_favorite = entry_data.is_favorite
         if entry_data.content_delta is not None:
             from app.core.media_signing import normalize_delta_media_ids
 
@@ -692,3 +697,21 @@ class EntryService:
     def finalize_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
         """Finalize a draft entry by marking is_draft=False via standard update flow."""
         return self.update_entry(entry_id, user_id, EntryUpdate(is_draft=False))
+
+    def toggle_favorite(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
+        """Toggle favorite status of an entry (on/off)."""
+        entry = self._get_owned_entry(entry_id, user_id)
+        entry.is_favorite = not entry.is_favorite
+        entry.updated_at = utc_now()
+        try:
+            self.session.add(entry)
+            self._commit()
+            self.session.refresh(entry)
+        except SQLAlchemyError as exc:
+            self.session.rollback()
+            log_error(exc)
+            raise
+        log_info(
+            f"Entry favorite toggled for user {user_id}: {entry.id} (is_favorite={entry.is_favorite})"
+        )
+        return entry

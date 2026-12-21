@@ -117,6 +117,7 @@ import {
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
   syncNowApiV1SyncTargetsTargetIdSyncPost,
+  toggleEntryFavoriteApiV1EntriesEntryIdFavoritePost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
   unarchiveJournalApiV1JournalsJournalIdUnarchivePost,
@@ -1116,6 +1117,14 @@ export const api = {
     ),
   entry: (entry_id: string) =>
     data(getEntryApiV1EntriesEntryIdGet({ ...options(), path: { entry_id } })),
+  /** Toggles favourite on/off for an individual entry; returns the updated entry. */
+  toggleEntryFavorite: (entry_id: string) =>
+    data(
+      toggleEntryFavoriteApiV1EntriesEntryIdFavoritePost({
+        ...options(),
+        path: { entry_id },
+      }),
+    ),
   /**
    * Creates the server-side draft that owns uploaded media before an Entry is
    * finalised. Draft Entries are excluded from the Timeline by
