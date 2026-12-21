@@ -392,3 +392,102 @@ def test_issued_refresh_token_expires():
     assert datetime.fromtimestamp(claims["exp"], timezone.utc) > datetime.now(
         timezone.utc
     )
+
+
+# --- with the Redis user cache ----------------------------------------------
+
+
+class _FakeUserCache:
+    """Stands in for the Redis-backed user cache (REDIS_URL set)."""
+
+    def __init__(self) -> None:
+        self.store: dict[tuple[str, str], dict] = {}
+
+    def get(self, scope_id, cache_type):
+        return self.store.get((scope_id, cache_type))
+
+    def set(self, scope_id, cache_type, value, ttl_seconds=None):  # noqa: ARG002
+        self.store[(scope_id, cache_type)] = value
+
+    def delete(self, scope_id, cache_type):
+        self.store.pop((scope_id, cache_type), None)
+
+
+@pytest.fixture
+def user_cache(monkeypatch) -> _FakeUserCache:
+    from app.api import dependencies
+
+    cache = _FakeUserCache()
+    monkeypatch.setattr(dependencies, "_get_user_cache", lambda: cache)
+    return cache
+
+
+def _warm(client, access_token):
+    # Settings > Security loads /users/me first, which fills the cache
+    response = client.get(
+        "/api/v1/users/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+    assert response.status_code == 200
+
+
+def test_change_password_works_when_the_user_is_cached(client, user, engine, user_cache):
+    login = _login(client, "mobile").json()
+    _warm(client, login["access_token"])
+    assert user_cache.store
+
+    response = _change_password(client, login["access_token"], "mobile")
+
+    assert response.status_code == 200, response.text
+    assert _stored_version(engine, user.id) == 1
+    assert _login(client, "legacy", NEW_PASSWORD).status_code == 200
+
+
+def test_revoke_all_works_when_the_user_is_cached(client, user, engine, user_cache):
+    login = _login(client, "mobile").json()
+    _warm(client, login["access_token"])
+
+    response = client.post(
+        "/api/v1/auth/revoke-all",
+        headers={"Authorization": f"Bearer {login['access_token']}"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert _stored_version(engine, user.id) == 1
+
+
+def test_change_password_checks_the_stored_password_not_the_cached_one(
+    client, user, engine, user_cache
+):
+    login = _login(client, "mobile").json()
+    _warm(client, login["access_token"])
+    # An admin resets the password after the cache was filled
+    with Session(engine) as session:
+        UserService(session).set_password(session.get(User, user.id), "admin-reset-3")
+        session.commit()
+
+    response = _change_password(client, login["access_token"], "mobile")
+
+    assert response.status_code == 400
+
+
+def test_an_empty_body_token_does_not_skip_the_cookie_checks(client, user):
+    mobile = _login(client, "mobile").json()["refresh_token"]
+    client.cookies.clear()
+    client.cookies.set(REFRESH_COOKIE_NAME, mobile)
+
+    response = client.post("/api/v1/auth/refresh", json={"refresh_token": ""})
+
+    assert response.status_code == 401
+
+
+def test_an_empty_body_token_still_slides_the_pwa_cookie(client, user):
+    _login(client, "pwa")
+    cookie = client.cookies.get(REFRESH_COOKIE_NAME)
+    assert cookie
+    client.cookies.clear()
+    client.cookies.set(REFRESH_COOKIE_NAME, cookie)
+
+    response = client.post("/api/v1/auth/refresh", json={"refresh_token": ""})
+
+    assert response.status_code == 200
+    assert REFRESH_COOKIE_NAME in response.cookies

@@ -18,7 +18,11 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt import PyJWTError
 from sqlmodel import Session
 
-from app.api.dependencies import get_current_user, get_current_user_optional
+from app.api.dependencies import (
+    get_current_user,
+    get_current_user_optional,
+    invalidate_request_auth_cache,
+)
 from app.core.auth_cookies import (
     AUTH_CLIENT_HEADER,
     REFRESH_COOKIE_NAME,
@@ -59,6 +63,18 @@ def _credentials_error(detail: str = "Could not validate credentials") -> HTTPEx
         detail=detail,
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def _load_active_user(user_service: UserService, current_user: User) -> User:
+    """The current user's row from this request's session (see change_password)."""
+    user = user_service.get_user_by_id(str(current_user.id))
+    if user is None:
+        raise _credentials_error()
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive"
+        )
+    return user
 
 
 def _login_user_payload(user: User, user_service: UserService) -> dict:
@@ -273,9 +289,10 @@ async def refresh_token(
     2. Use the new access token for API requests
     3. Re-login when the refresh token expires
     """
-    body_token = body.refresh_token if body else None
+    # An empty body token counts as none, so it can't skip the cookie checks
+    body_token = (body.refresh_token or None) if body else None
     from_cookie = body_token is None
-    supplied = body_token or request.cookies.get(REFRESH_COOKIE_NAME)
+    supplied = request.cookies.get(REFRESH_COOKIE_NAME) if from_cookie else body_token
     if not supplied:
         raise _credentials_error()
     try:
@@ -353,9 +370,13 @@ async def change_password(
     other clients in the response body.
     """
     user_service = UserService(session)
+    # current_user can be a detached snapshot from the Redis user cache: it
+    # can't be written through this session, and its password hash may be
+    # up to a minute old. Check and change the stored row.
+    user = _load_active_user(user_service, current_user)
     try:
         token_version = user_service.change_own_password(
-            current_user, body.current_password, body.new_password
+            user, body.current_password, body.new_password
         )
         session.commit()
     except (ValueError, InvalidCredentialsError) as e:
@@ -371,16 +392,17 @@ async def change_password(
             status_code=500, detail="An error occurred while changing the password"
         ) from None
 
-    access_token = create_access_token(data={"sub": str(current_user.id)})
-    refresh_token = issue_refresh_token(current_user.id, token_version, client)
+    invalidate_request_auth_cache(request)
+    access_token = create_access_token(data={"sub": str(user.id)})
+    refresh_token = issue_refresh_token(user.id, token_version, client)
     response_refresh_token = deliver_refresh_token(response, refresh_token, client)
 
-    log_user_action(current_user.email, "changed password", request_id=None)
+    log_user_action(user.email, "changed password", request_id=None)
     return LoginResponse(
         access_token=access_token,
         refresh_token=response_refresh_token,
         token_type="bearer",
-        user=_login_user_payload(current_user, user_service),
+        user=_login_user_payload(user, user_service),
     )
 
 
@@ -394,6 +416,7 @@ async def change_password(
     },
 )
 async def revoke_all_sessions(
+    request: Request,
     response: Response,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
@@ -405,8 +428,10 @@ async def revoke_all_sessions(
     already issued stay valid until they expire (at most
     ACCESS_TOKEN_EXPIRE_MINUTES), as with a password change.
     """
+    user_service = UserService(session)
+    user = _load_active_user(user_service, current_user)
     try:
-        UserService(session).bump_token_version(current_user)
+        user_service.bump_token_version(user)
         session.commit()
     except Exception as e:
         session.rollback()
@@ -415,8 +440,9 @@ async def revoke_all_sessions(
             status_code=500, detail="An error occurred while signing out devices"
         ) from None
 
+    invalidate_request_auth_cache(request)
     clear_refresh_cookie(response)
-    log_user_action(current_user.email, "signed out all devices", request_id=None)
+    log_user_action(user.email, "signed out all devices", request_id=None)
     return {
         "message": "Signed out on all devices",
         "detail": "Sign in again on each device you want to keep using",

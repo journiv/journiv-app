@@ -1,14 +1,17 @@
 """
 User endpoints.
 """
-import hashlib
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app.api.dependencies import _get_user_cache, get_current_user
+from app.api.dependencies import (
+    _get_user_cache,
+    get_current_user,
+    invalidate_request_auth_cache,
+)
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
@@ -27,23 +30,6 @@ router = APIRouter(prefix="/users", tags=["users"])
 class DeleteResponse(BaseModel):
     """Response schema for delete operations."""
     message: str
-
-
-def _invalidate_request_auth_cache(request: Request) -> None:
-    """Drop the cached user snapshot associated with this request's token."""
-    cache = _get_user_cache()
-    if not cache:
-        return
-
-    auth_header = request.headers.get("Authorization")
-    token_value = None
-    if auth_header and auth_header.lower().startswith("bearer "):
-        token_value = auth_header.split(" ", 1)[1].strip()
-    if not token_value:
-        token_value = request.cookies.get("access_token")
-    if token_value:
-        token_hash = hashlib.sha256(token_value.encode("utf-8")).hexdigest()
-        cache.delete(scope_id=token_hash, cache_type="auth")
 
 
 @router.get(
@@ -135,7 +121,7 @@ async def update_current_user(
     # Authentication caches the complete User snapshot by access token. If it
     # survives this mutation, the next GET /users/me returns the old profile
     # until the cache TTL expires even though the database commit succeeded.
-    _invalidate_request_auth_cache(request)
+    invalidate_request_auth_cache(request)
 
     # Get timezone from settings
     timezone = user_service.get_user_timezone(updated_user.id)
@@ -191,7 +177,7 @@ async def delete_current_user(
                 value={"deleted": True},
                 ttl_seconds=settings.auth_user_cache_ttl_seconds,
             )
-            _invalidate_request_auth_cache(request)
+            invalidate_request_auth_cache(request)
 
         log_user_action(current_user.email, "Deleted user", request_id="")
 
