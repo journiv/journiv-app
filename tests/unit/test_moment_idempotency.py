@@ -142,7 +142,11 @@ def test_keys_belong_to_one_user(client, engine):
     assert _counts(engine, second_user) == (1, 1)
 
 
-def test_concurrent_requests_with_one_key_create_one_moment(client, engine):
+def test_concurrent_requests_with_one_key_create_one_moment(client, engine, monkeypatch):
+    from app.services import moment_service
+
+    errors: list[object] = []
+    monkeypatch.setattr(moment_service, "log_error", lambda exc, **_: errors.append(exc))
     user_id, journal_id, token = _user(engine, "e@example.com")
     key = f"health:{uuid.uuid4()}"
     workers = 4
@@ -158,6 +162,7 @@ def test_concurrent_requests_with_one_key_create_one_moment(client, engine):
     assert [r.status_code for r in responses] == [200] * workers
     assert len({r.json()["id"] for r in responses}) == 1
     assert _counts(engine, user_id) == (1, 1)
+    assert errors == []  # losing the race is expected, not an error
 
 
 def test_a_failed_create_does_not_use_up_the_key(client, engine):
@@ -216,6 +221,9 @@ def test_instance_config_lists_version_and_capabilities(client, engine):
             "https://journal.example.com:8443",
         ),
         (True, "http://[fd00::1]:8000/cb", "http://[fd00::1]:8000"),
+        (True, "https://journal.example.com:abc/cb", None),
+        (True, "https://journal.example.com:99999/cb", None),
+        (True, "http://[bad/cb", None),
     ],
 )
 def test_oidc_origin(client, engine, monkeypatch, enabled, redirect_uri, expected):

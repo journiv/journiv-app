@@ -417,9 +417,10 @@ class MomentService:
                 ),
                 False,
             )
-        except IntegrityError:
+        except IntegrityError as exc:
             existing = self.find_by_idempotency_key(user_id, idempotency_key)
             if existing is None:
+                log_error(exc)
                 raise
             log_info(f"Idempotent moment create replayed for user {user_id}")
             return existing, True
@@ -485,6 +486,14 @@ class MomentService:
             self.session.refresh(moment)
             if created_entry:
                 self.session.refresh(created_entry)
+        except IntegrityError as exc:
+            self.session.rollback()
+            # With a key, this is usually a concurrent retry that won the
+            # race: create_moment_idempotent returns its Moment and logs only
+            # if there is none.
+            if idempotency_key is None:
+                log_error(exc)
+            raise
         except SQLAlchemyError as exc:
             self.session.rollback()
             log_error(exc)

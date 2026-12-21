@@ -27,14 +27,18 @@ CAPABILITIES: Final[tuple[str, ...]] = (
 def _oidc_origin() -> Optional[str]:
     if not settings.oidc_enabled or not settings.oidc_redirect_uri:
         return None
-    parts = urlsplit(settings.oidc_redirect_uri)
-    host = parts.hostname
+    # A malformed URI must not break this public endpoint.
+    try:
+        parts = urlsplit(settings.oidc_redirect_uri)
+        host = parts.hostname
+        port = f":{parts.port}" if parts.port else ""
+    except ValueError:
+        return None
     if parts.scheme not in ("http", "https") or not host:
         return None
     # Never echo any user:password@ from the configured URI.
     if ":" in host:
         host = f"[{host}]"
-    port = f":{parts.port}" if parts.port else ""
     return f"{parts.scheme}://{host}{port}"
 
 
