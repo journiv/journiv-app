@@ -17,6 +17,7 @@ from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.core.exceptions import (
+    AccountInactiveError,
     InvalidCredentialsError,
     UnauthorizedError,
     UserAlreadyExistsError,
@@ -576,7 +577,7 @@ class UserService:
 
             if not user.is_active:
                 log_warning(f"OIDC login rejected for inactive user: {user.email}")
-                raise UnauthorizedError("User account is inactive")
+                raise AccountInactiveError("User account is inactive")
 
             log_info(f"OIDC login for existing user: {user.email}")
             return user
@@ -597,7 +598,7 @@ class UserService:
             user = self.get_user_by_email(email)
             if user and not user.is_active:
                 log_warning(f"OIDC login rejected for inactive user: {email}")
-                raise UnauthorizedError("User account is inactive")
+                raise AccountInactiveError("User account is inactive")
 
         if not user:
             # Create new user

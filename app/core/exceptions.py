@@ -82,6 +82,11 @@ class UnauthorizedError(JournivAppException):
     pass
 
 
+class AccountInactiveError(UnauthorizedError):
+    """Raised when a deactivated account tries to sign in."""
+    pass
+
+
 class UserSettingsNotFoundError(JournivAppException):
     """Raised when user settings are not found."""
     pass

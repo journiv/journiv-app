@@ -17,10 +17,12 @@ from app.core.auth_cookies import AUTH_CLIENT_HEADER, REFRESH_COOKIE_NAME
 from app.core.cache import InMemoryCache
 from app.core.config import settings
 from app.core.database import get_session
+from app.core.exceptions import AccountInactiveError, UnauthorizedError
 from app.core.oidc import oauth
 from app.core.security import verify_token
 from app.main import app
 from app.models.user import User
+from app.services.user_service import UserService
 
 NONCE = "provider-nonce"
 
@@ -232,6 +234,8 @@ def test_mobile_callback_returns_a_ticket_without_tokens(cache, provider):
         ("nonce", "invalid_nonce"),
         ("unverified", "email_not_verified"),
         ("inactive", "account_inactive"),
+        ("inactive_returned", "account_inactive"),
+        ("not_registered", "provisioning_denied"),
         ("provisioning", "provisioning_denied"),
     ],
 )
@@ -241,7 +245,12 @@ def test_mobile_callback_failures_return_to_the_app(cache, provider, change, cod
     elif change == "unverified":
         provider.claims["email_verified"] = False
     elif change == "inactive":
+        # What UserService raises for a deactivated account
+        provider.fail_with = AccountInactiveError("User account is inactive")
+    elif change == "inactive_returned":
         provider.user.is_active = False
+    elif change == "not_registered":
+        provider.fail_with = UnauthorizedError("Your account is not registered.")
     else:
         provider.fail_with = ValueError("Sign up is disabled")
     client = TestClient(app, base_url="https://journiv.example")
@@ -428,3 +437,34 @@ def test_exchange_uses_the_current_token_version(cache, db):
     response = _exchange("web", "legacy")
 
     assert verify_token(response.json()["refresh_token"], "refresh")["tv"] == 3
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_user_service_reports_an_inactive_account_as_such(db, linked):
+    """The callback maps this error to error=account_inactive."""
+    with Session(db.engine) as session:
+        service = UserService(session)
+        if linked:
+            service.get_or_create_user_from_oidc(
+                issuer="https://idp.example",
+                subject="sub-1",
+                email="person@example.com",
+                name="Person",
+                picture=None,
+                auto_provision=True,
+            )
+        user = session.get(User, db.user_id)
+        assert user is not None
+        user.is_active = False
+        session.add(user)
+        session.commit()
+
+        with pytest.raises(AccountInactiveError):
+            service.get_or_create_user_from_oidc(
+                issuer="https://idp.example",
+                subject="sub-1",
+                email="person@example.com",
+                name="Person",
+                picture=None,
+                auto_provision=True,
+            )

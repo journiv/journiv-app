@@ -34,6 +34,7 @@ from app.core.auth_cookies import (
 from app.core.auth_tokens import issue_refresh_token
 from app.core.config import settings
 from app.core.database import get_session
+from app.core.exceptions import AccountInactiveError
 from app.core.logging_config import log_error, log_info, log_user_action, log_warning
 from app.core.oidc import build_pkce, oauth
 from app.core.security import create_access_token
@@ -444,6 +445,8 @@ async def _complete_callback(
             picture=picture,
             auto_provision=is_first or settings.oidc_auto_provision,
         )
+    except AccountInactiveError:
+        raise _OidcFailure(403, "User account is inactive", "account_inactive") from None
     except Exception as exc:
         log_error(f"Failed to provision user from OIDC: {exc}")
         raise _OidcFailure(403, str(exc), "provisioning_denied") from None

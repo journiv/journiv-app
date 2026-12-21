@@ -116,3 +116,13 @@ def test_session_cookie_follows_the_public_scheme():
 
     session = next(m for m in app.user_middleware if m.cls is SessionMiddleware)
     assert session.kwargs["https_only"] == (settings.domain_scheme == "https")
+
+
+@pytest.mark.parametrize("headers", [{}, {"Origin": "https://elsewhere.example"}])
+def test_responses_vary_on_origin_without_cors_origins(headers):
+    """Without ENABLE_CORS a response can still differ by Origin (the app's
+    origins get CORS headers), so caches must key on it."""
+    response = _app(None).get("/api/v1/thing", headers=headers)
+
+    assert "origin" in response.headers.get("vary", "").lower()
+    assert "access-control-allow-origin" not in response.headers

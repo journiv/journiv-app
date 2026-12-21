@@ -17,8 +17,8 @@ from typing import Any, Final, Sequence, cast
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.datastructures import Headers
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # Browser media elements use byte-range requests to load video metadata and
 # seek without downloading the entire file. Keep these headers explicit so
@@ -111,7 +111,16 @@ class OriginDispatchCORSMiddleware:
         elif self.admin is not None:
             await self.admin(scope, receive, send)
         else:
-            await self.app(scope, receive, send)
+            # The response depends on Origin (the app's origins get CORS
+            # headers), so say so on every response, as CORSMiddleware does.
+            # Otherwise a caching proxy can hand the app a copy without them.
+            async def send_with_vary(message: Message) -> None:
+                if message["type"] == "http.response.start":
+                    headers = MutableHeaders(scope=message)
+                    headers["Vary"] = ", ".join([*headers.getlist("Vary"), "Origin"])
+                await send(message)
+
+            await self.app(scope, receive, send_with_vary)
 
 
 def add_cors_middleware(app: FastAPI, origins: Sequence[str] | None) -> None:
