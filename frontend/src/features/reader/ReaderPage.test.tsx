@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +20,7 @@ import {
 } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { Toaster } from "../../components/ui/toast";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -34,6 +35,7 @@ vi.mock("../../api/client/api", () => ({
     momentMedia: vi.fn(),
     mediaLibrary: vi.fn(),
     entry: vi.fn(),
+    setEntryFavorite: vi.fn(),
     deleteEntry: vi.fn(),
     downloadEntryPdf: vi.fn(),
     mediaFormats: vi.fn(),
@@ -131,6 +133,10 @@ beforeEach(() => {
   vi.mocked(api.momentMedia).mockResolvedValue([]);
   vi.mocked(api.mediaLibrary).mockResolvedValue({ items: [] });
   vi.mocked(api.entry).mockResolvedValue(entryRecord);
+  vi.mocked(api.setEntryFavorite).mockResolvedValue({
+    ...entryRecord,
+    is_favorite: true,
+  });
   vi.mocked(api.deleteEntry).mockResolvedValue(undefined);
   vi.mocked(api.mediaFormats).mockResolvedValue({});
 });
@@ -161,7 +167,9 @@ async function renderReader(seedCache = false) {
   render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
       </QueryClientProvider>
     </StrictMode>,
   );
@@ -270,5 +278,104 @@ describe("ReaderPage entry deletion", () => {
     await waitFor(() => {
       expect(api.deleteEntry).toHaveBeenCalledWith(entryRecord.id);
     });
+  });
+});
+
+describe("ReaderPage entry favorite toggle", () => {
+  it("sets favorite status idempotently when online", async () => {
+    const person = userEvent.setup();
+    await renderReader();
+
+    const starButton = await screen.findByRole("button", {
+      name: "Add to favorites",
+    });
+    expect(starButton.getAttribute("aria-pressed")).toBe("false");
+
+    await person.click(starButton);
+
+    await waitFor(() => {
+      expect(api.setEntryFavorite).toHaveBeenCalledWith(entryRecord.id, true);
+    });
+    expect(
+      await screen.findByRole("button", { name: "Remove from favorites" }),
+    ).toBeTruthy();
+  });
+
+  it("cancels an older in-flight entry GET so it cannot overwrite the updated favorite state", async () => {
+    const person = userEvent.setup();
+    let resolveEntry!: (value: EntryResponse) => void;
+    vi.mocked(api.entry).mockImplementation(
+      () =>
+        new Promise<EntryResponse>((resolve) => {
+          resolveEntry = resolve;
+        }),
+    );
+
+    await renderReader();
+
+    const starButton = await screen.findByRole("button", {
+      name: "Add to favorites",
+    });
+    await person.click(starButton);
+
+    expect(
+      await screen.findByRole("button", { name: "Remove from favorites" }),
+    ).toBeTruthy();
+
+    resolveEntry({ ...entryRecord, is_favorite: false });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(
+      screen.getByRole("button", { name: "Remove from favorites" }),
+    ).toBeTruthy();
+  });
+
+  it("retries the same requested favorite value after a failure", async () => {
+    const person = userEvent.setup();
+    vi.mocked(api.setEntryFavorite)
+      .mockRejectedValueOnce(new Error("network lost"))
+      .mockResolvedValueOnce({ ...entryRecord, is_favorite: true });
+
+    await renderReader();
+
+    await person.click(
+      await screen.findByRole("button", { name: "Add to favorites" }),
+    );
+
+    const toast = await screen.findByRole("alertdialog", { hidden: true });
+    await person.click(
+      within(toast).getByRole("button", { name: "Retry", hidden: true }),
+    );
+
+    await waitFor(() => {
+      expect(api.setEntryFavorite).toHaveBeenCalledTimes(2);
+    });
+    expect(api.setEntryFavorite).toHaveBeenNthCalledWith(
+      1,
+      entryRecord.id,
+      true,
+    );
+    expect(api.setEntryFavorite).toHaveBeenNthCalledWith(
+      2,
+      entryRecord.id,
+      true,
+    );
+    expect(
+      await screen.findByRole("button", { name: "Remove from favorites" }),
+    ).toBeTruthy();
+  });
+
+  it("disables the favorite toggle in offline-restricted mode", async () => {
+    resetSessionForTests();
+    resetBootModeForTests();
+    initBootMode("offline");
+
+    await renderReader(true);
+
+    const starButton = await screen.findByRole("button", {
+      name: "Favorites need a connection",
+    });
+    expect((starButton as HTMLButtonElement).disabled).toBe(true);
+    expect(api.setEntryFavorite).not.toHaveBeenCalled();
   });
 });

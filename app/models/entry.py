@@ -71,6 +71,11 @@ class Entry(BaseModel, table=True):
         sa_column=Column(Boolean, server_default="false", nullable=False, index=True),
         description="Draft entries are not yet finalized"
     )
+    is_favorite: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, server_default="false", nullable=False, index=True),
+        description="Whether this entry is marked as a favorite"
+    )
 
     # Publishing fields (Plus feature)
     public_id: Optional[str] = Field(

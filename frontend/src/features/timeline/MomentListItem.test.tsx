@@ -130,4 +130,32 @@ describe("MomentListItem attachment tile", () => {
       "+1",
     );
   });
+
+  it("shows a favorite star indicator only when the entry is favorited", () => {
+    const unfavorited = draw({
+      ...moment([]),
+      entry: {
+        id: "e1",
+        journal_id: "j1",
+        moment_id: "m1",
+        is_favorite: false,
+        created_at: "2026-08-17T18:04:00Z",
+        updated_at: "2026-08-17T18:04:00Z",
+      },
+    } as unknown as MomentResponse);
+    expect(unfavorited.querySelector(".jv-moment__favorite")).toBeNull();
+
+    const favorited = draw({
+      ...moment([]),
+      entry: {
+        id: "e1",
+        journal_id: "j1",
+        moment_id: "m1",
+        is_favorite: true,
+        created_at: "2026-08-17T18:04:00Z",
+        updated_at: "2026-08-17T18:04:00Z",
+      },
+    } as unknown as MomentResponse);
+    expect(favorited.querySelector(".jv-moment__favorite")).not.toBeNull();
+  });
 });

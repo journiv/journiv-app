@@ -12,6 +12,8 @@ export type MomentFilters = {
   /** ISO `YYYY-MM-DD`. Used by the calendar's selected-day panel. */
   start_date?: string;
   end_date?: string;
+  /** Only moments whose entry is starred as a favorite. */
+  favorites_only?: boolean;
 };
 
 /** The journal / entity scope of a moment view. `GET /moments`,
@@ -39,6 +41,7 @@ export function normalizeMomentFilters(filters: MomentFilters) {
     ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
     ...(filters.start_date ? { start_date: filters.start_date } : {}),
     ...(filters.end_date ? { end_date: filters.end_date } : {}),
+    ...(filters.favorites_only ? { favorites_only: true } : {}),
   };
 }
 

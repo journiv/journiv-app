@@ -62,6 +62,9 @@ describe("AppSidebar collapsed rail", () => {
     expect(
       screen.getByRole("link", { name: "Map" }).getAttribute("title"),
     ).toBe("Map");
+    expect(
+      screen.getByRole("link", { name: "Favorites" }).getAttribute("title"),
+    ).toBe("Favorites");
   });
 
   it("translates the rail tooltips", async () => {
@@ -73,5 +76,8 @@ describe("AppSidebar collapsed rail", () => {
     expect(
       screen.getByRole("link", { name: "Karte" }).getAttribute("title"),
     ).toBe("Karte");
+    expect(
+      screen.getByRole("link", { name: "Favoriten" }).getAttribute("title"),
+    ).toBe("Favoriten");
   });
 });

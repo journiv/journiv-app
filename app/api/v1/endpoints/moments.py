@@ -790,6 +790,7 @@ async def get_moments(
     search: Annotated[str | None, Query()] = None,
     include_drafts: Annotated[bool, Query()] = False,
     include_empty: Annotated[bool, Query()] = False,
+    favorites_only: Annotated[bool, Query()] = False,
 ):
     if (cursor_logged_at_utc is None) ^ (cursor_id is None):
         raise HTTPException(
@@ -816,6 +817,7 @@ async def get_moments(
         search=search,
         include_drafts=include_drafts,
         include_empty=include_empty,
+        favorites_only=favorites_only,
     )
 
     media_map: dict[uuid.UUID, List[MomentMediaThumbnail]] = {}

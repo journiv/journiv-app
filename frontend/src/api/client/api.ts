@@ -124,6 +124,7 @@ import {
   updateActivityGroupApiV1ActivityGroupsGroupIdPut,
   updateCurrentUserApiV1UsersMePut,
   updateCurrentUserSettingsApiV1UsersMeSettingsPut,
+  updateEntryApiV1EntriesEntryIdPut,
   updateGoalApiV1GoalsGoalIdPut,
   updateGoalCategoryApiV1GoalCategoriesCategoryIdPut,
   updateJournalApiV1JournalsJournalIdPut,
@@ -1116,6 +1117,15 @@ export const api = {
     ),
   entry: (entry_id: string) =>
     data(getEntryApiV1EntriesEntryIdGet({ ...options(), path: { entry_id } })),
+  /** Sets favourite on/off for an individual entry idempotently; returns the updated entry. */
+  setEntryFavorite: (entry_id: string, is_favorite: boolean) =>
+    data(
+      updateEntryApiV1EntriesEntryIdPut({
+        ...options(),
+        path: { entry_id },
+        body: { is_favorite },
+      }),
+    ),
   /**
    * Creates the server-side draft that owns uploaded media before an Entry is
    * finalised. Draft Entries are excluded from the Timeline by

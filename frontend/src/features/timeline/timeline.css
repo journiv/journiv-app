@@ -131,7 +131,8 @@
   min-width: 0;
 }
 
-.jv-moment__pin {
+.jv-moment__pin,
+.jv-moment__favorite {
   color: var(--muted-foreground);
 }
 
