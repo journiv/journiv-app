@@ -298,7 +298,7 @@ describe("Library · Activities", () => {
     await view();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Running actions" }),
+      screen.getByRole("button", { name: "Actions for Running" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Move down" }),
@@ -368,7 +368,7 @@ describe("Library · Activities", () => {
     const row = screen.getByText("Running").closest("li");
     expect(row?.getAttribute("draggable")).toBe("false");
     await userEvent.click(
-      screen.getByRole("button", { name: "Running actions" }),
+      screen.getByRole("button", { name: "Actions for Running" }),
     );
     const moveDown = await screen.findByRole("menuitem", { name: "Move down" });
     expect(moveDown.getAttribute("aria-disabled")).toBe("true");

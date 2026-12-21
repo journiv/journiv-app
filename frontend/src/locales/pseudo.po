@@ -882,12 +882,12 @@ msgstr ""
 msgid "Activity groups"
 msgstr ""
 
-#: src/features/library/ActivitiesPage.tsx
-msgid "Activity name"
-msgstr ""
-
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Activity groups didn't load"
+msgstr ""
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "Activity name"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
@@ -3113,6 +3113,10 @@ msgstr ""
 msgid "Group name"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr ""
+
 #: src/features/library/MoodsPage.tsx
 #: src/features/library/PeoplePage.tsx
 msgid "Groups"
@@ -5174,6 +5178,10 @@ msgstr ""
 
 #: src/features/insights/moodCategories.ts
 msgid "Other"
+msgstr ""
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -7753,6 +7761,7 @@ msgstr ""
 msgid "When a Moment is deleted in Journiv"
 msgstr ""
 
+#: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/MoodsPage.tsx
