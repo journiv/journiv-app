@@ -152,11 +152,10 @@ function dateTime(value: string | null | undefined): string {
 }
 
 function calendarDate(value: string): string {
-  const parts = value.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return value;
   }
-  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const date = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: "medium",

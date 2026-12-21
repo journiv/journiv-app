@@ -1,7 +1,7 @@
 """Add optional date-range filters to export_jobs.
 
 Revision ID: b2c3d4e5f6a7
-Revises: a1b2c3d4e5f7
+Revises: b2c3d4e5f6a8
 Create Date: 2026-12-21
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "b2c3d4e5f6a7"
-down_revision = "a1b2c3d4e5f7"
+down_revision = "b2c3d4e5f6a8"
 branch_labels = None
 depends_on = None
 

@@ -352,6 +352,35 @@ describe("Settings · Export", () => {
     ).toBeTruthy();
   });
 
+  it("preserves years below 100 when formatting date range bounds", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listExports).mockResolvedValue(
+      page([
+        job({
+          id: "e-pdf-year-1",
+          status: "completed",
+          export_format: "pdf",
+          start_date: "0001-01-01",
+          end_date: "0099-12-31",
+          result_data: { journal_count: 1, entry_count: 1, pdf_count: 1 },
+        }),
+      ]),
+    );
+
+    renderPage(<ExportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "View export details" }),
+    );
+
+    const details = await screen.findByRole("dialog", {
+      name: "Export details",
+    });
+    expect(within(details).queryByText(/1901/)).toBeNull();
+    expect(within(details).queryByText(/1999/)).toBeNull();
+    expect(within(details).getByText(/Jan 1, 1\b.*Dec 31, 99\b/)).toBeTruthy();
+  });
+
   it("names what a partial PDF export skipped and offers the file it did make", async () => {
     const user = userEvent.setup();
     vi.mocked(api.createExport).mockResolvedValue(job({ status: "pending" }));
