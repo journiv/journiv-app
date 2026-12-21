@@ -59,7 +59,9 @@ confirmation.
 - Profile uses current-user and user-settings queries for display name and
   timezone; email and avatar remain read-only until API support exists.
 - Security is capability-aware: local accounts can change password, OIDC users
-  see provider guidance. Every account type can permanently delete itself via
+  see provider guidance. A password change uses `POST /auth/change-password`:
+  it signs out every other device and adopts the new access token and refresh
+  cookie it returns, so this browser stays signed in. Every account type can permanently delete itself via
   `DELETE /users/me`; deletion requires the exact typed `DELETE` confirmation,
   clears the local session only after a success response, then returns to login.
   An uncertain request stays open with an honest retry/sign-in message because

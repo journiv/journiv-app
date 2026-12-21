@@ -8,9 +8,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional, cast
 
+from sqlalchemy import update
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
@@ -282,6 +284,54 @@ class UserService:
 
         return user
 
+    def bump_token_version(self, user: User) -> int:
+        """Raise the user's token version so every refresh token stops working.
+
+        One UPDATE that increments in the database and returns the new value,
+        so two concurrent bumps never read the same old value. The caller
+        commits. Use the returned value, not ``user.token_version`` read later,
+        when minting a token for this request: another bump may commit first.
+        """
+        new_version = self.session.execute(
+            update(User)
+            .where(col(User.id) == user.id)
+            .values(token_version=col(User.token_version) + 1)
+            .returning(col(User.token_version))
+            .execution_options(synchronize_session=False)
+        ).scalar_one()
+        set_committed_value(user, "token_version", new_version)
+        return new_version
+
+    def set_password(self, user: User, new_password: str) -> int:
+        """Set a new password and revoke every refresh token the user holds.
+
+        The only place a password is changed: self-service, admin and the CLI
+        all call it. Returns the new token version. The caller commits.
+        """
+        user.password = get_password_hash(new_password)
+        self.session.add(user)
+        return self.bump_token_version(user)
+
+    def change_own_password(
+        self, user: User, current_password: str, new_password: str
+    ) -> int:
+        """Check the current password, then set the new one. The caller commits.
+
+        Raises ValueError for OIDC users and InvalidCredentialsError when the
+        current password is wrong. Returns the new token version.
+        """
+        if self.is_oidc_user(str(user.id)):
+            log_warning(f"Password change rejected for OIDC user: {user.email}")
+            raise ValueError(
+                "Password cannot be changed for OIDC users. Please change your password through your OIDC provider."
+            )
+        if not verify_password(current_password, user.password):
+            log_warning(
+                f"Password change failed for {user.email}: current password mismatch"
+            )
+            raise InvalidCredentialsError("Current password is incorrect")
+        return self.set_password(user, new_password)
+
     def update_user(self, user_id: str, user_data: UserUpdate) -> User:
         """Update user information."""
         user = self.get_user_by_id(user_id)
@@ -293,22 +343,11 @@ class UserService:
             user_data.current_password is not None
             and user_data.new_password is not None
         ):
-            # Check if user is OIDC user - OIDC users cannot change password
-            if self.is_oidc_user(user_id):
-                log_warning(f"Password change rejected for OIDC user: {user.email}")
-                raise ValueError(
-                    "Password cannot be changed for OIDC users. Please change your password through your OIDC provider."
-                )
-
-            # Verify current password
-            if not verify_password(user_data.current_password, user.password):
-                log_warning(
-                    f"Password change failed for {user.email}: current password mismatch"
-                )
-                raise InvalidCredentialsError("Current password is incorrect")
-
-            # Update password
-            user.password = get_password_hash(user_data.new_password)
+            # Also revokes every refresh token, this device's included: the
+            # React app uses POST /auth/change-password to stay signed in.
+            self.change_own_password(
+                user, user_data.current_password, user_data.new_password
+            )
 
         # Update other fields
         if user_data.name is not None:
@@ -756,7 +795,7 @@ class UserService:
 
         # Handle password separately
         if "password" in update_data and update_data["password"]:
-            user.password = get_password_hash(update_data["password"])
+            self.set_password(user, update_data["password"])
             del update_data["password"]
 
         # Handle role separately - ensure it's an enum instance, not a string

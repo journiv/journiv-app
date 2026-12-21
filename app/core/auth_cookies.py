@@ -16,7 +16,7 @@ from app.core.config import settings
 REFRESH_COOKIE_NAME = "journiv_refresh"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 AUTH_CLIENT_HEADER = "X-Journiv-Client"
-AuthClient = Literal["legacy", "pwa"]
+AuthClient = Literal["legacy", "pwa", "mobile"]
 
 
 def set_refresh_cookie(response: Response, refresh_token: str) -> None:
@@ -34,7 +34,12 @@ def set_refresh_cookie(response: Response, refresh_token: str) -> None:
 def deliver_refresh_token(
     response: Response, refresh_token: str, client: AuthClient
 ) -> Optional[str]:
-    """Deliver refresh credentials using the contract selected by the client."""
+    """Deliver refresh credentials using the contract selected by the client.
+
+    The PWA gets an HttpOnly cookie. Legacy clients and the mobile app get the
+    token in the response body; the mobile app keeps it in native secure
+    storage, never in the WebView.
+    """
     if client == "pwa":
         set_refresh_cookie(response, refresh_token)
         return None

@@ -3,7 +3,9 @@ Authentication schemas.
 """
 from typing import Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator, validator
+
+from app.schemas.user import validate_new_password_strength
 
 
 class Token(BaseModel):
@@ -32,6 +34,18 @@ class OidcTicketExchangeRequest(BaseModel):
     # Missing/blank/non-string -> 422 (request validation); a well-formed but
     # unknown or expired ticket -> 400, raised by the endpoint itself.
     ticket: str = Field(min_length=1)
+
+
+class PasswordChangeRequest(BaseModel):
+    """Change your own password and stay signed in on this device."""
+
+    current_password: str = Field(min_length=1)
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        return validate_new_password_strength(v)
 
 
 class TokenData(BaseModel):

@@ -18,7 +18,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt import PyJWTError
 from sqlmodel import Session
 
-from app.api.dependencies import get_current_user_optional
+from app.api.dependencies import get_current_user, get_current_user_optional
 from app.core.auth_cookies import (
     AUTH_CLIENT_HEADER,
     REFRESH_COOKIE_NAME,
@@ -27,19 +27,54 @@ from app.core.auth_cookies import (
     deliver_refresh_token,
     set_refresh_cookie,
 )
+from app.core.auth_tokens import (
+    CLIENT_CLAIM,
+    issue_refresh_token,
+    token_version_matches,
+)
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.exceptions import InvalidCredentialsError, UnauthorizedError
 from app.core.logging_config import log_error, log_user_action, log_warning
 from app.core.rate_limiting import auth_rate_limit
-from app.core.security import create_access_token, create_refresh_token, verify_token
+from app.core.security import create_access_token, verify_token
 from app.models.user import User
-from app.schemas.auth import LoginResponse, Token, TokenRefresh, UserLogin
+from app.schemas.auth import (
+    LoginResponse,
+    PasswordChangeRequest,
+    Token,
+    TokenRefresh,
+    UserLogin,
+)
 from app.schemas.user import UserCreate, UserResponse
 from app.services.user_service import UserService
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
+
+
+def _credentials_error(detail: str = "Could not validate credentials") -> HTTPException:
+    return HTTPException(
+        status_code=401,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _login_user_payload(user: User, user_service: UserService) -> dict:
+    """The `user` object returned by /login and /change-password."""
+    # Use the enum value (e.g., "user" or "admin") instead of str() which gives "UserRole.USER"
+    role_value = user.role.value if hasattr(user.role, "value") else user.role
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "name": user.name,
+        "role": role_value,
+        "is_active": user.is_active,
+        "time_zone": user_service.get_user_timezone(user.id),
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+        "updated_at": user.updated_at.isoformat() if user.updated_at else None,
+    }
 
 
 @router.post(
@@ -172,27 +207,11 @@ async def login(
 
         # Create tokens
         access_token = create_access_token(data={"sub": str(user.id)})
-        refresh_token = create_refresh_token(data={"sub": str(user.id)})
+        refresh_token = issue_refresh_token(user.id, user.token_version, client)
 
         response_refresh_token = deliver_refresh_token(response, refresh_token, client)
 
-        # Get timezone from settings
-        timezone = user_service.get_user_timezone(user.id)
-
-        # Convert user to dict for response
-        # Use the enum value (e.g., "user" or "admin") instead of str() which gives "UserRole.USER"
-        role_value = user.role.value if hasattr(user.role, "value") else user.role
-
-        user_dict = {
-            "id": str(user.id),
-            "email": user.email,
-            "name": user.name,
-            "role": role_value,  # Include role field
-            "is_active": user.is_active,
-            "time_zone": timezone,
-            "created_at": user.created_at.isoformat() if user.created_at else None,
-            "updated_at": user.updated_at.isoformat() if user.updated_at else None,
-        }
+        user_dict = _login_user_payload(user, user_service)
 
         log_user_action(
             user.email,
@@ -240,24 +259,25 @@ async def refresh_token(
     users must re-login periodically, improving security for self-hosted deployments.
 
     Accepts the refresh token either in the request body (the /legacy/
-    Flutter client) or via the journiv_refresh HttpOnly cookie (the React
-    PWA). The cookie is refreshed on success so its Max-Age slides; the
-    JWT's own exp claim is unchanged and still governs the 7-day window.
+    Flutter client and the mobile app) or via the journiv_refresh HttpOnly
+    cookie (the React PWA). Only a cookie-supplied token is written back to
+    the cookie, so its Max-Age slides; a body token never becomes a cookie.
+    The JWT's own exp claim is unchanged and still governs the session.
+
+    Rejected with 401: an inactive user, a token issued before the user's
+    last password change or "Sign out all devices" (`tv` claim), and a
+    mobile token presented as a cookie.
 
     The client should:
     1. Keep using the same refresh token
     2. Use the new access token for API requests
     3. Re-login when the refresh token expires
     """
-    supplied = (body.refresh_token if body else None) or request.cookies.get(
-        REFRESH_COOKIE_NAME
-    )
+    body_token = body.refresh_token if body else None
+    from_cookie = body_token is None
+    supplied = body_token or request.cookies.get(REFRESH_COOKIE_NAME)
     if not supplied:
-        raise HTTPException(
-            status_code=401,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _credentials_error()
     try:
         # Verify refresh token
         payload = verify_token(supplied, "refresh")
@@ -265,25 +285,26 @@ async def refresh_token(
 
         # Validate claim type
         if not isinstance(user_id, str) or not user_id:
-            raise HTTPException(
-                status_code=401,
-                detail="Could not validate credentials",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+            raise _credentials_error()
 
         # Get user
         user_service = UserService(session)
         user = user_service.get_user_by_id(user_id)
         if not user:
-            raise HTTPException(
-                status_code=401,
-                detail="Could not validate credentials",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+            raise _credentials_error()
+        if not user.is_active:
+            raise _credentials_error("User account is inactive")
+        if not token_version_matches(payload, user.token_version):
+            raise _credentials_error()
+        if from_cookie and payload.get(CLIENT_CLAIM) == "mobile":
+            # The app keeps its token in native storage; a mobile token in a
+            # browser cookie was planted or leaked.
+            raise _credentials_error()
 
         # Create new access token only (do not rotate refresh token)
         access_token = create_access_token(data={"sub": str(user.id)})
-        set_refresh_cookie(response, supplied)
+        if from_cookie:
+            set_refresh_cookie(response, supplied)
 
         log_user_action(user.email, "refreshed access token", request_id=None)
         return Token(
@@ -296,18 +317,110 @@ async def refresh_token(
         raise
     except PyJWTError as e:
         log_error(e, request_id=None)
-        raise HTTPException(
-            status_code=401,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
+        raise _credentials_error() from None
     except Exception as e:
         log_error(e, request_id=None)
+        raise _credentials_error() from None
+
+
+@router.post(
+    "/change-password",
+    response_model=LoginResponse,
+    response_model_exclude_none=True,
+    responses={
+        400: {"description": "Current password is incorrect, or the account uses OIDC"},
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+        429: {"description": "Too many requests"},
+        500: {"description": "Internal server error"},
+    },
+)
+@auth_rate_limit("login")
+async def change_password(
+    request: Request,
+    response: Response,
+    body: PasswordChangeRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    client: Annotated[AuthClient, Header(alias=AUTH_CLIENT_HEADER)] = "legacy",
+):
+    """
+    Change your own password and stay signed in on this device.
+
+    Every refresh token issued before the change stops working, so other
+    devices are signed out within one access-token lifetime. This request
+    gets new tokens, delivered like /login: the PWA as an HttpOnly cookie,
+    other clients in the response body.
+    """
+    user_service = UserService(session)
+    try:
+        token_version = user_service.change_own_password(
+            current_user, body.current_password, body.new_password
+        )
+        session.commit()
+    except (ValueError, InvalidCredentialsError) as e:
+        session.rollback()
+        log_user_action(
+            current_user.email, f"Password change failed: {e}", request_id=None
+        )
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    except Exception as e:
+        session.rollback()
+        log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(
-            status_code=401,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=500, detail="An error occurred while changing the password"
         ) from None
+
+    access_token = create_access_token(data={"sub": str(current_user.id)})
+    refresh_token = issue_refresh_token(current_user.id, token_version, client)
+    response_refresh_token = deliver_refresh_token(response, refresh_token, client)
+
+    log_user_action(current_user.email, "changed password", request_id=None)
+    return LoginResponse(
+        access_token=access_token,
+        refresh_token=response_refresh_token,
+        token_type="bearer",
+        user=_login_user_payload(current_user, user_service),
+    )
+
+
+@router.post(
+    "/revoke-all",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+        500: {"description": "Internal server error"},
+    },
+)
+async def revoke_all_sessions(
+    response: Response,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    """
+    Sign out all devices, this one included.
+
+    Every refresh token the user holds stops working at once. Access tokens
+    already issued stay valid until they expire (at most
+    ACCESS_TOKEN_EXPIRE_MINUTES), as with a password change.
+    """
+    try:
+        UserService(session).bump_token_version(current_user)
+        session.commit()
+    except Exception as e:
+        session.rollback()
+        log_error(e, request_id=None, user_email=current_user.email)
+        raise HTTPException(
+            status_code=500, detail="An error occurred while signing out devices"
+        ) from None
+
+    clear_refresh_cookie(response)
+    log_user_action(current_user.email, "signed out all devices", request_id=None)
+    return {
+        "message": "Signed out on all devices",
+        "detail": "Sign in again on each device you want to keep using",
+    }
 
 
 @router.post(
@@ -357,7 +470,7 @@ async def login_for_access_token(
 
         # Create tokens
         access_token = create_access_token(data={"sub": str(user.id)})
-        refresh_token = create_refresh_token(data={"sub": str(user.id)})
+        refresh_token = issue_refresh_token(user.id, user.token_version, client)
 
         response_refresh_token = deliver_refresh_token(response, refresh_token, client)
 

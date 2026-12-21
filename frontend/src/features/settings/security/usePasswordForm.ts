@@ -2,6 +2,10 @@ import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  sessionStore,
+  userIdFromAuthResponse,
+} from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
 
 /** Mirrors the backend rule (`UserUpdate.validate_new_password`): at least 8
@@ -19,8 +23,8 @@ const EMPTY = { current: "", next: "", confirm: "" };
 /**
  * Change-password state for accounts that authenticate with a password.
  * Nothing is persisted anywhere: the three fields live only in component state
- * and are cleared on success. The request is `PUT /users/me` with
- * `current_password` + `new_password`.
+ * and are cleared on success. The request is `POST /auth/change-password`,
+ * which signs out every other device and returns new tokens for this one.
  */
 export function usePasswordForm() {
   const [fields, setFields] = useState(EMPTY);
@@ -46,12 +50,12 @@ export function usePasswordForm() {
     fields.confirm.length > 0;
 
   const mutation = useMutation({
-    mutationFn: () =>
-      api.updateMe({
-        current_password: fields.current,
-        new_password: fields.next,
-      }),
-    onSuccess: () => {
+    mutationFn: () => api.changePassword(fields.current, fields.next),
+    onSuccess: (tokens) => {
+      sessionStore.adopt({
+        accessToken: tokens.access_token,
+        userId: userIdFromAuthResponse(tokens.user),
+      });
       setFields(EMPTY);
       setTouched(false);
       setSucceeded(true);

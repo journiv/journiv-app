@@ -17,11 +17,12 @@ from app.core.auth_cookies import (
     AuthClient,
     deliver_refresh_token,
 )
+from app.core.auth_tokens import issue_refresh_token
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_info, log_user_action, log_warning
 from app.core.oidc import build_pkce, oauth
-from app.core.security import create_access_token, create_refresh_token
+from app.core.security import create_access_token
 from app.models.external_identity import ExternalIdentity
 from app.schemas.auth import LoginResponse, OidcTicketExchangeRequest
 from app.services.user_service import UserService
@@ -324,7 +325,10 @@ async def oidc_callback(
 
     # Create Journiv access and refresh tokens
     access_token = create_access_token(data={"sub": str(user.id)})
-    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    # The client is not known until /exchange; minting moves there with the
+    # mobile OIDC flow. The token version is known now and must be included,
+    # or the token would stop working after the user's first password change.
+    refresh_token = issue_refresh_token(user.id, user.token_version, None)
 
     # Get user timezone
     timezone = user_service.get_user_timezone(user.id)

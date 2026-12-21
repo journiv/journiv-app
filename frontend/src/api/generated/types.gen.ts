@@ -4264,6 +4264,22 @@ export type OidcTicketExchangeRequest = {
 };
 
 /**
+ * PasswordChangeRequest
+ *
+ * Change your own password and stay signed in on this device.
+ */
+export type PasswordChangeRequest = {
+    /**
+     * Current Password
+     */
+    current_password: string;
+    /**
+     * New Password
+     */
+    new_password: string;
+};
+
+/**
  * PeakMonth
  *
  * Peak month information.
@@ -6277,7 +6293,7 @@ export type LoginApiV1AuthLoginPostData = {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;
@@ -6350,13 +6366,99 @@ export type RefreshTokenApiV1AuthRefreshPostResponses = {
 
 export type RefreshTokenApiV1AuthRefreshPostResponse = RefreshTokenApiV1AuthRefreshPostResponses[keyof RefreshTokenApiV1AuthRefreshPostResponses];
 
+export type ChangePasswordApiV1AuthChangePasswordPostData = {
+    body: PasswordChangeRequest;
+    headers?: {
+        /**
+         * X-Journiv-Client
+         */
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-password';
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostErrors = {
+    /**
+     * Current password is incorrect, or the account uses OIDC
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too many requests
+     */
+    429: unknown;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostError = ChangePasswordApiV1AuthChangePasswordPostErrors[keyof ChangePasswordApiV1AuthChangePasswordPostErrors];
+
+export type ChangePasswordApiV1AuthChangePasswordPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: LoginResponse;
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostResponse = ChangePasswordApiV1AuthChangePasswordPostResponses[keyof ChangePasswordApiV1AuthChangePasswordPostResponses];
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/revoke-all';
+};
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostError = RevokeAllSessionsApiV1AuthRevokeAllPostErrors[keyof RevokeAllSessionsApiV1AuthRevokeAllPostErrors];
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type LoginForAccessTokenApiV1AuthTokenPostData = {
     body: BodyLoginForAccessTokenApiV1AuthTokenPost;
     headers?: {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;
@@ -6456,7 +6558,7 @@ export type OidcExchangeApiV1AuthOidcExchangePostData = {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;

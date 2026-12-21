@@ -305,6 +305,7 @@ def test_oidc_callback_redacts_ticket_from_logs_and_consumes_state(monkeypatch):
         email="person@example.com",
         name="Test Person",
         is_active=True,
+        token_version=0,
         created_at=now,
         updated_at=now,
     )

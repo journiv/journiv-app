@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional, Union
 
 from pydantic import EmailStr, HttpUrl, field_validator
-from sqlalchemy import Column, ForeignKey, text
+from sqlalchemy import Column, ForeignKey, Integer, text
 from sqlalchemy import Enum as SQLAlchemyEnum
 from sqlmodel import CheckConstraint, Field, Index, Relationship, String
 
@@ -58,6 +58,17 @@ class User(BaseModel, table=True):
         )
     )
     is_active: bool = Field(default=True)
+    # Raised whenever every refresh token for this user must stop working: a
+    # password change (any of the three paths) or "Sign out all devices".
+    # Refresh tokens carry it as the "tv" claim; /auth/refresh rejects a token
+    # whose "tv" differs. Tokens issued before this column existed have no
+    # "tv" and count as 0.
+    token_version: int = Field(
+        default=0,
+        sa_column=Column(
+            Integer, nullable=False, server_default=text("0"), default=0
+        ),
+    )
     profile_picture_url: Optional[HttpUrl] = Field(
         default=None,
         sa_column=Column(String(512), nullable=True)
