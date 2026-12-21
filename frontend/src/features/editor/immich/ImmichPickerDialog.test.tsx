@@ -140,4 +140,55 @@ describe("ImmichPickerDialog", () => {
     expect(await screen.findByText("Immich needs reconnecting")).toBeTruthy();
     expect(api.immichAssets).not.toHaveBeenCalled();
   });
+
+  it("defaults to filtering by the entry date and lets the user switch to all photos", async () => {
+    setup({ date: "2026-08-10", dateTimezone: "America/New_York" });
+    await screen.findByRole("checkbox", { name: "a.jpg" });
+    expect(api.immichAssets).toHaveBeenCalledWith({
+      page: 1,
+      limit: 100,
+      taken_after: "2026-08-10T04:00:00.000Z",
+      taken_before: "2026-08-11T03:59:59.999Z",
+    });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "a.jpg" }));
+    expect(screen.getByRole("button", { name: "Add 1 item" })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "All photos" }));
+    expect(api.immichAssets).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 100,
+    });
+    // Selection clears when changing filter scope so stale IDs cannot submit.
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+  });
+
+  it("offers to browse all photos when the entry date has no Immich assets", async () => {
+    vi.mocked(api.immichAssets)
+      .mockResolvedValueOnce({
+        assets: [],
+        page: 1,
+        limit: 100,
+        total: 0,
+        has_more: false,
+      })
+      .mockResolvedValueOnce({
+        assets: [asset("all-1")],
+        page: 1,
+        limit: 100,
+        total: 1,
+        has_more: false,
+      });
+
+    setup({ date: "2026-08-10", dateTimezone: "UTC" });
+    expect(
+      await screen.findByText("No Immich photos from this day"),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Browse all photos" }),
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: "all-1.jpg" }),
+    ).toBeTruthy();
+  });
 });

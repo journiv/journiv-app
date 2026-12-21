@@ -15,6 +15,10 @@ import type {
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import {
+  clearPendingImmichAssets,
+  stashPendingImmichAssets,
+} from "./immich/pendingImmichAssets";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -31,6 +35,7 @@ vi.mock("../../api/client/api", () => ({
     instanceConfig: vi.fn(),
     integrationStatus: vi.fn(),
     immichAssets: vi.fn(),
+    importFromImmich: vi.fn(),
   },
 }));
 
@@ -120,6 +125,7 @@ function baseConfig(immich: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearPendingImmichAssets();
   sessionStorage.clear();
   sessionStore.adopt({ accessToken: "a", userId: "user-1" });
   vi.mocked(api.me).mockResolvedValue(user);
@@ -211,5 +217,78 @@ describe("EntryEditorPage · Immich media", () => {
     expect(clickSpy).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     clickSpy.mockRestore();
+  });
+
+  it("filters the Immich picker to the edited moment's logged date and timezone", async () => {
+    const trigger = await openEditor();
+    await userEvent.click(trigger);
+    await screen.findByRole("dialog");
+
+    await waitFor(() =>
+      expect(api.immichAssets).toHaveBeenCalledWith({
+        page: 1,
+        limit: 100,
+        taken_after: "2026-08-23T22:00:00.000Z",
+        taken_before: "2026-08-24T21:59:59.999Z",
+      }),
+    );
+  });
+
+  it("pre-dates a new entry from ?date= and attaches pending Immich assets", async () => {
+    const pickedAsset = {
+      id: "asset-cal-1",
+      type: "IMAGE" as const,
+      title: "hike.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/hike",
+      original_url: "/orig/hike",
+    };
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    vi.mocked(api.createMoment).mockResolvedValue({
+      ...moment,
+      id: "draft-moment-1",
+      logged_date_tz: "2026-08-12",
+      entry: undefined,
+    });
+    vi.mocked(api.createDraftEntry).mockResolvedValue({
+      ...entry,
+      id: "draft-entry-1",
+      moment_id: "draft-moment-1",
+      is_draft: true,
+    });
+    vi.mocked(api.importFromImmich).mockResolvedValue({
+      job_id: "job-1",
+      media: [],
+    } as never);
+
+    const history = createMemoryHistory({
+      initialEntries: ["/timeline/new?date=2026-08-12"],
+    });
+    const router = createAppRouter(history);
+    const queryClient = createAppQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    queryClient.setQueryData(queryKeys.me, user);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await router.load();
+
+    await waitFor(() =>
+      expect(api.createMoment).toHaveBeenCalledWith(
+        expect.objectContaining({
+          logged_at_utc: expect.stringMatching(/^2026-08-12T/),
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(api.importFromImmich).toHaveBeenCalledWith(
+        expect.objectContaining({
+          moment_id: "draft-moment-1",
+          asset_ids: ["asset-cal-1"],
+        }),
+      ),
+    );
   });
 });

@@ -167,6 +167,59 @@ export function shiftIsoDate(isoDate: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+/** True for a well-formed `YYYY-MM-DD` calendar date string. */
+export function isIsoDay(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+/**
+ * The UTC ISO-8601 window `[takenAfter, takenBefore]` covering one full
+ * calendar day (`YYYY-MM-DD`) in `timeZone`. DST-safe via
+ * `zonedWallTimeToUtcIso`.
+ */
+export function zonedDayRangeUtc(
+  isoDate: string,
+  timeZone: string,
+): { takenAfter: string; takenBefore: string } {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const takenAfter = zonedWallTimeToUtcIso(
+    { year, month, day, hour: 0, minute: 0 },
+    timeZone,
+  );
+  const nextDate = shiftIsoDate(isoDate, 1);
+  const [nextYear, nextMonth, nextDay] = nextDate.split("-").map(Number);
+  const nextStart = zonedWallTimeToUtcIso(
+    { year: nextYear, month: nextMonth, day: nextDay, hour: 0, minute: 0 },
+    timeZone,
+  );
+  const takenBefore = new Date(new Date(nextStart).getTime() - 1).toISOString();
+  return { takenAfter, takenBefore };
+}
+
+/**
+ * Default UTC instant for a new entry pre-dated to `isoDate` in `timeZone`.
+ * Today keeps the actual current instant; any other day uses local noon so
+ * DST transitions or timezone conversions never shift the entry onto an
+ * adjacent day.
+ */
+export function defaultUtcForDay(
+  isoDate: string,
+  timeZone: string,
+  now = new Date(),
+): string {
+  if (isoDate === todayInTimezone(timeZone, now)) return now.toISOString();
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return zonedWallTimeToUtcIso(
+    { year, month, day, hour: 12, minute: 0 },
+    timeZone,
+  );
+}
+
 /**
  * Heading for a day group.
  *

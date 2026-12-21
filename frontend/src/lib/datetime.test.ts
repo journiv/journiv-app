@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   dayGroupLabel,
+  defaultUtcForDay,
   formatDayMedium,
+  isIsoDay,
   wallTimePartsInZone,
+  zonedDayRangeUtc,
   zonedWallTimeToUtcIso,
   type WallTimeParts,
 } from "./datetime";
@@ -128,5 +131,42 @@ describe("dayGroupLabel", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("isIsoDay", () => {
+  it("accepts valid calendar days and rejects impossible ones", () => {
+    expect(isIsoDay("2026-08-10")).toBe(true);
+    expect(isIsoDay("2024-02-29")).toBe(true);
+    expect(isIsoDay("2026-02-30")).toBe(false);
+    expect(isIsoDay("2026-13-01")).toBe(false);
+    expect(isIsoDay("2026-8-1")).toBe(false);
+    expect(isIsoDay(undefined)).toBe(false);
+  });
+});
+
+describe("zonedDayRangeUtc", () => {
+  it("covers the full local calendar day in UTC", () => {
+    expect(zonedDayRangeUtc("2026-08-10", "America/New_York")).toEqual({
+      takenAfter: "2026-08-10T04:00:00.000Z",
+      takenBefore: "2026-08-11T03:59:59.999Z",
+    });
+  });
+
+  it("handles DST fall-back days as 25-hour UTC windows", () => {
+    expect(zonedDayRangeUtc("2026-11-01", "America/New_York")).toEqual({
+      takenAfter: "2026-11-01T04:00:00.000Z",
+      takenBefore: "2026-11-02T04:59:59.999Z",
+    });
+  });
+});
+
+describe("defaultUtcForDay", () => {
+  it("keeps the current instant for today and uses local noon otherwise", () => {
+    const now = new Date("2026-08-10T18:15:00.000Z");
+    expect(defaultUtcForDay("2026-08-10", "UTC", now)).toBe(now.toISOString());
+    expect(defaultUtcForDay("2026-08-05", "America/New_York", now)).toBe(
+      "2026-08-05T16:00:00.000Z",
+    );
   });
 });

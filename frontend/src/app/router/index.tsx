@@ -251,7 +251,13 @@ const readerSearch = (
  */
 const editorSearch = (
   search: Record<string, unknown>,
-): { q: string; draft?: string; prompt?: string; fromDrafts?: true } => ({
+): {
+  q: string;
+  date?: string;
+  draft?: string;
+  prompt?: string;
+  fromDrafts?: true;
+} => ({
   ...timelineSearch(search),
   draft:
     typeof search.draft === "string" && UUID.test(search.draft)

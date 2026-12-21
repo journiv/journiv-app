@@ -1,4 +1,5 @@
 
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -60,6 +61,71 @@ class TestImmichProvider:
                     # Verify API call included order: desc
                     call_kwargs = mock_client.post.call_args.kwargs
                     assert call_kwargs['json']['order'] == 'desc'
+
+    @pytest.mark.asyncio
+    async def test_list_assets_passes_date_range_and_bypasses_cache(self):
+        """Date-filtered queries pass UTC takenAfter/takenBefore and skip cache."""
+        mock_user = User(id="00000000-0000-0000-0000-000000000000")
+        mock_integration = Integration(
+            id="00000000-0000-0000-0000-000000000000",
+            user_id="00000000-0000-0000-0000-000000000000",
+            provider=IntegrationProvider.IMMICH,
+            is_active=True,
+            base_url="http://immich",
+            access_token_encrypted="enc",
+            external_user_id="immich-user-1",
+        )
+        taken_after = datetime(2026, 8, 10, 4, 0, 0, tzinfo=timezone.utc)
+        taken_before = datetime(2026, 8, 11, 3, 59, 59, tzinfo=timezone.utc)
+
+        with patch("app.integrations.immich._get_cache") as mock_cache_get, \
+             patch("app.integrations.immich._get_client") as mock_client_get, \
+             patch("app.integrations.immich.decrypt_token", return_value="key"):
+            mock_cache = MagicMock()
+            mock_cache.get.return_value = {"items": [{"id": "stale", "type": "IMAGE"}]}
+            mock_cache_get.return_value = mock_cache
+
+            mock_client = AsyncMock()
+            mock_response = MagicMock()
+            mock_response.json.return_value = {"assets": {"items": [], "total": 0}}
+            mock_response.raise_for_status = MagicMock()
+            mock_client.post.return_value = mock_response
+            mock_client_get.return_value = mock_client
+
+            await immich.list_assets(
+                session=MagicMock(),
+                user=mock_user,
+                integration=mock_integration,
+                page=1,
+                taken_after=taken_after,
+                taken_before=taken_before,
+            )
+
+        mock_cache.get.assert_not_called()
+        payload = mock_client.post.call_args.kwargs["json"]
+        assert payload["takenAfter"] == "2026-08-10T04:00:00Z"
+        assert payload["takenBefore"] == "2026-08-11T03:59:59Z"
+
+    @pytest.mark.asyncio
+    async def test_list_assets_rejects_inverted_date_range(self):
+        mock_user = User(id="00000000-0000-0000-0000-000000000000")
+        mock_integration = Integration(
+            id="00000000-0000-0000-0000-000000000000",
+            user_id="00000000-0000-0000-0000-000000000000",
+            provider=IntegrationProvider.IMMICH,
+            is_active=True,
+            base_url="http://immich",
+            access_token_encrypted="enc",
+            external_user_id="immich-user-1",
+        )
+        with pytest.raises(ValueError, match="taken_after must not be after taken_before"):
+            await immich.list_assets(
+                session=MagicMock(),
+                user=mock_user,
+                integration=mock_integration,
+                taken_after=datetime(2026, 8, 12, tzinfo=timezone.utc),
+                taken_before=datetime(2026, 8, 10, tzinfo=timezone.utc),
+            )
 
     @pytest.mark.asyncio
     async def test_ensure_album_exists_found_existing(self):

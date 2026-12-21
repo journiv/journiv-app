@@ -152,11 +152,36 @@ export const integrationStatusQuery = () =>
  * picker in a session reuses pages rather than refetching; `gcTime` keeps the
  * loaded pages and scroll position across a close/reopen.
  */
-export const immichAssetsInfiniteQuery = (pageSize = 100) =>
-  infiniteQueryOptions({
-    queryKey: [...queryKeys.immichAssets, pageSize] as const,
+export type ImmichAssetDateRange = {
+  taken_after?: string;
+  taken_before?: string;
+};
+
+export const immichAssetsInfiniteQuery = (
+  pageSize = 100,
+  range?: ImmichAssetDateRange,
+) => {
+  const takenAfter = range?.taken_after;
+  const takenBefore = range?.taken_before;
+  const hasRange = Boolean(takenAfter || takenBefore);
+  return infiniteQueryOptions({
+    queryKey: hasRange
+      ? ([
+          ...queryKeys.immichAssets,
+          pageSize,
+          {
+            ...(takenAfter ? { taken_after: takenAfter } : {}),
+            ...(takenBefore ? { taken_before: takenBefore } : {}),
+          },
+        ] as const)
+      : ([...queryKeys.immichAssets, pageSize] as const),
     queryFn: ({ pageParam }) =>
-      api.immichAssets({ page: pageParam, limit: pageSize }),
+      api.immichAssets({
+        page: pageParam,
+        limit: pageSize,
+        ...(takenAfter ? { taken_after: takenAfter } : {}),
+        ...(takenBefore ? { taken_before: takenBefore } : {}),
+      }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.has_more ? lastPage.page + 1 : undefined,
@@ -164,6 +189,7 @@ export const immichAssetsInfiniteQuery = (pageSize = 100) =>
     gcTime: 30 * 60_000,
     retry: false,
   });
+};
 /**
  * The connected Immich instance's detected people, page by page, for the
  * Library → People import dialog. Keyed by the trimmed `search` term so typing

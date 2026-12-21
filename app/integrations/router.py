@@ -282,12 +282,16 @@ async def list_assets(
     current_user: Annotated[User, Depends(get_current_user_detached)],
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    force_refresh: Annotated[bool, Query()] = False
+    force_refresh: Annotated[bool, Query()] = False,
+    taken_after: Annotated[Optional[datetime], Query()] = None,
+    taken_before: Annotated[Optional[datetime], Query()] = None,
 ) -> IntegrationAssetsListResponse:
     """
     List assets from a provider.
 
     Returns a paginated list of assets, using cached data when available.
+    Optional `taken_after` and `taken_before` UTC timestamps filter live by
+    capture time and bypass the unfiltered asset cache.
     """
     try:
         with get_session_context() as session:
@@ -297,7 +301,9 @@ async def list_assets(
                 provider=provider,
                 page=page,
                 limit=limit,
-                force_refresh=force_refresh
+                force_refresh=force_refresh,
+                taken_after=taken_after,
+                taken_before=taken_before,
             )
 
         # When total is unknown (-1), assume more if we got a full page

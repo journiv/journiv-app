@@ -899,10 +899,8 @@ export const api = {
       }),
     ),
   /**
-   * One page of the connected Immich library, newest first. Pagination is
-   * `page`/`limit` only — the backend exposes no search / type / date / album
-   * filter yet (tracked as gap G1 in frontend-immich-v2.md), so the picker
-   * scrolls rather than queries.
+   * One page of the connected Immich library, newest first. Supports optional
+   * UTC `taken_after` / `taken_before` bounds to filter live by capture date.
    */
   immichAssets: (
     query: NonNullable<

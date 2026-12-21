@@ -49,7 +49,12 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { browserTimeZone } from "../../lib/datetime";
+import {
+  browserTimeZone,
+  defaultUtcForDay,
+  isIsoDay,
+  todayInTimezone,
+} from "../../lib/datetime";
 import { defaultJournalId } from "../../lib/journalOrder";
 import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
@@ -81,6 +86,7 @@ import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
 import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
+import { consumePendingImmichAssets } from "./immich/pendingImmichAssets";
 import { useImmichAttachments } from "./immich/useImmichAttachments";
 import { acceptAttribute } from "./mediaUpload";
 import {
@@ -155,12 +161,14 @@ export function EntryEditorPage() {
     journalId?: string;
   };
   const {
+    date: dateParam,
     draft: draftParam,
     q = "",
     prompt: promptParam,
     seedNote: seedNoteParam,
     fromDrafts = false,
   } = useSearch({ strict: false }) as {
+    date?: string;
     draft?: string;
     q?: string;
     prompt?: string;
@@ -244,15 +252,34 @@ export function EntryEditorPage() {
       ? navigate({
           to: "/journals/$journalId/new",
           params: { journalId },
-          search: { q, draft: localDraftId, prompt: promptParam },
+          search: {
+            q,
+            date: dateParam,
+            draft: localDraftId,
+            prompt: promptParam,
+          },
           replace: true,
         })
       : navigate({
           to: "/timeline/new",
-          search: { q, draft: localDraftId, prompt: promptParam },
+          search: {
+            q,
+            date: dateParam,
+            draft: localDraftId,
+            prompt: promptParam,
+          },
           replace: true,
         }));
-  }, [draftParam, journalId, localDraftId, navigate, promptParam, q, router]);
+  }, [
+    dateParam,
+    draftParam,
+    journalId,
+    localDraftId,
+    navigate,
+    promptParam,
+    q,
+    router,
+  ]);
 
   /**
    * Once the editor is open it stays open.
@@ -437,6 +464,7 @@ export function EntryEditorPage() {
       recoveredLoggedTimezone={
         (!momentId && recovered?.draft.loggedTimezone) || undefined
       }
+      initialDate={!momentId && isIsoDay(dateParam) ? dateParam : undefined}
       // Content the reader chose to bring back is unsaved by definition.
       startsDirty={choice === "draft"}
       fromDrafts={fromDrafts || Boolean(entry.data?.is_draft)}
@@ -465,6 +493,7 @@ function EntryEditorForm({
   recoveredMediaIds,
   recoveredLoggedAtUtc,
   recoveredLoggedTimezone,
+  initialDate,
   startsDirty,
   fromDrafts,
   recoveredRecord,
@@ -490,6 +519,8 @@ function EntryEditorForm({
   /** A backdated logged date a recovered new-entry draft carried. */
   recoveredLoggedAtUtc?: string;
   recoveredLoggedTimezone?: string;
+  /** Initial calendar day (`YYYY-MM-DD`) when started from the Calendar pane. */
+  initialDate?: string;
   startsDirty: boolean;
   /** Opened from Drafts, so Cancel goes back there. */
   fromDrafts: boolean;
@@ -527,20 +558,29 @@ function EntryEditorForm({
   const sessionMediaRef = useRef<string[]>([...(recoveredMediaIds ?? [])]);
   const allowNavigationRef = useRef(false);
   // A new entry has no Moment yet. It defaults to now in the browser's zone,
-  // but the header date control can move it (backdating, correcting a time);
-  // a recovered draft brings its own chosen value back.
-  const [draftAt, setDraftAt] = useState(() => ({
-    utc: recoveredLoggedAtUtc ?? new Date().toISOString(),
-    timezone: recoveredLoggedTimezone ?? browserTimeZone(),
-  }));
+  // or to the calendar day passed via `?date=YYYY-MM-DD`; the header date
+  // control can move it later, and a recovered draft brings its own value back.
+  const [draftAt, setDraftAt] = useState(() => {
+    const zone = recoveredLoggedTimezone ?? browserTimeZone();
+    if (recoveredLoggedAtUtc) {
+      return { utc: recoveredLoggedAtUtc, timezone: zone };
+    }
+    if (initialDate) {
+      return { utc: defaultUtcForDay(initialDate, zone), timezone: zone };
+    }
+    return { utc: new Date().toISOString(), timezone: zone };
+  });
   /** True once the writer has picked a date, so an unchanged draft is not pinned. */
-  const dateChosen = useRef(Boolean(recoveredLoggedAtUtc));
+  const dateChosen = useRef(Boolean(recoveredLoggedAtUtc || initialDate));
   // What the header, weather lookup and draft creation read. An existing Moment
   // is its own source of truth and keeps its own timezone; a new entry uses the
   // picked (or default) value.
   const effectiveLoggedAtUtc = moment?.logged_at_utc ?? draftAt.utc;
   const effectiveTimezone =
     moment?.logged_timezone || (moment ? "UTC" : draftAt.timezone);
+  const entryDateTz =
+    moment?.logged_date_tz ??
+    todayInTimezone(effectiveTimezone, new Date(effectiveLoggedAtUtc));
   const draft = useEntryDraft({
     moment,
     loggedAtUtc: draftAt.utc,
@@ -797,6 +837,19 @@ function EntryEditorForm({
     },
     [immichMedia, momentForDisplay?.id, draftMomentId, queryClient],
   );
+
+  // Attach any Immich photos handed off from the Calendar day panel once the
+  // editor surface is mounted. Guarded by a ref so StrictMode cannot attach
+  // the same selection twice.
+  const pendingImmichAttachedRef = useRef(false);
+  useEffect(() => {
+    if (moment || pendingImmichAttachedRef.current) return;
+    if (!surfaceRef.current) return;
+    const handedOff = consumePendingImmichAssets(initialDate);
+    if (!handedOff.length) return;
+    pendingImmichAttachedRef.current = true;
+    void attachFromImmich(handedOff);
+  }, [attachFromImmich, initialDate, moment]);
 
   // Dictation records at the caret and attaches the audio to the Moment; it
   // never writes to the document (docs/features/editor.md, Voice notes). A NEW
@@ -1571,6 +1624,8 @@ function EntryEditorForm({
             onOpenChange={setImmichPickerOpen}
             connection={immichConnection}
             importMode={immichStatus.data?.import_mode ?? "link_only"}
+            date={entryDateTz}
+            dateTimezone={effectiveTimezone}
             onPickDevice={() => fileInputRef.current?.click()}
             onPickImmich={(assets) => void attachFromImmich(assets)}
           />
