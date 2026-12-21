@@ -13,6 +13,8 @@ import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.core.logging_config import _sanitize_data
+
 logger = logging.getLogger(__name__)
 
 # Module-level singleton — shared across all requests for the lifetime of
@@ -110,19 +112,19 @@ async def _forward(request: Request, url: str) -> Response:
         ]
         return proxied_response
     except httpx.TimeoutException:
-        logger.error("Plus sidecar timed out: %s", url)
+        logger.error("Plus sidecar timed out: %s", _sanitize_data(url))
         return JSONResponse(
             status_code=504,
             content={"detail": "Plus service timed out. Please try again."},
         )
     except httpx.ConnectError:
-        logger.error("Cannot reach Plus sidecar: %s", url)
+        logger.error("Cannot reach Plus sidecar: %s", _sanitize_data(url))
         return JSONResponse(
             status_code=503,
             content={"detail": "Plus service is unavailable. Please try again later."},
         )
     except httpx.RequestError as exc:
-        logger.error("Plus sidecar request failed %s: %s", url, exc)
+        logger.error("Plus sidecar request failed %s: %s", _sanitize_data(url), exc)
         return JSONResponse(
             status_code=502,
             content={"detail": "Plus service error. Please try again later."},

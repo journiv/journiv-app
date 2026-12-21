@@ -1,8 +1,15 @@
 """OIDC request and redirect contract coverage."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
+
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
+from app.api.v1.endpoints import oidc as oidc_endpoints
 from app.api.v1.endpoints.oidc import (
     LEGACY_FRONTEND,
     REACT_FRONTEND,
@@ -10,7 +17,10 @@ from app.api.v1.endpoints.oidc import (
     _request_frontend,
 )
 from app.core.auth_cookies import AUTH_CLIENT_HEADER, REFRESH_COOKIE_NAME
+from app.core.cache import InMemoryCache
 from app.core.config import settings
+from app.core.database import get_session
+from app.core.oidc import oauth
 from app.main import app
 
 
@@ -20,6 +30,9 @@ class _TicketCache:
 
     def get(self, key: str):
         return self.values.get(key)
+
+    def getdel(self, key: str):
+        return self.values.pop(key, None)
 
     def set(self, key: str, value: object, ex: int | None = None) -> None:  # noqa: ARG002
         self.values[key] = value
@@ -202,3 +215,165 @@ def test_oidc_exchange_rejects_invalid_body_with_422(monkeypatch):
     )
     assert malformed.status_code == 422
     assert malformed.json()["error"] == "validation_error"
+
+
+def test_oidc_exchange_single_use_under_concurrency(monkeypatch):
+    cache = InMemoryCache()
+    cache.set(
+        "ticket:concurrent-ticket",
+        {
+            "access_token": "access-token",
+            "refresh_token": "refresh-token-value",
+            "user": {"id": "user-id", "email": "person@example.com"},
+        },
+        ex=60,
+    )
+    monkeypatch.setattr(settings, "oidc_enabled", True)
+    app.state.cache = cache
+
+    workers = 8
+    barrier = threading.Barrier(workers)
+
+    def _attempt() -> int:
+        client = TestClient(app)
+        barrier.wait()
+        resp = client.post(
+            "/api/v1/auth/oidc/exchange", json={"ticket": "concurrent-ticket"}
+        )
+        return resp.status_code
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        statuses = list(pool.map(lambda _: _attempt(), range(workers)))
+
+    assert statuses.count(200) == 1
+    assert statuses.count(400) == workers - 1
+
+
+def test_oidc_exchange_invalid_ticket_logs_without_ticket_value(monkeypatch):
+    monkeypatch.setattr(settings, "oidc_enabled", True)
+    app.state.cache = InMemoryCache()
+    logged_errors: list[str] = []
+
+    def _capture_error(message: str, **_kwargs) -> None:
+        logged_errors.append(message)
+
+    monkeypatch.setattr(oidc_endpoints, "log_error", _capture_error)
+
+    secret_ticket = "sensitive-invalid-ticket-999"
+    response = TestClient(app).post(
+        "/api/v1/auth/oidc/exchange", json={"ticket": secret_ticket}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid or expired ticket"
+    assert logged_errors == ["Invalid or expired OIDC ticket"]
+    assert all(secret_ticket not in msg for msg in logged_errors)
+
+
+def test_oidc_callback_redacts_ticket_from_logs_and_consumes_state(monkeypatch):
+    cache = InMemoryCache()
+    state_value = "secret-oidc-state-123"
+    nonce_value = "secret-oidc-nonce-456"
+    cache.set(
+        f"oidc:{state_value}",
+        {"nonce": nonce_value, "verifier": "pkce-verifier", "frontend": REACT_FRONTEND},
+        ex=180,
+    )
+
+    fake_provider = SimpleNamespace(
+        server_metadata={"issuer": "https://idp.example"},
+    )
+
+    async def _authorize_access_token(_request, code_verifier: str):
+        assert code_verifier == "pkce-verifier"
+        return {
+            "id_token_claims": {
+                "iss": "https://idp.example",
+                "sub": "oidc-sub-1",
+                "email": "person@example.com",
+                "email_verified": True,
+                "name": "Test Person",
+                "nonce": nonce_value,
+            }
+        }
+
+    fake_provider.authorize_access_token = _authorize_access_token
+
+    now = datetime.now(timezone.utc)
+    fake_user = SimpleNamespace(
+        id="user-123",
+        email="person@example.com",
+        name="Test Person",
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
+
+    class _FakeUserService:
+        def __init__(self, _session) -> None:
+            pass
+
+        def is_first_user(self) -> bool:
+            return False
+
+        def get_or_create_user_from_oidc(self, **_kwargs):
+            return fake_user
+
+        def get_user_timezone(self, _user_id) -> str:
+            return "UTC"
+
+    logged_info: list[str] = []
+    logged_errors: list[str] = []
+    logged_actions: list[tuple[str, str]] = []
+
+    monkeypatch.setattr(oidc_endpoints, "log_info", lambda msg, **_kw: logged_info.append(msg))
+    monkeypatch.setattr(oidc_endpoints, "log_error", lambda msg, **_kw: logged_errors.append(msg))
+    monkeypatch.setattr(
+        oidc_endpoints,
+        "log_user_action",
+        lambda email, action, **_kw: logged_actions.append((email, action)),
+    )
+    monkeypatch.setattr(oidc_endpoints, "UserService", _FakeUserService)
+    monkeypatch.setattr(oauth, "journiv_oidc", fake_provider, raising=False)
+    monkeypatch.setattr(settings, "oidc_enabled", True)
+    monkeypatch.setattr(settings, "disable_signup", False)
+    monkeypatch.setattr(settings, "domain_name", "journiv.example")
+    monkeypatch.setattr(settings, "domain_scheme", "https")
+    app.state.cache = cache
+
+    def _override_session():
+        yield object()
+
+    app.dependency_overrides[get_session] = _override_session
+    try:
+        client = TestClient(app)
+        response = client.get(
+            f"/api/v1/auth/oidc/callback?state={state_value}&code=auth-code",
+            follow_redirects=False,
+        )
+        replay = client.get(
+            f"/api/v1/auth/oidc/callback?state={state_value}&code=auth-code",
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+    assert response.status_code == 307
+    location = response.headers["location"]
+    parsed = urlparse(location)
+    ticket = parse_qs(parsed.query)["ticket"][0]
+    assert parsed.path == "/oidc-finish"
+    assert ticket
+
+    # Login audit and info logs are preserved, without leaking ticket/state/nonce
+    assert logged_actions == [("person@example.com", "logged in via OIDC")]
+    assert any("https://journiv.example/oidc-finish" in msg for msg in logged_info)
+    for msg in logged_info + logged_errors:
+        assert ticket not in msg
+        assert state_value not in msg
+        assert nonce_value not in msg
+
+    # State was consumed atomically on first callback, so replay fails with 400
+    assert replay.status_code == 400
+    assert replay.json()["detail"] == "Invalid or expired state parameter"
+    assert logged_errors == ["Invalid or expired OIDC state"]

@@ -135,13 +135,7 @@ class ScopedCache:
                 raise
         elif isinstance(self._cache, InMemoryCache):
             try:
-                keys_to_delete = [
-                    key for key in self._cache._store.keys()
-                    if key.startswith(f"{self._namespace}:")
-                ]
-                for key in keys_to_delete:
-                    self._cache.delete(key)
-                deleted_count = len(keys_to_delete)
+                deleted_count = self._cache.delete_prefix(f"{self._namespace}:")
 
                 if deleted_count > 0:
                     self._logger.info(f"Cleared {deleted_count} cache keys for namespace: {self._namespace}")

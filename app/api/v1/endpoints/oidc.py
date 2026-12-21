@@ -140,7 +140,7 @@ async def oidc_login(request: Request):
 
     # Build redirect and authorize
     redirect_uri = settings.oidc_redirect_uri
-    log_info(f"Initiating OIDC login with state={state}, redirect_uri={redirect_uri}")
+    log_info(f"Initiating OIDC login, redirect_uri={redirect_uri}")
 
     return await oauth.journiv_oidc.authorize_redirect(
         request,
@@ -179,12 +179,15 @@ async def oidc_callback(
             status_code=404, detail="OIDC authentication is not enabled"
         )
 
-    # Verify state parameter
+    # Atomically consume state parameter (one-time use)
     state = request.query_params.get("state")
-    cached_data = request.app.state.cache.get(f"oidc:{state}") if state else None
+    cached_data = request.app.state.cache.getdel(f"oidc:{state}") if state else None
 
     if not state or not cached_data:
-        log_error(f"Invalid or expired OIDC state: {state}")
+        log_error(
+            "Invalid or expired OIDC state",
+            request_id=getattr(request.state, "request_id", None),
+        )
         raise HTTPException(
             status_code=400, detail="Invalid or expired state parameter"
         )
@@ -223,7 +226,8 @@ async def oidc_callback(
     # Verify nonce if present
     if claims.get("nonce") and claims["nonce"] != cached_data["nonce"]:
         log_error(
-            f"OIDC nonce mismatch: expected {cached_data['nonce']}, got {claims.get('nonce')}"
+            "OIDC nonce mismatch",
+            request_id=getattr(request.state, "request_id", None),
         )
         raise HTTPException(status_code=400, detail="Invalid nonce")
 
@@ -358,13 +362,15 @@ async def oidc_callback(
     # The validated state carries only one of two fixed UI targets. React is the
     # default; a flow initiated from /legacy/ returns to Flutter so its separate
     # browser session store can exchange the one-time ticket itself.
+    frontend = cached_data.get("frontend", REACT_FRONTEND)
+    finish_path = _frontend_url(request, frontend, "/oidc-finish")
     finish_url = _frontend_url(
         request,
-        cached_data.get("frontend", REACT_FRONTEND),
+        frontend,
         f"/oidc-finish?ticket={ticket}",
     )
 
-    log_info(f"OIDC login successful for {user.email}, redirecting to {finish_url}")
+    log_info(f"OIDC login successful for {user.email}, redirecting to {finish_path}")
 
     return RedirectResponse(url=finish_url)
 
@@ -400,15 +406,15 @@ async def oidc_exchange(
 
     ticket = body.ticket
 
-    # Retrieve ticket data from cache
-    ticket_data = request.app.state.cache.get(f"ticket:{ticket}")
+    # Atomically retrieve and delete ticket data from cache (one-time use)
+    ticket_data = request.app.state.cache.getdel(f"ticket:{ticket}")
 
     if not ticket_data:
-        log_error(f"Invalid or expired OIDC ticket: {ticket}")
+        log_error(
+            "Invalid or expired OIDC ticket",
+            request_id=getattr(request.state, "request_id", None),
+        )
         raise HTTPException(status_code=400, detail="Invalid or expired ticket")
-
-    # Delete ticket after first use (one-time use)
-    request.app.state.cache.delete(f"ticket:{ticket}")
 
     response_refresh_token = deliver_refresh_token(
         response, ticket_data["refresh_token"], client
