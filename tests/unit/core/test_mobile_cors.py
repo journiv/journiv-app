@@ -1,12 +1,16 @@
 """The mobile app's CORS policy, separate from CORS_ORIGINS."""
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import settings
-from app.core.cors import MOBILE_CORS_ORIGINS, add_cors_middleware
+from app.core.cors import (
+    MOBILE_CORS_ORIGINS,
+    OriginDispatchCORSMiddleware,
+    add_cors_middleware,
+)
 
 ADMIN_ORIGIN = "https://journal.example.com"
 APP_HEADERS = "authorization, content-type, x-journiv-features, x-journiv-app-version"
@@ -126,3 +130,37 @@ def test_responses_vary_on_origin_without_cors_origins(headers):
 
     assert "origin" in response.headers.get("vary", "").lower()
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_vary_origin_is_not_repeated():
+    app = FastAPI()
+    add_cors_middleware(app, None)
+
+    @app.get("/api/v1/varied")
+    def varied(response: Response) -> dict[str, str]:
+        response.headers["Vary"] = "Accept-Encoding, Origin"
+        return {"status": "ok"}
+
+    response = TestClient(app).get("/api/v1/varied")
+
+    values = [v.strip() for v in response.headers["vary"].split(",")]
+    assert values.count("Origin") == 1
+
+
+async def test_vary_origin_when_the_app_sends_no_headers_list():
+    async def bare_app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 204})
+        await send({"type": "http.response.body", "body": b""})
+
+    sent: list[dict] = []
+
+    async def receive():
+        return {"type": "http.request"}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = OriginDispatchCORSMiddleware(bare_app, admin_origins=None)
+    await middleware({"type": "http", "method": "GET", "headers": []}, receive, send)
+
+    assert (b"vary", b"Origin") in sent[0]["headers"]

@@ -116,8 +116,15 @@ class OriginDispatchCORSMiddleware:
             # Otherwise a caching proxy can hand the app a copy without them.
             async def send_with_vary(message: Message) -> None:
                 if message["type"] == "http.response.start":
+                    message.setdefault("headers", [])  # optional in ASGI
                     headers = MutableHeaders(scope=message)
-                    headers["Vary"] = ", ".join([*headers.getlist("Vary"), "Origin"])
+                    values = [
+                        value.strip().lower()
+                        for line in headers.getlist("Vary")
+                        for value in line.split(",")
+                    ]
+                    if "origin" not in values and "*" not in values:
+                        headers.append("Vary", "Origin")
                 await send(message)
 
             await self.app(scope, receive, send_with_vary)
