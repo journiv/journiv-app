@@ -174,6 +174,17 @@ describe("zonedDayRangeUtc", () => {
       takenBefore: "9999-12-30T23:59:59.999Z",
     });
   });
+
+  it("zero-pads years below 1000 when comparing calendar dates", () => {
+    expect(zonedDayRangeUtc("0999-08-10", "UTC")).toEqual({
+      takenAfter: "0999-08-10T00:00:00.000Z",
+      takenBefore: "0999-08-10T23:59:59.999Z",
+    });
+  });
+
+  it("returns null for skipped local calendar dates", () => {
+    expect(zonedDayRangeUtc("2011-12-30", "Pacific/Apia")).toBeNull();
+  });
 });
 
 describe("defaultUtcForDay", () => {

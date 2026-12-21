@@ -178,12 +178,16 @@ export function isIsoDay(value: string | undefined): value is string {
 }
 
 function calendarDayInZone(ms: number, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(ms));
+  }).formatToParts(new Date(ms));
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year.padStart(4, "0")}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
 /**
@@ -218,7 +222,16 @@ export function zonedDayRangeUtc(
   if (!isIsoDay(nextDate)) return null;
   const takenAfter = firstInstantOfZonedDay(isoDate, timeZone);
   const nextStart = firstInstantOfZonedDay(nextDate, timeZone);
-  const takenBefore = new Date(new Date(nextStart).getTime() - 1).toISOString();
+  const startMs = Date.parse(takenAfter);
+  const nextStartMs = Date.parse(nextStart);
+  if (
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(nextStartMs) ||
+    nextStartMs <= startMs
+  ) {
+    return null;
+  }
+  const takenBefore = new Date(nextStartMs - 1).toISOString();
   return { takenAfter, takenBefore };
 }
 

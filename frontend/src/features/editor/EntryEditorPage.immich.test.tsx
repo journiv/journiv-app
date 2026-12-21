@@ -15,6 +15,7 @@ import type {
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { todayInTimezone } from "../../lib/datetime";
 import {
   clearPendingImmichAssets,
   consumePendingImmichAssets,
@@ -276,13 +277,19 @@ describe("EntryEditorPage · Immich media", () => {
     );
     await router.load();
 
-    await waitFor(() =>
-      expect(api.createMoment).toHaveBeenCalledWith(
-        expect.objectContaining({
-          logged_at_utc: expect.stringMatching(/^2026-08-12T/),
-        }),
-      ),
-    );
+    await waitFor(() => {
+      expect(api.createMoment).toHaveBeenCalledTimes(1);
+      const payload = vi.mocked(api.createMoment).mock.calls[0]?.[0];
+      expect(payload).toBeDefined();
+      expect(payload?.logged_timezone).toBeTruthy();
+      expect(payload?.logged_at_utc).toBeTruthy();
+      expect(
+        todayInTimezone(
+          payload?.logged_timezone as string,
+          new Date(payload?.logged_at_utc as string),
+        ),
+      ).toBe("2026-08-12");
+    });
     await waitFor(() =>
       expect(api.importFromImmich).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -363,6 +370,13 @@ describe("EntryEditorPage · Immich media", () => {
       (screen.getByRole("button", { name: "Done" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Change entry date and time",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
 
     rejectFirstCreate(new Error("draft boom"));
 
@@ -385,5 +399,13 @@ describe("EntryEditorPage · Immich media", () => {
         }),
       ),
     );
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Could not prepare this entry for media. Try again.",
+        ),
+      ).toBeNull();
+      expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    });
   });
 });

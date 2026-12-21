@@ -853,6 +853,7 @@ function EntryEditorForm({
     async (assets: IntegrationAssetResponse[]) => {
       if (pendingHandoffInFlightRef.current) return;
       pendingHandoffInFlightRef.current = true;
+      setError("");
       try {
         const ok = await attachFromImmich(assets);
         setFailedHandoffAssets(ok ? null : assets);
@@ -1514,7 +1515,7 @@ function EntryEditorForm({
                 loggedTimezone={effectiveTimezone}
                 onChange={handleDateChange}
                 busy={dateMutation.isPending}
-                disabled={mutation.isPending}
+                disabled={mutation.isPending || immichMedia.preparing > 0}
                 error={dateError || undefined}
               />
             }
@@ -1629,6 +1630,7 @@ function EntryEditorForm({
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={mutation.isPending || immichMedia.preparing > 0}
                     onClick={() => void runPendingHandoff(failedHandoffAssets)}
                   >
                     <Trans>Retry</Trans>

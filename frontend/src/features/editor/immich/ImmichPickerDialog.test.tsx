@@ -214,4 +214,21 @@ describe("ImmichPickerDialog", () => {
       taken_before: "2026-08-11T03:59:59.999Z",
     });
   });
+
+  it("omits the date filter and queries all photos when the date range is unavailable", async () => {
+    setup({
+      date: "2011-12-30",
+      dateTimezone: "Pacific/Apia",
+      defaultToDate: true,
+    });
+    await screen.findByRole("checkbox", { name: "a.jpg" });
+    expect(api.immichAssets).toHaveBeenCalledWith({
+      page: 1,
+      limit: 100,
+    });
+    expect(
+      screen.queryByRole("group", { name: "Filter Immich photos" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /From / })).toBeNull();
+  });
 });

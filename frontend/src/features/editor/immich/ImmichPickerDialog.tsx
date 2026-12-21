@@ -69,31 +69,34 @@ export function ImmichPickerDialog({
   const usable = connection === "connected";
   const loading = connection === "loading";
   const validDate = isIsoDay(date) ? date : undefined;
-  const [tab, setTab] = useState<Tab>(usable || loading ? "immich" : "device");
-  const [filterByDate, setFilterByDate] = useState<boolean>(
-    Boolean(validDate) && defaultToDate,
-  );
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const bodyRef = useRef<HTMLDivElement>(null);
-
-  const dateRange = useMemo(() => {
-    if (!validDate || !filterByDate) return undefined;
+  const availableDateRange = useMemo(() => {
+    if (!validDate) return undefined;
     const range = zonedDayRangeUtc(
       validDate,
       dateTimezone || browserTimeZone(),
     );
     if (!range) return undefined;
     return { taken_after: range.takenAfter, taken_before: range.takenBefore };
-  }, [validDate, filterByDate, dateTimezone]);
+  }, [validDate, dateTimezone]);
+  const canFilterByDate = Boolean(availableDateRange);
+  const [tab, setTab] = useState<Tab>(usable || loading ? "immich" : "device");
+  const [filterByDate, setFilterByDate] = useState<boolean>(
+    canFilterByDate && defaultToDate,
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const dateRange = filterByDate ? availableDateRange : undefined;
 
   const dateLabel = useMemo(
-    () => (validDate ? formatShortDay(validDate) : undefined),
-    [validDate],
+    () =>
+      canFilterByDate && validDate ? formatShortDay(validDate) : undefined,
+    [canFilterByDate, validDate],
   );
 
   const emptyForDate = useMemo(
     () =>
-      validDate && filterByDate
+      canFilterByDate && filterByDate
         ? {
             title: t`No Immich photos from this day`,
             description: t`Nothing was found in Immich for ${dateLabel}.`,
@@ -110,7 +113,7 @@ export function ImmichPickerDialog({
             ),
           }
         : undefined,
-    [validDate, filterByDate, dateLabel, t],
+    [canFilterByDate, filterByDate, dateLabel, t],
   );
 
   // Only reach for the library once it can actually be shown.
@@ -123,10 +126,10 @@ export function ImmichPickerDialog({
   useEffect(() => {
     if (open) {
       setTab(usable || loading ? "immich" : "device");
-      setFilterByDate(Boolean(validDate) && defaultToDate);
+      setFilterByDate(canFilterByDate && defaultToDate);
       setSelectedIds([]);
     }
-  }, [open, usable, loading, validDate, defaultToDate]);
+  }, [open, usable, loading, canFilterByDate, defaultToDate]);
 
   const setDateFilter = (next: boolean) => {
     if (next === filterByDate) return;
@@ -185,7 +188,7 @@ export function ImmichPickerDialog({
           <Trans>Immich</Trans>
         </button>
       </div>
-      {tab === "immich" && usable && validDate && (
+      {tab === "immich" && usable && canFilterByDate && (
         // biome-ignore lint/a11y/useSemanticElements: grouped segmented toggle buttons expose aria-pressed.
         <div
           className="jv-immich-picker__tabs"

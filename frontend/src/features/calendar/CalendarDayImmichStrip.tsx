@@ -104,7 +104,7 @@ export function CalendarDayImmichStrip({
     );
   }
 
-  if (assetsQuery.isError) {
+  if (assetsQuery.isError && assets.length === 0) {
     return (
       <section className="jv-calendar__immich" role="alert">
         <div className="jv-calendar__immich-header">
@@ -187,7 +187,9 @@ export function CalendarDayImmichStrip({
           </li>
         ))}
       </ul>
-      {(selectedIds.length > 0 || assetsQuery.hasNextPage) && (
+      {(selectedIds.length > 0 ||
+        assetsQuery.hasNextPage ||
+        assetsQuery.isError) && (
         <div className="jv-calendar__immich-actions">
           {selectedIds.length > 0 && (
             <>
@@ -203,19 +205,35 @@ export function CalendarDayImmichStrip({
               </Button>
             </>
           )}
-          {assetsQuery.hasNextPage && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={assetsQuery.isFetchingNextPage}
-              onClick={() => void assetsQuery.fetchNextPage()}
-            >
-              {assetsQuery.isFetchingNextPage ? (
-                <Trans>Loading…</Trans>
-              ) : (
-                <Trans>Show more</Trans>
-              )}
-            </Button>
+          {assetsQuery.isError ? (
+            <div className="jv-calendar__immich-page-error" role="alert">
+              <span className="jv-caption jv-calendar__immich-note">
+                <Trans>Immich photos for this day could not be loaded.</Trans>
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={assetsQuery.isFetchingNextPage}
+                onClick={() => void assetsQuery.fetchNextPage()}
+              >
+                <Trans>Retry</Trans>
+              </Button>
+            </div>
+          ) : (
+            assetsQuery.hasNextPage && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={assetsQuery.isFetchingNextPage}
+                onClick={() => void assetsQuery.fetchNextPage()}
+              >
+                {assetsQuery.isFetchingNextPage ? (
+                  <Trans>Loading…</Trans>
+                ) : (
+                  <Trans>Show more</Trans>
+                )}
+              </Button>
+            )
           )}
         </div>
       )}

@@ -451,6 +451,81 @@ describe("CalendarPane", () => {
     expect(consumePendingImmichAssets("2026-08-12")).toEqual([immichPhoto]);
   });
 
+  it("keeps loaded Immich photos visible and offers retry when loading the next page fails", async () => {
+    const firstPhoto: IntegrationAssetResponse = {
+      id: "immich-page-1",
+      type: "IMAGE",
+      title: "page-one.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/immich-page-1",
+      original_url: "/orig/immich-page-1",
+    };
+    const secondPhoto: IntegrationAssetResponse = {
+      id: "immich-page-2",
+      type: "IMAGE",
+      title: "page-two.jpg",
+      taken_at: "2026-08-12T14:00:00Z",
+      thumb_url: "/thumb/immich-page-2",
+      original_url: "/orig/immich-page-2",
+    };
+    vi.mocked(api.moments).mockResolvedValueOnce({ items: [] });
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      import_export_max_file_size_mb: 100,
+      max_file_size_mb: 50,
+      disable_signup: false,
+      oidc_enabled: false,
+      oidc_only: false,
+      map_style_url: "https://tiles.openfreemap.org/styles/liberty",
+      immich_base_url: "https://photos.example.com",
+      plus: { available: false, tier: "member", upgrade_url: "x" },
+    });
+    vi.mocked(api.integrationStatus).mockResolvedValue({
+      provider: "immich",
+      status: "connected",
+      is_active: true,
+      import_mode: "link_only",
+    });
+    vi.mocked(api.immichAssets)
+      .mockResolvedValueOnce({
+        assets: [firstPhoto],
+        page: 1,
+        limit: 24,
+        total: 2,
+        has_more: true,
+      })
+      .mockRejectedValueOnce(new Error("page 2 failed"))
+      .mockResolvedValueOnce({
+        assets: [secondPhoto],
+        page: 2,
+        limit: 24,
+        total: 2,
+        has_more: false,
+      });
+
+    await renderRoute("/timeline?view=calendar&month=2026-08&date=2026-08-12");
+
+    expect(
+      await screen.findByRole("checkbox", { name: "page-one.jpg" }),
+    ).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(
+      within(alert).getByText(
+        "Immich photos for this day could not be loaded.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "page-one.jpg" })).toBeTruthy();
+
+    await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+
+    expect(
+      await screen.findByRole("checkbox", { name: "page-two.jpg" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "page-one.jpg" })).toBeTruthy();
+  });
+
   it("disables new entry creation and skips Immich fetches in offline-restricted mode", async () => {
     const readHintSpy = vi
       .spyOn(sessionStore, "readHint")
