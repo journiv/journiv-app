@@ -91,9 +91,7 @@ function walk(dir, extensions) {
       return name === "generated" ? [] : walk(path, extensions);
     }
     return extensions.some((extension) => name.endsWith(extension))
-      // Keep the paths compared below platform-independent. The allowlists
-      // use forward slashes, but `join()` returns backslashes on Windows.
-      ? [path.replaceAll("\\", "/")]
+      ? [path]
       : [];
   });
 }

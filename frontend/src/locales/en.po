@@ -5555,6 +5555,10 @@ msgid "Reached this server’s upload limit."
 msgstr "Reached this server’s upload limit."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+msgstr "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Reader and editor prose only."
 msgstr "Reader and editor prose only."
 
@@ -6390,6 +6394,10 @@ msgstr "Stub notes so wikilinks in a Moment note resolve to something."
 msgid "Subscription"
 msgstr "Subscription"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Suggest photo date and location"
+msgstr "Suggest photo date and location"
+
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Suggest these people when their photos are added to an entry"
 msgstr "Suggest these people when their photos are added to an entry"
@@ -7147,6 +7155,10 @@ msgstr "This place could not be loaded"
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "This place is unavailable"
 msgstr "This place is unavailable"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "This preference couldn’t be saved in this browser."
+msgstr "This preference couldn’t be saved in this browser."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."

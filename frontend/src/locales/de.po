@@ -732,11 +732,11 @@ msgstr "Ein vorübergehender Test einer weicheren, luftigeren Gestaltung gegenü
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
-msgstr "Eine noch nicht hinzugefügte Sprachnotiz bleibt auf diesem Gerät und wird dir beim nächsten Bearbeiten dieses Eintrags wieder angeboten."
+msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
-msgstr "Eine noch nicht hinzugefügte Sprachnotiz wird verworfen."
+msgstr ""
 
 #: src/features/atlas/AtlasPlacesView.tsx
 #: src/features/library/TagsPage.tsx
@@ -1912,7 +1912,7 @@ msgstr "Dieses Element aus Immich konnte nicht hinzugefügt werden. Versuch es e
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Couldn’t attach the selected Immich photos. Try again."
-msgstr "Die ausgewählten Immich-Fotos konnten nicht angehängt werden. Versuche es erneut."
+msgstr ""
 
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Couldn’t check Immich for people."
@@ -1924,7 +1924,7 @@ msgstr "Fehlgeschlagen: {lastChecked}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Couldn’t delete the voice note. Try again."
-msgstr "Die Sprachnotiz konnte nicht gelöscht werden. Versuch es noch einmal."
+msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Couldn’t download PDF. Try again."
@@ -5064,7 +5064,7 @@ msgstr "ObsidianVault/Journiv"
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline data couldn’t be cleared. Check that this browser allows site storage, then try again."
-msgstr "Die Offline-Daten konnten nicht gelöscht werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
+msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading"
@@ -5072,11 +5072,11 @@ msgstr "Offline lesen"
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again."
-msgstr "Offline lesen konnte nicht ausgeschaltet werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
+msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
-msgstr "Offline lesen konnte nicht eingeschaltet werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
+msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "oklch(0.55 0.19 269) or #4a5bd6"
@@ -5088,7 +5088,7 @@ msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm."
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
-msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm. Diese Verbindung ist nicht sicher, weil sie kein HTTPS nutzt. Die installierte App funktioniert daher nicht offline – nur als Verknüpfung, die online sein muss."
+msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "On this moment"
@@ -5553,6 +5553,10 @@ msgstr "Gib erneut einen Immich-API-Schlüssel ein, um die Verbindung wiederherz
 #: src/features/editor/DictationBar.tsx
 msgid "Reached this server’s upload limit."
 msgstr "Das Upload-Limit dieses Servers ist erreicht."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Reader and editor prose only."
@@ -6390,6 +6394,10 @@ msgstr "Platzhalternotizen, damit Wikilinks in einer Moment-Notiz auf etwas verw
 msgid "Subscription"
 msgstr "Abonnement"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Suggest photo date and location"
+msgstr ""
+
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Suggest these people when their photos are added to an entry"
 msgstr "Diese Personen vorschlagen, wenn ihre Fotos zu einem Eintrag hinzugefügt werden"
@@ -6580,7 +6588,7 @@ msgstr "Das konnte nicht gestartet werden. Versuche es erneut."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "That date couldn’t be saved. Try again."
-msgstr "Dieses Datum konnte nicht gespeichert werden. Versuch es noch einmal."
+msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
 msgid "That day's moments could not be loaded"
@@ -7059,7 +7067,7 @@ msgstr "Dieser Eintrag ist nicht mehr verfügbar."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
-msgstr "Dieser Eintrag wurde anderswo gespeichert, während du geschrieben hast. Wenn du jetzt speicherst, wird diese Version ersetzt – beide werden nicht zusammengeführt."
+msgstr ""
 
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file couldn’t be processed. Retry, or remove it from the entry."
@@ -7147,6 +7155,10 @@ msgstr "Dieser Ort konnte nicht geladen werden"
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "This place is unavailable"
 msgstr "Dieser Ort ist nicht verfügbar"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "This preference couldn’t be saved in this browser."
+msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
@@ -7794,7 +7806,7 @@ msgstr "Schreib über diesen Moment"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Write about this moment…"
-msgstr "Schreib über diesen Moment…"
+msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Write from a prompt"
@@ -7906,7 +7918,7 @@ msgstr "Dein Konto ist bereit, aber die automatische Anmeldung hat nicht geklapp
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
-msgstr "Deine Änderungen konnten nicht verworfen werden, weil der Speicher dieses Browsers nicht erreichbar war. Es ist nichts verloren gegangen."
+msgstr ""
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Your changes couldn’t be saved. Check your connection and try again."

@@ -1,4 +1,4 @@
-﻿import { msg, plural } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,8 +40,11 @@ import {
 } from "../../api/query/options";
 import {
   browserTimeZone,
+  defaultUtcForDay,
   formatDayLong,
   formatTimeOfDay,
+  isIsoDay,
+  todayInTimezone,
 } from "../../lib/datetime";
 import { defaultJournalId } from "../../lib/journalOrder";
 import { useCompactViewport } from "../../lib/useCompactViewport";
@@ -50,7 +53,6 @@ import { uuid } from "../../lib/uuid";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { MomentChips } from "../../components/journiv/MomentChips";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -60,17 +62,7 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import {
-  browserTimeZone,
-  defaultUtcForDay,
-  isIsoDay,
-  todayInTimezone,
-} from "../../lib/datetime";
-import { defaultJournalId } from "../../lib/journalOrder";
-import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
-import { useCompactViewport } from "../../lib/useCompactViewport";
-import { uuid } from "../../lib/uuid";
 import { JournalFormDialog } from "../journals/JournalFormDialog";
 import "../journals/journals.css";
 import { useJournalMutations } from "../journals/useJournalMutations";
@@ -105,38 +97,24 @@ import { useDraftRecovery } from "./useDraftRecovery";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
 import { useLocalDraft } from "./useLocalDraft";
-import { DictationBar } from "./DictationBar";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
 import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
 import { useImmichAttachments } from "./immich/useImmichAttachments";
 import { EditorToolbar } from "./EditorToolbar";
-import { EntryDateControl } from "./EntryDateControl";
-import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
 import { consumePendingImmichAssets } from "./immich/pendingImmichAssets";
-import { useImmichAttachments } from "./immich/useImmichAttachments";
-import { acceptAttribute } from "./mediaUpload";
 import {
   type EditorState,
   QuillSurface,
   type QuillSurfaceHandle,
 } from "./QuillSurface";
-import { SaveStatus } from "./SaveStatus";
 import { isExplicitSaveShortcut } from "./shortcuts";
-import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
-import { useAnchorPruning } from "./useAnchorPruning";
-import { useDictation } from "./useDictation";
-import { useDraftRecovery } from "./useDraftRecovery";
-import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
-import { useKeyboardInset } from "./useKeyboardInset";
-import { useLocalDraft } from "./useLocalDraft";
-import { useMediaAttachments } from "./useMediaAttachments";
 import "./editor.css";
 import { formatNumber } from "../../app/i18n/i18n";
 
 // `acceptAttribute` moved to ./mediaUpload (Quick Log shares it). Re-exported so
-// existing importers â€” and editorFormats.test.tsx â€” keep their import path.
+// existing importers — and editorFormats.test.tsx — keep their import path.
 export { acceptAttribute } from "./mediaUpload";
 
 /**
@@ -166,7 +144,7 @@ export const EDITOR_FORMATS = [
  * The media kinds the editor can place inline: exactly what `QuillSurface` has
  * a blot for (`image` is Quill's own; `video`/`audio` are Journiv's, registered
  * in mediaBlots.ts) and what the document guard admits. A `media_type` outside
- * this set (`"unknown"`) stays a Moment attachment â€” never offered "Add to
+ * this set (`"unknown"`) stays a Moment attachment — never offered "Add to
  * entry", never inserted.
  */
 const canInlineMediaKind = (
@@ -207,7 +185,7 @@ export function EntryEditorPage() {
   const router = useRouter();
   // A prompt to start a NEW entry from (docs/features/prompts.md). It seeds the
   // body heading before the editor mounts and links `prompt_id` on save. A bad
-  // id just yields no prompt â€” it never blocks writing.
+  // id just yields no prompt — it never blocks writing.
   const promptFromParam = useQuery({
     ...promptQuery(promptParam ?? ""),
     enabled: Boolean(promptParam) && !momentId,
@@ -272,7 +250,7 @@ export function EntryEditorPage() {
     )
       return;
     // Named routes, because only the two "new" routes carry `draft` in their
-    // search schema â€” the type system enforces that the parameter cannot be
+    // search schema — the type system enforces that the parameter cannot be
     // pushed onto a route that would silently drop it.
     // `prompt` rides along so a reload before the entry is saved still opens
     // with the prompt context (docs/features/prompts.md).
@@ -312,8 +290,8 @@ export function EntryEditorPage() {
   /**
    * Once the editor is open it stays open.
    *
-   * The draft decision resolves asynchronously â€” the signed-in user, the local
-   * record, the Moment's media â€” and any of those settling later must not
+   * The draft decision resolves asynchronously — the signed-in user, the local
+   * record, the Moment's media — and any of those settling later must not
    * replace a mounted editor with a gate. That would tear down `QuillSurface`
    * and take the reader's typing with it.
    */
@@ -417,7 +395,7 @@ export function EntryEditorPage() {
   // Quick Log's "Continue as full entry" hands the moment over with its short
   // text still in `moment.note`; `?seedNote` asks for that text as the opening
   // paragraph so the writer keeps going from where they left off
-  // (docs/features/quicklog.md). Only when this moment has no entry yet â€” an
+  // (docs/features/quicklog.md). Only when this moment has no entry yet — an
   // existing entry owns its own body.
   const noteToSeed =
     seedNoteParam &&
@@ -475,11 +453,11 @@ export function EntryEditorPage() {
       // creating a second one. Only for a NEW entry: on an existing one the
       // recorded Moment is the reader's own saved entry, not a draft. The
       // identity is the one the server confirmed, not the one the record
-      // remembered â€” null when that Moment is gone, and Done then makes a
+      // remembered — null when that Moment is gone, and Done then makes a
       // fresh one rather than failing forever.
       recoveredIdentity={(!momentId && recovered?.verifiedIdentity) || null}
       // Attachments the recovered draft still has. They belong to the draft
-      // Moment, so cancelling must keep them â€” the same thing it does for a
+      // Moment, so cancelling must keep them — the same thing it does for a
       // session that never reloaded.
       recoveredMediaIds={
         (!momentId && recovered?.resolvedMediaIds) || undefined
@@ -574,7 +552,7 @@ function EntryEditorForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // The editor root. `useKeyboardInset` writes the live on-screen-keyboard
   // height onto it as a CSS variable so the compact toolbar can dock above the
-  // keyboard â€” imperatively, never as React state (a keystroke must not
+  // keyboard — imperatively, never as React state (a keystroke must not
   // re-render this page). No-op above the compact width.
   const editorRootRef = useRef<HTMLDivElement>(null);
   useKeyboardInset(editorRootRef, useCompactViewport());
@@ -678,7 +656,7 @@ function EntryEditorForm({
 
   // The Moment that owns this entry's metadata. For an existing Moment that is
   // `moment` (the parent refetches it on invalidation, so it stays current). A
-  // new entry has none until the Details popover â€” or media â€” creates the draft;
+  // new entry has none until the Details popover — or media — creates the draft;
   // then we query that draft so the header meta and foot chips can update.
   const draftMomentId = moment ? null : (draft.draft?.momentId ?? null);
   const liveDraftMoment = useQuery({
@@ -712,7 +690,7 @@ function EntryEditorForm({
     selectedMedia: null,
   });
   // The tray belongs to the Moment, so it follows the Moment: an existing one,
-  // or a NEW entry's draft once something attached to it is not in the writing â€”
+  // or a NEW entry's draft once something attached to it is not in the writing —
   // a dictation recording, which is never placed inline. A new entry whose only
   // media is inline photos keeps no tray, exactly as before.
   const trayMoment =
@@ -759,7 +737,7 @@ function EntryEditorForm({
     journalId,
     title,
     promptId,
-    // Only a NEW entry's picked date needs keeping locally â€” an existing
+    // Only a NEW entry's picked date needs keeping locally — an existing
     // Moment already holds the real value on the server.
     loggedAtUtc: !moment && dateChosen.current ? draftAt.utc : undefined,
     loggedTimezone:
@@ -784,7 +762,7 @@ function EntryEditorForm({
 
   /**
    * Restarts the local debounce. Called from every handler that changes
-   * something worth keeping â€” deliberately explicit rather than an effect
+   * something worth keeping — deliberately explicit rather than an effect
    * watching state, so it is obvious at each call site what is being protected.
    * The server is never called from this path.
    */
@@ -1005,7 +983,7 @@ function EntryEditorForm({
       );
     } catch {
       setPhotoLocationError(
-        "That photo location couldnâ€™t be saved. Try again.",
+        "That photo location couldn’t be saved. Try again.",
       );
     }
   }, [ensureMomentId, onDetailsSaved, photoSuggestion?.location]);
@@ -1024,7 +1002,7 @@ function EntryEditorForm({
   /**
    * Places media already attached to this Moment into the prose. The signed
    * URL is inserted as-is; the backend maps it back to the media id on save, so
-   * no second MomentMedia row is created. This is NOT session media â€” it
+   * no second MomentMedia row is created. This is NOT session media — it
    * pre-existed the edit, so it is never tracked for Cancel cleanup. Once the
    * save persists it inline, later removing it from the prose deletes it
    * through the normal orphan path, same as any prose media.
@@ -1055,7 +1033,7 @@ function EntryEditorForm({
       );
       setDeleteVoiceNoteId(null);
     } catch {
-      setVoiceNoteDeleteError(t`Couldnâ€™t delete the voice note. Try again.`);
+      setVoiceNoteDeleteError(t`Couldn’t delete the voice note. Try again.`);
     } finally {
       setDeletingVoiceNote(false);
     }
@@ -1170,7 +1148,7 @@ function EntryEditorForm({
       // changed in this editor. Existing entries still write only a change.
       if (promptDirty || (!moment && promptId)) body.prompt_id = promptId;
       // Quick Log handoff: the note is now the opening paragraph of the body, so
-      // clear it in the same request the entry is created in â€” atomic, and a
+      // clear it in the same request the entry is created in — atomic, and a
       // failed save leaves the note intact (docs/features/quicklog.md).
       if (seededNote && !hasEntry) body.note = null;
       return api.updateMoment(targetId, body);
@@ -1179,7 +1157,7 @@ function EntryEditorForm({
       allowNavigationRef.current = true;
       setConflict(false);
       // The writing is on the server now, so the local copy has done its job.
-      // This is the ONLY place a save removes it â€” every failure below keeps it.
+      // This is the ONLY place a save removes it — every failure below keeps it.
       await localDraft.remove();
       // The draft is now a real entry; cancel must not delete it.
       draft.adopt();
@@ -1212,7 +1190,7 @@ function EntryEditorForm({
     },
     onError: (caught) => {
       if (isConflict(caught)) {
-        // Not a failure to write â€” a refusal to overwrite. It gets its own
+        // Not a failure to write — a refusal to overwrite. It gets its own
         // surface, because the only useful next step is a decision.
         setConflict(true);
         setError("");
@@ -1230,7 +1208,7 @@ function EntryEditorForm({
   mutationRef.current = mutation;
 
   // The word count is document metadata, shown as a quiet line below the prose
-  // (docs/features/editor.md â€” T5), never on the toolbar. Reading time is only
+  // (docs/features/editor.md — T5), never on the toolbar. Reading time is only
   // meaningful past a minute's worth of words, so it is dropped for short notes.
   const wordCount = editorState.wordCount;
   const readMinutes = Math.round(wordCount / 200);
@@ -1242,7 +1220,7 @@ function EntryEditorForm({
     }) + (readMinutes >= 1 ? ` Â· ${t`${readMinutes} min read`}` : "");
   // The count and the people/tag chips share one footer unit below the prose, so
   // the count is never a stray line. The footer is absent entirely until there
-  // is writing to count or a chip to show â€” a blank entry stays pure canvas.
+  // is writing to count or a chip to show — a blank entry stays pure canvas.
   const hasChips =
     (momentForDisplay?.people?.length ?? 0) > 0 ||
     (momentForDisplay?.tags?.length ?? 0) > 0;
@@ -1267,7 +1245,7 @@ function EntryEditorForm({
   const [dateError, setDateError] = useState("");
   /**
    * Persisting a date/time change. For an existing Moment this is an immediate
-   * write â€” the same model the Details popover uses for metadata (DESIGN.md
+   * write — the same model the Details popover uses for metadata (DESIGN.md
    * docs/features/editor.md), so it does not mark the form dirty. For a new entry that already has
    * a draft Moment (media / details were added) the draft Moment is updated in
    * place; a new entry with no Moment yet only updates local state and the
@@ -1294,7 +1272,7 @@ function EntryEditorForm({
       });
     },
     onError: () => {
-      setDateError(t`That date couldnâ€™t be saved. Try again.`);
+      setDateError(t`That date couldn’t be saved. Try again.`);
     },
   });
 
@@ -1376,8 +1354,8 @@ function EntryEditorForm({
     if (unfinishedRecordings > 0) {
       question += ` ${
         moment || reopenedDraft
-          ? t`A voice note that hasnâ€™t been added yet stays on this device and is offered again the next time you edit this entry.`
-          : t`A voice note that hasnâ€™t been added yet will be discarded.`
+          ? t`A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry.`
+          : t`A voice note that hasn’t been added yet will be discarded.`
       }`;
     }
     if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
@@ -1389,7 +1367,7 @@ function EntryEditorForm({
   const discardAndLeave = async () => {
     // An explicit discard is one of only two things that may remove the local
     // copy. The other is a confirmed server save. A reopened draft's copy holds
-    // all of its writing, so that one goes back to how it was instead â€” first,
+    // all of its writing, so that one goes back to how it was instead — first,
     // because if it can't, nothing else may be discarded and the editor stays.
     if (reopened?.record) {
       setCancelFailed(false);
@@ -1442,7 +1420,7 @@ function EntryEditorForm({
   return (
     <div className="jv-editor" ref={editorRootRef}>
       {/* One Cancel control at every width. Two controls with the same
-          accessible name â€” even if one is display:none â€” is a trap. */}
+          accessible name — even if one is display:none — is a trap. */}
       <PageBar
         title={
           needsJournalSelector ? (
@@ -1487,7 +1465,7 @@ function EntryEditorForm({
         actions={
           <>
             {/* When the journal selector owns the title slot, the save status
-                moves in beside the actions â€” still at every width, not the
+                moves in beside the actions — still at every width, not the
                 desktop-only text it used to be. */}
             {needsJournalSelector && (
               <SaveStatus
@@ -1510,7 +1488,7 @@ function EntryEditorForm({
               onClick={() => mutation.mutate(false)}
               disabled={mutation.isPending || immichMedia.preparing > 0}
             >
-              {mutation.isPending ? t`Savingâ€¦` : error ? t`Retry` : t`Done`}
+              {mutation.isPending ? t`Saving…` : error ? t`Retry` : t`Done`}
             </Button>
           </>
         }
@@ -1523,8 +1501,8 @@ function EntryEditorForm({
           <AlertDescription>
             <p>
               <Trans>
-                Your changes couldnâ€™t be discarded, because this browserâ€™s
-                storage couldnâ€™t be reached. Nothing has been lost.
+                Your changes couldn’t be discarded, because this browser’s
+                storage couldn’t be reached. Nothing has been lost.
               </Trans>
             </p>
             <Button
@@ -1636,7 +1614,9 @@ function EntryEditorForm({
                       if (!capturedAt) return;
                       handleDateChange(capturedAt, () =>
                         setPhotoSuggestion((current) =>
-                          current ? { ...current, capturedAt: undefined } : null,
+                          current
+                            ? { ...current, capturedAt: undefined }
+                            : null,
                         ),
                       );
                     }}
@@ -1681,7 +1661,7 @@ function EntryEditorForm({
 
           {/* An answered prompt is named above the body in its own band
               (docs/features/prompts.md). The invitation to pick one is not here
-              â€” it is an empty-state affordance by the writing field below. */}
+              — it is an empty-state affordance by the writing field below. */}
           {bannerPromptText && (
             <PromptBanner
               text={bannerPromptText}
@@ -1755,7 +1735,7 @@ function EntryEditorForm({
                 <p className="jv-editor__upload-error">
                   <span>
                     <Trans>
-                      Couldnâ€™t attach the selected Immich photos. Try again.
+                      Couldn’t attach the selected Immich photos. Try again.
                     </Trans>
                   </span>
                   <Button
@@ -1811,7 +1791,7 @@ function EntryEditorForm({
             onPickImmich={(assets) => void attachFromImmich(assets)}
           />
           {/* Media attached to an existing Moment, shown as a distinct tray
-              above the prose â€” not as entry content. "Add to entry" drops an
+              above the prose — not as entry content. "Add to entry" drops an
               item into the writing (and rings it there); anything left in the
               tray stays attached to the Moment and keeps showing in the reader
               gallery (docs/features/editor.md). A kind the editor cannot embed
@@ -1893,7 +1873,7 @@ function EntryEditorForm({
             onInlineMediaChange={(paths) =>
               setInlineMediaPathSet(new Set(paths))
             }
-            placeholder={t`Write about this momentâ€¦`}
+            placeholder={t`Write about this moment…`}
             readOnly={mutation.isPending}
           />
           {conflict && (
@@ -1939,7 +1919,7 @@ function EntryEditorForm({
           />
 
           {/* Document metadata footer: the word count (docs/features/editor.md
-              â€” T5) and the same people/tag chips the reader shows
+              — T5) and the same people/tag chips the reader shows
               (docs/domain/moments.md) as one bracketed unit below the prose, so
               the count never reads as a stray line. Absent until there is
               writing to count or a chip to show. Deliberately not a live
@@ -1963,8 +1943,8 @@ function EntryEditorForm({
  *
  * Deliberately not a dialog and not a countdown: the writing is on screen,
  * untouched, and stays there until the writer picks. Leaving the editor keeps
- * the local copy â€” the recovery prompt says the entry changed elsewhere the
- * next time it opens â€” so doing nothing is a safe answer too.
+ * the local copy — the recovery prompt says the entry changed elsewhere the
+ * next time it opens — so doing nothing is a safe answer too.
  *
  * There is no "see what changed": Journiv has no server-side history to show,
  * and inventing a comparison against a version we do not hold would be worse
@@ -1985,7 +1965,7 @@ function SaveConflict({
         <p className="jv-body">
           <Trans>
             This entry was saved somewhere else while you were writing. Saving
-            now replaces that version â€” the two are not combined.
+            now replaces that version — the two are not combined.
           </Trans>
         </p>
         <p className="jv-meta">
@@ -1996,7 +1976,7 @@ function SaveConflict({
         </p>
       </div>
       <Button variant="secondary" onClick={onOverwrite} disabled={busy}>
-        {busy ? t`Savingâ€¦` : t`Save anyway`}
+        {busy ? t`Saving…` : t`Save anyway`}
       </Button>
     </div>
   );

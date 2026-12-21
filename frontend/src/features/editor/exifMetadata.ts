@@ -39,15 +39,9 @@ function validCoordinates(latitude: unknown, longitude: unknown) {
 function validPhotoWallClock(value: PhotoWallClock) {
   const { year, month, day, hour, minute, second, millisecond } = value;
   if (
-    ![
-      year,
-      month,
-      day,
-      hour,
-      minute,
-      second,
-      millisecond,
-    ].every(Number.isInteger) ||
+    ![year, month, day, hour, minute, second, millisecond].every(
+      Number.isInteger,
+    ) ||
     year < 1 ||
     year > 9999 ||
     month < 1 ||
@@ -96,9 +90,7 @@ function photoWallClock(value: unknown): PhotoWallClock | undefined {
     return validPhotoWallClock(wallClock) ? wallClock : undefined;
   }
   if (typeof value !== "string") return;
-  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(
-    value,
-  );
+  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(value);
   if (!match) return;
   const [, year, month, day, hour, minute, second] = match;
   const wallClock = {

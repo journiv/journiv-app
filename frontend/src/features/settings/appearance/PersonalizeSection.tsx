@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useId, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { NativeSelect } from "../../../components/ui/native-select";
+import { Switch } from "../../../components/ui/switch";
 import { Textarea } from "../../../components/ui/textarea";
 import {
   ToggleGroup,
@@ -64,7 +65,9 @@ export function PersonalizeSection() {
     null,
   );
 
-  const [exifSuggestions, setExifSuggestions] = useState(photoExifSuggestionsEnabled);
+  const [exifSuggestions, setExifSuggestions] = useState(
+    photoExifSuggestionsEnabled,
+  );
   const [exifSettingsError, setExifSettingsError] = useState(false);
 
   useEffect(() => {

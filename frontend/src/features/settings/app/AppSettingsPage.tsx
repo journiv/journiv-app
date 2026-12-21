@@ -70,7 +70,7 @@ function useStorageEstimate() {
 }
 
 /**
- * Settings â†’ Install & offline (docs/features/pwa.md). Install is a one-time
+ * Settings → Install & offline (docs/features/pwa.md). Install is a one-time
  * setup action, never an unsolicited banner or interstitial (DESIGN.md
  * product character) -- this page is the only place it appears.
  */
@@ -108,8 +108,8 @@ export function AppSettingsPage() {
       setReadingEnabled(previous);
       setStorageError(
         checked
-          ? t`Offline reading couldnâ€™t be enabled. Check that this browser allows site storage, then try again.`
-          : t`Offline reading couldnâ€™t be disabled. Check that this browser allows site storage, then try again.`,
+          ? t`Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again.`
+          : t`Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setUpdatingReading(false);
@@ -124,7 +124,7 @@ export function AppSettingsPage() {
       setClearOpen(false);
     } catch {
       setStorageError(
-        t`Offline data couldnâ€™t be cleared. Check that this browser allows site storage, then try again.`,
+        t`Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setClearing(false);
@@ -136,7 +136,7 @@ export function AppSettingsPage() {
     : ios
       ? secureContext
         ? t`On iPhone or iPad: tap Share, then Add to Home Screen.`
-        : t`On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline â€” only the online-only shortcut.`
+        : t`On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut.`
       : canPrompt
         ? t`Add Journiv to this device's home screen or app list for a faster launch and no browser chrome.`
         : secureContext

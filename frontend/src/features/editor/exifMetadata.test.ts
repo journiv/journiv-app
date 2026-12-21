@@ -99,9 +99,7 @@ describe("photo EXIF suggestions", () => {
       })
       .mockResolvedValueOnce({ DateTimeOriginal: "2024:02:30 12:00:00" });
 
-    await expect(
-      readPhotoExif(jpg("impossible-date.jpg")),
-    ).resolves.toEqual({
+    await expect(readPhotoExif(jpg("impossible-date.jpg"))).resolves.toEqual({
       location: { latitude: 12.5, longitude: -42.25 },
     });
   });
@@ -114,13 +112,13 @@ describe("photo EXIF suggestions", () => {
       })
       .mockResolvedValueOnce({ DateTimeOriginal: "2024:02:28 12:00:00" });
 
-    await expect(
-      readPhotoExif(jpg("valid-offset.jpg")),
-    ).resolves.toMatchObject({
-      capturedAt: {
-        utc: "2024-02-28T12:00:00.000Z",
-        timezone: "+00:00",
+    await expect(readPhotoExif(jpg("valid-offset.jpg"))).resolves.toMatchObject(
+      {
+        capturedAt: {
+          utc: "2024-02-28T12:00:00.000Z",
+          timezone: "+00:00",
+        },
       },
-    });
+    );
   });
 });
