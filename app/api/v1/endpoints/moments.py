@@ -3,9 +3,9 @@ Moment endpoints.
 """
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Iterable, List
+from typing import Annotated, Iterable, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlmodel import Session, col, select
 
 from app.api.dependencies import get_current_user, get_session
@@ -252,10 +252,32 @@ async def create_moment(
     moment_data: MomentCreate,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
+    response: Response,
+    idempotency_key: Annotated[
+        Optional[str],
+        Header(
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=128,
+            pattern=r"^[A-Za-z0-9._:\-]+$",
+            description=(
+                "Makes a retried create safe: a repeat with the same key "
+                "returns the Moment the first request created (200, header "
+                "Idempotent-Replayed: true) instead of creating another."
+            ),
+        ),
+    ] = None,
 ):
     moment_service = MomentService(session)
     try:
-        moment = moment_service.create_moment(current_user.id, moment_data)
+        if idempotency_key is None:
+            moment = moment_service.create_moment(current_user.id, moment_data)
+        else:
+            moment, replayed = moment_service.create_moment_idempotent(
+                current_user.id, moment_data, idempotency_key
+            )
+            if replayed:
+                response.headers["Idempotent-Replayed"] = "true"
         return _build_moment_response(
             session,
             moment,

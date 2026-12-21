@@ -2347,6 +2347,18 @@ export type InstanceConfigResponse = {
      * Map Style Url Dark
      */
     map_style_url_dark?: string | null;
+    /**
+     * Server Version
+     */
+    server_version?: string | null;
+    /**
+     * Capabilities
+     */
+    capabilities?: Array<string>;
+    /**
+     * Oidc Origin
+     */
+    oidc_origin?: string | null;
 };
 
 /**
@@ -7831,6 +7843,14 @@ export type GetMomentsApiV1MomentsGetResponse = GetMomentsApiV1MomentsGetRespons
 
 export type CreateMomentApiV1MomentsPostData = {
     body: MomentCreate;
+    headers?: {
+        /**
+         * Idempotency-Key
+         *
+         * Makes a retried create safe: a repeat with the same key returns the Moment the first request created (200, header Idempotent-Replayed: true) instead of creating another.
+         */
+        'Idempotency-Key'?: string | null;
+    };
     path?: never;
     query?: never;
     url: '/api/v1/moments';

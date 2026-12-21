@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import String, and_, cast, extract, func, or_
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, delete, select
 
@@ -385,7 +385,51 @@ class MomentService:
 
         return None
 
-    def create_moment(self, user_id: uuid.UUID, moment_data: MomentCreate) -> Moment:
+    def find_by_idempotency_key(
+        self, user_id: uuid.UUID, idempotency_key: str
+    ) -> Optional[Moment]:
+        return self.session.exec(
+            select(Moment).where(
+                Moment.user_id == user_id,
+                Moment.idempotency_key == idempotency_key,
+            )
+        ).first()
+
+    def create_moment_idempotent(
+        self, user_id: uuid.UUID, moment_data: MomentCreate, idempotency_key: str
+    ) -> tuple[Moment, bool]:
+        """Create a Moment once per (user, key). Returns (moment, replayed).
+
+        The key is checked before anything is written, so a retry repeats no
+        side effect (streaks, counts, media links, goal logs). Two requests
+        racing with one key both reach the INSERT; the unique index stops the
+        second, whose transaction is rolled back whole, and it returns the
+        first one's Moment. A reused key returns the original Moment even if
+        the payload differs.
+        """
+        existing = self.find_by_idempotency_key(user_id, idempotency_key)
+        if existing is not None:
+            return existing, True
+        try:
+            return (
+                self.create_moment(
+                    user_id, moment_data, idempotency_key=idempotency_key
+                ),
+                False,
+            )
+        except IntegrityError:
+            existing = self.find_by_idempotency_key(user_id, idempotency_key)
+            if existing is None:
+                raise
+            log_info(f"Idempotent moment create replayed for user {user_id}")
+            return existing, True
+
+    def create_moment(
+        self,
+        user_id: uuid.UUID,
+        moment_data: MomentCreate,
+        idempotency_key: Optional[str] = None,
+    ) -> Moment:
         from app.services.entry_service import EntryService
         from app.services.user_service import UserService
 
@@ -418,6 +462,7 @@ class MomentService:
             weather_json=moment_data.weather_json,
             weather_summary=moment_data.weather_summary,
             is_pinned=moment_data.is_pinned,
+            idempotency_key=idempotency_key,
         )
 
         created_entry: Optional[Entry] = None

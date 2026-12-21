@@ -130,6 +130,14 @@ class Moment(BaseModel, table=True):
         sa_column=Column(Integer, server_default="0", nullable=False, index=True),
         description="Number of media items associated with this moment"
     )
+    # Client-chosen key from the Idempotency-Key header on POST /moments, so a
+    # retried create (offline drafts, Health imports) returns the first
+    # Moment instead of making another. Unique per user; NULL for every
+    # Moment created without one (both engines allow many NULLs).
+    idempotency_key: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(128), nullable=True),
+    )
 
     # Relations
     user: "User" = Relationship(back_populates="moments")
@@ -161,6 +169,12 @@ class Moment(BaseModel, table=True):
         Index('idx_moment_latitude_longitude', 'latitude', 'longitude'),
         Index('idx_moment_prompt_id', 'prompt_id'),
         Index('idx_moment_note', 'note'),
+        Index(
+            'uq_moment_user_idempotency_key',
+            'user_id',
+            'idempotency_key',
+            unique=True,
+        ),
         CheckConstraint('media_count >= 0', name='check_moment_media_count_non_negative'),
     )
 

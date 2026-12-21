@@ -37,6 +37,7 @@ CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
     "X-Requested-With",
     "X-Journiv-Client",
     "X-Journiv-Features",
+    "Idempotency-Key",
     "Range",
 )
 
@@ -70,6 +71,7 @@ MOBILE_CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
 MOBILE_CORS_EXPOSE_HEADERS: Final[tuple[str, ...]] = (
     *CORS_EXPOSE_HEADERS,
     "Content-Disposition",
+    "Idempotent-Replayed",
 )
 
 
