@@ -710,7 +710,7 @@ class ImportService:
                 ).scalars().all()
                 for journal_id in journal_ids:
                     try:
-                        journal_service.recalculate_journal_entry_count(journal_id, user_id)
+                        journal_service.recalculate_journal_entry_count(journal_id)
                     except Exception as recalc_error:
                         log_error(
                             recalc_error,

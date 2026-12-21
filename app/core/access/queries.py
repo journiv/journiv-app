@@ -14,7 +14,17 @@ An ``invited`` membership grants nothing.
 
 import uuid
 
-from sqlalchemy import ColumnElement, Select, and_, or_, select, union
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    false,
+    func,
+    or_,
+    select,
+    union,
+)
 from sqlmodel import col
 
 from app.models.entry import Entry
@@ -95,3 +105,76 @@ def visible_moment_ids(user_id: uuid.UUID) -> Select:
 def media_visible_to(user_id: uuid.UUID) -> ColumnElement[bool]:
     """For a statement that selects MomentMedia."""
     return col(MomentMedia.moment_id).in_(visible_moment_ids(user_id))
+
+
+# Authorship. Personal views (drafts, memories, the media library) and
+# author-only writes need "mine" *and* "still visible": a member who left a
+# journal can no longer reach what they wrote there (D13).
+
+
+def entries_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """For a statement that selects Entry: the user's own visible entries."""
+    return and_(col(Entry.user_id) == user_id, entries_visible_to(user_id))
+
+
+def moments_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """For a statement with ``Moment LEFT OUTER JOIN Entry`` (as
+    moments_visible_to): the user's own visible moments."""
+    return and_(col(Moment.user_id) == user_id, moments_visible_to(user_id))
+
+
+def authored_moment_ids(user_id: uuid.UUID) -> Select:
+    """IDs of the user's own visible moments, for statements without the join."""
+    return (
+        select(col(Moment.id))
+        .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        .where(moments_authored_by(user_id))
+        .correlate(None)
+    )
+
+
+def media_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """For a statement that selects MomentMedia: media on the user's own
+    visible moments."""
+    return col(MomentMedia.moment_id).in_(authored_moment_ids(user_id))
+
+
+def moment_record_owned_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Moments the user created, whether or not they can still see them.
+
+    Only for bookkeeping that must find every row the user wrote, such as
+    idempotency keys. Never use it to decide what to show or change.
+    """
+    return col(Moment.user_id) == user_id
+
+
+def journal_archived_for(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """The user's own "archived" flag for a journal, for a statement that has
+    Journal in its FROM clause: the journal's flag for its owner, the
+    membership's for a member (sharing plan §5.6)."""
+    member_archived = (
+        select(col(JournalMembership.is_archived))
+        .where(
+            col(JournalMembership.journal_id) == col(Journal.id),
+            col(JournalMembership.user_id) == user_id,
+            col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+        )
+        .correlate(Journal)
+        .scalar_subquery()
+    )
+    return case(
+        (col(Journal.user_id) == user_id, col(Journal.is_archived)),
+        else_=func.coalesce(member_archived, false()),
+    )
+
+
+def journals_owned_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """For a statement that selects Journal: journals the user owns."""
+    return col(Journal.user_id) == user_id
+
+
+def entry_record_owned_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Entries the user wrote, whether or not they can still see them. Only
+    for bookkeeping (what deleting the account removes); never to decide
+    what to show or change."""
+    return col(Entry.user_id) == user_id

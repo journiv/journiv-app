@@ -23,8 +23,10 @@ from uuid import UUID
 from sqlalchemy import func, update
 from sqlmodel import Session, col, select
 
+from app.core.access import visible_journal_ids
 from app.core.logging_config import log_error
 from app.core.time_utils import to_local, utc_now
+from app.models.entry import Entry
 from app.models.enums import (
     JobStatus,
     SyncDeletionMode,
@@ -33,7 +35,7 @@ from app.models.enums import (
     SyncMediaMode,
     SyncRunMode,
 )
-from app.models.moment import Moment
+from app.models.moment import Moment, MomentMedia
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
@@ -215,6 +217,8 @@ class SyncEngine:
             include_archived=target.include_archived,
             include_entryless=target.include_entryless,
         )
+        # A journal the user lost access to is skipped, not a failed run
+        self.builder.skip_unavailable_journals = True
         self.stats = ReconcileStats()
         self.target_dir: Optional[Path] = None
         self._check: Callable[[], None] = self._check_still_running
@@ -1160,7 +1164,13 @@ class SyncEngine:
                 col(SyncTargetFile.entity_kind).in_([SyncEntityKind.MOMENT, SyncEntityKind.MEDIA]),
             )
         ).all()
-        orphan_row_ids = [row_id for row_id, entity_id in tracked if entity_id not in in_scope_ids]
+        out_of_scope = {entity_id for _row_id, entity_id in tracked if entity_id not in in_scope_ids}
+        kept = self._kept_after_losing_access(out_of_scope)
+        orphan_row_ids = [
+            row_id
+            for row_id, entity_id in tracked
+            if entity_id not in in_scope_ids and entity_id not in kept
+        ]
         for batch in _batches(orphan_row_ids, ORPHAN_BATCH_SIZE):
             rows = self.db.execute(
                 select(SyncTargetFile).where(col(SyncTargetFile.id).in_(batch))
@@ -1170,6 +1180,42 @@ class SyncEngine:
                 if self._remove_tracked_file(row) and is_note:
                     self.stats.notes_deleted += 1
             self._save_progress()
+
+    def _kept_after_losing_access(self, entity_ids: Set[UUID]) -> Set[UUID]:
+        """Of the out-of-scope Moments and media, those still in Journiv whose
+        journal the user can no longer see (they left or were removed). Their
+        files stay in the folder: losing access never deletes what the user
+        already has (sharing plan §5.7.8)."""
+        if not entity_ids:
+            return set()
+        ids = list(entity_ids)
+        lost_moments = set(
+            self.db.execute(
+                select(Moment.id)
+                .join(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(
+                    col(Moment.id).in_(ids),
+                    col(Entry.journal_id).notin_(visible_journal_ids(self.target.user_id)),
+                )
+            ).scalars().all()
+        )
+        lost_media = set(
+            self.db.execute(
+                select(MomentMedia.id)
+                .join(Moment, col(Moment.id) == col(MomentMedia.moment_id))
+                .join(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(
+                    col(MomentMedia.id).in_(ids),
+                    col(Entry.journal_id).notin_(visible_journal_ids(self.target.user_id)),
+                )
+            ).scalars().all()
+        )
+        kept = lost_moments | lost_media
+        if kept:
+            self.stats.warnings.append(
+                f"Kept {len(lost_moments)} notes from journals you can no longer see."
+            )
+        return kept
 
     # -- extras (README / Journiv.base) --------------------------------------
 

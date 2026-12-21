@@ -20,6 +20,7 @@ from uuid import UUID
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlmodel import Session, col, select
 
+from app.core.access import entries_visible_to
 from app.core.config import settings
 from app.core.logging_config import LogCategory
 from app.core.media_signing import (
@@ -755,8 +756,9 @@ class EntryPDFService:
         entry_id: UUID,
         user_id: UUID,
     ) -> tuple[BytesIO, str]:
+        # Any entry the user can see (drafts only their author's)
         entry = self.session.exec(
-            select(Entry).where(Entry.id == entry_id, Entry.user_id == user_id)
+            select(Entry).where(col(Entry.id) == entry_id, entries_visible_to(user_id))
         ).first()
         if not entry:
             raise PDFEntryNotFoundError("Entry not found or access denied")

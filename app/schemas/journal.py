@@ -3,7 +3,7 @@ Journal schemas.
 """
 import uuid
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -25,7 +25,11 @@ class JournalCreate(JournalBase):
 
 
 class JournalUpdate(BaseModel):
-    """Journal update schema."""
+    """Journal update schema.
+
+    is_favorite and is_archived are the caller's own preferences: any member
+    may set them. The other fields need the right to manage the journal.
+    """
     title: Optional[str] = None
     description: Optional[str] = None
     color: Optional[JournalColor] = None
@@ -34,8 +38,45 @@ class JournalUpdate(BaseModel):
     is_archived: Optional[bool] = None
 
 
+class UserSummary(BaseModel):
+    """Who someone is, for attribution. ``name`` is "Former member" once the
+    user no longer exists."""
+    id: uuid.UUID
+    name: str
+
+
+class JournalPermissions(BaseModel):
+    """What the caller may do in this journal. Clients must treat a missing
+    object (an older server) as "you own this journal"."""
+    can_create_entry: bool
+    can_edit_others: bool
+    can_delete_others: bool
+    can_manage_journal: bool
+    can_invite: bool
+    can_change_roles: bool
+    can_remove_members: bool
+    can_manage_co_owners: bool
+    can_transfer: bool
+    can_stop_sharing: bool
+    can_delete_journal: bool
+    can_leave: bool
+    can_export_all: bool
+    can_export_own: bool
+    can_publish: bool
+    can_view_activity: bool
+
+
+class PendingTransfer(BaseModel):
+    to_user: UserSummary
+    since: datetime
+
+
 class JournalResponse(JournalBase, TimestampMixin):
-    """Journal response schema."""
+    """Journal response schema.
+
+    ``user_id`` is the owner. ``is_favorite``, ``is_archived`` and
+    ``position`` are the caller's own preferences.
+    """
     id: uuid.UUID
     user_id: uuid.UUID
     is_favorite: bool
@@ -46,6 +87,18 @@ class JournalResponse(JournalBase, TimestampMixin):
     last_entry_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
+    # Sharing (all optional, so older clients ignore them)
+    is_shared: bool = False
+    co_editing: bool = False
+    access_role: Literal["owner", "co_owner", "writer", "viewer"] = "owner"
+    owner: Optional[UserSummary] = None
+    member_count: int = 0
+    # Only for callers who can invite; otherwise null
+    pending_invitation_count: Optional[int] = None
+    # Only for the owner and the proposed new owner; otherwise null
+    pending_transfer: Optional[PendingTransfer] = None
+    include_in_timeline: bool = True
+    permissions: Optional[JournalPermissions] = None
 
 
 class JournalReorderItem(BaseModel):

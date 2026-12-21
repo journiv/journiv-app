@@ -865,6 +865,26 @@ export type DeleteResponse = {
 };
 
 /**
+ * DeletionImpactResponse
+ *
+ * What deleting the account would remove beyond the user's own data.
+ */
+export type DeletionImpactResponse = {
+    /**
+     * Entries In Others Journals
+     */
+    entries_in_others_journals: number;
+    /**
+     * Others Journal Count
+     */
+    others_journal_count: number;
+    /**
+     * Owned Shared Journals
+     */
+    owned_shared_journals: Array<OwnedSharedJournal>;
+};
+
+/**
  * EntriesByDayPoint
  *
  * One day of writing activity in :class:`WritingPatterns`.
@@ -1081,6 +1101,16 @@ export type EntryResponse = {
      * Content Plain Text
      */
     content_plain_text?: string | null;
+    author?: UserSummary | null;
+    last_edited_by?: UserSummary | null;
+    /**
+     * Can Edit
+     */
+    can_edit?: boolean;
+    /**
+     * Can Delete
+     */
+    can_delete?: boolean;
 };
 
 /**
@@ -2762,6 +2792,79 @@ export type JournalCreate = {
 };
 
 /**
+ * JournalPermissions
+ *
+ * What the caller may do in this journal. Clients must treat a missing
+ * object (an older server) as "you own this journal".
+ */
+export type JournalPermissions = {
+    /**
+     * Can Create Entry
+     */
+    can_create_entry: boolean;
+    /**
+     * Can Edit Others
+     */
+    can_edit_others: boolean;
+    /**
+     * Can Delete Others
+     */
+    can_delete_others: boolean;
+    /**
+     * Can Manage Journal
+     */
+    can_manage_journal: boolean;
+    /**
+     * Can Invite
+     */
+    can_invite: boolean;
+    /**
+     * Can Change Roles
+     */
+    can_change_roles: boolean;
+    /**
+     * Can Remove Members
+     */
+    can_remove_members: boolean;
+    /**
+     * Can Manage Co Owners
+     */
+    can_manage_co_owners: boolean;
+    /**
+     * Can Transfer
+     */
+    can_transfer: boolean;
+    /**
+     * Can Stop Sharing
+     */
+    can_stop_sharing: boolean;
+    /**
+     * Can Delete Journal
+     */
+    can_delete_journal: boolean;
+    /**
+     * Can Leave
+     */
+    can_leave: boolean;
+    /**
+     * Can Export All
+     */
+    can_export_all: boolean;
+    /**
+     * Can Export Own
+     */
+    can_export_own: boolean;
+    /**
+     * Can Publish
+     */
+    can_publish: boolean;
+    /**
+     * Can View Activity
+     */
+    can_view_activity: boolean;
+};
+
+/**
  * JournalReorderItem
  *
  * Single journal reorder item.
@@ -2797,6 +2900,9 @@ export type JournalReorderRequest = {
  * JournalResponse
  *
  * Journal response schema.
+ *
+ * ``user_id`` is the owner. ``is_favorite``, ``is_archived`` and
+ * ``position`` are the caller's own preferences.
  */
 export type JournalResponse = {
     /**
@@ -2852,12 +2958,42 @@ export type JournalResponse = {
      * Last Entry At
      */
     last_entry_at?: string | null;
+    /**
+     * Is Shared
+     */
+    is_shared?: boolean;
+    /**
+     * Co Editing
+     */
+    co_editing?: boolean;
+    /**
+     * Access Role
+     */
+    access_role?: 'owner' | 'co_owner' | 'writer' | 'viewer';
+    owner?: UserSummary | null;
+    /**
+     * Member Count
+     */
+    member_count?: number;
+    /**
+     * Pending Invitation Count
+     */
+    pending_invitation_count?: number | null;
+    pending_transfer?: PendingTransfer | null;
+    /**
+     * Include In Timeline
+     */
+    include_in_timeline?: boolean;
+    permissions?: JournalPermissions | null;
 };
 
 /**
  * JournalUpdate
  *
  * Journal update schema.
+ *
+ * is_favorite and is_archived are the caller's own preferences: any member
+ * may set them. The other fields need the right to manage the journal.
  */
 export type JournalUpdate = {
     /**
@@ -3663,6 +3799,10 @@ export type MomentMoodActivityResponse = {
     id: string;
     mood?: MoodResponse | null;
     activity?: ActivityResponse | null;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -3790,6 +3930,11 @@ export type MomentResponse = {
      * Media
      */
     media?: Array<MomentMediaThumbnail>;
+    author?: UserSummary | null;
+    /**
+     * Can Edit
+     */
+    can_edit?: boolean;
 };
 
 /**
@@ -4280,6 +4425,30 @@ export type OidcTicketExchangeRequest = {
 };
 
 /**
+ * OwnedSharedJournal
+ *
+ * A journal the user owns that has other active members.
+ */
+export type OwnedSharedJournal = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Member Count
+     */
+    member_count: number;
+    /**
+     * Other Members Entry Count
+     */
+    other_members_entry_count: number;
+};
+
+/**
  * PasswordChangeRequest
  *
  * Change your own password and stay signed in on this device.
@@ -4325,6 +4494,17 @@ export type PeakMonthResult = {
      * Count
      */
     count: number;
+};
+
+/**
+ * PendingTransfer
+ */
+export type PendingTransfer = {
+    to_user: UserSummary;
+    /**
+     * Since
+     */
+    since: string;
 };
 
 /**
@@ -4553,6 +4733,10 @@ export type PersonResponse = {
      */
     profile_image_url?: string | null;
     /**
+     * Is Mine
+     */
+    is_mine?: boolean;
+    /**
      * User Id
      */
     user_id: string;
@@ -4598,6 +4782,10 @@ export type PersonSummaryResponse = {
      * Profile Image Url
      */
     profile_image_url?: string | null;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -5513,6 +5701,10 @@ export type TagResponse = {
      * Usage Count
      */
     usage_count: number;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -5848,6 +6040,23 @@ export type UserSettingsUpdate = {
      * Theme
      */
     theme?: string | null;
+};
+
+/**
+ * UserSummary
+ *
+ * Who someone is, for attribution. ``name`` is "Former member" once the
+ * user no longer exists.
+ */
+export type UserSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -6662,7 +6871,14 @@ export type OidcLogoutApiV1AuthOidcLogoutGetResponses = {
 export type DeleteCurrentUserApiV1UsersMeDeleteData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Confirm Shared Journals
+         *
+         * Also delete owned journals other people write in, with their entries
+         */
+        confirm_shared_journals?: boolean;
+    };
     url: '/api/v1/users/me';
 };
 
@@ -6675,6 +6891,10 @@ export type DeleteCurrentUserApiV1UsersMeDeleteErrors = {
      * Account inactive
      */
     403: unknown;
+    /**
+     * `owns_shared_journals`: the account owns journals other people write in; repeat with `confirm_shared_journals=true` to delete them too
+     */
+    409: unknown;
     /**
      * Validation Error
      */
@@ -6769,6 +6989,39 @@ export type UpdateCurrentUserApiV1UsersMePutResponses = {
 };
 
 export type UpdateCurrentUserApiV1UsersMePutResponse = UpdateCurrentUserApiV1UsersMePutResponses[keyof UpdateCurrentUserApiV1UsersMePutResponses];
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/deletion-impact';
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetError = GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors[keyof GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors];
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletionImpactResponse;
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetResponse = GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses[keyof GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses];
 
 export type GetCurrentUserSettingsApiV1UsersMeSettingsGetData = {
     body?: never;
@@ -7706,6 +7959,52 @@ export type UpdateEntryApiV1EntriesEntryIdPutResponses = {
 };
 
 export type UpdateEntryApiV1EntriesEntryIdPutResponse = UpdateEntryApiV1EntriesEntryIdPutResponses[keyof UpdateEntryApiV1EntriesEntryIdPutResponses];
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/api/v1/entries/{entry_id}/favorite';
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Entry not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostError = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors];
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryResponse;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponse = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses];
 
 export type DownloadEntryPdfApiV1EntriesEntryIdPdfGetData = {
     body?: never;
@@ -12904,7 +13203,14 @@ export type DeleteUserApiV1AdminUsersUserIdDeleteData = {
          */
         user_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Confirm Shared Journals
+         *
+         * Also delete owned journals other people write in, with their entries
+         */
+        confirm_shared_journals?: boolean;
+    };
     url: '/api/v1/admin/users/{user_id}';
 };
 
@@ -12921,6 +13227,10 @@ export type DeleteUserApiV1AdminUsersUserIdDeleteErrors = {
      * User not found
      */
     404: unknown;
+    /**
+     * `owns_shared_journals`: the user owns journals other people write in; repeat with `confirm_shared_journals=true` to delete them too
+     */
+    409: unknown;
     /**
      * Validation Error
      */
@@ -15139,49 +15449,3 @@ export type GetOembedApiV1OembedGetResponses = {
 };
 
 export type GetOembedApiV1OembedGetResponse = GetOembedApiV1OembedGetResponses[keyof GetOembedApiV1OembedGetResponses];
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostData = {
-    body?: never;
-    path: {
-        /**
-         * Entry Id
-         */
-        entry_id: string;
-    };
-    query?: never;
-    url: '/api/v1/entries/{entry_id}/favorite';
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors = {
-    /**
-     * Not authenticated
-     */
-    401: unknown;
-    /**
-     * Account inactive
-     */
-    403: unknown;
-    /**
-     * Entry not found
-     */
-    404: unknown;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Internal server error
-     */
-    500: unknown;
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostError = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors];
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: EntryResponse;
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponse = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses];

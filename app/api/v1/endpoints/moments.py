@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlmodel import Session, col, select
 
 from app.api.dependencies import get_current_user, get_session
+from app.api.v1.builders.people import user_summaries
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import (
     ConcurrentModificationError,
@@ -45,7 +46,7 @@ from app.schemas.person import (
 from app.schemas.tag import TagResponse
 from app.services.immich_face_service import ImmichFaceService
 from app.services.media_service import MediaService
-from app.services.moment_lookup import MomentNotFoundError
+from app.services.moment_lookup import MomentNotFoundError, get_visible_moment
 from app.services.moment_service import MomentService
 from app.services.person_service import PersonService
 from app.services.tag_service import TagService
@@ -60,6 +61,8 @@ def _require_logged_date_tz(moment: Moment) -> date:
 
 def _build_mood_activity_response(
     link: MomentMoodActivity,
+    *,
+    is_mine: bool = True,
 ) -> MomentMoodActivityResponse:
     mood_response = None
     if link.mood:
@@ -70,7 +73,34 @@ def _build_mood_activity_response(
         activity=ActivityResponse.model_validate(link.activity) if link.activity else None,
         created_at=link.created_at,
         updated_at=link.updated_at,
+        is_mine=is_mine,
     )
+
+
+def _moment_tags(moment: Moment, current_user: User) -> List[TagResponse]:
+    """The author's tags. On another member's moment they're marked not mine."""
+    is_mine = moment.user_id == current_user.id
+    return [
+        TagResponse.model_validate(tag).model_copy(update={"is_mine": is_mine})
+        for tag in (moment.tags or [])
+        if tag.user_id == moment.user_id
+    ]
+
+
+def _moment_people(moment: Moment, current_user: User) -> List[PersonSummaryResponse]:
+    """The author's people, as _moment_tags."""
+    is_mine = moment.user_id == current_user.id
+    return [
+        PersonSummaryResponse(
+            id=person.id,
+            name=person.name,
+            nickname=person.nickname,
+            profile_image_url=PersonService.build_profile_image_url(person),
+            is_mine=is_mine,
+        )
+        for person in (moment.people or [])
+        if person.user_id == moment.user_id and person.archived_at is None
+    ]
 
 
 def _build_moment_response(
@@ -84,18 +114,11 @@ def _build_moment_response(
     entry_preview = EntryPreviewResponse.model_validate(moment.entry) if moment.entry else None
     links = list(moment.mood_activity_links or [])
 
-    mood_activity = [_build_mood_activity_response(link) for link in links]
-    tags = [TagResponse.model_validate(tag) for tag in (moment.tags or []) if tag.user_id == current_user.id]
-    people = [
-        PersonSummaryResponse(
-            id=person.id,
-            name=person.name,
-            nickname=person.nickname,
-            profile_image_url=PersonService.build_profile_image_url(person),
-        )
-        for person in (moment.people or [])
-        if person.user_id == current_user.id and person.archived_at is None
-    ]
+    is_mine = moment.user_id == current_user.id
+    mood_activity = [_build_mood_activity_response(link, is_mine=is_mine) for link in links]
+    tags = _moment_tags(moment, current_user)
+    people = _moment_people(moment, current_user)
+    authors = user_summaries(session, [moment.user_id])
 
     logged_date_tz = _require_logged_date_tz(moment)
     return MomentResponse(
@@ -122,6 +145,8 @@ def _build_moment_response(
         media=media or [],
         created_at=moment.created_at,
         updated_at=moment.updated_at,
+        author=authors.get(moment.user_id),
+        can_edit=is_mine,
     )
 
 
@@ -177,6 +202,7 @@ def _build_moment_responses(
         links.extend(moment.mood_activity_links or [])
 
     responses: List[MomentResponse] = []
+    authors = user_summaries(session, [moment.user_id for moment in moments])
     completed_goals_map = _load_completed_goals_map(
         session,
         current_user.id,
@@ -210,29 +236,20 @@ def _build_moment_responses(
                 weather_summary=moment.weather_summary,
                 is_pinned=moment.is_pinned,
                 mood_activity=[
-                    _build_mood_activity_response(link)
+                    _build_mood_activity_response(
+                        link, is_mine=moment.user_id == current_user.id
+                    )
                     for link in (moment.mood_activity_links or [])
                 ],
-                tags=[
-                    TagResponse.model_validate(tag)
-                    for tag in (moment.tags or [])
-                    if tag.user_id == current_user.id
-                ],
-                people=[
-                    PersonSummaryResponse(
-                        id=person.id,
-                        name=person.name,
-                        nickname=person.nickname,
-                        profile_image_url=PersonService.build_profile_image_url(person),
-                    )
-                    for person in (moment.people or [])
-                    if person.user_id == current_user.id and person.archived_at is None
-                ],
+                tags=_moment_tags(moment, current_user),
+                people=_moment_people(moment, current_user),
                 completed_goals=completed_goals_map.get(moment.id, []),
                 media_count=moment.media_count,
                 media=(media_map or {}).get(moment.id, []),
                 created_at=moment.created_at,
                 updated_at=moment.updated_at,
+                author=authors.get(moment.user_id),
+                can_edit=moment.user_id == current_user.id,
             )
         )
     return responses
@@ -400,11 +417,10 @@ async def get_moment_media(
 ):
     """Get all media attached to a moment."""
     try:
-        moment = session.exec(
-            select(Moment).where(Moment.id == moment_id, Moment.user_id == current_user.id)
-        ).first()
-        if not moment:
-            raise HTTPException(status_code=404, detail="Moment not found")
+        try:
+            get_visible_moment(session, current_user.id, moment_id)
+        except MomentNotFoundError:
+            raise HTTPException(status_code=404, detail="Moment not found") from None
 
         media_service = MediaService(session)
         return media_service.get_signed_moment_media(
@@ -436,7 +452,15 @@ async def get_moment_tags(
 ):
     tag_service = TagService(session)
     try:
-        return tag_service.get_moment_tags(moment_id, current_user.id)
+        tags = tag_service.get_moment_tags(moment_id, current_user.id)
+        return [
+            TagResponse.model_validate(tag).model_copy(
+                update={"is_mine": False, "usage_count": 0}
+                if tag.user_id != current_user.id
+                else {}
+            )
+            for tag in tags
+        ]
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except Exception as exc:

@@ -47,6 +47,9 @@ class TagResponse(TagBase, TimestampMixin):
     usage_count: int
     created_at: datetime
     updated_at: datetime
+    # False on another member's moment in a shared journal: shown, but not
+    # the caller's to filter by or edit
+    is_mine: bool = True
 
 
 class MomentTagLinkBase(BaseModel):

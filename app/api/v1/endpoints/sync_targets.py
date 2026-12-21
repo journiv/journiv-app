@@ -12,12 +12,13 @@ from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies import get_current_user
+from app.core.access import NotVisible
+from app.core.access.export import resolve_export_scope
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
 from app.core.time_utils import utc_now
 from app.models.enums import JobStatus, SyncRunMode, SyncRunTrigger
-from app.models.journal import Journal
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
@@ -178,7 +179,8 @@ def _normalized_path(relative_path: str) -> str:
 
 
 def _validated_journal_ids(session: Session, user: User, journal_ids: Optional[List[str]]) -> Optional[List[str]]:
-    """The chosen journals, each one this account's own."""
+    """The chosen journals, each one this account can export (its own, or a
+    shared one it may export entries from)."""
     if journal_ids is None:
         return None
     try:
@@ -186,11 +188,10 @@ def _validated_journal_ids(session: Session, user: User, journal_ids: Optional[L
     except ValueError:
         raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.") from None
     if ids:
-        owned = session.execute(
-            select(Journal.id).where(col(Journal.id).in_(ids), col(Journal.user_id) == user.id)
-        ).scalars().all()
-        if len(set(owned)) != len(ids):
-            raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.")
+        try:
+            resolve_export_scope(session, user.id, [UUID(str(jid)) for jid in ids])
+        except NotVisible:
+            raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.") from None
     return [str(jid) for jid in ids]
 
 

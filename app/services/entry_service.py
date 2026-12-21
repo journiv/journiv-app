@@ -4,7 +4,7 @@ Entry service for managing journal entries.
 import re
 import secrets
 import uuid
-from typing import Any, List, Optional, cast
+from typing import TYPE_CHECKING, Any, List, Optional, cast
 
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,6 +12,14 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.attributes import QueryableAttribute
 from sqlmodel import Session, col, select
 
+from app.core.access import (
+    AccessDenied,
+    Capability,
+    NotAllowedChange,
+    entries_authored_by,
+    entries_visible_to,
+    require,
+)
 from app.core.exceptions import (
     ConcurrentModificationError,
     EntryNotDraftError,
@@ -23,7 +31,7 @@ from app.core.exceptions import (
 from app.core.logging_config import log_debug, log_error, log_info, log_warning
 from app.core.time_utils import ensure_utc, utc_now
 from app.models.entry import Entry
-from app.models.journal import Journal
+from app.models.journal_membership import JournalActivity, JournalActivityAction
 from app.models.moment import MomentMedia
 from app.schemas.entry import (
     EntryCreate,
@@ -34,7 +42,13 @@ from app.services.media_service import MediaService
 from app.services.moment_lookup import MomentNotFoundError, get_owned_moment
 from app.utils.quill_delta import extract_media_sources, extract_plain_text
 
+if TYPE_CHECKING:
+    from app.services.journal_service import JournalService
+
 DEFAULT_ENTRY_PAGE_LIMIT = 50
+
+# What another member may change when co-editing (sharing plan §5.7.2)
+_CO_EDITABLE_FIELDS = frozenset({"title", "content_delta"})
 
 
 class EntryService:
@@ -144,10 +158,11 @@ class EntryService:
 
         raise ValidationError("Unable to generate unique public_id after multiple attempts")
 
-    def _get_owned_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
+    def _get_visible_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
+        """An entry the user can see (another member's drafts never)."""
         statement = select(Entry).where(
-            Entry.id == entry_id,
-            Entry.user_id == user_id,
+            col(Entry.id) == entry_id,
+            entries_visible_to(user_id),
         ).options(joinedload(self._entry_moment_relation()))
 
         entry = self.session.exec(statement).first()
@@ -155,6 +170,31 @@ class EntryService:
             log_warning(f"Entry not found for user {user_id}: {entry_id}")
             raise EntryNotFoundError("Entry not found")
         return entry
+
+    def _get_owned_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
+        """The user's own entry, for author-only actions. Another member's
+        entry is a 403 (they can see it), anything else a 404."""
+        entry = self._get_visible_entry(entry_id, user_id)
+        if entry.user_id != user_id:
+            raise AccessDenied("Only the entry's author can do that", "not_author")
+        return entry
+
+    def _journals(self) -> "JournalService":
+        # Imported here, as before, to avoid an import cycle
+        from app.services.journal_service import JournalService
+
+        return JournalService(self.session)
+
+    def _lock_entry(self, entry_id: uuid.UUID) -> None:
+        """Make other requests wait to change this entry until commit. Writes
+        the row without changing it, because SQLite ignores SELECT ... FOR
+        UPDATE (same pattern as _lock_draft)."""
+        self.session.execute(
+            update(Entry)
+            .where(col(Entry.id) == entry_id)
+            .values(id=Entry.id)
+            .execution_options(synchronize_session=False)
+        )
 
     def _commit(self) -> None:
         """Commit database changes with proper error handling."""
@@ -184,15 +224,8 @@ class EntryService:
         Returns:
             Created entry instance
         """
-        # Validate journal exists and belongs to user
-        journal_statement = select(Journal).where(
-            Journal.id == entry_data.journal_id,
-            Journal.user_id == user_id
-        )
-        journal = self.session.exec(journal_statement).first()
-        if not journal:
-            log_warning(f"Journal not found for user {user_id}: {entry_data.journal_id}")
-            raise JournalNotFoundError("Journal not found")
+        # The journal must be visible and the caller allowed to write in it
+        self._journals().require(entry_data.journal_id, user_id, Capability.CREATE_ENTRY)
 
         try:
             get_owned_moment(self.session, user_id, entry_data.moment_id)
@@ -292,8 +325,7 @@ class EntryService:
         primary_mood_id: Optional[uuid.UUID] = None,
     ) -> None:
         try:
-            from app.services.journal_service import JournalService
-            JournalService(self.session).recalculate_journal_entry_count(entry.journal_id, user_id)
+            self._journals().recalculate_journal_entry_count(entry.journal_id)
         except JournalNotFoundError:
             log_warning(f"Journal missing during entry recount for user {user_id}: {entry.journal_id}")
         except SQLAlchemyError as exc:
@@ -309,7 +341,7 @@ class EntryService:
                 moment = self.session.get(Moment, entry.moment_id)
                 if moment and moment.logged_date_tz:
                     analytics_service = AnalyticsService(self.session)
-                    analytics_service.update_writing_streak(user_id, moment.logged_date_tz)
+                    analytics_service.update_writing_streak(entry.user_id, moment.logged_date_tz)
             except Exception as exc:
                 log_error(exc)
 
@@ -326,10 +358,10 @@ class EntryService:
                 log_error(exc)
 
     def get_entry_by_id(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Optional[Entry]:
-        """Get an entry by ID, ensuring it belongs to the user."""
+        """Get an entry by ID if the user can see it."""
         statement = select(Entry).where(
-            Entry.id == entry_id,
-            Entry.user_id == user_id,
+            col(Entry.id) == entry_id,
+            entries_visible_to(user_id),
         )
         return self.session.exec(statement).first()
 
@@ -344,13 +376,12 @@ class EntryService:
     ) -> List[Entry]:
         """Get entries for a specific journal."""
         from app.models.moment import Moment
-        from app.services.journal_service import JournalService
 
-        JournalService(self.session)._get_owned_journal(journal_id, user_id)
+        self._journals().require(journal_id, user_id, Capability.READ)
 
         # Join with Moment to access pinned status; every entry must have a moment.
         statement = select(Entry).join(Moment, col(Entry.moment_id) == col(Moment.id))
-        statement = statement.where(Entry.journal_id == journal_id)
+        statement = statement.where(col(Entry.journal_id) == journal_id, entries_visible_to(user_id))
         statement = statement.options(
             joinedload(self._entry_moment_relation()).selectinload(Moment.tags),  # type: ignore[arg-type]
             joinedload(self._entry_moment_relation()).selectinload(Moment.mood_activity_links),  # type: ignore[arg-type]
@@ -384,15 +415,19 @@ class EntryService:
         include_drafts: bool = False,
         favorites_only: bool = False,
     ) -> List[Entry]:
-        """Get all entries for a user across all journals."""
+        """Entries the user can see across all journals. ``include_drafts``
+        means the user's own drafts; ``favorites_only`` the user's own
+        favourites (the flag is the author's)."""
         statement = select(Entry).where(
-            Entry.user_id == user_id,
+            entries_visible_to(user_id),
         ).options(joinedload(self._entry_moment_relation())).order_by(col(Entry.created_at).desc())
 
         if not include_drafts:
             statement = statement.where(col(Entry.is_draft).is_(False))
         if favorites_only:
-            statement = statement.where(col(Entry.is_favorite).is_(True))
+            statement = statement.where(
+                entries_authored_by(user_id), col(Entry.is_favorite).is_(True)
+            )
 
         statement = statement.offset(offset).limit(limit)
 
@@ -405,14 +440,14 @@ class EntryService:
         offset: int = 0,
         journal_id: Optional[uuid.UUID] = None,
     ) -> List[Entry]:
-        """Get all draft entries for a user, newest updated first."""
+        """The user's own drafts in journals they can see, newest updated first."""
         statement = select(Entry).where(
-            Entry.user_id == user_id,
+            entries_authored_by(user_id),
             col(Entry.is_draft).is_(True),
         ).options(joinedload(self._entry_moment_relation()))
 
         if journal_id:
-            statement = statement.where(Entry.journal_id == journal_id)
+            statement = statement.where(col(Entry.journal_id) == journal_id)
 
         statement = statement.order_by(
             col(Entry.updated_at).desc(),
@@ -440,34 +475,71 @@ class EntryService:
         raise ConcurrentModificationError(
             "This entry changed somewhere else since it was opened",
             current_updated_at=current,
+            last_edited_by_user_id=entry.last_edited_by_user_id or entry.user_id,
         )
 
     def update_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID, entry_data: EntryUpdate) -> Entry:
-        """Update an entry — content fields only. Metadata lives on Moment."""
-        entry = self._get_owned_entry(entry_id, user_id)
+        """Update an entry — content fields only. Metadata lives on Moment.
+
+        The author may change everything, as before. Another member may change
+        only the title and text, in a journal with co-editing on, and must say
+        which version they edited (``expected_updated_at``).
+        """
+        entry = self._get_visible_entry(entry_id, user_id)
+        access = self._journals().get_access(entry.journal_id, user_id)
+        is_author = entry.user_id == user_id
+        sent = {
+            field
+            for field, value in entry_data.model_dump(exclude_unset=True).items()
+            if value is not None and field != "expected_updated_at"
+        }
+        if is_author:
+            require(access, Capability.EDIT_OWN)
+        else:
+            require(access, Capability.EDIT_OTHERS)
+            not_editable = sorted(sent - _CO_EDITABLE_FIELDS)
+            if not_editable:
+                raise NotAllowedChange(
+                    "Only the title and text of another member's entry can be changed",
+                    "field_not_editable",
+                    extra={"fields": not_editable},
+                )
+            if entry_data.expected_updated_at is None:
+                raise NotAllowedChange(
+                    "Editing another member's entry needs expected_updated_at",
+                    "expected_updated_at_required",
+                )
+
+        # Serialize concurrent edits, then compare versions under the lock
+        self._lock_entry(entry_id)
+        entry = self.session.exec(
+            select(Entry)
+            .where(col(Entry.id) == entry_id)
+            .execution_options(populate_existing=True)
+        ).one()
         self._check_expected_version(entry, entry_data.expected_updated_at)
         was_draft = entry.is_draft
         media_service = MediaService(self.session)
+        author_id = entry.user_id
 
         # Initialize variables for post-commit cleanup
         orphaned_files = []
         orphaned_immich_assets = []
 
-        # Handle journal change if requested
+        # Handle journal change if requested (author only: checked above)
         old_journal_id = None
         new_journal_id = None
         if entry_data.journal_id is not None and entry_data.journal_id != entry.journal_id:
-            new_journal_statement = select(Journal).where(
-                Journal.id == entry_data.journal_id,
-                Journal.user_id == user_id
-            )
-            new_journal = self.session.exec(new_journal_statement).first()
-            if not new_journal:
+            require(access, Capability.DELETE_OWN)
+            try:
+                target = self._journals().get_journal_view(entry_data.journal_id, user_id)
+            except JournalNotFoundError:
                 log_warning(f"Target journal not found for user {user_id}: {entry_data.journal_id}")
-                raise JournalNotFoundError("Target journal not found")
+                raise JournalNotFoundError("Target journal not found") from None
+            require(target.access, Capability.CREATE_ENTRY)
 
-            if new_journal.is_archived:
-                log_warning(f"Cannot move entry {entry_id} to archived journal {new_journal.id}")
+            if target.is_archived:
+                log_warning(f"Cannot move entry {entry_id} to archived journal {entry_data.journal_id}")
                 raise ValidationError("Cannot move entry to an archived journal")
 
             old_journal_id = entry.journal_id
@@ -518,6 +590,13 @@ class EntryService:
                 self.session.expunge(media)
             normalized_delta = normalize_delta_media_ids(delta_payload, list(media_items)) or {}
             normalized_sources = extract_media_sources(normalized_delta)
+            if not is_author and set(normalized_sources) != set(
+                extract_media_sources(entry.content_delta or {})
+            ):
+                raise NotAllowedChange(
+                    "Photos and recordings in another member's entry can't be changed",
+                    "media_change_not_allowed",
+                )
             log_debug(
                 "Entry update: normalized delta media sources",
                 entry_id=str(entry.id),
@@ -526,7 +605,7 @@ class EntryService:
                 redacted_media_ids=[f"{s[:8]}..." for s in normalized_sources[:5]],
             )
 
-            if entry.moment_id:
+            if entry.moment_id and is_author:
                 # Delete media that was removed from the delta
                 orphaned_files, orphaned_immich_assets = media_service.delete_orphaned_media_for_delta(
                     entry.moment_id, user_id, entry.content_delta or {}, normalized_delta
@@ -537,6 +616,8 @@ class EntryService:
             entry.content_plain_text = plain_text or None
             entry.word_count = len(plain_text.split()) if plain_text else 0
 
+        if entry_data.title is not None or entry_data.content_delta is not None:
+            entry.last_edited_by_user_id = user_id
         entry.updated_at = utc_now()
         try:
             self.session.add(entry)
@@ -555,16 +636,16 @@ class EntryService:
         # Recalculate stats for both journals if journal was changed
         if old_journal_id is not None and new_journal_id is not None:
             try:
-                from app.services.journal_service import JournalService
-                journal_service = JournalService(self.session)
-                journal_service.recalculate_journal_entry_count(old_journal_id, user_id)
-                journal_service.recalculate_journal_entry_count(new_journal_id, user_id)
+                journal_service = self._journals()
+                journal_service.recalculate_journal_entry_count(old_journal_id)
+                journal_service.recalculate_journal_entry_count(new_journal_id)
             except JournalNotFoundError:
                 log_warning(f"Journal missing during entry update recount for user {user_id}")
             except SQLAlchemyError as exc:
                 log_error(exc)
             except Exception as exc:
                 log_error(exc)
+
 
         # Draft -> published transition is treated as finalize.
         if was_draft and not entry.is_draft:
@@ -574,7 +655,7 @@ class EntryService:
             # dates that define the current and longest writing streaks.
             try:
                 from app.services.analytics_service import AnalyticsService
-                AnalyticsService(self.session).recalculate_writing_streak_stats(user_id)
+                AnalyticsService(self.session).recalculate_writing_streak_stats(author_id)
             except Exception as exc:
                 log_warning(f"Failed to recalculate writing streak stats after drafting entry: {exc}")
         elif not entry.is_draft and entry_data.content_delta is not None:
@@ -583,7 +664,7 @@ class EntryService:
             # above already covers the draft -> published case).
             try:
                 from app.services.analytics_service import AnalyticsService
-                AnalyticsService(self.session).refresh_entry_totals(user_id)
+                AnalyticsService(self.session).refresh_entry_totals(author_id)
             except Exception as exc:
                 log_warning(f"Failed to refresh writing streak totals after entry edit: {exc}")
 
@@ -601,7 +682,7 @@ class EntryService:
             update(Entry)
             .where(
                 col(Entry.id) == entry_id,
-                col(Entry.user_id) == user_id,
+                entries_authored_by(user_id),
                 col(Entry.is_draft).is_(True),
             )
             .values(is_draft=Entry.is_draft)
@@ -627,14 +708,32 @@ class EntryService:
         """
         if draft_only:
             self._lock_draft(entry_id, user_id)
-        entry = self._get_owned_entry(entry_id, user_id)
+        entry = self._get_visible_entry(entry_id, user_id)
+        author_id = entry.user_id
+        by_moderator = author_id != user_id
+        self._journals().require(
+            entry.journal_id,
+            user_id,
+            Capability.DELETE_OTHERS if by_moderator else Capability.DELETE_OWN,
+        )
 
         # Store related IDs before deleting the entry
         journal_id = entry.journal_id
         moment_id = entry.moment_id
 
-        # Hard delete the entry only — moment, media, and tags remain on the moment
+        # Hard delete the entry only — moment, media, and tags remain on the
+        # moment, which becomes the author's quick log
         self.session.delete(entry)
+        if by_moderator:
+            self.session.add(
+                JournalActivity(
+                    journal_id=journal_id,
+                    actor_user_id=user_id,
+                    action=JournalActivityAction.ENTRY_DELETED_BY_MODERATOR.value,
+                    target_user_id=author_id,
+                    target_entry_id=entry_id,
+                )
+            )
 
         try:
             self._commit()
@@ -644,8 +743,7 @@ class EntryService:
             raise
 
         try:
-            from app.services.journal_service import JournalService
-            JournalService(self.session).recalculate_journal_entry_count(journal_id, user_id)
+            self._journals().recalculate_journal_entry_count(journal_id)
         except JournalNotFoundError:
             log_warning(f"Journal missing during entry delete recount for user {user_id}: {journal_id}")
         except SQLAlchemyError as exc:
@@ -656,7 +754,7 @@ class EntryService:
         try:
             from app.services.analytics_service import AnalyticsService
             analytics_service = AnalyticsService(self.session)
-            analytics_service.recalculate_writing_streak_stats(user_id)
+            analytics_service.recalculate_writing_streak_stats(author_id)
         except Exception as exc:
             log_warning(f"Failed to update writing streak stats after entry deletion: {exc}")
 
@@ -664,11 +762,11 @@ class EntryService:
         try:
             from app.services.moment_service import MomentService
             deleted_count = MomentService(self.session).prune_empty_moments(
-                user_id,
+                author_id,
                 moment_ids=[moment_id],
             )
             if deleted_count > 0:
-                log_info(f"Pruned empty moment after entry deletion for user {user_id}: {moment_id}")
+                log_info(f"Pruned empty moment after entry deletion for user {author_id}: {moment_id}")
         except Exception as exc:
             # Non-critical cleanup; timeline filtering still prevents empty-card rendering.
             log_warning(f"Failed to prune empty moment after entry deletion: {exc}")

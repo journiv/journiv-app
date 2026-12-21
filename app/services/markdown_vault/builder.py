@@ -23,6 +23,8 @@ from uuid import UUID
 from sqlalchemy import or_
 from sqlmodel import col, select
 
+from app.core.access import journal_archived_for, visible_journal_ids
+from app.core.access.export import ExportScope, resolve_export_scope
 from app.core.config import settings
 from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
@@ -33,6 +35,7 @@ from app.models.moment_person_link import MomentPersonLink
 from app.models.moment_tag_link import MomentTagLink
 from app.models.person import Person
 from app.models.tag import Tag
+from app.models.user import User
 from app.services.markdown_vault import naming, stubs
 from app.services.markdown_vault.bases import build_journiv_base
 from app.services.markdown_vault.delta_markdown import (
@@ -220,6 +223,12 @@ class MarkdownVaultBuilder:
 
         self.warnings: List[str] = []
         self.stats: Dict[str, Any] = {"note_count": 0, "stub_count": 0, "media_count": 0}
+        # Journals a sync target names that the user can no longer export
+        # are skipped, with a warning, instead of failing the run.
+        self.skip_unavailable_journals = False
+        self.skipped_journal_ids: List[UUID] = []
+        self._scope: Optional[ExportScope] = None
+        self._author_names: Dict[UUID, str] = {}
 
         self._prepared = False
         self.people: List[Person] = []
@@ -257,24 +266,52 @@ class MarkdownVaultBuilder:
 
     # -- scope and entity loading ------------------------------------------
 
+    @property
+    def scope(self) -> ExportScope:
+        """Who and what may be included, resolved once per run."""
+        if self._scope is None:
+            # A sync run warns about journals it skips; an export leaves them
+            # out (the request was checked when the job was created)
+            skipped: List[UUID] = []
+            self._scope = resolve_export_scope(
+                self.db,
+                self.user_id,
+                self.journal_ids if self.export_type == ExportType.JOURNAL else None,
+                skipped=skipped,
+            )
+            for journal_id in skipped if self.skip_unavailable_journals else []:
+                self.skipped_journal_ids.append(journal_id)
+                self.warnings.append(
+                    f"Journal {journal_id} was skipped: you can no longer see or export it. "
+                    "Notes already in the folder were kept."
+                )
+        return self._scope
+
+    def _other_author_name(self, author_id: UUID) -> Optional[str]:
+        """The author's name for another member's Moment, else None."""
+        if author_id == self.user_id:
+            return None
+        if author_id not in self._author_names:
+            self._author_names[author_id] = (
+                self.db.execute(select(col(User.name)).where(col(User.id) == author_id)).scalar_one_or_none()
+                or "Former member"
+            )
+        return self._author_names[author_id]
+
     def _scoped_moment_query(self):
         """The in-scope Moments' id, time and timezone, and their Entry's title."""
-        query = select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title).where(
-            col(Moment.user_id) == self.user_id
+        query = (
+            select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title)
+            .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+            .where(self.scope.moments())
         )
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
-                col(Entry.journal_id).in_(self.journal_ids)
-            )
-        else:
-            query = query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
         if not self.include_entryless:
             query = query.where(col(Entry.id).is_not(None))
         if not self.include_drafts:
             query = query.where(or_(col(Entry.id).is_(None), col(Entry.is_draft).is_(False)))
         if not self.include_archived:
             query = query.outerjoin(Journal, col(Journal.id) == col(Entry.journal_id)).where(
-                or_(col(Journal.id).is_(None), col(Journal.is_archived).is_(False))
+                or_(col(Journal.id).is_(None), journal_archived_for(self.user_id).is_(False))
             )
         return query
 
@@ -405,13 +442,13 @@ class MarkdownVaultBuilder:
     def _load_entities(self):
         people_query = select(Person).where(col(Person.user_id) == self.user_id)
         tags_query = select(Tag).where(col(Tag.user_id) == self.user_id)
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+        if not self.scope.all_data:
             # A journal's vault names only the people and tags its Moments
             # use, so sharing it doesn't reveal the rest of the user's list.
             scoped_ids = (
                 select(Moment.id)
-                .join(Entry, col(Entry.moment_id) == col(Moment.id))
-                .where(col(Moment.user_id) == self.user_id, col(Entry.journal_id).in_(self.journal_ids))
+                .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(self.scope.moments())
             )
             people_query = people_query.where(
                 col(Person.id).in_(
@@ -425,11 +462,12 @@ class MarkdownVaultBuilder:
             )
         people = list(self.db.execute(people_query).scalars().all())
         tags = list(self.db.execute(tags_query).scalars().all())
-        journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if self.scope.all_data:
+            journals_query = select(Journal).where(col(Journal.id).in_(visible_journal_ids(self.user_id)))
+        else:
+            journals_query = select(Journal).where(col(Journal.id).in_(self.scope.journal_ids))
         if not self.include_archived:
-            journals_query = journals_query.where(col(Journal.is_archived).is_(False))
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
+            journals_query = journals_query.where(journal_archived_for(self.user_id).is_(False))
         journals = list(self.db.execute(journals_query).scalars().all())
         return people, tags, journals
 
@@ -810,6 +848,7 @@ class MarkdownVaultBuilder:
             weather=refs.weather,
             temperature_c=refs.temperature_c,
             pinned=moment.is_pinned,
+            author=self._other_author_name(moment.user_id),
             is_draft=entry.is_draft if entry is not None else None,
             media_count=moment.media_count,
             created_at=moment.created_at,

@@ -33,7 +33,10 @@ from app.schemas.person import (
     PersonSort,
     PersonUpdate,
 )
-from app.services.moment_lookup import MomentNotFoundError
+from app.services.moment_lookup import (
+    get_owned_moment,
+    get_visible_moment,
+)
 
 try:
     from PIL import Image as _PILImage
@@ -313,12 +316,8 @@ class PersonService:
         )
 
     def _get_owned_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
-        moment = self.session.exec(
-            select(Moment).where(col(Moment.id) == moment_id, col(Moment.user_id) == user_id)
-        ).first()
-        if not moment:
-            raise MomentNotFoundError("Moment not found")
-        return moment
+        """The user's own moment, for changing its people (author only)."""
+        return get_owned_moment(self.session, user_id, moment_id)
 
     def _get_owned_person(
         self,
@@ -661,10 +660,10 @@ class PersonService:
         *,
         include_archived: bool = False,
     ) -> List[PersonResponse]:
-        self._get_owned_moment(user_id, moment_id)
+        moment = get_visible_moment(self.session, user_id, moment_id)
         statement = (
             self._list_people_statement(
-                user_id=user_id,
+                user_id=moment.user_id,
                 include_archived=include_archived,
                 search=None,
                 sort=PersonSort.by_name,
@@ -673,7 +672,23 @@ class PersonService:
             .where(col(MomentPersonLink.moment_id) == moment_id)
         )
         rows = self.session.exec(statement).all()
-        return [self._row_to_response(row) for row in rows]
+        responses = [self._row_to_response(row) for row in rows]
+        if moment.user_id == user_id:
+            return responses
+        # Another member's people: who is in the moment, not the author's notes
+        # about them
+        return [
+            response.model_copy(
+                update={
+                    "is_mine": False,
+                    "note": None,
+                    "groups": [],
+                    "memory_count": 0,
+                    "last_seen_at_utc": None,
+                }
+            )
+            for response in responses
+        ]
 
     def replace_moment_people(
         self,

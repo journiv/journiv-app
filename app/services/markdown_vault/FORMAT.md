@@ -59,6 +59,9 @@ are UTC with a `Z`.
 
 Every file Journiv writes has `journiv_managed: true`.
 
+In a shared journal, a note for another member's moment has `author: <name>`
+right after `journal`. Your own notes don't have it.
+
 ## 4. Body
 
 - The heading is the entry title. Without one, it is the moment's date and

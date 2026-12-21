@@ -16,6 +16,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlmodel import col
 
+from app.core.access import visible_journal_ids
+from app.core.access.export import ExportScope, resolve_export_scope
 from app.core.config import settings
 from app.core.db_utils import normalize_uuid_list
 from app.core.logging_config import log_info, log_warning
@@ -41,6 +43,7 @@ from app.models import (
 from app.models.enums import ExportFormat, ExportType
 from app.models.export_job import ExportJob
 from app.models.goal import GoalManualLog
+from app.models.journal_membership import JournalMembership, MembershipStatus
 from app.models.moment import Moment, MomentMoodActivity
 from app.models.moment_person_link import MomentPersonLink
 from app.models.moment_tag_link import MomentTagLink
@@ -202,12 +205,17 @@ class ExportService:
         self._media_export_map.clear()
         self._person_profile_export_map.clear()
 
-        journals_statement = select(Journal).where(col(Journal.user_id) == user_id)
-
-        if export_type == ExportType.JOURNAL and journal_ids:
+        scope = self._scope(user_id, export_type, journal_ids)
+        self._export_user_id = user_id
+        self._author_names = {}
+        if scope.all_data:
+            # Journals the user can still see; their entries are only their own
+            journals_statement = select(Journal).where(
+                col(Journal.id).in_(visible_journal_ids(user_id))
+            )
+        else:
             # Selective journal export
-            journal_uuids = [UUID(jid) for jid in journal_ids]
-            journals_statement = journals_statement.where(col(Journal.id).in_(journal_uuids))
+            journals_statement = select(Journal).where(col(Journal.id).in_(scope.journal_ids))
 
         journals_result = self.db.execute(journals_statement)
         journals = list(journals_result.unique().scalars().all())
@@ -222,8 +230,18 @@ class ExportService:
             if progress_callback and total_entries:
                 progress_callback(entries_processed, total_entries)
 
-        # Convert journals to metadata-only DTOs (moment-first export).
-        journal_dtos = [self._convert_journal_to_dto(journal) for journal in journals]
+        # Convert journals to metadata-only DTOs (moment-first export), with
+        # the user's own favourite/archive flags for journals shared with them
+        member_prefs = self._member_journal_prefs(user_id, [j.id for j in journals if j.user_id != user_id])
+        journal_dtos = []
+        for journal in journals:
+            dto = self._convert_journal_to_dto(journal)
+            prefs = member_prefs.get(journal.id)
+            if prefs is not None:
+                dto = dto.model_copy(
+                    update={"is_favorite": prefs.is_favorite, "is_archived": prefs.is_archived}
+                )
+            journal_dtos.append(dto)
 
         # Get mood definitions (system + user custom)
         mood_dtos = self._get_mood_definitions(user_id)
@@ -249,12 +267,11 @@ class ExportService:
         # Get user settings
         user_settings = self._get_user_settings(user)
 
-        moments_query = select(Moment).where(col(Moment.user_id) == user_id)
-        if export_type == ExportType.JOURNAL and journal_ids:
-            journal_uuids = [UUID(jid) for jid in journal_ids]
-            moments_query = moments_query.join(
-                Entry, col(Entry.moment_id) == col(Moment.id)
-            ).where(col(Entry.journal_id).in_(journal_uuids))
+        moments_query = (
+            select(Moment)
+            .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+            .where(scope.moments())
+        )
 
         moments = list(
             self.db.execute(moments_query.order_by(col(Moment.logged_at_utc))).scalars().all()
@@ -457,6 +474,35 @@ class ExportService:
             log_info(f"Cleaned up {removed} expired export archives", removed=removed)
         return removed
 
+    def _member_journal_prefs(self, user_id: UUID, journal_ids: List[UUID]) -> dict:
+        """The user's active memberships in these journals, by journal ID."""
+        if not journal_ids:
+            return {}
+        rows = self.db.execute(
+            select(JournalMembership).where(
+                col(JournalMembership.journal_id).in_(journal_ids),
+                col(JournalMembership.user_id) == user_id,
+                col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+            )
+        ).scalars().all()
+        return {row.journal_id: row for row in rows}
+
+    def _scope(
+        self,
+        user_id: UUID,
+        export_type: ExportType,
+        journal_ids: Optional[List[str]],
+    ) -> ExportScope:
+        """Who and what this export may include, checked again at run time. A
+        journal the user can no longer export is left out (the request was
+        checked when the job was created)."""
+        ids = (
+            [UUID(str(jid)) for jid in journal_ids]
+            if export_type == ExportType.JOURNAL and journal_ids
+            else None
+        )
+        return resolve_export_scope(self.db, user_id, ids, skipped=[])
+
     def count_entries(
         self,
         user_id: UUID,
@@ -466,15 +512,8 @@ class ExportService:
         end_date: Optional[date] = None,
     ) -> int:
         """Count the number of entries that will be included in the export."""
-        query = (
-            select(func.count(Entry.id))
-            .join(Journal, Entry.journal_id == Journal.id)
-            .where(Journal.user_id == user_id)
-        )
-
-        if export_type == ExportType.JOURNAL and journal_ids:
-            journal_uuids = [UUID(jid) for jid in journal_ids]
-            query = query.where(col(Entry.journal_id).in_(journal_uuids))
+        scope = self._scope(user_id, export_type, journal_ids)
+        query = select(func.count(col(Entry.id))).where(scope.entries())
 
         if start_date is not None or end_date is not None:
             query = query.join(Moment, col(Moment.id) == col(Entry.moment_id))
@@ -495,13 +534,12 @@ class ExportService:
         Count the Moments a Markdown vault export will include: every
         Moment, not just those with an Entry.
         """
-        query = select(func.count(Moment.id)).where(col(Moment.user_id) == user_id)
-
-        if export_type == ExportType.JOURNAL and journal_ids:
-            journal_uuids = [UUID(jid) for jid in journal_ids]
-            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
-                col(Entry.journal_id).in_(journal_uuids)
-            )
+        scope = self._scope(user_id, export_type, journal_ids)
+        query = (
+            select(func.count(col(Moment.id)))
+            .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+            .where(scope.moments())
+        )
 
         return int(self.db.execute(query).scalar_one() or 0)
 
@@ -709,7 +747,22 @@ class ExportService:
             created_at=entry.created_at,
             updated_at=entry.updated_at,
             external_id=str(entry.id),
+            author_name=self._other_author_name(entry.user_id),
         )
+
+    def _other_author_name(self, author_id: UUID) -> Optional[str]:
+        """The author's name for another member's entry, else None."""
+        export_user_id = getattr(self, "_export_user_id", None)
+        if export_user_id is None or author_id == export_user_id:
+            return None
+        names: dict = getattr(self, "_author_names", {})
+        if author_id not in names:
+            names[author_id] = (
+                self.db.execute(select(col(User.name)).where(col(User.id) == author_id)).scalar_one_or_none()
+                or "Former member"
+            )
+            self._author_names = names
+        return names[author_id]
 
     def _build_moment_prefetch(self, moments: List[Moment], *, include_media: bool) -> dict:
         if not moments:
@@ -985,7 +1038,12 @@ class ExportService:
 
         # Collect tag names from MomentTagLink
         tags = [tag.name for tag in moment.tags] if moment.tags else []
-        people_external_ids = [str(person_id) for person_id in people_links_by_moment.get(moment.id, [])]
+        # Another member's people are their private contacts: not exported
+        people_external_ids = (
+            [str(person_id) for person_id in people_links_by_moment.get(moment.id, [])]
+            if moment.user_id == getattr(self, "_export_user_id", moment.user_id)
+            else []
+        )
 
         # Get prompt text if moment was created from a prompt
         prompt_text = None

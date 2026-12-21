@@ -80,13 +80,19 @@
     {% for entry in entries %}
     <article class="entry">
         {# An untitled entry is headed by its date, so the date row would repeat it. #}
-        {% set has_details = (entry.title and entry.date) or entry.mood or entry.location or entry.tags %}
+        {% set has_details = (entry.title and entry.date) or entry.author or entry.mood or entry.location or entry.tags %}
         <div class="metadata{{ '' if has_details else ' metadata-bare' }}">
             <h1>{{ entry.title or entry.date or "Untitled" }}</h1>
             {% if entry.title and entry.date %}
             <div class="metadata-item">
                 <span class="metadata-label">Date:</span>
                 <span>{{ entry.date }}</span>
+            </div>
+            {% endif %}
+            {% if entry.author %}
+            <div class="metadata-item">
+                <span class="metadata-label">By:</span>
+                <span>{{ entry.author }}</span>
             </div>
             {% endif %}
             {% if entry.mood %}

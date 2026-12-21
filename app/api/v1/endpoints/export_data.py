@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session, and_, col, or_, select
 
 from app.api.dependencies import get_current_user
+from app.core.access.export import check_export_request
 from app.core.celery_app import (
     BACKGROUND_WORKER_UNREACHABLE_DETAIL,
     BROKER_UNAVAILABLE_ERRORS,
@@ -167,6 +168,11 @@ async def create_export(
         raise HTTPException(
             status_code=400,
             detail="start_date must be before or equal to end_date",
+        )
+
+    if export_type == ExportType.JOURNAL and export_request.journal_ids:
+        check_export_request(
+            session, current_user.id, [uuid.UUID(jid) for jid in export_request.journal_ids]
         )
 
     job: Optional[ExportJob] = None

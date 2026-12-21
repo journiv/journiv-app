@@ -209,6 +209,12 @@ class EntryDTO(BaseModel):
     # Import tracking
     external_id: Optional[str] = Field(None, description="Original ID from source system")
 
+    # Shared journals: who wrote it, when that isn't the exporting user.
+    # Imports attribute every entry to the importing user.
+    author_name: Optional[str] = Field(
+        None, description="Author's name, for another member's entry in a shared journal"
+    )
+
     @model_validator(mode='after')
     def validate_content_present(self) -> 'EntryDTO':
         """Ensure non-draft entries have some form of content."""

@@ -12,6 +12,7 @@ from app.models.enums import GoalLogStatus
 from app.schemas.activity import ActivityResponse
 from app.schemas.base import TimestampMixin
 from app.schemas.entry import EntryPreviewResponse, EntryUpdate, QuillDelta
+from app.schemas.journal import UserSummary
 from app.schemas.media_thumbnail import MomentMediaThumbnail
 from app.schemas.mood import MoodResponse
 from app.schemas.person import PersonSummaryResponse
@@ -81,6 +82,9 @@ class MomentMoodActivityResponse(TimestampMixin):
     id: uuid.UUID
     mood: Optional[MoodResponse] = None
     activity: Optional[ActivityResponse] = None
+    # False on another member's moment in a shared journal: shown, but not
+    # the caller's to filter by or edit
+    is_mine: bool = True
 
 
 class MomentCompletedGoalResponse(BaseModel):
@@ -114,6 +118,9 @@ class MomentResponse(TimestampMixin):
     completed_goals: List[MomentCompletedGoalResponse] = Field(default_factory=list)
     media_count: int = 0
     media: List[MomentMediaThumbnail] = Field(default_factory=list)
+    # Sharing (optional, so older clients ignore them). ``user_id`` is the author.
+    author: Optional[UserSummary] = None
+    can_edit: bool = True
 
 
 class MomentCalendarItem(BaseModel):

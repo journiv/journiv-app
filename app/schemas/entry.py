@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.enums import MediaType, UploadStatus
 from app.schemas.base import TimestampMixin
+from app.schemas.journal import UserSummary
 
 
 class QuillOp(BaseModel):
@@ -148,6 +149,12 @@ class EntryResponse(EntryBase, TimestampMixin):
     content_plain_text: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+    # Sharing (optional, so older clients ignore them). ``user_id`` is the author.
+    author: Optional[UserSummary] = None
+    last_edited_by: Optional[UserSummary] = None
+    can_edit: bool = True
+    can_delete: bool = True
+    last_edited_by_user_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
 
 
 class EntryPreviewResponse(TimestampMixin):

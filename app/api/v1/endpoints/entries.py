@@ -7,10 +7,13 @@ import uuid
 from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlmodel import Session, select
 
 from app.api.dependencies import get_current_user
+from app.api.v1.builders.entries import add_entry_sharing_fields
+from app.api.v1.builders.people import user_summaries
+from app.core.access import AccessError
 from app.core.database import get_session
 from app.core.exceptions import (
     ConcurrentModificationError,
@@ -93,7 +96,9 @@ def _build_entry_responses(
     entries: List,
     user_id: uuid.UUID,
 ) -> List[EntryResponse]:
-    return _hydrate_entry_deltas(session, entries, user_id)
+    responses = _hydrate_entry_deltas(session, entries, user_id)
+    add_entry_sharing_fields(session, responses, user_id)
+    return responses
 
 
 def _build_entry_response(
@@ -135,6 +140,8 @@ async def create_entry(
         raise HTTPException(status_code=422, detail=str(e)) from None
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
+    except AccessError:
+        raise
     except Exception as e:
         log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(
@@ -173,6 +180,8 @@ async def create_draft_entry(
         raise HTTPException(status_code=422, detail=str(e)) from None
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
+    except AccessError:
+        raise
     except Exception as e:
         log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(
@@ -206,6 +215,8 @@ async def get_user_drafts(
             journal_id=journal_id,
         )
         return _build_entry_responses(session, entries, current_user.id)
+    except AccessError:
+        raise
     except Exception as e:
         log_error(
             e,
@@ -251,6 +262,8 @@ async def get_user_entries(
             favorites_only=favorites_only,
         )
         return _build_entry_responses(session, entries, current_user.id)
+    except AccessError:
+        raise
     except Exception as e:
         log_error(
             e,
@@ -295,6 +308,8 @@ async def get_journal_entries(
         return _build_entry_responses(session, entries, current_user.id)
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
+    except AccessError:
+        raise
     except Exception as e:
         logger.error(
             "Unexpected error fetching journal entries",
@@ -332,6 +347,8 @@ async def get_entry(
             raise HTTPException(status_code=404, detail="Entry not found")
         return _build_entry_response(session, entry, current_user.id)
     except HTTPException:
+        raise
+    except AccessError:
         raise
     except Exception as e:
         logger.error(
@@ -386,11 +403,24 @@ async def update_entry(
             status_code=404, detail="Target journal not found"
         ) from None
     except ConcurrentModificationError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from None
+        last_editor = user_summaries(session, [e.last_edited_by_user_id]).get(
+            e.last_edited_by_user_id  # type: ignore[arg-type]
+        )
+        # `detail` stays the message; the rest is additive
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": str(e),
+                "current_updated_at": e.current_updated_at.isoformat() if e.current_updated_at else None,
+                "last_edited_by": last_editor.model_dump(mode="json") if last_editor else None,
+            },
+        )
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
+    except AccessError:
+        raise
     except Exception as e:
         logger.error(
             "Unexpected error updating entry",
@@ -432,6 +462,8 @@ async def toggle_entry_favorite(
         return _build_entry_response(session, entry, current_user.id)
     except EntryNotFoundError:
         raise HTTPException(status_code=404, detail="Entry not found") from None
+    except AccessError:
+        raise
     except Exception as e:
         logger.error(
             "Unexpected error toggling favorite status for entry",
@@ -478,6 +510,8 @@ async def delete_entry(
         raise HTTPException(status_code=409, detail="Entry is not a draft") from None
     except EntryNotFoundError:
         raise HTTPException(status_code=404, detail="Entry not found") from None
+    except AccessError:
+        raise
     except Exception as e:
         logger.error(
             "Unexpected error deleting entry",
@@ -518,6 +552,8 @@ def download_entry_pdf(
 
     except PDFEntryNotFoundError:
         raise HTTPException(status_code=404, detail="Entry not found or access denied") from None
+    except AccessError:
+        raise
     except Exception as e:
         logger.error(
             f"Error generating PDF for entry {entry_id}: {e}",

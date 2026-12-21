@@ -192,9 +192,7 @@ def test_a_recount_rolls_back_when_the_lock_fails(client, engine):
         event.listen(engine, "before_cursor_execute", fail)
         try:
             with pytest.raises(OperationalError):
-                JournalService(session).recalculate_journal_entry_count(
-                    journal_id, user_id
-                )
+                JournalService(session).recalculate_journal_entry_count(journal_id)
         finally:
             event.remove(engine, "before_cursor_execute", fail)
         assert not session.in_transaction()
@@ -217,7 +215,7 @@ def test_a_recount_waits_for_a_concurrent_one(client, engine):
 
     def recount():
         with Session(engine) as session:
-            JournalService(session).recalculate_journal_entry_count(journal_id, user_id)
+            JournalService(session).recalculate_journal_entry_count(journal_id)
 
     with Session(engine) as other, ThreadPoolExecutor(1) as pool:
         journal = other.get(Journal, journal_id)

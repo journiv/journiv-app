@@ -4,8 +4,8 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import and_, exists, select
-from sqlalchemy.orm import aliased
-from sqlmodel import Session, col
+from sqlalchemy.orm import Session, aliased
+from sqlmodel import col
 
 from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus

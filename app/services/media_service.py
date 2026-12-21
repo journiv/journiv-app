@@ -22,6 +22,13 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlmodel import Session, col, func, or_, select
 
+from app.core.access import (
+    AccessDenied,
+    media_authored_by,
+    media_visible_to,
+    moment_record_owned_by,
+    moments_authored_by,
+)
 from app.core.config import get_settings
 from app.core.database import get_session_context
 from app.core.exceptions import (
@@ -288,14 +295,15 @@ class MediaService:
         include_incomplete: bool = False,
     ) -> list[MomentMediaResponse]:
         media_items = session.exec(
-            select(MomentMedia)
-            .join(Moment, col(MomentMedia.moment_id) == Moment.id)
-            .where(
+            select(MomentMedia).where(
                 col(MomentMedia.moment_id) == moment_id,
-                Moment.user_id == user_id,
+                media_visible_to(user_id),
             )
         ).all()
-        immich_base_url = self._get_immich_base_url(session, user_id)
+        moment = session.get(Moment, moment_id) if media_items else None
+        immich_base_url = self._get_immich_base_url(
+            session, moment.user_id if moment else user_id
+        )
         signed_media: list[MomentMediaResponse] = []
         for media_item in media_items:
             try:
@@ -361,7 +369,7 @@ class MediaService:
             )
             .join(Moment, col(MomentMedia.moment_id) == Moment.id)
             .where(
-                Moment.user_id == user_id,
+                moments_authored_by(user_id),
                 col(MomentMedia.upload_status) == UploadStatus.COMPLETED,
             )
         )
@@ -469,10 +477,9 @@ class MediaService:
             return {}, {}
         media_items = session.exec(
             select(MomentMedia)
-            .join(Moment, col(MomentMedia.moment_id) == Moment.id)
             .where(
                 col(MomentMedia.moment_id).in_(moment_ids),
-                Moment.user_id == user_id,
+                media_visible_to(user_id),
             )
             .order_by(col(MomentMedia.created_at).desc())
         ).all()
@@ -1093,7 +1100,7 @@ class MediaService:
                         .join(Moment, col(MomentMedia.moment_id) == Moment.id)
                         .where(
                             col(MomentMedia.checksum) == checksum,
-                            Moment.user_id == user_id,
+                            moment_record_owned_by(user_id),
                         )
                     )
                     existing_media = db_session.exec(stmt).first()
@@ -1302,13 +1309,9 @@ class MediaService:
             raise MediaNotFoundError("Invalid media ID format") from None
 
         session = self._get_session(self.session)
-        statement = (
-            select(MomentMedia)
-            .join(Moment, col(MomentMedia.moment_id) == Moment.id)
-            .where(
-                MomentMedia.id == media_uuid,
-                Moment.user_id == uuid.UUID(user_id),
-            )
+        statement = select(MomentMedia).where(
+            MomentMedia.id == media_uuid,
+            media_authored_by(uuid.UUID(user_id)),
         )
 
         media = session.exec(statement).first()
@@ -2156,16 +2159,36 @@ class MediaService:
         Raises:
             MediaNotFoundError: If media not found or user doesn't have access
         """
-        statement = (
-            select(MomentMedia)
-            .join(Moment, col(MomentMedia.moment_id) == Moment.id)
-            .where(col(MomentMedia.id) == media_id)
-            .where(Moment.user_id == user_id)
+        statement = select(MomentMedia).where(
+            col(MomentMedia.id) == media_id, media_visible_to(user_id)
         )
         media = session.exec(statement).first()
         if not media:
             raise MediaNotFoundError("Media not found")
         return media
+
+    def get_owned_media_by_id(
+        self, media_id: uuid.UUID, user_id: uuid.UUID, session: Session
+    ) -> MomentMedia:
+        """Media on the user's own moment, for changes (author only). Media
+        the user can see but didn't add is a 403."""
+        media = session.exec(
+            select(MomentMedia).where(
+                col(MomentMedia.id) == media_id, media_authored_by(user_id)
+            )
+        ).first()
+        if media:
+            return media
+        self.get_media_by_id(media_id, user_id, session)  # 404 if not visible
+        raise AccessDenied("Only the person who added it can change it", "not_author")
+
+    @staticmethod
+    def media_author_id(session: Session, media: MomentMedia) -> uuid.UUID:
+        """Who added the media: its moment's author."""
+        author_id = session.exec(
+            select(col(Moment.user_id)).where(col(Moment.id) == media.moment_id)
+        ).one()
+        return author_id
 
     def get_media_file_path(self, media: MomentMedia) -> Path:
         """Get the full file path for a media record with validation.
@@ -2255,7 +2278,7 @@ class MediaService:
             .where(
                 MomentMedia.external_asset_id == asset_id,
                 MomentMedia.external_provider == "immich",
-                Moment.user_id == user_id,
+                moment_record_owned_by(user_id),
             )
         )
         if exclude_media_id is not None:
@@ -2478,7 +2501,7 @@ class MediaService:
         session: Optional[Session] = None,
     ) -> bool:
         effective_session = self._get_session(session)
-        media = self.get_media_by_id(media_id, user_id, effective_session)
+        media = self.get_owned_media_by_id(media_id, user_id, effective_session)
         file_info = self._build_file_deletion_info(media, force=media.checksum is None)
         asset_to_remove = (
             media.external_asset_id
@@ -2736,38 +2759,24 @@ class MediaService:
 
             item_ids_to_query.append(uid_obj)
 
-        # 2. Fetch minimal data for validation
+        # 2. Fetch minimal data for validation: the caller's own media first,
+        # then, only for IDs not found, other members' media they can see
         valid_media_map: dict[str, dict[str, object]] = {}
-        if item_ids_to_query:
-            query_ids_str = [str(uid) for uid in item_ids_to_query]
+        columns = (
+            MomentMedia.id,
+            MomentMedia.upload_status,
+            MomentMedia.external_provider,
+            MomentMedia.external_asset_id,
+            MomentMedia.file_path,
+            MomentMedia.thumbnail_path,
+            MomentMedia.media_type,
+        )
 
-            logger.info(f"Batch sign querying for {len(item_ids_to_query)} IDs for user {current_user_id}")
-            logger.debug(f"Batch sign querying for IDs: {item_ids_to_query}")
-            rows = session.exec(
-                select(  # type: ignore[no-matching-overload]
-                    MomentMedia.id,
-                    MomentMedia.upload_status,
-                    MomentMedia.external_provider,
-                    MomentMedia.external_asset_id,
-                    MomentMedia.file_path,
-                    MomentMedia.thumbnail_path,
-                    MomentMedia.media_type,
-                )
-                .join(Moment, col(MomentMedia.moment_id) == Moment.id)
-                .where(
-                    or_(
-                        col(MomentMedia.id).in_(item_ids_to_query),
-                        col(MomentMedia.external_asset_id).in_(query_ids_str)
-                    )
-                )
-                .where(Moment.user_id == current_user_id)
-            ).all()
-            logger.info(f"Batch sign found {len(rows)} matching rows")
-            logger.debug(f"Batch sign found matching rows: {rows}")
-
-            # Build map indexed by both internal ID and external asset ID
-            for media_id, upload_status, external_provider, external_asset_id, file_path, thumbnail_path, media_type in rows:
+        def _index(rows, author_of) -> None:
+            for row in rows:
+                media_id, upload_status, external_provider, external_asset_id, file_path, thumbnail_path, media_type = row[:7]
                 media_data = {
+                    "author_id": author_of(row),
                     "id": str(media_id),
                     "upload_status": upload_status,
                     "external_provider": external_provider,
@@ -2776,27 +2785,65 @@ class MediaService:
                     "thumbnail_path": thumbnail_path,
                     "media_type": media_type,
                 }
-
-                # Index by internal ID
-                valid_media_map[str(media_id)] = media_data
-
-                # Index by external ID if present
+                # Index by internal ID, and by external ID if present; the
+                # caller's own media wins
+                valid_media_map.setdefault(str(media_id), media_data)
                 if external_asset_id:
-                    valid_media_map[external_asset_id] = media_data
+                    valid_media_map.setdefault(external_asset_id, media_data)
 
-        # 3. Validate Immich integration once if needed
-        needs_immich = any(
-            meta.get("external_provider") == "immich"
+        if item_ids_to_query:
+
+            def _matching(ids: list[uuid.UUID]):
+                ids_str = [str(uid) for uid in ids]
+                return or_(
+                    col(MomentMedia.id).in_(ids),
+                    col(MomentMedia.external_asset_id).in_(ids_str),
+                )
+
+            logger.info(f"Batch sign querying for {len(item_ids_to_query)} IDs for user {current_user_id}")
+            logger.debug(f"Batch sign querying for IDs: {item_ids_to_query}")
+            rows = session.exec(
+                select(*columns)  # type: ignore[no-matching-overload]
+                .where(_matching(item_ids_to_query))
+                .where(media_authored_by(current_user_id))
+            ).all()
+            logger.info(f"Batch sign found {len(rows)} matching rows")
+            logger.debug(f"Batch sign found matching rows: {rows}")
+            _index(rows, lambda _row: current_user_id)
+
+            missing = [uid for uid in item_ids_to_query if str(uid) not in valid_media_map]
+            if missing:
+                others = session.exec(
+                    select(*columns, Moment.user_id)  # type: ignore[no-matching-overload]
+                    .join(Moment, col(MomentMedia.moment_id) == Moment.id)
+                    .where(_matching(missing))
+                    .where(media_visible_to(current_user_id))
+                ).all()
+                _index(others, lambda row: row[7])
+
+        # 3. Validate Immich integration once if needed. Immich media is
+        # served with its author's integration (shared journals).
+        immich_authors = {
+            meta["author_id"]
             for meta in valid_media_map.values()
-        )
-        immich_active = True
-        if needs_immich:
+            if meta.get("external_provider") == "immich"
+        }
+        immich_active_by_author: dict[object, bool] = {}
+        if current_user_id in immich_authors:
             integration = session.exec(
                 select(Integration)
                 .where(Integration.user_id == current_user_id)
                 .where(Integration.provider == IntegrationProvider.IMMICH)
             ).first()
-            immich_active = bool(integration and integration.is_active)
+            immich_active_by_author[current_user_id] = bool(integration and integration.is_active)
+        other_authors = immich_authors - {current_user_id}
+        if other_authors:
+            for integration in session.exec(
+                select(Integration)
+                .where(col(Integration.user_id).in_(other_authors))
+                .where(Integration.provider == IntegrationProvider.IMMICH)
+            ).all():
+                immich_active_by_author[integration.user_id] = bool(integration.is_active)
 
         # 4. Generate signatures
         now = int(time.time())
@@ -2829,8 +2876,12 @@ class MediaService:
                 continue
 
             if external_provider == "immich":
-                if not immich_active:
-                    errors[item_key] = "Immich integration not active"
+                if not immich_active_by_author.get(media_meta["author_id"], False):
+                    errors[item_key] = (
+                        "Immich integration not active"
+                        if media_meta["author_id"] == current_user_id
+                        else "author_integration_unavailable"
+                    )
                     continue
                 if not external_asset_id:
                     errors[item_key] = "Missing external asset id"
