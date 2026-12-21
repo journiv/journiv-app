@@ -1,6 +1,11 @@
 import { ensureFont, fontStack } from "./fonts";
 import { isSafeThemeValue } from "./parseThemeCss";
-import { isEmptyTheme, type ThemeTokens, type UserTheme } from "./types";
+import {
+  isEmptyTheme,
+  TITLE_SIZE_SCALES,
+  type ThemeTokens,
+  type UserTheme,
+} from "./types";
 
 const STYLE_ID = "journiv-user-theme";
 
@@ -17,6 +22,16 @@ function declarations(tokens: ThemeTokens): string {
  *  `applyTheme`) and again after every save / reset. */
 export function applyUserTheme(theme: UserTheme): void {
   if (typeof document === "undefined") return;
+
+  const titleSize =
+    theme.titleSize && theme.titleSize !== "default"
+      ? theme.titleSize
+      : undefined;
+  if (titleSize) {
+    document.documentElement.dataset.titleSize = titleSize;
+  } else {
+    document.documentElement.removeAttribute("data-title-size");
+  }
 
   const existing = document.getElementById(STYLE_ID);
   if (isEmptyTheme(theme)) {
@@ -36,6 +51,9 @@ export function applyUserTheme(theme: UserTheme): void {
   if (reader) rootRules.push(`  --font-reader: ${reader};`);
   if (theme.editorFontScale != null) {
     rootRules.push(`  --prose-font-scale: ${theme.editorFontScale};`);
+  }
+  if (titleSize) {
+    rootRules.push(`  --title-font-scale: ${TITLE_SIZE_SCALES[titleSize]};`);
   }
 
   const blocks: string[] = [];

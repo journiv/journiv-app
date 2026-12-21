@@ -60,7 +60,10 @@ img {
    the prose beneath it when a reader font is chosen (DESIGN.md, docs/features/personalization.md). */
 .jv-entry-title {
   font-family: var(--font-reader);
-  font-size: clamp(1.85rem, 1.35rem + 1.6vw, 2.45rem); /* 30 -> 39px */
+  font-size: calc(
+    clamp(1.85rem, 1.35rem + 1.6vw, 2.45rem) *
+    var(--title-font-scale, 1)
+  ); /* 30 -> 39px at default */
   font-weight: 650;
   line-height: 1.14;
   letter-spacing: -0.022em;

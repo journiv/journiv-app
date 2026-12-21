@@ -169,7 +169,10 @@
 /* When a Moment has no title the date becomes the heading, at a size that
    suits a date rather than a headline. */
 .jv-entry-title--date {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
+  font-size: calc(
+    clamp(1.5rem, 1.2rem + 1vw, 1.9rem) *
+    var(--title-font-scale, 1)
+  );
   font-weight: 620;
 }
 

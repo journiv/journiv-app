@@ -5,6 +5,7 @@ import claude from "./__fixtures__/claude.txt?raw";
 import modernMinimal from "./__fixtures__/modern-minimal.txt?raw";
 import t3Chat from "./__fixtures__/t3-chat.txt?raw";
 import { applyUserTheme } from "./applyUserTheme";
+import { exportThemeCss } from "./exportThemeCss";
 import { parseThemeCss, ThemeParseError } from "./parseThemeCss";
 import { clearUserTheme, readUserTheme, writeUserTheme } from "./themeStorage";
 import type { UserTheme } from "./types";
@@ -18,6 +19,7 @@ const FIXTURES: Record<string, string> = {
 
 afterEach(() => {
   document.getElementById("journiv-user-theme")?.remove();
+  document.documentElement.removeAttribute("data-title-size");
   clearUserTheme();
 });
 
@@ -168,6 +170,47 @@ describe("applyUserTheme", () => {
     applyUserTheme({ version: 1, light: {}, dark: {} });
     expect(document.getElementById("journiv-user-theme")).toBeNull();
   });
+
+  it("applies and clears data-title-size and --title-font-scale", () => {
+    applyUserTheme({ version: 1, light: {}, dark: {}, titleSize: "compact" });
+    expect(document.documentElement.dataset.titleSize).toBe("compact");
+    expect(
+      document.getElementById("journiv-user-theme")?.textContent,
+    ).toContain("--title-font-scale: 0.75;");
+
+    applyUserTheme({ version: 1, light: {}, dark: {}, titleSize: "large" });
+    expect(document.documentElement.dataset.titleSize).toBe("large");
+    expect(
+      document.getElementById("journiv-user-theme")?.textContent,
+    ).toContain("--title-font-scale: 1.15;");
+
+    applyUserTheme({ version: 1, light: {}, dark: {}, titleSize: "default" });
+    expect(document.documentElement.hasAttribute("data-title-size")).toBe(
+      false,
+    );
+    expect(document.getElementById("journiv-user-theme")).toBeNull();
+  });
+});
+
+describe("exportThemeCss", () => {
+  it("notes non-default title size in the header comment", () => {
+    expect(
+      exportThemeCss({
+        version: 1,
+        light: {},
+        dark: {},
+        titleSize: "compact",
+      }),
+    ).toContain("title size: compact");
+    expect(
+      exportThemeCss({
+        version: 1,
+        light: {},
+        dark: {},
+        titleSize: "default",
+      }),
+    ).toBe("");
+  });
 });
 
 describe("themeStorage", () => {
@@ -178,6 +221,7 @@ describe("themeStorage", () => {
       dark: {},
       systemFont: "lora",
       editorFontScale: 1.05,
+      titleSize: "compact",
     };
     writeUserTheme(theme);
     expect(readUserTheme()).toEqual(theme);
@@ -198,11 +242,19 @@ describe("themeStorage", () => {
         dark: {},
         systemFont: "not-a-font",
         editorFontScale: 99,
+        titleSize: "huge",
       }),
     );
     const t = readUserTheme();
     expect(t.light).toEqual({ primary: "oklch(0.5 0.2 20)" });
     expect(t.systemFont).toBeUndefined();
     expect(t.editorFontScale).toBeUndefined();
+    expect(t.titleSize).toBeUndefined();
+
+    window.localStorage.setItem(
+      "journiv.userTheme",
+      JSON.stringify({ version: 1, light: {}, dark: {}, titleSize: "default" }),
+    );
+    expect(readUserTheme().titleSize).toBeUndefined();
   });
 });

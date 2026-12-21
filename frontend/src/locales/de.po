@@ -1743,6 +1743,10 @@ msgstr "Farbe"
 msgid "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
 msgstr "Farbe, Schriften und Lesegröße für dieses Gerät. Importiere ein shadcn- oder tweakcn-Design oder setze auf die Journiv-Standards zurück."
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Compact"
+msgstr "Kompakt"
+
 #: src/lib/journalIcons.ts
 msgid "Compass"
 msgstr "Kompass"
@@ -2089,6 +2093,10 @@ msgstr "Deaktivieren"
 #: src/features/prompts/promptDisplay.ts
 msgid "Deep"
 msgstr "Tief"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Default"
+msgstr "Standard"
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
 msgid "Default (current)"
@@ -2710,6 +2718,10 @@ msgstr "Datum und Uhrzeit des Eintrags"
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Entry title"
 msgstr "Titel des Eintrags"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Entry title in the reader and editor."
+msgstr "Eintragstitel in Leser und Editor."
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -3573,6 +3585,10 @@ msgstr "Auf diesem Gerät gesichert und nie in deinem Journal gespeichert."
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Language"
 msgstr "Sprache"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Large"
+msgstr "Groß"
 
 #: src/features/atlas/AtlasFilterBar.tsx
 msgid "Last 12 months"
@@ -7084,6 +7100,10 @@ msgstr "Zeitzone"
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
 msgstr "Titel"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Title size"
+msgstr "Titelgröße"
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/lib/datetime.ts

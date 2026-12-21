@@ -2,12 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
 import type { UserSettingsResponse } from "../../../api/generated/types.gen";
 import { createAppQueryClient } from "../../../app/queryClient";
 import { createAppRouter } from "../../../app/router";
+import { clearUserTheme, readUserTheme } from "../../theme/themeStorage";
 
 vi.mock("../../../api/client/api", () => ({
   api: {
@@ -35,6 +36,9 @@ const settings: UserSettingsResponse = {
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
+  clearUserTheme();
+  document.documentElement.removeAttribute("data-title-size");
+  document.getElementById("journiv-user-theme")?.remove();
   sessionStore.adopt({ accessToken: "a", userId: "user-1" });
   vi.mocked(api.me).mockResolvedValue({
     id: "user-1",
@@ -63,6 +67,12 @@ beforeEach(() => {
   });
   vi.mocked(api.journals).mockResolvedValue([]);
   vi.mocked(api.moments).mockResolvedValue({ items: [] });
+});
+
+afterEach(() => {
+  clearUserTheme();
+  document.documentElement.removeAttribute("data-title-size");
+  document.getElementById("journiv-user-theme")?.remove();
 });
 
 async function view() {
@@ -143,5 +153,40 @@ describe("Settings · Appearance", () => {
       "couldn’t be saved",
     );
     expect(theme.value).toBe("dark");
+  });
+
+  it("changes, persists, and resets entry title size on this device", async () => {
+    const page = await view();
+    const titleSize = await page.findByRole("group", { name: "Title size" });
+    const compact = within(titleSize).getByRole("button", { name: "Compact" });
+    const defaultBtn = within(titleSize).getByRole("button", {
+      name: "Default",
+    });
+    const large = within(titleSize).getByRole("button", { name: "Large" });
+
+    expect(defaultBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.hasAttribute("data-title-size")).toBe(
+      false,
+    );
+
+    await userEvent.click(compact);
+    expect(compact.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.dataset.titleSize).toBe("compact");
+    expect(readUserTheme().titleSize).toBe("compact");
+
+    await userEvent.click(large);
+    expect(large.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.dataset.titleSize).toBe("large");
+    expect(readUserTheme().titleSize).toBe("large");
+
+    await userEvent.click(
+      page.getByRole("button", { name: "Reset to Journiv default" }),
+    );
+    expect(defaultBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.hasAttribute("data-title-size")).toBe(
+      false,
+    );
+    expect(readUserTheme().titleSize).toBeUndefined();
+    expect(localStorage.getItem("journiv.userTheme")).toBeNull();
   });
 });

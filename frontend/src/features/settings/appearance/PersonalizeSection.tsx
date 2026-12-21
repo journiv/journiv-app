@@ -18,11 +18,17 @@ import {
 import { exportThemeCss } from "../../theme/exportThemeCss";
 import { FONT_OPTIONS } from "../../theme/fonts";
 import { parseThemeCss, ThemeParseError } from "../../theme/parseThemeCss";
-import type { BundledFont } from "../../theme/types";
+import type { BundledFont, TitleSize } from "../../theme/types";
 import { usePersonalization } from "../../theme/usePersonalization";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
+
+const TITLE_SIZE_OPTIONS: { value: TitleSize; label: MessageDescriptor }[] = [
+  { value: "compact", label: msg`Compact` },
+  { value: "default", label: msg`Default` },
+  { value: "large", label: msg`Large` },
+];
 
 type ImportNote = { notes: MessageDescriptor[] };
 
@@ -60,6 +66,7 @@ export function PersonalizeSection() {
   }, [p.theme.light.brand]);
 
   const currentScale = p.theme.editorFontScale ?? 1;
+  const currentTitleSize = p.theme.titleSize ?? "default";
 
   const applyImport = () => {
     setImportError(null);
@@ -190,6 +197,28 @@ export function PersonalizeSection() {
           {SIZE_STEPS.map((scale) => (
             <ToggleGroupItem key={scale} value={String(scale)}>
               {Math.round(scale * 100)}%
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </SettingsRow>
+
+      <SettingsRow
+        label={t`Title size`}
+        description={t`Entry title in the reader and editor.`}
+      >
+        <ToggleGroup
+          spacing={0}
+          variant="outline"
+          size="sm"
+          aria-label={t`Title size`}
+          value={[currentTitleSize]}
+          onValueChange={([next]) => {
+            if (next) p.setTitleSize(next as TitleSize);
+          }}
+        >
+          {TITLE_SIZE_OPTIONS.map((option) => (
+            <ToggleGroupItem key={option.value} value={option.value}>
+              {t(option.label)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

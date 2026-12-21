@@ -4,9 +4,9 @@ Personalization is device-local theming over the existing shadcn tokens. It is
 not the global visual contract; read DESIGN.md for that.
 
 UserTheme stores versioned light/dark partial semantic colour maps plus optional
-system/editor fonts and prose scale in localStorage. Radius and arbitrary font
-variables are deliberately excluded. The structured map is the expected shape
-for a future account-settings sync field.
+system/editor fonts, prose scale, and entry title size in localStorage. Radius
+and arbitrary font variables are deliberately excluded. The structured map is
+the expected shape for a future account-settings sync field.
 
 Apply only parsed, allowlisted CSS declarations through the single user-theme
 style element. The importer is lenient about CSS structure but strict about
@@ -20,8 +20,10 @@ measure. Imported themes retain their own authored pairs. Curated presets are
 tested against background, card, and foreground in both modes.
 
 System and editor font pickers are independent and use bundled fonts. Prose
-scale changes prose only, never root rem sizing. The dormant UI-feel experiment
-layer has no mounted control; keep it isolated until deliberately removed.
+scale changes prose only, and title size scales only the entry title and
+untitled date heading via `--title-font-scale` (`data-title-size` on `html`),
+never root rem sizing. The dormant UI-feel experiment layer has no mounted
+control; keep it isolated until deliberately removed.
 
 ## Known gaps
 

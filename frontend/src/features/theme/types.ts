@@ -87,6 +87,15 @@ export function withoutPartialBrandPair(tokens: ThemeTokens): ThemeTokens {
   return rest;
 }
 
+/** Entry title size preset → `data-title-size` + `--title-font-scale`. */
+export type TitleSize = "compact" | "default" | "large";
+
+export const TITLE_SIZE_SCALES: Record<TitleSize, number> = {
+  compact: 0.75,
+  default: 1,
+  large: 1.15,
+};
+
 export interface UserTheme {
   version: 1;
   /** Colour / radius / shadow overrides for light mode (`:root`). */
@@ -99,6 +108,8 @@ export interface UserTheme {
   editorFont?: BundledFont;
   /** Reader/editor prose size multiplier → `--prose-font-scale` (0.9–1.25). */
   editorFontScale?: number;
+  /** Reader/editor entry title size preset → `--title-font-scale`. */
+  titleSize?: TitleSize;
 }
 
 export const EMPTY_USER_THEME: UserTheme = { version: 1, light: {}, dark: {} };
@@ -109,6 +120,7 @@ export function isEmptyTheme(theme: UserTheme): boolean {
     Object.keys(theme.dark).length === 0 &&
     theme.systemFont === undefined &&
     theme.editorFont === undefined &&
-    theme.editorFontScale === undefined
+    theme.editorFontScale === undefined &&
+    (theme.titleSize === undefined || theme.titleSize === "default")
   );
 }

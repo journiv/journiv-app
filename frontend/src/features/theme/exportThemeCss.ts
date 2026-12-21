@@ -23,6 +23,8 @@ export function exportThemeCss(theme: UserTheme): string {
     fontNotes.push(`editor font: ${FONTS[theme.editorFont].label}`);
   if (theme.editorFontScale != null)
     fontNotes.push(`text size: ${theme.editorFontScale}`);
+  if (theme.titleSize && theme.titleSize !== "default")
+    fontNotes.push(`title size: ${theme.titleSize}`);
   if (fontNotes.length) parts.push(`/* Journiv — ${fontNotes.join(", ")} */`);
 
   const light = block(":root", theme.light);

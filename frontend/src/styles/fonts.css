@@ -23,4 +23,8 @@
      applied to :root font-size (that would rescale Tailwind's whole rem-based
      spacing/height/radius system). Consumed only by prose.css and the editor. */
   --prose-font-scale: 1;
+
+  /* Reader/editor entry title size multiplier — the "Title size" control.
+     Consumed only by .jv-entry-title and .jv-entry-title--date. */
+  --title-font-scale: 1;
 }
