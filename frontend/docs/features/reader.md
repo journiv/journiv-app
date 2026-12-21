@@ -1,7 +1,8 @@
 # Reader feature contract
 
 Read this with [the Moments domain contract](../domain/moments.md) for Reader
-work, including signed media, deleting an Entry, and deleting an audio clip.
+work, including signed media, deleting an Entry, and deleting an audio clip
+or a video.
 
 ## Reading surface
 
@@ -41,8 +42,11 @@ renders nothing. It holds:
   more than one audio row, each item carries its row number among them. The
   name adds the alt text, else the length: `Delete audio clip 2 (0:42)…`. A
   recording still processing takes a row but is not on offer. The confirmation
-  title repeats that name. A lone audio row is not numbered. See "Audio clips"
-  below.
+  title repeats that name. A lone audio row is not numbered. See "Audio clips
+  and videos" below.
+- **Delete video…** — the same, for each deletable video in the gallery,
+  below the audio items: `Delete video 2 (0:08)…`, numbered among the video
+  rows only. A video still processing takes a row but is not on offer.
 
 DELETE /entries/{entry_id} deletes writing, not Moment context. Refetch the
 Moment after success; it becomes the matching quick-log kind. If the backend
@@ -73,13 +77,15 @@ Where media is content, show it uncropped: one column, intrinsic ratio (3:2
 fallback), object-fit contain, bounded height, and reserved layout space.
 Thumbnails may use object-fit cover because they navigate to the full Moment.
 
-### Audio clips
+### Audio clips and videos
 
 A recording logged on its own is a media-only Moment, and before this the reader
 could play it but never remove it. Deleting one is a `Delete audio clip…` item
 in the PageBar `Moment actions` menu, not a control on the player. It is the
 corner a reader already looks in, it is the same menu an Entry uses, and the
-gallery row is one control-height line with no room for another control.
+gallery row is one control-height line with no room for another control. A
+video follows the same path as a `Delete video…` item, so the one menu holds
+every delete the reader can make. Below, "clip" covers both kinds.
 
 The command confirms through `AppConfirmDialog` and calls
 `DELETE /media/{media_id}`. A failure keeps the confirmation open with a reason. A 404
@@ -103,7 +109,9 @@ without saying what it embeds. Until both hold, no clip is offered. A clip still
 `pending` or `processing` is never offered; one that failed to upload is, since
 it is the item a reader most wants to be rid of. Removing media the prose does
 use stays the Editor's prose-save orphan path (docs/features/editor.md), which
-is also the only other surface that deletes an attached recording.
+is also the only other surface that deletes an attached recording. The Editor
+tray has no delete for a video; the reader is the only surface that deletes an
+attached video.
 
 ### Full-screen viewer
 

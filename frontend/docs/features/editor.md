@@ -462,8 +462,9 @@ The tray loads nothing for a Moment whose `media_count` is zero. An audio item
 already placed inline is removed through the existing prose-save orphan path so
 the document cannot retain a broken embed. The reader offers the
 same deletion from its PageBar menu, under the same rule
-([reader.md](reader.md), "Audio clips"), so a writer does not have to open the
-editor to be rid of a recording.
+([reader.md](reader.md), "Audio clips and videos"), so a writer does not have
+to open the editor to be rid of a recording. The reader deletes an attached
+video the same way; the tray offers no delete for one.
 
 **Server processing.** libmagic reports `video/webm` / `video/mp4` for an
 audio-only container, so the worker decides audio-vs-video from the streams

@@ -2155,19 +2155,11 @@ msgid "Delete audio clip"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({altText})?"
+msgid "Delete audio clip {n} ({detail})?"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({altText})…"
-msgstr ""
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({clock})?"
-msgstr ""
-
-#: src/features/reader/ReaderPage.tsx
-msgid "Delete audio clip {n} ({clock})…"
+msgid "Delete audio clip {n} ({detail})…"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
@@ -2288,12 +2280,40 @@ msgstr ""
 msgid "Delete this import record?"
 msgstr ""
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete this video?"
+msgstr ""
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete this voice note?"
 msgstr ""
 
 #: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Delete user"
+msgstr ""
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "Delete video"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n} ({detail})?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n} ({detail})…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n}?"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video {n}…"
+msgstr ""
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Delete video…"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
@@ -2319,6 +2339,7 @@ msgstr ""
 #: src/features/library/TagsPage.tsx
 #: src/features/reader/DeleteAudioDialog.tsx
 #: src/features/reader/DeleteEntryDialog.tsx
+#: src/features/reader/DeleteVideoDialog.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Deleting…"
@@ -3494,6 +3515,10 @@ msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
+msgstr ""
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "Keep video"
 msgstr ""
 
 #: src/features/editor/DictationBar.tsx
@@ -6707,6 +6732,14 @@ msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
+msgstr ""
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "The video couldn’t be deleted. Check your connection and try again."
+msgstr ""
+
+#: src/features/reader/DeleteVideoDialog.tsx
+msgid "The video is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
 msgstr ""
 
 #: src/features/editor/DictationBar.tsx
