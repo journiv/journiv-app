@@ -1738,6 +1738,10 @@ msgstr ""
 msgid "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
 msgstr ""
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Compact"
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Compass"
 msgstr ""
@@ -2078,6 +2082,10 @@ msgstr ""
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Deep"
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Default"
 msgstr ""
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
@@ -2695,6 +2703,10 @@ msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Entry title"
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Entry title in the reader and editor."
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -3540,6 +3552,10 @@ msgstr ""
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Language"
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Large"
 msgstr ""
 
 #: src/features/atlas/AtlasFilterBar.tsx
@@ -7024,6 +7040,10 @@ msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Title size"
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx

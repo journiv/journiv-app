@@ -953,6 +953,16 @@ function EntryEditorForm({
     node.style.height = `${node.scrollHeight}px`;
   }, []);
   useLayoutEffect(resizeTitle, [resizeTitle]);
+  // Re-measure if the user changes Title size while this editor stays open.
+  useEffect(() => {
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(resizeTitle);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-title-size"],
+    });
+    return () => observer.disconnect();
+  }, [resizeTitle]);
 
   const mutation = useMutation({
     /**

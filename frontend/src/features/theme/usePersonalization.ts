@@ -4,6 +4,7 @@ import { applyUserTheme } from "./applyUserTheme";
 import { clearUserTheme, readUserTheme, writeUserTheme } from "./themeStorage";
 import {
   type BundledFont,
+  type TitleSize,
   type UserTheme,
   withoutPartialBrandPair,
 } from "./types";
@@ -67,6 +68,18 @@ export function usePersonalization() {
     [theme, commit],
   );
 
+  const setTitleSize = useCallback(
+    (value: TitleSize) => {
+      if (value === "default") {
+        const { titleSize: _titleSize, ...rest } = theme;
+        commit(rest);
+        return;
+      }
+      commit({ ...theme, titleSize: value });
+    },
+    [theme, commit],
+  );
+
   const importTheme = useCallback(
     (parsed: { light: UserTheme["light"]; dark: UserTheme["dark"] }) => {
       const light = withoutPartialBrandPair(parsed.light);
@@ -94,6 +107,7 @@ export function usePersonalization() {
     setSystemFont,
     setEditorFont,
     setEditorFontScale,
+    setTitleSize,
     importTheme,
     reset,
   };

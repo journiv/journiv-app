@@ -4,11 +4,13 @@ import {
   COLOR_VAR_SET,
   EMPTY_USER_THEME,
   type ThemeTokens,
+  type TitleSize,
   type UserTheme,
 } from "./types";
 
 const STORAGE_KEY = "journiv.userTheme";
 const FONT_IDS: ReadonlySet<string> = new Set(["dm-sans", "lora"]);
+const TITLE_SIZES: ReadonlySet<string> = new Set(["compact", "large"]);
 
 function safeTokens(value: unknown): ThemeTokens {
   if (!value || typeof value !== "object") return {};
@@ -33,6 +35,12 @@ function safeScale(value: unknown): number | undefined {
     : undefined;
 }
 
+function safeTitleSize(value: unknown): TitleSize | undefined {
+  return typeof value === "string" && TITLE_SIZES.has(value)
+    ? (value as TitleSize)
+    : undefined;
+}
+
 /** Reads the stored theme, tolerating an absent / corrupt / partial record. */
 export function readUserTheme(): UserTheme {
   let raw: string | null = null;
@@ -51,6 +59,7 @@ export function readUserTheme(): UserTheme {
       systemFont: safeFont(parsed.systemFont),
       editorFont: safeFont(parsed.editorFont),
       editorFontScale: safeScale(parsed.editorFontScale),
+      titleSize: safeTitleSize(parsed.titleSize),
     };
   } catch {
     return { ...EMPTY_USER_THEME };
