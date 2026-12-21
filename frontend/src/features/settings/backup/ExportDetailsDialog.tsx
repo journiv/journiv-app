@@ -151,6 +151,19 @@ function dateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
+function calendarDate(value: string): string {
+  const parts = value.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return value;
+  }
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(formatLocale(), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -250,6 +263,17 @@ export function ExportDetailsDialog({
               <Fact label={t`Format`}>
                 {exportFormatLabel(job.export_format)}
               </Fact>
+              {job.start_date || job.end_date ? (
+                <Fact label={t`Date range`}>
+                  {job.start_date && job.end_date
+                    ? job.start_date === job.end_date
+                      ? calendarDate(job.start_date)
+                      : `${calendarDate(job.start_date)} – ${calendarDate(job.end_date)}`
+                    : job.start_date
+                      ? t`From ${calendarDate(job.start_date)}`
+                      : t`Through ${calendarDate(job.end_date as string)}`}
+                </Fact>
+              ) : null}
               <Fact label={t`Created`}>{dateTime(job.created_at)}</Fact>
               <Fact label={t`Finished`}>{dateTime(job.completed_at)}</Fact>
               <Fact label={t`Media`}>

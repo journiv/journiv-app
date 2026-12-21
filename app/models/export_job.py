@@ -2,10 +2,10 @@
 Export job model for tracking async export operations.
 """
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import Boolean, Column, ForeignKey
+from sqlalchemy import Boolean, Column, Date, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import JSON, Field
 from sqlmodel import Column as SQLModelColumn
@@ -72,6 +72,20 @@ class ExportJob(BaseModel, table=True):
         description=(
             "PDF only: add a 'Moments without an entry' PDF to a full-scope export. "
             "Entry-less Moments belong to no journal, so they never join a journal's PDF."
+        ),
+    )
+    start_date: Optional[date] = Field(
+        default=None,
+        sa_column=Column(Date, nullable=True),
+        description=(
+            "PDF only: inclusive start date filter using each moment's local calendar date."
+        ),
+    )
+    end_date: Optional[date] = Field(
+        default=None,
+        sa_column=Column(Date, nullable=True),
+        description=(
+            "PDF only: inclusive end date filter using each moment's local calendar date."
         ),
     )
 

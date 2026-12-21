@@ -30,6 +30,7 @@ import {
   FieldSet,
   FieldTitle,
 } from "../../../components/ui/field";
+import { Input } from "../../../components/ui/input";
 import { RadioGroup, RadioGroupItem } from "../../../components/ui/radio-group";
 import { Spinner } from "../../../components/ui/spinner";
 import { Switch } from "../../../components/ui/switch";
@@ -75,6 +76,8 @@ export function ExportPage() {
   const [journalIds, setJournalIds] = useState<Set<string>>(new Set());
   const [includeMedia, setIncludeMedia] = useState(true);
   const [includeEntryless, setIncludeEntryless] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [jobId, setJobId] = useState("");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -111,7 +114,13 @@ export function ExportPage() {
     [journals.data],
   );
 
-  const valid = scope === "full" || journalIds.size > 0;
+  const offersDateRange = format === "pdf";
+  const invalidDateRange =
+    offersDateRange &&
+    Boolean(startDate) &&
+    Boolean(endDate) &&
+    startDate > endDate;
+  const valid = (scope === "full" || journalIds.size > 0) && !invalidDateRange;
   // Moments without an entry belong to no journal, so a PDF export has
   // somewhere to put them only when the scope is everything.
   const offersEntryless = format === "pdf" && scope === "full";
@@ -126,6 +135,8 @@ export function ExportPage() {
         ...(offersEntryless && includeEntryless
           ? { include_entryless: true }
           : {}),
+        ...(offersDateRange && startDate ? { start_date: startDate } : {}),
+        ...(offersDateRange && endDate ? { end_date: endDate } : {}),
       }),
     onSuccess: async (job) => {
       setJobId(job.id);
@@ -346,6 +357,64 @@ export function ExportPage() {
             )
           ) : null}
         </SettingsRow>
+
+        {offersDateRange ? (
+          <SettingsRow
+            label={t`Date range`}
+            description={t`Optional. Leave blank to export all dates. Both dates are included.`}
+          >
+            <div className="jv-backup-daterange">
+              <Field>
+                <FieldLabel htmlFor="export-start-date">
+                  <Trans>From</Trans>
+                </FieldLabel>
+                <Input
+                  id="export-start-date"
+                  type="date"
+                  value={startDate}
+                  max={endDate || undefined}
+                  aria-invalid={invalidDateRange || undefined}
+                  disabled={create.isPending || busy}
+                  onChange={(event) => setStartDate(event.target.value)}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="export-end-date">
+                  <Trans>To</Trans>
+                </FieldLabel>
+                <Input
+                  id="export-end-date"
+                  type="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  aria-invalid={invalidDateRange || undefined}
+                  disabled={create.isPending || busy}
+                  onChange={(event) => setEndDate(event.target.value)}
+                />
+              </Field>
+            </div>
+            {startDate || endDate ? (
+              <div className="jv-backup-daterange__actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={create.isPending || busy}
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                  }}
+                >
+                  <Trans>Clear dates</Trans>
+                </Button>
+              </div>
+            ) : null}
+            {invalidDateRange ? (
+              <p className="jv-settings__alert" role="alert">
+                <Trans>Start date must be on or before the end date.</Trans>
+              </p>
+            ) : null}
+          </SettingsRow>
+        ) : null}
 
         <SettingsRow
           label={t`Include media`}

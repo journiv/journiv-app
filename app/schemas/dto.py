@@ -583,6 +583,20 @@ class ExportJobCreateRequest(BaseModel):
             "Applies to full-scope exports; entry-less Moments belong to no journal."
         ),
     )
+    start_date: Optional[date] = Field(
+        None,
+        description=(
+            "PDF only: include entries on or after this calendar date "
+            "(inclusive, using each moment's local date)."
+        ),
+    )
+    end_date: Optional[date] = Field(
+        None,
+        description=(
+            "PDF only: include entries on or before this calendar date "
+            "(inclusive, using each moment's local date)."
+        ),
+    )
 
 
 class JobStatusResponse(BaseModel):
@@ -616,6 +630,8 @@ class ExportJobStatusResponse(JobStatusResponse):
     )
     include_media: bool = Field(..., description="Whether media is included")
     include_entryless: bool = Field(False, description="PDF only: whether Moments without an entry are included")
+    start_date: Optional[date] = Field(None, description="PDF only: inclusive start date filter")
+    end_date: Optional[date] = Field(None, description="PDF only: inclusive end date filter")
     file_path: Optional[str] = Field(None, description="Path to export file (internal use)")
     file_size: Optional[int] = Field(None, description="Export file size in bytes")
     download_url: Optional[str] = Field(None, description="URL to download export file")

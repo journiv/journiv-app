@@ -1,7 +1,7 @@
 """process_export_job's PDF branch and the export endpoints that serve its files."""
 import uuid
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, List
@@ -218,6 +218,73 @@ async def test_create_export_accepts_pdf_and_reports_partial_as_downloadable(eng
         assert status.status == JobStatus.PARTIAL
         assert status.download_url is not None
         assert status.warnings and "Huge" in status.warnings[0]
+
+
+@pytest.mark.asyncio
+async def test_pdf_date_range_job_filters_entries_and_persists_dates(engine, env, stub_weasyprint):
+    with Session(engine) as db:
+        user, journals = _seed(db, {"Diary": 5})  # 2024-03-01 .. 2024-03-05
+        created = await create_export(
+            ExportJobCreateRequest(
+                export_type=ExportType.JOURNAL,
+                export_format=ExportFormat.PDF,
+                journal_ids=[str(journals["Diary"].id)],
+                start_date=date(2024, 3, 2),
+                end_date=date(2024, 3, 4),
+            ),
+            _request(),
+            user,
+            db,
+        )
+        assert created.start_date == date(2024, 3, 2)
+        assert created.end_date == date(2024, 3, 4)
+
+        status = await get_export_status(uuid.UUID(created.id), _request(), user, db)
+        assert status.status == JobStatus.COMPLETED
+        assert status.start_date == date(2024, 3, 2)
+        assert status.end_date == date(2024, 3, 4)
+        assert status.total_items == 3
+        assert status.result_data["entry_count"] == 3
+        assert stub_weasyprint[-1]["date_range"] == "March 02, 2024 – March 04, 2024"
+
+
+@pytest.mark.asyncio
+async def test_create_export_rejects_inverted_date_range(engine, env):
+    with Session(engine) as db:
+        user, _ = _seed(db, {"Diary": 1})
+        with pytest.raises(HTTPException) as exc_info:
+            await create_export(
+                ExportJobCreateRequest(
+                    export_type=ExportType.FULL,
+                    export_format=ExportFormat.PDF,
+                    start_date=date(2024, 3, 10),
+                    end_date=date(2024, 3, 5),
+                ),
+                _request(),
+                user,
+                db,
+            )
+    assert exc_info.value.status_code == 400
+    assert "before or equal" in str(exc_info.value.detail)
+
+
+@pytest.mark.asyncio
+async def test_create_export_rejects_date_range_for_non_pdf_format(engine, env):
+    with Session(engine) as db:
+        user, _ = _seed(db, {"Diary": 1})
+        with pytest.raises(HTTPException) as exc_info:
+            await create_export(
+                ExportJobCreateRequest(
+                    export_type=ExportType.FULL,
+                    export_format=ExportFormat.JOURNIV,
+                    start_date=date(2024, 3, 1),
+                ),
+                _request(),
+                user,
+                db,
+            )
+    assert exc_info.value.status_code == 400
+    assert "PDF" in str(exc_info.value.detail)
 
 
 @pytest.mark.asyncio

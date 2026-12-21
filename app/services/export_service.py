@@ -7,7 +7,7 @@ import json
 import os
 import shutil
 import tempfile
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 from uuid import UUID, uuid4
@@ -117,6 +117,8 @@ class ExportService:
         include_media: bool = True,
         export_format: ExportFormat = ExportFormat.JOURNIV,
         include_entryless: bool = False,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> ExportJob:
         """
         Create a new export job.
@@ -128,6 +130,8 @@ class ExportService:
             include_media: Whether to include media files
             export_format: Output format (JOURNIV archive, MARKDOWN_VAULT or PDF)
             include_entryless: PDF only; add a PDF of Moments without an entry
+            start_date: PDF only; inclusive start date filter (moment local date)
+            end_date: PDF only; inclusive end date filter (moment local date)
 
         Returns:
             Created ExportJob
@@ -143,6 +147,9 @@ class ExportService:
             raise ValueError(f"User not found: {user_id}")
         self._media_export_map.clear()
 
+        if start_date is not None and end_date is not None and start_date > end_date:
+            raise ValueError("start_date must be before or equal to end_date")
+
         # Create export job
         export_job = ExportJob(
             user_id=user_id,
@@ -151,6 +158,8 @@ class ExportService:
             include_media=include_media,
             export_format=export_format,
             include_entryless=include_entryless,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         self.db.add(export_job)
@@ -453,6 +462,8 @@ class ExportService:
         user_id: UUID,
         export_type: ExportType,
         journal_ids: Optional[List[str]] = None,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> int:
         """Count the number of entries that will be included in the export."""
         query = (
@@ -464,6 +475,13 @@ class ExportService:
         if export_type == ExportType.JOURNAL and journal_ids:
             journal_uuids = [UUID(jid) for jid in journal_ids]
             query = query.where(col(Entry.journal_id).in_(journal_uuids))
+
+        if start_date is not None or end_date is not None:
+            query = query.join(Moment, col(Moment.id) == col(Entry.moment_id))
+            if start_date is not None:
+                query = query.where(col(Moment.logged_date_tz) >= start_date)
+            if end_date is not None:
+                query = query.where(col(Moment.logged_date_tz) <= end_date)
 
         return int(self.db.execute(query).scalar_one() or 0)
 
@@ -557,6 +575,8 @@ class ExportService:
         journal_ids: Optional[List[str]] = None,
         include_media: bool = True,
         include_entryless: bool = False,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
         cancellation_check: Optional[Callable[[], None]] = None,
         progress_callback: Optional[Callable[[int, int], None]] = None,
     ) -> tuple[Path, int, Dict[str, Any]]:
@@ -594,6 +614,8 @@ class ExportService:
             journal_ids=journal_ids,
             include_media=include_media,
             include_entryless=include_entryless,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         # Scratch space lives beside the output so the final rename never

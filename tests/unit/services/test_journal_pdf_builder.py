@@ -8,7 +8,7 @@ exercises the real thing and skips where WeasyPrint cannot load.
 """
 import uuid
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -91,11 +91,12 @@ def _entry(
     text: Optional[str] = None,
     is_draft: bool = False,
     logged_at: Optional[datetime] = None,
+    logged_timezone: str = "UTC",
 ) -> Entry:
     moment = Moment(
         user_id=user.id,
         logged_at_utc=logged_at or BASE_DAY + timedelta(days=index),
-        logged_timezone="UTC",
+        logged_timezone=logged_timezone,
     )
     db.add(moment)
     db.commit()
@@ -162,6 +163,128 @@ def test_date_range_spans_months(session, env, rendered, tmp_path):
     _entry(session, user, journal, 1, logged_at=datetime(2026, 9, 14, tzinfo=timezone.utc))
     _builder(session, user).build(tmp_path)
     assert rendered[0]["date_range"] == "March 2019 – September 2026"
+
+
+def test_date_range_filters_entries_inclusively_by_logged_date_tz(session, env, rendered, tmp_path):
+    user = _user(session)
+    journal = _journal(session, user, "Tz Range")
+    _entry(session, user, journal, 0, title="Before", logged_at=datetime(2024, 3, 1, 12, 0, tzinfo=timezone.utc))
+    # 2024-03-04 23:00 UTC is 2024-03-05 08:00 in Asia/Tokyo -> included.
+    _entry(
+        session,
+        user,
+        journal,
+        1,
+        title="Tokyo start",
+        logged_at=datetime(2024, 3, 4, 23, 0, tzinfo=timezone.utc),
+        logged_timezone="Asia/Tokyo",
+    )
+    _entry(session, user, journal, 2, title="Start UTC", logged_at=datetime(2024, 3, 5, 12, 0, tzinfo=timezone.utc))
+    # 2024-03-11 02:00 UTC is 2024-03-10 19:00 in America/Los_Angeles (PDT) -> included.
+    _entry(
+        session,
+        user,
+        journal,
+        3,
+        title="LA end",
+        logged_at=datetime(2024, 3, 11, 2, 0, tzinfo=timezone.utc),
+        logged_timezone="America/Los_Angeles",
+    )
+    _entry(session, user, journal, 4, title="After", logged_at=datetime(2024, 3, 15, 12, 0, tzinfo=timezone.utc))
+
+    _builder(
+        session,
+        user,
+        start_date=date(2024, 3, 5),
+        end_date=date(2024, 3, 10),
+    ).build(tmp_path)
+
+    doc = rendered[0]
+    assert [e["title"] for e in doc["entries"]] == ["Tokyo start", "Start UTC", "LA end"]
+    assert doc["date_range"] == "March 05, 2024 – March 10, 2024"
+
+
+def test_date_range_open_ended_and_single_day_cover_labels(session, env, rendered, tmp_path):
+    user = _user(session)
+    journal = _journal(session, user, "Bounds")
+    _entry(session, user, journal, 0, title="Early", logged_at=datetime(2024, 3, 1, 12, 0, tzinfo=timezone.utc))
+    _entry(session, user, journal, 1, title="Middle", logged_at=datetime(2024, 3, 5, 12, 0, tzinfo=timezone.utc))
+    _entry(session, user, journal, 2, title="Late", logged_at=datetime(2024, 3, 10, 12, 0, tzinfo=timezone.utc))
+
+    _builder(session, user, start_date=date(2024, 3, 5)).build(tmp_path)
+    assert [e["title"] for e in rendered[-1]["entries"]] == ["Middle", "Late"]
+    assert rendered[-1]["date_range"] == "From March 05, 2024"
+
+    _builder(session, user, end_date=date(2024, 3, 5)).build(tmp_path)
+    assert [e["title"] for e in rendered[-1]["entries"]] == ["Early", "Middle"]
+    assert rendered[-1]["date_range"] == "Through March 05, 2024"
+
+    _builder(session, user, start_date=date(2024, 3, 5), end_date=date(2024, 3, 5)).build(tmp_path)
+    assert [e["title"] for e in rendered[-1]["entries"]] == ["Middle"]
+    assert rendered[-1]["date_range"] == "March 05, 2024"
+
+
+def test_date_range_filters_entryless_moments_and_empty_range_fails_clearly(session, env, rendered, tmp_path):
+    user = _user(session)
+    _journal(session, user, "Diary", entries=1)  # 2024-03-01
+    _entryless(session, user, note="Outside", day=0)  # 2024-03-01
+    _entryless(session, user, note="Inside", day=4)  # 2024-03-05
+
+    pdfs = _builder(
+        session,
+        user,
+        include_entryless=True,
+        start_date=date(2024, 3, 5),
+        end_date=date(2024, 3, 6),
+    ).build(tmp_path)
+    assert [p.title for p in pdfs] == ["Moments without an entry"]
+    assert [e["note"] for e in rendered[-1]["entries"]] == ["Inside"]
+    assert rendered[-1]["date_range"] == "March 05, 2024 – March 06, 2024"
+
+    with pytest.raises(PDFExportError, match="selected date range"):
+        _builder(session, user, start_date=date(2025, 1, 1), end_date=date(2025, 1, 31)).build(tmp_path)
+
+
+def test_date_range_rejects_inverted_range(session, env, rendered, tmp_path):
+    user = _user(session)
+    with pytest.raises(ValueError, match="start_date must be before or equal to end_date"):
+        _builder(session, user, start_date=date(2024, 3, 10), end_date=date(2024, 3, 5))
+
+    with pytest.raises(ValueError, match="start_date must be before or equal to end_date"):
+        ExportService(session).create_export(
+            user_id=user.id,
+            export_type=ExportType.FULL,
+            start_date=date(2024, 3, 10),
+            end_date=date(2024, 3, 5),
+        )
+
+
+def test_date_range_keeps_journal_under_cap_and_matches_count_entries(session, env, rendered, tmp_path):
+    user = _user(session)
+    journal = _journal(session, user, "Big", entries=5)  # 2024-03-01 .. 2024-03-05
+    # 2024-03-03 .. 2024-03-04 has only 2 entries, so it fits under cap=2.
+    service = ExportService(session)
+    assert (
+        service.count_entries(
+            user.id,
+            ExportType.JOURNAL,
+            [str(journal.id)],
+            start_date=date(2024, 3, 3),
+            end_date=date(2024, 3, 4),
+        )
+        == 2
+    )
+    builder = _builder(
+        session,
+        user,
+        start_date=date(2024, 3, 3),
+        end_date=date(2024, 3, 4),
+        max_entries_per_journal=2,
+    )
+    pdfs = builder.build(tmp_path)
+    assert [p.title for p in pdfs] == ["Big"]
+    assert pdfs[0].entry_count == 2
+    assert builder.warnings == []
 
 
 def test_drafts_and_archived_journals_are_included(session, env, rendered, tmp_path):

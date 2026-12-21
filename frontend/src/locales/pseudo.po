@@ -1679,6 +1679,10 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Clear dates"
+msgstr ""
+
 #: src/features/prompts/PromptBrowser.tsx
 msgid "Clear filters"
 msgstr ""
@@ -2072,6 +2076,11 @@ msgstr ""
 #: src/features/insights/charts/MoodTrendChart.tsx
 #: src/features/insights/charts/WritingFrequencyChart.tsx
 msgid "Date"
+msgstr ""
+
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Date range"
 msgstr ""
 
 #: src/features/settings/backup/importSources.ts
@@ -2948,6 +2957,15 @@ msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Friday"
+msgstr ""
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "From"
+msgstr ""
+
+#. placeholder {0}: calendarDate(job.start_date)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "From {0}"
 msgstr ""
 
 #: src/lib/journalColors.ts
@@ -5053,6 +5071,10 @@ msgstr ""
 msgid "Opening…"
 msgstr ""
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Optional. Leave blank to export all dates. Both dates are included."
+msgstr ""
+
 #: src/features/auth/LoginPage.tsx
 #: src/features/auth/SignUpPage.tsx
 msgid "or"
@@ -6214,6 +6236,10 @@ msgstr ""
 msgid "Start another import"
 msgstr ""
 
+#: src/features/settings/backup/ExportPage.tsx
+msgid "Start date must be on or before the end date."
+msgstr ""
+
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Start import"
 msgstr ""
@@ -7071,6 +7097,11 @@ msgstr ""
 msgid "Thoughtful"
 msgstr ""
 
+#. placeholder {0}: calendarDate(job.end_date as string)
+#: src/features/settings/backup/ExportDetailsDialog.tsx
+msgid "Through {0}"
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Thursday"
 msgstr ""
@@ -7103,6 +7134,10 @@ msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Title size"
+msgstr ""
+
+#: src/features/settings/backup/ExportPage.tsx
+msgid "To"
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
