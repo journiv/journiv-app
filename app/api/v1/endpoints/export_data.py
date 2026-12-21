@@ -112,7 +112,7 @@ def _export_file_response(job: ExportJob, file_path: Path) -> FileResponse:
         202: {"description": "Export job created and queued"},
         400: {"description": "Invalid export request"},
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
+        403: {"description": "`export_not_allowed`: you can see a journal named but not export it"},
         501: {"description": "Not implemented"},
         500: {"description": "Internal server error"},
     }
@@ -248,7 +248,6 @@ async def create_export(
     responses={
         200: {"description": "Export job status"},
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
         404: {"description": "Export job not found"},
         500: {"description": "Internal server error"},
     }
@@ -273,7 +272,7 @@ async def get_export_status(
 
         # Check authorization (user can only access their own jobs)
         if job.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Not authorized to access this export job")
+            raise HTTPException(status_code=404, detail="Export job not found")
 
         return _job_status_response(job, request)
 
@@ -290,7 +289,6 @@ async def get_export_status(
     responses={
         200: {"description": "Export file", "content": {"application/zip": {}, "application/pdf": {}}},
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
         404: {"description": "Export job not found or file not ready"},
         500: {"description": "Internal server error"},
     }
@@ -315,7 +313,7 @@ async def download_export(
 
         # Check authorization
         if job.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Not authorized to access this export")
+            raise HTTPException(status_code=404, detail="Export job not found")
 
         # Check job finished with a file
         if job.status not in _DOWNLOADABLE_STATUSES:
@@ -360,7 +358,6 @@ async def download_export(
     response_model=MediaSignedUrlResponse,
     responses={
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
         404: {"description": "Export job not found"},
     }
 )
@@ -547,7 +544,6 @@ async def list_exports(
     responses={
         204: {"description": "Export job deleted"},
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
         404: {"description": "Export job not found"},
         409: {"description": "Cannot delete running job"},
         500: {"description": "Internal server error"},
@@ -572,7 +568,7 @@ async def delete_export_job(
 
         # Check authorization (user can only delete their own jobs)
         if job.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Not authorized to delete this export job")
+            raise HTTPException(status_code=404, detail="Export job not found")
 
         if job.status == JobStatus.RUNNING:
             raise HTTPException(status_code=409, detail="Cannot delete running job")
@@ -625,7 +621,6 @@ async def delete_export_job(
     responses={
         200: {"description": "Cancellation requested; job is now cancelled"},
         401: {"description": "Not authenticated"},
-        403: {"description": "Not authorized"},
         404: {"description": "Export job not found"},
         409: {"description": "Job already finished"},
     },
@@ -642,8 +637,8 @@ async def cancel_export_job(
         raise HTTPException(status_code=404, detail="Export job not found")
     if job.user_id != current_user.id:
         raise HTTPException(
-            status_code=403,
-            detail="Not authorized to cancel this export job",
+            status_code=404,
+            detail="Export job not found",
         )
     if job.status in {
         JobStatus.COMPLETED,

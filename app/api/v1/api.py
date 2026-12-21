@@ -24,6 +24,7 @@ from app.api.v1.endpoints import (
     people_groups,
     prompts,
     security,
+    sharing,
     sync_targets,
     tags,
     users,
@@ -46,6 +47,7 @@ api_router.include_router(auth.router)
 api_router.include_router(oidc.router)
 api_router.include_router(users.router)
 api_router.include_router(journals.router)
+api_router.include_router(sharing.router)
 api_router.include_router(entries.router)
 api_router.include_router(moments.router)
 api_router.include_router(goals.router)

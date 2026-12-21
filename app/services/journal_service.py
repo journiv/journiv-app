@@ -23,6 +23,7 @@ from app.core.access import (
     capabilities_for,
     get_plus_extras_entitlement,
     journals_owned_by,
+    memberships_condition,
     require,
     resolve_access,
 )
@@ -31,7 +32,11 @@ from app.core.logging_config import log_error, log_info, log_warning
 from app.core.time_utils import utc_now
 from app.models.entry import Entry
 from app.models.journal import Journal
-from app.models.journal_membership import JournalMembership, MembershipStatus
+from app.models.journal_membership import (
+    JournalActivityAction,
+    JournalMembership,
+    MembershipStatus,
+)
 from app.models.user import User
 from app.schemas.journal import JournalCreate, JournalUpdate
 
@@ -125,6 +130,7 @@ class JournalService:
                     col(mine.journal_id) == col(Journal.id),
                     col(mine.user_id) == user_id,
                     col(mine.status) == MembershipStatus.ACTIVE.value,
+                    memberships_condition(),
                 ),
             )
             .join(owner, col(owner.id) == col(Journal.user_id))
@@ -347,6 +353,17 @@ class JournalService:
             journal.color = journal_data.color
         if journal_data.icon is not None:
             journal.icon = journal_data.icon
+        if journal_data.co_editing is not None and journal_data.co_editing != journal.co_editing:
+            journal.co_editing = journal_data.co_editing
+            from app.services.sharing.members import record_activity
+
+            record_activity(
+                self.session,
+                journal_id,
+                user_id,
+                JournalActivityAction.CO_EDITING_CHANGED,
+                extra={"co_editing": journal_data.co_editing},
+            )
         if journal_data.is_favorite is not None:
             prefs.is_favorite = journal_data.is_favorite
         if journal_data.is_archived is not None:

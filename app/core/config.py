@@ -235,6 +235,13 @@ class Settings(BaseSettings):
         default_factory=lambda: os.getenv("DISABLE_SIGNUP", "false").lower() == "true"
     )
 
+    # Shared journals. When false, user search and new invitations are
+    # refused; existing shares keep working, and owners can still remove
+    # members and stop sharing.
+    sharing_enabled: bool = Field(
+        default_factory=lambda: os.getenv("SHARING_ENABLED", "true").lower() != "false"
+    )
+
     # Rate limiting
     rate_limiting_enabled: bool = Field(
         default_factory=lambda: os.getenv("RATE_LIMITING_ENABLED", "false" if os.getenv("ENVIRONMENT") == "test" else "true").lower() == "true"

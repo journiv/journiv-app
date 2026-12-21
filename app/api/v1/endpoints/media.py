@@ -26,6 +26,7 @@ from starlette.background import BackgroundTask
 
 from app.api.dependencies import get_current_user, get_current_user_detached
 from app.core import database as database_module
+from app.core.access.client_features import count_memberships_for_this_request
 from app.core.celery_app import (
     BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
     BACKGROUND_WORKER_UNREACHABLE_DETAIL,
@@ -476,6 +477,8 @@ async def get_media_signed(
         settings.secret_key,
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid signature")
+    # The signature grants access; media elements can't send X-Journiv-Features
+    count_memberships_for_this_request()
 
     media_service = _get_media_service()
     try:
@@ -658,6 +661,8 @@ async def get_media_thumbnail_signed(
         settings.secret_key,
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid signature")
+    # The signature grants access; media elements can't send X-Journiv-Features
+    count_memberships_for_this_request()
 
     media_service = _get_media_service()
     try:

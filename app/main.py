@@ -17,6 +17,7 @@ from starlette.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.api.v1.endpoints import public
+from app.core.access.client_features import ClientFeaturesMiddleware
 from app.core.cache import create_cache
 from app.core.config import settings
 from app.core.cors import add_cors_middleware
@@ -264,6 +265,8 @@ app.add_middleware(
 # General Middleware
 # -----------------------------------------------------------------------------
 app.add_middleware(cast(Any, ProcessTimeMiddleware))
+# Whether the caller's journal memberships count (X-Journiv-Features)
+app.add_middleware(cast(Any, ClientFeaturesMiddleware))
 
 
 # -----------------------------------------------------------------------------

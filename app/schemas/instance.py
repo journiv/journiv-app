@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -18,6 +19,20 @@ class PlusCapability(BaseModel):
     upgrade_url: str  # Where to learn about / buy Journiv Plus
 
 
+class SharingConfig(BaseModel):
+    """Shared journals on this instance."""
+
+    # False when SHARING_ENABLED=false: no user search or new invitations.
+    enabled: bool
+    # The Plus extras (co-owners, activity log): "active", "grace",
+    # "expired" or "unavailable". Basic sharing never depends on it.
+    plus_extras: str
+    grace_until: Optional[datetime] = None
+    # Why the extras are not active: "no_plus", "plus_outdated",
+    # "no_license", "tier" or "expired".
+    reason: Optional[str] = None
+
+
 class InstanceConfigResponse(BaseModel):
     """Public instance configuration safe for frontend consumption."""
 
@@ -32,6 +47,8 @@ class InstanceConfigResponse(BaseModel):
     oidc_enabled: bool  # Whether OIDC authentication is available
     oidc_only: bool  # Whether OIDC is the only allowed authentication method
     plus: PlusCapability
+    # Optional so clients handle servers from before shared journals.
+    sharing: Optional[SharingConfig] = None
     # MapLibre style URL the Atlas frontend loads directly from the map provider
     # (light, and an optional dark variant). Configurable for self-hosted tiles.
     map_style_url: str

@@ -97,6 +97,12 @@ DEFAULT_RATE_LIMITS = {
         "analytics": "50/hour"
     },
 
+    # Shared journals, per signed-in user
+    "sharing": {
+        "user_search": "60/minute",
+        "invite": "30/hour",
+    },
+
     # Prompt endpoints - moderate limits
     "prompts": {
         "daily": "10/hour",
@@ -313,3 +319,27 @@ def prompt_rate_limit(endpoint: str):
     if not settings.rate_limiting_enabled:
         return lambda func: func  # No-op decorator
     return get_limiter().limit(get_rate_limit("prompts", endpoint))
+
+
+def _user_or_address_key(request: Request) -> str:
+    """Count per signed-in user, or per address without a valid token. The
+    route itself rejects requests that aren't signed in."""
+    from app.core.security import verify_token  # local import: avoids a cycle
+
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else request.cookies.get("access_token")
+    if token:
+        try:
+            subject = verify_token(token, "access").get("sub")
+        except Exception:  # noqa: BLE001 - any invalid token counts by address
+            subject = None
+        if subject:
+            return f"user:{subject}"
+    return get_remote_address(request)
+
+
+def sharing_rate_limit(endpoint: str):
+    """Per-user rate limit for sharing endpoints (user search, invitations)."""
+    if not settings.rate_limiting_enabled:
+        return lambda func: func  # No-op decorator
+    return get_limiter().limit(get_rate_limit("sharing", endpoint), key_func=_user_or_address_key)

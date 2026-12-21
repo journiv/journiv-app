@@ -11,6 +11,7 @@ from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus
 
 from .capabilities import Capability, capabilities_for
+from .client_features import memberships_condition
 from .entitlement import PlusExtrasEntitlement, get_plus_extras_entitlement
 from .errors import AccessDenied, NotVisible
 from .roles import JournalRole
@@ -46,6 +47,7 @@ def resolve_access(
         col(JournalMembership.journal_id) == col(Journal.id),
         col(JournalMembership.user_id) == user_id,
         col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+        memberships_condition(),
     )
     other = aliased(JournalMembership)
     any_active_member = (

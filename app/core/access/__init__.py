@@ -6,9 +6,11 @@ and ``require`` for one journal, and compose the query builders from
 """
 
 from .capabilities import PLUS_ONLY, ROLE_CAPABILITIES, Capability, capabilities_for
+from .client_features import memberships_condition, memberships_shown
 from .entitlement import (
     PlusExtrasEntitlement,
     PlusExtrasState,
+    clear_plus_extras_cache,
     get_plus_extras_entitlement,
 )
 from .errors import AccessDenied, AccessError, NotAllowedChange, NotVisible
@@ -54,6 +56,9 @@ __all__ = [
     "get_plus_extras_entitlement",
     "journal_archived_for",
     "journals_owned_by",
+    "clear_plus_extras_cache",
+    "memberships_condition",
+    "memberships_shown",
     "media_visible_to",
     "moments_visible_to",
     "require",

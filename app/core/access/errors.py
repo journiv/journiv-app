@@ -48,3 +48,27 @@ class NotAllowedChange(AccessError):
     default_status = status.HTTP_422_UNPROCESSABLE_CONTENT
     default_code = "change_not_allowed"
     default_message = "That change isn't allowed"
+
+
+class SharingBadRequest(AccessError):
+    """A sharing request that can't apply (inviting yourself, the owner leaving...)."""
+
+    default_status = status.HTTP_400_BAD_REQUEST
+    default_code = "bad_request"
+    default_message = "That can't be done in this journal"
+
+
+class SharingConflict(AccessError):
+    """The membership is already in that state (already a member or invited)."""
+
+    default_status = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+    default_message = "That has already happened"
+
+
+class InvitationGone(AccessError):
+    """The invitation was declined, cancelled, or the membership ended."""
+
+    default_status = status.HTTP_410_GONE
+    default_code = "invitation_gone"
+    default_message = "This invitation is no longer open"

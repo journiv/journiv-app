@@ -32,11 +32,14 @@ from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus
 from app.models.moment import Moment, MomentMedia
 
+from .client_features import memberships_condition
+
 
 def _active_membership_journal_ids(user_id: uuid.UUID, *, timeline_only: bool = False) -> Select:
     conditions = [
         col(JournalMembership.user_id) == user_id,
         col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+        memberships_condition(),
     ]
     if timeline_only:
         conditions.append(col(JournalMembership.include_in_timeline).is_(True))

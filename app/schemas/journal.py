@@ -36,6 +36,8 @@ class JournalUpdate(BaseModel):
     icon: Optional[str] = None
     is_favorite: Optional[bool] = None
     is_archived: Optional[bool] = None
+    # Let members edit each other's entry titles and text
+    co_editing: Optional[bool] = None
 
 
 class UserSummary(BaseModel):
