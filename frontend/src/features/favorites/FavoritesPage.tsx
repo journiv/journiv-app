@@ -39,8 +39,11 @@ export function FavoritesPage() {
 
   const toggleFavorite = useMutation({
     mutationFn: ({ entryId }: { entryId: string; momentId: string }) =>
-      api.toggleEntryFavorite(entryId),
-    onSuccess: (updatedEntry, { momentId }) => {
+      api.setEntryFavorite(entryId, false),
+    onSuccess: async (updatedEntry, { momentId }) => {
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.entry(updatedEntry.id),
+      });
       queryClient.setQueryData(queryKeys.entry(updatedEntry.id), updatedEntry);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.moment(momentId),

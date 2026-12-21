@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +20,7 @@ import {
 } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { Toaster } from "../../components/ui/toast";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -34,7 +35,7 @@ vi.mock("../../api/client/api", () => ({
     momentMedia: vi.fn(),
     mediaLibrary: vi.fn(),
     entry: vi.fn(),
-    toggleEntryFavorite: vi.fn(),
+    setEntryFavorite: vi.fn(),
     mediaFormats: vi.fn(),
     refresh: vi.fn(),
   },
@@ -130,7 +131,7 @@ beforeEach(() => {
   vi.mocked(api.momentCalendar).mockResolvedValue([]);
   vi.mocked(api.momentMedia).mockResolvedValue([]);
   vi.mocked(api.mediaLibrary).mockResolvedValue({ items: [] });
-  vi.mocked(api.toggleEntryFavorite).mockResolvedValue(updatedUnfavoritedEntry);
+  vi.mocked(api.setEntryFavorite).mockResolvedValue(updatedUnfavoritedEntry);
   vi.mocked(api.mediaFormats).mockResolvedValue({});
 });
 
@@ -151,7 +152,9 @@ async function renderFavorites() {
   render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
       </QueryClientProvider>
     </StrictMode>,
   );
@@ -191,8 +194,37 @@ describe("FavoritesPage", () => {
     await person.click(starButton);
 
     await waitFor(() => {
-      expect(api.toggleEntryFavorite).toHaveBeenCalledWith("entry-fav");
+      expect(api.setEntryFavorite).toHaveBeenCalledWith("entry-fav", false);
     });
+  });
+
+  it("retries unfavoriting with is_favorite false after a failure", async () => {
+    const person = userEvent.setup();
+    vi.mocked(api.moments).mockResolvedValue({
+      items: [favoriteMoment],
+    } as never);
+    vi.mocked(api.setEntryFavorite)
+      .mockRejectedValueOnce(new Error("network lost"))
+      .mockResolvedValueOnce(updatedUnfavoritedEntry);
+
+    await renderFavorites();
+
+    await person.click(
+      await screen.findByRole("button", {
+        name: "Remove from favorites: Evening walk",
+      }),
+    );
+
+    const toast = await screen.findByRole("alertdialog", { hidden: true });
+    await person.click(
+      within(toast).getByRole("button", { name: "Retry", hidden: true }),
+    );
+
+    await waitFor(() => {
+      expect(api.setEntryFavorite).toHaveBeenCalledTimes(2);
+    });
+    expect(api.setEntryFavorite).toHaveBeenNthCalledWith(1, "entry-fav", false);
+    expect(api.setEntryFavorite).toHaveBeenNthCalledWith(2, "entry-fav", false);
   });
 
   it("shows an error state with retry when favorites fail to load", async () => {

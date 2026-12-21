@@ -117,7 +117,6 @@ import {
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
   syncNowApiV1SyncTargetsTargetIdSyncPost,
-  toggleEntryFavoriteApiV1EntriesEntryIdFavoritePost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
   unarchiveJournalApiV1JournalsJournalIdUnarchivePost,
@@ -125,6 +124,7 @@ import {
   updateActivityGroupApiV1ActivityGroupsGroupIdPut,
   updateCurrentUserApiV1UsersMePut,
   updateCurrentUserSettingsApiV1UsersMeSettingsPut,
+  updateEntryApiV1EntriesEntryIdPut,
   updateGoalApiV1GoalsGoalIdPut,
   updateGoalCategoryApiV1GoalCategoriesCategoryIdPut,
   updateJournalApiV1JournalsJournalIdPut,
@@ -1117,12 +1117,13 @@ export const api = {
     ),
   entry: (entry_id: string) =>
     data(getEntryApiV1EntriesEntryIdGet({ ...options(), path: { entry_id } })),
-  /** Toggles favourite on/off for an individual entry; returns the updated entry. */
-  toggleEntryFavorite: (entry_id: string) =>
+  /** Sets favourite on/off for an individual entry idempotently; returns the updated entry. */
+  setEntryFavorite: (entry_id: string, is_favorite: boolean) =>
     data(
-      toggleEntryFavoriteApiV1EntriesEntryIdFavoritePost({
+      updateEntryApiV1EntriesEntryIdPut({
         ...options(),
         path: { entry_id },
+        body: { is_favorite },
       }),
     ),
   /**

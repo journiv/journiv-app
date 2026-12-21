@@ -314,8 +314,17 @@ export function ReaderPage() {
     onSuccess: () => setDeleteMediaOpen(false),
   });
   const toggleFavorite = useMutation({
-    mutationFn: (entryId: string) => api.toggleEntryFavorite(entryId),
-    onSuccess: (updatedEntry) => {
+    mutationFn: ({
+      entryId,
+      isFavorite: nextFavorite,
+    }: {
+      entryId: string;
+      isFavorite: boolean;
+    }) => api.setEntryFavorite(entryId, nextFavorite),
+    onSuccess: async (updatedEntry) => {
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.entry(updatedEntry.id),
+      });
       queryClient.setQueryData(queryKeys.entry(updatedEntry.id), updatedEntry);
       queryClient.setQueryData(queryKeys.moment(momentId), (current) => {
         if (!current || typeof current !== "object" || !("entry" in current)) {
@@ -341,7 +350,7 @@ export function ReaderPage() {
     onSettled: () => {
       isFavoriteRetryInFlight.current = false;
     },
-    onError: (_error, entryId) => {
+    onError: (_error, variables) => {
       toast.add({
         type: "error",
         priority: "high",
@@ -351,7 +360,7 @@ export function ReaderPage() {
           onClick: () => {
             if (isFavoriteRetryInFlight.current) return;
             isFavoriteRetryInFlight.current = true;
-            toggleFavorite.mutate(entryId);
+            toggleFavorite.mutate(variables);
           },
         },
       });
@@ -600,7 +609,7 @@ export function ReaderPage() {
                 disabled={offline || toggleFavorite.isPending}
                 onClick={() => {
                   if (offline) return;
-                  toggleFavorite.mutate(entryId);
+                  toggleFavorite.mutate({ entryId, isFavorite: !isFavorite });
                 }}
               >
                 <Star
