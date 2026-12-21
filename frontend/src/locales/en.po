@@ -1906,6 +1906,10 @@ msgstr "Could not prepare this entry for media. Try again."
 msgid "Couldn’t add this item from Immich. Retry, or remove it from the entry."
 msgstr "Couldn’t add this item from Immich. Retry, or remove it from the entry."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Couldn’t attach the selected Immich photos. Try again."
+msgstr "Couldn’t attach the selected Immich photos. Try again."
+
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Couldn’t check Immich for people."
 msgstr "Couldn’t check Immich for people."
@@ -2479,6 +2483,7 @@ msgstr "Discover"
 
 #: src/features/atlas/AtlasMap.tsx
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr "Dismiss"

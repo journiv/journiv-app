@@ -46,6 +46,7 @@ export function ImmichPickerDialog({
   importMode,
   date,
   dateTimezone,
+  defaultToDate = true,
   onPickDevice,
   onPickImmich,
 }: {
@@ -53,11 +54,14 @@ export function ImmichPickerDialog({
   onOpenChange: (open: boolean) => void;
   connection: ImmichConnectionState;
   importMode: ImportMode;
-  /** Entry's local calendar day (`YYYY-MM-DD`). When set, the picker opens
-   *  filtered to photos from that day with a toggle for the full library. */
+  /** Entry's local calendar day (`YYYY-MM-DD`). When set, offers a filter for
+   *  photos from that day alongside the full library. */
   date?: string;
   /** IANA timezone for interpreting `date` into a UTC search window. */
   dateTimezone?: string;
+  /** Whether the picker opens filtered to `date` (default `true`). Pass `false`
+   *  for a brand-new entry dated today so the full library remains default. */
+  defaultToDate?: boolean;
   onPickDevice: () => void;
   onPickImmich: (assets: IntegrationAssetResponse[]) => void;
 }) {
@@ -66,17 +70,20 @@ export function ImmichPickerDialog({
   const loading = connection === "loading";
   const validDate = isIsoDay(date) ? date : undefined;
   const [tab, setTab] = useState<Tab>(usable || loading ? "immich" : "device");
-  const [filterByDate, setFilterByDate] = useState<boolean>(Boolean(validDate));
+  const [filterByDate, setFilterByDate] = useState<boolean>(
+    Boolean(validDate) && defaultToDate,
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const dateRange = useMemo(() => {
     if (!validDate || !filterByDate) return undefined;
-    const { takenAfter, takenBefore } = zonedDayRangeUtc(
+    const range = zonedDayRangeUtc(
       validDate,
       dateTimezone || browserTimeZone(),
     );
-    return { taken_after: takenAfter, taken_before: takenBefore };
+    if (!range) return undefined;
+    return { taken_after: range.takenAfter, taken_before: range.takenBefore };
   }, [validDate, filterByDate, dateTimezone]);
 
   const dateLabel = useMemo(
@@ -116,10 +123,10 @@ export function ImmichPickerDialog({
   useEffect(() => {
     if (open) {
       setTab(usable || loading ? "immich" : "device");
-      setFilterByDate(Boolean(validDate));
+      setFilterByDate(Boolean(validDate) && defaultToDate);
       setSelectedIds([]);
     }
-  }, [open, usable, loading, validDate]);
+  }, [open, usable, loading, validDate, defaultToDate]);
 
   const setDateFilter = (next: boolean) => {
     if (next === filterByDate) return;

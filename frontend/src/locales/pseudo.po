@@ -1906,6 +1906,10 @@ msgstr ""
 msgid "Couldn’t add this item from Immich. Retry, or remove it from the entry."
 msgstr ""
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Couldn’t attach the selected Immich photos. Try again."
+msgstr ""
+
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Couldn’t check Immich for people."
 msgstr ""
@@ -2479,6 +2483,7 @@ msgstr ""
 
 #: src/features/atlas/AtlasMap.tsx
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr ""

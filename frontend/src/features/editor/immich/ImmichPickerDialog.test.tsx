@@ -191,4 +191,27 @@ describe("ImmichPickerDialog", () => {
       await screen.findByRole("checkbox", { name: "all-1.jpg" }),
     ).toBeTruthy();
   });
+
+  it("opens unfiltered when defaultToDate is false while still offering the date toggle", async () => {
+    setup({
+      date: "2026-08-10",
+      dateTimezone: "America/New_York",
+      defaultToDate: false,
+    });
+    await screen.findByRole("checkbox", { name: "a.jpg" });
+    expect(api.immichAssets).toHaveBeenCalledWith({
+      page: 1,
+      limit: 100,
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /From Aug 10, 2026/ }),
+    );
+    expect(api.immichAssets).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 100,
+      taken_after: "2026-08-10T04:00:00.000Z",
+      taken_before: "2026-08-11T03:59:59.999Z",
+    });
+  });
 });

@@ -159,6 +159,21 @@ describe("zonedDayRangeUtc", () => {
       takenBefore: "2026-11-02T04:59:59.999Z",
     });
   });
+
+  it("resolves repeated midnights to their first occurrence", () => {
+    expect(zonedDayRangeUtc("2021-10-29", "Asia/Amman")).toEqual({
+      takenAfter: "2021-10-28T21:00:00.000Z",
+      takenBefore: "2021-10-29T21:59:59.999Z",
+    });
+  });
+
+  it("returns null for 9999-12-31 while keeping 9999-12-30 working", () => {
+    expect(zonedDayRangeUtc("9999-12-31", "UTC")).toBeNull();
+    expect(zonedDayRangeUtc("9999-12-30", "UTC")).toEqual({
+      takenAfter: "9999-12-30T00:00:00.000Z",
+      takenBefore: "9999-12-30T23:59:59.999Z",
+    });
+  });
 });
 
 describe("defaultUtcForDay", () => {

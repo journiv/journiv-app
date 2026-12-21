@@ -59,13 +59,17 @@ export function CalendarDayImmichStrip({
     !immichStatus.data.last_error;
 
   const range = useMemo(() => {
-    const { takenAfter, takenBefore } = zonedDayRangeUtc(date, timezone);
-    return { taken_after: takenAfter, taken_before: takenBefore };
+    const dayRange = zonedDayRangeUtc(date, timezone);
+    if (!dayRange) return undefined;
+    return {
+      taken_after: dayRange.takenAfter,
+      taken_before: dayRange.takenBefore,
+    };
   }, [date, timezone]);
 
   const assetsQuery = useInfiniteQuery({
     ...immichAssetsInfiniteQuery(DAY_IMMICH_PAGE_SIZE, range),
-    enabled: immichConnected,
+    enabled: immichConnected && Boolean(range),
   });
 
   const assets = useMemo(

@@ -17,6 +17,7 @@ import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import {
   clearPendingImmichAssets,
+  consumePendingImmichAssets,
   stashPendingImmichAssets,
 } from "./immich/pendingImmichAssets";
 
@@ -287,6 +288,100 @@ describe("EntryEditorPage · Immich media", () => {
         expect.objectContaining({
           moment_id: "draft-moment-1",
           asset_ids: ["asset-cal-1"],
+        }),
+      ),
+    );
+  });
+
+  it("rejects and clears a pending handoff when the editor has no matching date", () => {
+    const pickedAsset = {
+      id: "asset-cal-2",
+      type: "IMAGE" as const,
+      title: "stale.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/stale",
+      original_url: "/orig/stale",
+    };
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    expect(consumePendingImmichAssets(undefined)).toEqual([]);
+    // Cleared so a later matching mount cannot resurrect an abandoned handoff.
+    expect(consumePendingImmichAssets("2026-08-12")).toEqual([]);
+  });
+
+  it("blocks Done while draft preparation runs and offers Retry if draft creation fails", async () => {
+    const user_ = userEvent.setup();
+    const pickedAsset = {
+      id: "asset-cal-3",
+      type: "IMAGE" as const,
+      title: "retry.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/retry",
+      original_url: "/orig/retry",
+    };
+    let rejectFirstCreate!: (error: Error) => void;
+    vi.mocked(api.createMoment)
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirstCreate = reject;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ...moment,
+        id: "draft-moment-retry",
+        logged_date_tz: "2026-08-12",
+        entry: undefined,
+      });
+    vi.mocked(api.createDraftEntry).mockResolvedValue({
+      ...entry,
+      id: "draft-entry-retry",
+      moment_id: "draft-moment-retry",
+      is_draft: true,
+    });
+    vi.mocked(api.importFromImmich).mockResolvedValue({
+      job_id: "job-retry",
+      media: [],
+    } as never);
+
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    const history = createMemoryHistory({
+      initialEntries: ["/timeline/new?date=2026-08-12"],
+    });
+    const router = createAppRouter(history);
+    const queryClient = createAppQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    queryClient.setQueryData(queryKeys.me, user);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await router.load();
+
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalledTimes(1));
+    expect(
+      (screen.getByRole("button", { name: "Done" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    rejectFirstCreate(new Error("draft boom"));
+
+    const handoffAlert = await screen.findByText(
+      "Couldn’t attach the selected Immich photos. Try again.",
+    );
+    const alertContainer = handoffAlert.closest(
+      "[role='alert']",
+    ) as HTMLElement;
+    expect(alertContainer).toBeTruthy();
+
+    await user_.click(
+      within(alertContainer).getByRole("button", { name: "Retry" }),
+    );
+    await waitFor(() =>
+      expect(api.importFromImmich).toHaveBeenCalledWith(
+        expect.objectContaining({
+          moment_id: "draft-moment-retry",
+          asset_ids: ["asset-cal-3"],
         }),
       ),
     );

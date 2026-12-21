@@ -19,6 +19,7 @@ import {
 import { api } from "../../api/client/api";
 import { isConflict } from "../../api/client/errors";
 import type {
+  IntegrationAssetResponse,
   JournalResponse,
   MomentCreate,
   MomentMediaResponse,
@@ -827,29 +828,48 @@ function EntryEditorForm({
   // face-suggestion list must be recomputed (M2 "face lookup" seam).
   const attachFromImmich = useCallback(
     async (assets: Parameters<typeof immichMedia.attach>[0]) => {
-      await immichMedia.attach(assets);
+      const attached = await immichMedia.attach(assets);
       const id = momentForDisplay?.id ?? draftMomentId;
-      if (id) {
+      if (attached && id) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.immichPeopleSuggestions(id),
         });
       }
+      return attached;
     },
     [immichMedia, momentForDisplay?.id, draftMomentId, queryClient],
   );
 
   // Attach any Immich photos handed off from the Calendar day panel once the
   // editor surface is mounted. Guarded by a ref so StrictMode cannot attach
-  // the same selection twice.
+  // the same selection twice; retains the batch for retry if draft creation
+  // fails before anything is queued.
   const pendingImmichAttachedRef = useRef(false);
+  const pendingHandoffInFlightRef = useRef(false);
+  const [failedHandoffAssets, setFailedHandoffAssets] = useState<
+    IntegrationAssetResponse[] | null
+  >(null);
+  const runPendingHandoff = useCallback(
+    async (assets: IntegrationAssetResponse[]) => {
+      if (pendingHandoffInFlightRef.current) return;
+      pendingHandoffInFlightRef.current = true;
+      try {
+        const ok = await attachFromImmich(assets);
+        setFailedHandoffAssets(ok ? null : assets);
+      } finally {
+        pendingHandoffInFlightRef.current = false;
+      }
+    },
+    [attachFromImmich],
+  );
   useEffect(() => {
     if (moment || pendingImmichAttachedRef.current) return;
     if (!surfaceRef.current) return;
     const handedOff = consumePendingImmichAssets(initialDate);
     if (!handedOff.length) return;
     pendingImmichAttachedRef.current = true;
-    void attachFromImmich(handedOff);
-  }, [attachFromImmich, initialDate, moment]);
+    void runPendingHandoff(handedOff);
+  }, [initialDate, moment, runPendingHandoff]);
 
   // Dictation records at the caret and attaches the audio to the Moment; it
   // never writes to the document (docs/features/editor.md, Voice notes). A NEW
@@ -1415,7 +1435,7 @@ function EntryEditorForm({
             <Button
               variant="default"
               onClick={() => mutation.mutate(false)}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || immichMedia.preparing > 0}
             >
               {mutation.isPending ? t`Saving…` : error ? t`Retry` : t`Done`}
             </Button>
@@ -1571,7 +1591,8 @@ function EntryEditorForm({
           {(media.error ||
             media.failed.length > 0 ||
             immichMedia.error ||
-            immichMedia.failed.length > 0) && (
+            immichMedia.failed.length > 0 ||
+            failedHandoffAssets) && (
             <div className="jv-editor__upload-errors" role="alert">
               {media.error && (
                 <p className="jv-editor__upload-error">{media.error}</p>
@@ -1597,6 +1618,29 @@ function EntryEditorForm({
               ))}
               {immichMedia.error && (
                 <p className="jv-editor__upload-error">{immichMedia.error}</p>
+              )}
+              {failedHandoffAssets && (
+                <p className="jv-editor__upload-error">
+                  <span>
+                    <Trans>
+                      Couldn’t attach the selected Immich photos. Try again.
+                    </Trans>
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void runPendingHandoff(failedHandoffAssets)}
+                  >
+                    <Trans>Retry</Trans>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFailedHandoffAssets(null)}
+                  >
+                    <Trans>Dismiss</Trans>
+                  </Button>
+                </p>
               )}
               {immichMedia.failed.map((item) => (
                 <p key={item.uploadId} className="jv-editor__upload-error">
@@ -1626,6 +1670,10 @@ function EntryEditorForm({
             importMode={immichStatus.data?.import_mode ?? "link_only"}
             date={entryDateTz}
             dateTimezone={effectiveTimezone}
+            defaultToDate={
+              Boolean(moment) ||
+              entryDateTz !== todayInTimezone(effectiveTimezone)
+            }
             onPickDevice={() => fileInputRef.current?.click()}
             onPickImmich={(assets) => void attachFromImmich(assets)}
           />

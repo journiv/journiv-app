@@ -24,7 +24,10 @@ export function consumePendingImmichAssets(
   date?: string,
 ): IntegrationAssetResponse[] {
   if (!pending) return [];
-  if (date && pending.date !== date) return [];
+  if (!date || pending.date !== date) {
+    pending = null;
+    return [];
+  }
   const assets = pending.assets;
   pending = null;
   return assets;

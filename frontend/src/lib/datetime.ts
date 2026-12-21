@@ -177,26 +177,47 @@ export function isIsoDay(value: string | undefined): value is string {
   );
 }
 
+function calendarDayInZone(ms: number, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(ms));
+}
+
+/**
+ * Earliest UTC instant whose local calendar date in `timeZone` is `isoDate`.
+ * Resolves repeated fall-back midnights (e.g. `Asia/Amman` 2021-10-29) to
+ * their first occurrence and spring-forward midnight gaps to the first valid
+ * instant of that date.
+ */
+function firstInstantOfZonedDay(isoDate: string, timeZone: string): string {
+  const anchor = Date.parse(`${isoDate}T00:00:00Z`);
+  let lo = anchor - 24 * 3_600_000;
+  let hi = anchor + 24 * 3_600_000;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (calendarDayInZone(mid, timeZone) < isoDate) lo = mid + 1;
+    else hi = mid;
+  }
+  return new Date(lo).toISOString();
+}
+
 /**
  * The UTC ISO-8601 window `[takenAfter, takenBefore]` covering one full
- * calendar day (`YYYY-MM-DD`) in `timeZone`. DST-safe via
- * `zonedWallTimeToUtcIso`.
+ * calendar day (`YYYY-MM-DD`) in `timeZone`. Returns `null` when the next
+ * calendar day exceeds year 9999 (e.g. `9999-12-31`).
  */
 export function zonedDayRangeUtc(
   isoDate: string,
   timeZone: string,
-): { takenAfter: string; takenBefore: string } {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const takenAfter = zonedWallTimeToUtcIso(
-    { year, month, day, hour: 0, minute: 0 },
-    timeZone,
-  );
+): { takenAfter: string; takenBefore: string } | null {
+  if (!isIsoDay(isoDate)) return null;
   const nextDate = shiftIsoDate(isoDate, 1);
-  const [nextYear, nextMonth, nextDay] = nextDate.split("-").map(Number);
-  const nextStart = zonedWallTimeToUtcIso(
-    { year: nextYear, month: nextMonth, day: nextDay, hour: 0, minute: 0 },
-    timeZone,
-  );
+  if (!isIsoDay(nextDate)) return null;
+  const takenAfter = firstInstantOfZonedDay(isoDate, timeZone);
+  const nextStart = firstInstantOfZonedDay(nextDate, timeZone);
   const takenBefore = new Date(new Date(nextStart).getTime() - 1).toISOString();
   return { takenAfter, takenBefore };
 }
