@@ -34,6 +34,9 @@ class OidcTicketExchangeRequest(BaseModel):
     # Missing/blank/non-string -> 422 (request validation); a well-formed but
     # unknown or expired ticket -> 400, raised by the endpoint itself.
     ticket: str = Field(min_length=1)
+    # Mobile sign-ins only: the PKCE verifier whose S256 hash the app sent to
+    # /oidc/login as app_challenge.
+    app_verifier: Optional[str] = None
 
 
 class PasswordChangeRequest(BaseModel):

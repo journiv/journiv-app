@@ -4261,6 +4261,10 @@ export type OidcTicketExchangeRequest = {
      * Ticket
      */
     ticket: string;
+    /**
+     * App Verifier
+     */
+    app_verifier?: string | null;
 };
 
 /**
@@ -6519,16 +6523,39 @@ export type LogoutApiV1AuthLogoutPostResponses = {
 export type OidcLoginApiV1AuthOidcLoginGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Client
+         */
+        client?: 'mobile' | null;
+        /**
+         * App Challenge
+         */
+        app_challenge?: string | null;
+        /**
+         * App State
+         */
+        app_state?: string | null;
+    };
     url: '/api/v1/auth/oidc/login';
 };
 
 export type OidcLoginApiV1AuthOidcLoginGetErrors = {
     /**
+     * Invalid mobile sign-in parameters
+     */
+    400: unknown;
+    /**
      * OIDC authentication is not enabled
      */
     404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
+
+export type OidcLoginApiV1AuthOidcLoginGetError = OidcLoginApiV1AuthOidcLoginGetErrors[keyof OidcLoginApiV1AuthOidcLoginGetErrors];
 
 export type OidcCallbackApiV1AuthOidcCallbackGetData = {
     body?: never;
@@ -6539,7 +6566,7 @@ export type OidcCallbackApiV1AuthOidcCallbackGetData = {
 
 export type OidcCallbackApiV1AuthOidcCallbackGetErrors = {
     /**
-     * Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims
+     * Invalid or expired state parameter (an HTML page), token exchange failed, invalid ID token, or missing OIDC claims
      */
     400: unknown;
     /**
@@ -6567,9 +6594,13 @@ export type OidcExchangeApiV1AuthOidcExchangePostData = {
 
 export type OidcExchangeApiV1AuthOidcExchangePostErrors = {
     /**
-     * Invalid or expired ticket
+     * Invalid or expired ticket, or a missing or wrong app_verifier
      */
     400: unknown;
+    /**
+     * User account is inactive or no longer exists
+     */
+    401: unknown;
     /**
      * OIDC authentication is not enabled
      */

@@ -163,6 +163,12 @@ export const logoutApiV1AuthLogoutPost = <ThrowOnError extends boolean = false>(
  * Initiate OIDC login flow.
  *
  * Redirects to the OIDC provider's authorization endpoint with PKCE challenge.
+ *
+ * The mobile app adds `client=mobile`, `app_challenge` (base64url SHA-256 of
+ * a verifier it keeps) and `app_state`. It then gets
+ * `journiv://oidc-finish?ticket=...&app_state=...`, or `error=...` instead
+ * of a ticket, and must send the verifier to /exchange. The identity
+ * provider's redirect URI is the same for every client.
  */
 export const oidcLoginApiV1AuthOidcLoginGet = <ThrowOnError extends boolean = false>(options?: Options<OidcLoginApiV1AuthOidcLoginGetData, ThrowOnError>): RequestResult<unknown, OidcLoginApiV1AuthOidcLoginGetErrors, ThrowOnError> => (options?.client ?? client).get<unknown, OidcLoginApiV1AuthOidcLoginGetErrors, ThrowOnError>({ url: '/api/v1/auth/oidc/login', ...options });
 
@@ -171,8 +177,12 @@ export const oidcLoginApiV1AuthOidcLoginGet = <ThrowOnError extends boolean = fa
  *
  * OIDC callback endpoint.
  *
- * Handles the redirect from the OIDC provider, exchanges the authorization code for tokens,
- * validates the ID token, and creates a Journiv session with access and refresh tokens.
+ * Handles the redirect from the OIDC provider, exchanges the authorization
+ * code, validates the ID token, finds or provisions the user, and redirects
+ * with a one-time ticket. Tokens are minted only when /exchange redeems it.
+ *
+ * For a mobile sign-in, every failure after the state is found redirects to
+ * `journiv://oidc-finish?error=<code>&app_state=...` so the app can show it.
  */
 export const oidcCallbackApiV1AuthOidcCallbackGet = <ThrowOnError extends boolean = false>(options?: Options<OidcCallbackApiV1AuthOidcCallbackGetData, ThrowOnError>): RequestResult<unknown, OidcCallbackApiV1AuthOidcCallbackGetErrors, ThrowOnError> => (options?.client ?? client).get<unknown, OidcCallbackApiV1AuthOidcCallbackGetErrors, ThrowOnError>({ url: '/api/v1/auth/oidc/callback', ...options });
 
@@ -186,6 +196,11 @@ export const oidcCallbackApiV1AuthOidcCallbackGet = <ThrowOnError extends boolea
  * body is a 422 (FastAPI request validation); a well-formed but unknown or
  * expired ticket is a 400. Legacy clients receive the refresh token in the
  * response body; the PWA receives it only as an HttpOnly cookie.
+ *
+ * A ticket from a mobile sign-in is redeemed only with `X-Journiv-Client:
+ * mobile` and the `app_verifier` matching the `app_challenge` sent to
+ * /login; it is spent either way. Mobile tokens can't be obtained with a
+ * ticket from a browser sign-in.
  */
 export const oidcExchangeApiV1AuthOidcExchangePost = <ThrowOnError extends boolean = false>(options: Options<OidcExchangeApiV1AuthOidcExchangePostData, ThrowOnError>): RequestResult<OidcExchangeApiV1AuthOidcExchangePostResponses, OidcExchangeApiV1AuthOidcExchangePostErrors, ThrowOnError> => (options.client ?? client).post<OidcExchangeApiV1AuthOidcExchangePostResponses, OidcExchangeApiV1AuthOidcExchangePostErrors, ThrowOnError>({
     url: '/api/v1/auth/oidc/exchange',

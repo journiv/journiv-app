@@ -2,13 +2,27 @@
 OIDC authentication endpoints.
 """
 
+import base64
+import hashlib
+import hmac
+import html
+import re
 import uuid
-from typing import Annotated
+from typing import Annotated, Any, Literal, Optional
 from urllib.parse import urlencode, urlparse
 
 from authlib.integrations.starlette_client import OAuthError
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
+from fastapi.responses import HTMLResponse, RedirectResponse
 from joserfc.errors import JoseError
 from sqlmodel import Session, select
 
@@ -31,6 +45,58 @@ router = APIRouter(prefix="/auth/oidc", tags=["authentication"])
 
 REACT_FRONTEND = "react"
 LEGACY_FRONTEND = "legacy"
+MOBILE_FRONTEND = "mobile"
+
+# The mobile app finishes sign-in on this deep link. It is fixed: nothing a
+# request supplies can change where a ticket is sent.
+MOBILE_FINISH_URL = "journiv://oidc-finish"
+
+# PKCE between the app and this server (RFC 7636 S256, base64url, no padding).
+# The verifier stays in the app; only someone holding it can redeem a ticket
+# issued to a mobile sign-in, so an intercepted deep link is useless.
+_APP_CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43,128}")
+_APP_STATE = re.compile(r"[A-Za-z0-9_-]{16,128}")
+_APP_VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")
+
+# Session key for the expired-sign-in page: lets it offer the app a link back
+# when the state is gone. Holds only the app's own state value.
+_MOBILE_HINT_SESSION_KEY = "journiv_oidc_mobile_app_state"
+
+
+class _OidcFailure(HTTPException):
+    """A callback failure the mobile app gets as an error code on its deep link."""
+
+    def __init__(self, status_code: int, detail: str, code: str) -> None:
+        super().__init__(status_code=status_code, detail=detail)
+        self.code = code
+
+
+def _mobile_finish_url(app_state: str, **params: str) -> str:
+    return f"{MOBILE_FINISH_URL}?{urlencode({**params, 'app_state': app_state})}"
+
+
+def _s256(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def _expired_sign_in_page(app_state: Optional[str]) -> HTMLResponse:
+    """Shown when the state is unknown, instead of raw JSON in a login window."""
+    link = ""
+    if app_state and _APP_STATE.fullmatch(app_state):
+        href = html.escape(
+            _mobile_finish_url(app_state, error="invalid_state"), quote=True
+        )
+        link = f'<p><a href="{href}">Return to the Journiv app</a></p>'
+    body = (
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>Sign-in expired</title></head><body>"
+        "<h1>Sign-in expired</h1>"
+        "<p>Close this window and try signing in to Journiv again.</p>"
+        f"{link}</body></html>"
+    )
+    return HTMLResponse(body, status_code=400)
 
 
 def _request_frontend(request: Request) -> str:
@@ -109,19 +175,47 @@ register_oidc_provider()
     status_code=status.HTTP_302_FOUND,
     responses={
         302: {"description": "Redirect to the OIDC provider authorization endpoint"},
+        400: {"description": "Invalid mobile sign-in parameters"},
         404: {"description": "OIDC authentication is not enabled"},
     },
 )
-async def oidc_login(request: Request):
+async def oidc_login(
+    request: Request,
+    client: Annotated[Optional[Literal["mobile"]], Query()] = None,
+    app_challenge: Annotated[Optional[str], Query()] = None,
+    app_state: Annotated[Optional[str], Query()] = None,
+):
     """
     Initiate OIDC login flow.
 
     Redirects to the OIDC provider's authorization endpoint with PKCE challenge.
+
+    The mobile app adds `client=mobile`, `app_challenge` (base64url SHA-256 of
+    a verifier it keeps) and `app_state`. It then gets
+    `journiv://oidc-finish?ticket=...&app_state=...`, or `error=...` instead
+    of a ticket, and must send the verifier to /exchange. The identity
+    provider's redirect URI is the same for every client.
     """
     if not settings.oidc_enabled:
         raise HTTPException(
             status_code=404, detail="OIDC authentication is not enabled"
         )
+
+    if client == "mobile":
+        if not app_challenge or not _APP_CHALLENGE.fullmatch(app_challenge):
+            raise HTTPException(status_code=400, detail="Invalid app_challenge")
+        if not app_state or not _APP_STATE.fullmatch(app_state):
+            raise HTTPException(status_code=400, detail="Invalid app_state")
+        frontend = MOBILE_FRONTEND
+        request.session[_MOBILE_HINT_SESSION_KEY] = app_state
+    else:
+        if app_challenge is not None or app_state is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="app_challenge and app_state need client=mobile",
+            )
+        frontend = _request_frontend(request)
+        request.session.pop(_MOBILE_HINT_SESSION_KEY, None)
 
     # Generate state, nonce, and PKCE challenge
     state = uuid.uuid4().hex
@@ -134,7 +228,9 @@ async def oidc_login(request: Request):
         {
             "nonce": nonce,
             "verifier": verifier,
-            "frontend": _request_frontend(request),
+            "frontend": frontend,
+            "app_challenge": app_challenge,
+            "app_state": app_state,
         },
         ex=180,
     )
@@ -158,9 +254,11 @@ async def oidc_login(request: Request):
     response_class=RedirectResponse,
     status_code=status.HTTP_307_TEMPORARY_REDIRECT,
     responses={
-        307: {"description": "Redirect to the SPA with a one-time login ticket"},
+        307: {
+            "description": "Redirect to the SPA, or to journiv://oidc-finish for the mobile app, with a one-time login ticket or (mobile) an error code"
+        },
         400: {
-            "description": "Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims"
+            "description": "Invalid or expired state parameter (an HTML page), token exchange failed, invalid ID token, or missing OIDC claims"
         },
         403: {"description": "User provisioning failed"},
         404: {"description": "OIDC authentication is not enabled"},
@@ -172,8 +270,12 @@ async def oidc_callback(
     """
     OIDC callback endpoint.
 
-    Handles the redirect from the OIDC provider, exchanges the authorization code for tokens,
-    validates the ID token, and creates a Journiv session with access and refresh tokens.
+    Handles the redirect from the OIDC provider, exchanges the authorization
+    code, validates the ID token, finds or provisions the user, and redirects
+    with a one-time ticket. Tokens are minted only when /exchange redeems it.
+
+    For a mobile sign-in, every failure after the state is found redirects to
+    `journiv://oidc-finish?error=<code>&app_state=...` so the app can show it.
     """
     if not settings.oidc_enabled:
         raise HTTPException(
@@ -189,10 +291,32 @@ async def oidc_callback(
             "Invalid or expired OIDC state",
             request_id=getattr(request.state, "request_id", None),
         )
-        raise HTTPException(
-            status_code=400, detail="Invalid or expired state parameter"
+        return _expired_sign_in_page(request.session.pop(_MOBILE_HINT_SESSION_KEY, None))
+
+    frontend = cached_data.get("frontend", REACT_FRONTEND)
+    if frontend != MOBILE_FRONTEND:
+        return await _complete_callback(request, session, cached_data)
+
+    request.session.pop(_MOBILE_HINT_SESSION_KEY, None)
+    app_state = cached_data["app_state"]
+    try:
+        return await _complete_callback(request, session, cached_data)
+    except _OidcFailure as exc:
+        log_info(f"OIDC mobile sign-in failed ({exc.code}); returning to the app")
+        return RedirectResponse(
+            _mobile_finish_url(app_state, error=exc.code), status_code=307
+        )
+    except Exception as exc:
+        log_error(exc, request_id=getattr(request.state, "request_id", None))
+        return RedirectResponse(
+            _mobile_finish_url(app_state, error="server_error"), status_code=307
         )
 
+
+async def _complete_callback(
+    request: Request, session: Session, cached_data: dict[str, Any]
+) -> RedirectResponse:
+    """Everything after the state is found. Raises _OidcFailure on a known failure."""
     try:
         # Exchange authorization code for tokens
         token = await oauth.journiv_oidc.authorize_access_token(
@@ -201,14 +325,14 @@ async def oidc_callback(
         )
     except OAuthError as exc:
         log_error(f"OIDC token exchange failed: {exc.error}")
-        raise HTTPException(
-            status_code=400, detail=f"OIDC authentication failed: {exc.error}"
+        raise _OidcFailure(
+            400, f"OIDC authentication failed: {exc.error}", "token_exchange"
         ) from None
     except JoseError as exc:
         # Bad signature, wrong nonce, issuer or audience, expired, and so on
         log_error(f"OIDC ID token rejected: {exc}")
-        raise HTTPException(
-            status_code=400, detail="OIDC authentication failed: invalid ID token"
+        raise _OidcFailure(
+            400, "OIDC authentication failed: invalid ID token", "invalid_token"
         ) from None
 
     # Extract claims from ID token or userinfo
@@ -220,8 +344,8 @@ async def oidc_callback(
             claims = await oauth.journiv_oidc.userinfo(token=token)
         except Exception as exc:
             log_error(f"Failed to fetch OIDC userinfo: {exc}")
-            raise HTTPException(
-                status_code=400, detail="Failed to retrieve user information"
+            raise _OidcFailure(
+                400, "Failed to retrieve user information", "token_exchange"
             ) from None
 
     # Verify nonce if present
@@ -230,7 +354,7 @@ async def oidc_callback(
             "OIDC nonce mismatch",
             request_id=getattr(request.state, "request_id", None),
         )
-        raise HTTPException(status_code=400, detail="Invalid nonce")
+        raise _OidcFailure(400, "Invalid nonce", "invalid_nonce")
 
     # Extract user information
     issuer = claims.get("iss") or oauth.journiv_oidc.server_metadata["issuer"]
@@ -241,8 +365,8 @@ async def oidc_callback(
 
     if not subject:
         log_error("OIDC claims missing 'sub' field")
-        raise HTTPException(
-            status_code=400, detail="Invalid OIDC claims: missing subject"
+        raise _OidcFailure(
+            400, "Invalid OIDC claims: missing subject", "invalid_claims"
         )
 
     # If oidc_require_verified_email is True (default), then Require email to be verified by the IDP before allowing account linking/login
@@ -255,8 +379,8 @@ async def oidc_callback(
             f"OIDC login failed: Email {email} not verified by identity provider.",
             subject=subject,
         )
-        raise HTTPException(
-            status_code=403, detail="Email not verified by identity provider"
+        raise _OidcFailure(
+            403, "Email not verified by identity provider", "email_not_verified"
         )
 
     # Normalize email to lowercase immediately after security checks
@@ -302,9 +426,10 @@ async def oidc_callback(
                 user_email=email,
                 oidc_auto_provision=settings.oidc_auto_provision,
             )
-            raise HTTPException(
-                status_code=403,
-                detail="Sign up is disabled and your account is not registered",
+            raise _OidcFailure(
+                403,
+                "Sign up is disabled and your account is not registered",
+                "provisioning_denied",
             )
 
     try:
@@ -321,14 +446,11 @@ async def oidc_callback(
         )
     except Exception as exc:
         log_error(f"Failed to provision user from OIDC: {exc}")
-        raise HTTPException(status_code=403, detail=str(exc)) from None
+        raise _OidcFailure(403, str(exc), "provisioning_denied") from None
 
-    # Create Journiv access and refresh tokens
-    access_token = create_access_token(data={"sub": str(user.id)})
-    # The client is not known until /exchange; minting moves there with the
-    # mobile OIDC flow. The token version is known now and must be included,
-    # or the token would stop working after the user's first password change.
-    refresh_token = issue_refresh_token(user.id, user.token_version, None)
+    if not user.is_active:
+        log_warning("OIDC login rejected for an inactive account", user_email=user.email)
+        raise _OidcFailure(403, "User account is inactive", "account_inactive")
 
     # Get user timezone
     timezone = user_service.get_user_timezone(user.id)
@@ -345,14 +467,19 @@ async def oidc_callback(
         "is_oidc_user": True,  # Flag to indicate this user logged in via OIDC
     }
 
-    # Create one-time login ticket (60 second TTL)
+    frontend = cached_data.get("frontend", REACT_FRONTEND)
+
+    # Create one-time login ticket (60 second TTL). It holds no tokens: they
+    # are minted at /exchange, once the client (and for mobile, the app's
+    # PKCE verifier) is known.
     ticket = uuid.uuid4().hex
     request.app.state.cache.set(
         f"ticket:{ticket}",
         {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
+            "user_id": str(user.id),
             "user": user_payload,
+            "frontend": frontend,
+            "app_challenge": cached_data.get("app_challenge"),
         },
         ex=60,
     )
@@ -363,10 +490,16 @@ async def oidc_callback(
         request_id=getattr(request.state, "request_id", None),
     )
 
+    if frontend == MOBILE_FRONTEND:
+        log_info(f"OIDC login successful for {user.email}, returning to the app")
+        return RedirectResponse(
+            _mobile_finish_url(cached_data["app_state"], ticket=ticket),
+            status_code=307,
+        )
+
     # The validated state carries only one of two fixed UI targets. React is the
     # default; a flow initiated from /legacy/ returns to Flutter so its separate
     # browser session store can exchange the one-time ticket itself.
-    frontend = cached_data.get("frontend", REACT_FRONTEND)
     finish_path = _frontend_url(request, frontend, "/oidc-finish")
     finish_url = _frontend_url(
         request,
@@ -384,7 +517,8 @@ async def oidc_callback(
     response_model=LoginResponse,
     response_model_exclude_none=True,
     responses={
-        400: {"description": "Invalid or expired ticket"},
+        400: {"description": "Invalid or expired ticket, or a missing or wrong app_verifier"},
+        401: {"description": "User account is inactive or no longer exists"},
         404: {"description": "OIDC authentication is not enabled"},
     },
 )
@@ -392,6 +526,7 @@ async def oidc_exchange(
     request: Request,
     response: Response,
     body: OidcTicketExchangeRequest,
+    session: Annotated[Session, Depends(get_session)],
     client: Annotated[AuthClient, Header(alias=AUTH_CLIENT_HEADER)] = "legacy",
 ):
     """
@@ -402,6 +537,11 @@ async def oidc_exchange(
     body is a 422 (FastAPI request validation); a well-formed but unknown or
     expired ticket is a 400. Legacy clients receive the refresh token in the
     response body; the PWA receives it only as an HttpOnly cookie.
+
+    A ticket from a mobile sign-in is redeemed only with `X-Journiv-Client:
+    mobile` and the `app_verifier` matching the `app_challenge` sent to
+    /login; it is spent either way. Mobile tokens can't be obtained with a
+    ticket from a browser sign-in.
     """
     if not settings.oidc_enabled:
         raise HTTPException(
@@ -413,19 +553,44 @@ async def oidc_exchange(
     # Atomically retrieve and delete ticket data from cache (one-time use)
     ticket_data = request.app.state.cache.getdel(f"ticket:{ticket}")
 
-    if not ticket_data:
+    # A ticket without "user_id" was written by an older version during an
+    # upgrade (it lives 60 seconds); the user simply signs in again.
+    if not ticket_data or "user_id" not in ticket_data:
         log_error(
             "Invalid or expired OIDC ticket",
             request_id=getattr(request.state, "request_id", None),
         )
         raise HTTPException(status_code=400, detail="Invalid or expired ticket")
 
-    response_refresh_token = deliver_refresh_token(
-        response, ticket_data["refresh_token"], client
-    )
+    is_mobile_ticket = ticket_data.get("frontend") == MOBILE_FRONTEND
+    if is_mobile_ticket != (client == "mobile"):
+        log_warning("OIDC ticket redeemed by the wrong kind of client")
+        raise HTTPException(status_code=400, detail="Invalid or expired ticket")
+    if is_mobile_ticket:
+        verifier = body.app_verifier
+        challenge = ticket_data.get("app_challenge") or ""
+        if (
+            not verifier
+            or not _APP_VERIFIER.fullmatch(verifier)
+            or not hmac.compare_digest(_s256(verifier), challenge)
+        ):
+            log_warning("OIDC mobile ticket rejected: app_verifier mismatch")
+            raise HTTPException(status_code=400, detail="Invalid app_verifier")
+
+    user = UserService(session).get_user_by_id(ticket_data["user_id"])
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="User account is inactive",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    access_token = create_access_token(data={"sub": str(user.id)})
+    refresh_token = issue_refresh_token(user.id, user.token_version, client)
+    response_refresh_token = deliver_refresh_token(response, refresh_token, client)
 
     return LoginResponse(
-        access_token=ticket_data["access_token"],
+        access_token=access_token,
         refresh_token=response_refresh_token,
         token_type="bearer",
         user=ticket_data["user"],

@@ -1,13 +1,34 @@
-"""Shared CORS policy constants."""
+"""Cross-origin request policies.
+
+Two policies, chosen per request by its `Origin` header:
+
+- **Mobile**: the Journiv app's fixed WebView origins. Always on, never sends
+  credentials (the app authenticates with a bearer token), and independent of
+  `ENABLE_CORS`, `CORS_ORIGINS` and the trusted hosts.
+- **Admin**: `CORS_ORIGINS` when `ENABLE_CORS` is true, with credentials, as
+  before.
+
+Starlette's `CORSMiddleware` answers a preflight it doesn't allow with a 400
+and never calls the app inside it, so two instances can't be stacked; one
+dispatcher picks the right instance instead.
+"""
 
 from typing import Any, Final, Sequence, cast
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 # Browser media elements use byte-range requests to load video metadata and
 # seek without downloading the entire file. Keep these headers explicit so
 # cross-origin Flutter web/PWA clients can use the signed media endpoints.
+#
+# A request header must be allowed here before any client sends it: a
+# preflight that asks for an unlisted header fails, and with it every request
+# from that client. The mobile app supports the last 3 server releases, so a
+# header it will send has to be on this list at least that long before.
+# `X-Journiv-Features` is listed ahead of use for shared journals.
 CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
     "Authorization",
     "Content-Type",
@@ -15,6 +36,7 @@ CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
     "Origin",
     "X-Requested-With",
     "X-Journiv-Client",
+    "X-Journiv-Features",
     "Range",
 )
 
@@ -24,15 +46,78 @@ CORS_EXPOSE_HEADERS: Final[tuple[str, ...]] = (
     "Content-Range",
 )
 
+CORS_ALLOW_METHODS: Final[tuple[str, ...]] = (
+    "GET",
+    "POST",
+    "PUT",
+    "DELETE",
+    "PATCH",
+    "OPTIONS",
+)
 
-def add_cors_middleware(app: FastAPI, origins: Sequence[str]) -> None:
-    """Configure the application's cross-origin request policy."""
-    app.add_middleware(
-        cast(Any, CORSMiddleware),
-        allow_origins=list(origins),
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-        allow_headers=CORS_ALLOW_HEADERS,
-        expose_headers=CORS_EXPOSE_HEADERS,
-        max_age=3600,
-    )
+# The Capacitor WebView origins (iOS and Android). The app pins them in
+# `mobile/capacitor.config.ts`; changing one there needs a server release here
+# first.
+MOBILE_CORS_ORIGINS: Final[frozenset[str]] = frozenset(
+    {"capacitor://localhost", "https://localhost"}
+)
+
+MOBILE_CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
+    *CORS_ALLOW_HEADERS,
+    "X-Journiv-App-Version",
+)
+
+MOBILE_CORS_EXPOSE_HEADERS: Final[tuple[str, ...]] = (
+    *CORS_EXPOSE_HEADERS,
+    "Content-Disposition",
+)
+
+
+class OriginDispatchCORSMiddleware:
+    """Apply the mobile or the admin CORS policy, chosen by `Origin`."""
+
+    def __init__(self, app: ASGIApp, admin_origins: Sequence[str] | None) -> None:
+        self.app = app
+        self.mobile = CORSMiddleware(
+            app,
+            allow_origins=sorted(MOBILE_CORS_ORIGINS),
+            allow_credentials=False,
+            allow_methods=CORS_ALLOW_METHODS,
+            allow_headers=MOBILE_CORS_ALLOW_HEADERS,
+            expose_headers=MOBILE_CORS_EXPOSE_HEADERS,
+            max_age=3600,
+        )
+        self.admin = (
+            CORSMiddleware(
+                app,
+                allow_origins=list(admin_origins),
+                allow_credentials=True,
+                allow_methods=CORS_ALLOW_METHODS,
+                allow_headers=CORS_ALLOW_HEADERS,
+                expose_headers=CORS_EXPOSE_HEADERS,
+                max_age=3600,
+            )
+            if admin_origins is not None
+            else None
+        )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        origin = Headers(scope=scope).get("origin")
+        if origin in MOBILE_CORS_ORIGINS:
+            await self.mobile(scope, receive, send)
+        elif self.admin is not None:
+            await self.admin(scope, receive, send)
+        else:
+            await self.app(scope, receive, send)
+
+
+def add_cors_middleware(app: FastAPI, origins: Sequence[str] | None) -> None:
+    """Configure the cross-origin policies.
+
+    `origins` is `CORS_ORIGINS` when `ENABLE_CORS` is true, otherwise None
+    (same-origin web app; only the mobile policy applies).
+    """
+    app.add_middleware(cast(Any, OriginDispatchCORSMiddleware), admin_origins=origins)
