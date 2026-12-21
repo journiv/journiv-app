@@ -13286,6 +13286,14 @@ export type ListAssetsApiV1IntegrationsProviderAssetsGetData = {
          * Force Refresh
          */
         force_refresh?: boolean;
+        /**
+         * Taken After
+         */
+        taken_after?: string | null;
+        /**
+         * Taken Before
+         */
+        taken_before?: string | null;
     };
     url: '/api/v1/integrations/{provider}/assets';
 };

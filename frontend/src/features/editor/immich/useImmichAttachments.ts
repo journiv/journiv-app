@@ -88,6 +88,7 @@ export function useImmichAttachments({
   onMediaAdded: (mediaId: string) => void;
 }) {
   const [attachments, setAttachments] = useState<ImmichAttachment[]>([]);
+  const [preparing, setPreparing] = useState(0);
   const [error, setError] = useState("");
   const timers = useRef(new Set<number>());
   /** Upload ids whose media is already in the document (placeholder swapped). */
@@ -254,20 +255,30 @@ export function useImmichAttachments({
   );
 
   const attach = useCallback(
-    async (assets: IntegrationAssetResponse[], atIndex?: number) => {
+    async (
+      assets: IntegrationAssetResponse[],
+      atIndex?: number,
+    ): Promise<boolean> => {
       const surface = surfaceRef.current;
       const pickable = assets.filter(isPickableImmichAsset);
-      if (!surface || !pickable.length) return;
+      if (!surface || !pickable.length) return false;
       setError("");
+      setPreparing((count) => count + 1);
 
       const queued: ImmichAttachment[] = [];
+      let preparingCleared = false;
+      const clearPreparing = () => {
+        if (preparingCleared) return;
+        preparingCleared = true;
+        setPreparing((count) => Math.max(0, count - 1));
+      };
       try {
         // Captured before the picker dialog closes — a dialog dismissal, like a
         // native file picker, can move the selection.
         const caret = atIndex ?? surface.getSelectionIndex();
 
         const draft = await ensureDraft();
-        if (!draft) return;
+        if (!draft) return false;
 
         for (const asset of pickable) {
           queued.push({
@@ -288,9 +299,11 @@ export function useImmichAttachments({
           if (position < queued.length - 1) index = surface.getSelectionIndex();
         }
         setAttachments((current) => [...current, ...queued]);
+        clearPreparing();
         onDirty();
 
         await importGroup(queued, draft.momentId);
+        return true;
       } catch {
         for (const attachment of queued)
           surface.removePlaceholder(attachment.uploadId);
@@ -300,6 +313,9 @@ export function useImmichAttachments({
           ),
         );
         setError(i18n._(msg`Could not add media from Immich. Try again.`));
+        return false;
+      } finally {
+        clearPreparing();
       }
     },
     [ensureDraft, importGroup, onDirty, surfaceRef],
@@ -385,9 +401,8 @@ export function useImmichAttachments({
     [attachments, onDirty, surfaceRef],
   );
 
-  const pending = attachments.filter(
-    (item) => item.state === "importing",
-  ).length;
+  const pending =
+    attachments.filter((item) => item.state === "importing").length + preparing;
   const processing = attachments.filter(
     (item) => item.state === "processing",
   ).length;
@@ -399,6 +414,7 @@ export function useImmichAttachments({
     retry,
     cancel,
     pending,
+    preparing,
     processing,
     failed,
     error,

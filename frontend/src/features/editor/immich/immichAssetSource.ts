@@ -1,8 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { IntegrationAssetResponse } from "../../../api/generated/types.gen";
-import { immichAssetsInfiniteQuery } from "../../../api/query/options";
+import {
+  type ImmichAssetDateRange,
+  immichAssetsInfiniteQuery,
+} from "../../../api/query/options";
 import type {
   AssetGridItem,
   AssetGridSource,
@@ -31,13 +34,19 @@ function toGridItem(
  * Both this and {@link AssetGridPicker} read the same infinite query key, so
  * React Query serves one cache entry — no double fetch.
  */
-export function useImmichAssetSource(enabled = true): {
+export function useImmichAssetSource(
+  enabled = true,
+  options?: {
+    range?: ImmichAssetDateRange;
+    empty?: { title: string; description?: string; action?: ReactNode };
+  },
+): {
   source: AssetGridSource;
   resolve: (ids: string[]) => IntegrationAssetResponse[];
 } {
   const { t } = useLingui();
   const query = useInfiniteQuery({
-    ...immichAssetsInfiniteQuery(),
+    ...immichAssetsInfiniteQuery(100, options?.range),
     enabled,
   });
 
@@ -72,7 +81,7 @@ export function useImmichAssetSource(enabled = true): {
           void query.refetch();
         },
       }),
-      empty: {
+      empty: options?.empty ?? {
         title: t`Nothing in your Immich library yet`,
         description: t`Add photos or videos in Immich and they’ll show up here.`,
       },
@@ -84,6 +93,7 @@ export function useImmichAssetSource(enabled = true): {
     }),
     [
       items,
+      options?.empty,
       query.isLoading,
       query.isFetchingNextPage,
       query.hasNextPage,

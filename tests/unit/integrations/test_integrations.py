@@ -262,6 +262,61 @@ class TestIntegrationService:
         mock_session.add.assert_called_once_with(integration)
         mock_session.commit.assert_called_once()
 
+    @pytest.mark.asyncio
+    async def test_list_integration_assets_forwards_date_range(self):
+        from contextlib import contextmanager
+        from unittest.mock import MagicMock
+
+        from app.integrations.service import list_integration_assets
+
+        mock_session = MagicMock()
+        temp_session = MagicMock()
+        mock_user = SimpleNamespace(id="user-123")
+        integration = SimpleNamespace(
+            user_id=mock_user.id,
+            provider=IntegrationProvider.IMMICH,
+            is_active=True,
+            last_error=None,
+            last_error_at=None,
+            updated_at=None,
+        )
+        temp_session.exec.return_value.first.return_value = integration
+        mock_provider = SimpleNamespace(list_assets=AsyncMock(return_value=[]))
+        taken_after = datetime(2026, 8, 10, 0, 0, 0, tzinfo=timezone.utc)
+        taken_before = datetime(2026, 8, 10, 23, 59, 59, tzinfo=timezone.utc)
+
+        @contextmanager
+        def fake_session_context():
+            yield temp_session
+
+        with patch("app.core.database.get_session_context", fake_session_context), \
+             patch("app.integrations.service.get_provider_module", return_value=mock_provider):
+            await list_integration_assets(
+                session=mock_session,
+                user=mock_user,
+                provider=IntegrationProvider.IMMICH,
+                taken_after=taken_after,
+                taken_before=taken_before,
+            )
+
+        assert mock_provider.list_assets.call_args.kwargs["taken_after"] == taken_after
+        assert mock_provider.list_assets.call_args.kwargs["taken_before"] == taken_before
+
+    @pytest.mark.asyncio
+    async def test_list_integration_assets_rejects_inverted_date_range(self):
+        from unittest.mock import MagicMock
+
+        from app.integrations.service import list_integration_assets
+
+        with pytest.raises(ValueError, match="taken_after must not be after taken_before"):
+            await list_integration_assets(
+                session=MagicMock(),
+                user=SimpleNamespace(id="user-123"),
+                provider=IntegrationProvider.IMMICH,
+                taken_after=datetime(2026, 8, 11, tzinfo=timezone.utc),
+                taken_before=datetime(2026, 8, 10, tzinfo=timezone.utc),
+            )
+
 
 # ================================================================================
 # ROUTER/ENDPOINT TESTS

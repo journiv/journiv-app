@@ -1,6 +1,13 @@
 /* Header controls for the editor's adaptive "Add media" overlay. The shared
  * overlay owns sizing, scrolling and the fixed action row (DESIGN.md). */
 
+.jv-immich-picker__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .jv-immich-picker__tabs {
   display: inline-flex;
   align-self: flex-start;
@@ -21,7 +28,8 @@
   cursor: pointer;
 }
 
-.jv-immich-picker__tab[aria-selected="true"] {
+.jv-immich-picker__tab[aria-selected="true"],
+.jv-immich-picker__tab[aria-pressed="true"] {
   background: var(--background);
   color: var(--foreground);
 }

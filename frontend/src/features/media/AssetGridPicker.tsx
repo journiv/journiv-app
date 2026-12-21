@@ -129,6 +129,7 @@ export function AssetGridPicker({
           <StatusView
             title={source.empty.title}
             description={source.empty.description}
+            action={source.empty.action}
           />
         ) : (
           <div

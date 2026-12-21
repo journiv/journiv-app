@@ -15,6 +15,12 @@ import type {
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { todayInTimezone } from "../../lib/datetime";
+import {
+  clearPendingImmichAssets,
+  consumePendingImmichAssets,
+  stashPendingImmichAssets,
+} from "./immich/pendingImmichAssets";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -31,6 +37,7 @@ vi.mock("../../api/client/api", () => ({
     instanceConfig: vi.fn(),
     integrationStatus: vi.fn(),
     immichAssets: vi.fn(),
+    importFromImmich: vi.fn(),
   },
 }));
 
@@ -120,6 +127,7 @@ function baseConfig(immich: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearPendingImmichAssets();
   sessionStorage.clear();
   sessionStore.adopt({ accessToken: "a", userId: "user-1" });
   vi.mocked(api.me).mockResolvedValue(user);
@@ -211,5 +219,193 @@ describe("EntryEditorPage · Immich media", () => {
     expect(clickSpy).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     clickSpy.mockRestore();
+  });
+
+  it("filters the Immich picker to the edited moment's logged date and timezone", async () => {
+    const trigger = await openEditor();
+    await userEvent.click(trigger);
+    await screen.findByRole("dialog");
+
+    await waitFor(() =>
+      expect(api.immichAssets).toHaveBeenCalledWith({
+        page: 1,
+        limit: 100,
+        taken_after: "2026-08-23T22:00:00.000Z",
+        taken_before: "2026-08-24T21:59:59.999Z",
+      }),
+    );
+  });
+
+  it("pre-dates a new entry from ?date= and attaches pending Immich assets", async () => {
+    const pickedAsset = {
+      id: "asset-cal-1",
+      type: "IMAGE" as const,
+      title: "hike.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/hike",
+      original_url: "/orig/hike",
+    };
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    vi.mocked(api.createMoment).mockResolvedValue({
+      ...moment,
+      id: "draft-moment-1",
+      logged_date_tz: "2026-08-12",
+      entry: undefined,
+    });
+    vi.mocked(api.createDraftEntry).mockResolvedValue({
+      ...entry,
+      id: "draft-entry-1",
+      moment_id: "draft-moment-1",
+      is_draft: true,
+    });
+    vi.mocked(api.importFromImmich).mockResolvedValue({
+      job_id: "job-1",
+      media: [],
+    } as never);
+
+    const history = createMemoryHistory({
+      initialEntries: ["/timeline/new?date=2026-08-12"],
+    });
+    const router = createAppRouter(history);
+    const queryClient = createAppQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    queryClient.setQueryData(queryKeys.me, user);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await router.load();
+
+    await waitFor(() => {
+      expect(api.createMoment).toHaveBeenCalledTimes(1);
+      const payload = vi.mocked(api.createMoment).mock.calls[0]?.[0];
+      expect(payload).toBeDefined();
+      expect(payload?.logged_timezone).toBeTruthy();
+      expect(payload?.logged_at_utc).toBeTruthy();
+      expect(
+        todayInTimezone(
+          payload?.logged_timezone as string,
+          new Date(payload?.logged_at_utc as string),
+        ),
+      ).toBe("2026-08-12");
+    });
+    await waitFor(() =>
+      expect(api.importFromImmich).toHaveBeenCalledWith(
+        expect.objectContaining({
+          moment_id: "draft-moment-1",
+          asset_ids: ["asset-cal-1"],
+        }),
+      ),
+    );
+  });
+
+  it("rejects and clears a pending handoff when the editor has no matching date", () => {
+    const pickedAsset = {
+      id: "asset-cal-2",
+      type: "IMAGE" as const,
+      title: "stale.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/stale",
+      original_url: "/orig/stale",
+    };
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    expect(consumePendingImmichAssets(undefined)).toEqual([]);
+    // Cleared so a later matching mount cannot resurrect an abandoned handoff.
+    expect(consumePendingImmichAssets("2026-08-12")).toEqual([]);
+  });
+
+  it("blocks Done while draft preparation runs and offers Retry if draft creation fails", async () => {
+    const user_ = userEvent.setup();
+    const pickedAsset = {
+      id: "asset-cal-3",
+      type: "IMAGE" as const,
+      title: "retry.jpg",
+      taken_at: "2026-08-12T10:00:00Z",
+      thumb_url: "/thumb/retry",
+      original_url: "/orig/retry",
+    };
+    let rejectFirstCreate!: (error: Error) => void;
+    vi.mocked(api.createMoment)
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirstCreate = reject;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ...moment,
+        id: "draft-moment-retry",
+        logged_date_tz: "2026-08-12",
+        entry: undefined,
+      });
+    vi.mocked(api.createDraftEntry).mockResolvedValue({
+      ...entry,
+      id: "draft-entry-retry",
+      moment_id: "draft-moment-retry",
+      is_draft: true,
+    });
+    vi.mocked(api.importFromImmich).mockResolvedValue({
+      job_id: "job-retry",
+      media: [],
+    } as never);
+
+    stashPendingImmichAssets("2026-08-12", [pickedAsset]);
+    const history = createMemoryHistory({
+      initialEntries: ["/timeline/new?date=2026-08-12"],
+    });
+    const router = createAppRouter(history);
+    const queryClient = createAppQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    queryClient.setQueryData(queryKeys.me, user);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await router.load();
+
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalledTimes(1));
+    expect(
+      (screen.getByRole("button", { name: "Done" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Change entry date and time",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    rejectFirstCreate(new Error("draft boom"));
+
+    const handoffAlert = await screen.findByText(
+      "Couldn’t attach the selected Immich photos. Try again.",
+    );
+    const alertContainer = handoffAlert.closest(
+      "[role='alert']",
+    ) as HTMLElement;
+    expect(alertContainer).toBeTruthy();
+
+    await user_.click(
+      within(alertContainer).getByRole("button", { name: "Retry" }),
+    );
+    await waitFor(() =>
+      expect(api.importFromImmich).toHaveBeenCalledWith(
+        expect.objectContaining({
+          moment_id: "draft-moment-retry",
+          asset_ids: ["asset-cal-3"],
+        }),
+      ),
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Could not prepare this entry for media. Try again.",
+        ),
+      ).toBeNull();
+      expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    });
   });
 });

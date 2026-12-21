@@ -154,6 +154,11 @@ msgstr ""
 msgid "{0, plural, one {Importing {1} person…} other {Importing {2} people…}}"
 msgstr ""
 
+#. placeholder {0}: selectedIds.length
+#: src/features/calendar/CalendarDayImmichStrip.tsx
+msgid "{0, plural, one {New entry with # photo} other {New entry with # photos}}"
+msgstr ""
+
 #. placeholder {0}: deleteTarget.usage_count
 #. placeholder {0}: tag.usage_count
 #. placeholder {1}: hashtag(deleteTarget.name)
@@ -277,6 +282,11 @@ msgstr ""
 #. placeholder {0}: point.label
 #: src/features/atlas/AtlasMarkers.tsx
 msgid "{0}, {when}"
+msgstr ""
+
+#. placeholder {0}: formatDayHeading(cell.iso)
+#: src/features/calendar/CalendarPane.tsx
+msgid "{0}, no moments"
 msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
@@ -1098,6 +1108,10 @@ msgstr ""
 msgid "All moments"
 msgstr ""
 
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "All photos"
+msgstr ""
+
 #: src/features/atlas/AtlasFilterBar.tsx
 #: src/features/insights/InsightsTabs.tsx
 #: src/features/library/TagDetailPage.tsx
@@ -1366,6 +1380,10 @@ msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Browse all photos"
 msgstr ""
 
 #: src/features/editor/EditorToolbar.tsx
@@ -1674,6 +1692,7 @@ msgstr ""
 msgid "Clean up unused tags?"
 msgstr ""
 
+#: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/media/AssetGridPicker.tsx
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Clear"
@@ -1885,6 +1904,10 @@ msgstr ""
 
 #: src/features/editor/immich/useImmichAttachments.ts
 msgid "Couldn’t add this item from Immich. Retry, or remove it from the entry."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Couldn’t attach the selected Immich photos. Try again."
 msgstr ""
 
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
@@ -2460,6 +2483,7 @@ msgstr ""
 
 #: src/features/atlas/AtlasMap.tsx
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr ""
@@ -2904,6 +2928,10 @@ msgstr ""
 msgid "Filter by journal"
 msgstr ""
 
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Filter Immich photos"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Filter people"
 msgstr ""
@@ -2966,6 +2994,14 @@ msgstr ""
 #. placeholder {0}: calendarDate(job.start_date)
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 msgid "From {0}"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "From {dateLabel}"
+msgstr ""
+
+#: src/features/calendar/CalendarDayImmichStrip.tsx
+msgid "From Immich"
 msgstr ""
 
 #: src/lib/journalColors.ts
@@ -3188,6 +3224,7 @@ msgstr ""
 msgid "Immich isn’t enabled on this instance"
 msgstr ""
 
+#: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/useImmichAttachments.ts
 msgid "Immich item"
@@ -3204,6 +3241,14 @@ msgstr ""
 
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Immich person"
+msgstr ""
+
+#: src/features/calendar/CalendarDayImmichStrip.tsx
+msgid "Immich photos for this day could not be loaded."
+msgstr ""
+
+#: src/features/calendar/CalendarDayImmichStrip.tsx
+msgid "Immich photos from this day"
 msgstr ""
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -3875,6 +3920,10 @@ msgstr ""
 msgid "Loading Immich connection…"
 msgstr ""
 
+#: src/features/calendar/CalendarDayImmichStrip.tsx
+msgid "Loading Immich photos…"
+msgstr ""
+
 #: src/app/router/index.tsx
 msgid "Loading Insights…"
 msgstr ""
@@ -3988,6 +4037,7 @@ msgid "Loading users"
 msgstr ""
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
+#: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
@@ -4479,10 +4529,12 @@ msgstr ""
 msgid "Never signed in"
 msgstr ""
 
+#: src/features/calendar/CalendarPane.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "New entries need a connection"
 msgstr ""
 
+#: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "New entry"
@@ -4646,6 +4698,10 @@ msgstr ""
 #. placeholder {0}: debouncedSearch.trim()
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "No Immich people match “{0}”"
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "No Immich photos from this day"
 msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -4965,6 +5021,10 @@ msgstr ""
 
 #: src/features/insights/SectionCard.tsx
 msgid "Nothing to show yet."
+msgstr ""
+
+#: src/features/editor/immich/ImmichPickerDialog.tsx
+msgid "Nothing was found in Immich for {dateLabel}."
 msgstr ""
 
 #: src/features/editor/useDictation.ts
@@ -5740,6 +5800,7 @@ msgid "Result"
 msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
+#: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EntryEditorPage.tsx
 #: src/features/editor/immich/immichAssetSource.ts
@@ -6082,6 +6143,7 @@ msgid "Show {label} on the map"
 msgstr ""
 
 #: src/features/atlas/AtlasPeek.tsx
+#: src/features/calendar/CalendarDayImmichStrip.tsx
 msgid "Show more"
 msgstr ""
 

@@ -23,6 +23,7 @@ Extension Points:
 """
 import asyncio
 import uuid
+from datetime import datetime, timezone
 from inspect import isawaitable
 from typing import Any, Dict, Optional
 
@@ -451,7 +452,9 @@ async def list_integration_assets(
     provider: IntegrationProvider,
     page: int = 1,
     limit: int = 50,
-    force_refresh: bool = False
+    force_refresh: bool = False,
+    taken_after: Optional[datetime] = None,
+    taken_before: Optional[datetime] = None,
 ) -> tuple[list[IntegrationAssetResponse], int]:
     """
     List assets from an integration provider.
@@ -460,10 +463,25 @@ async def list_integration_assets(
         tuple: (assets list, total count). If total count is -1, it means the total is unknown.
 
     Strategy:
-        1. Get user's integration record
-        2. Delegate to provider's list_assets() function
-        3. Provider decides whether to use cache or fetch live
+        1. Validate optional date bounds
+        2. Get user's integration record
+        3. Delegate to provider's list_assets() function
+        4. Provider decides whether to use cache or fetch live
     """
+    if taken_after is not None and taken_before is not None:
+        after_utc = (
+            taken_after.replace(tzinfo=timezone.utc)
+            if taken_after.tzinfo is None
+            else taken_after.astimezone(timezone.utc)
+        )
+        before_utc = (
+            taken_before.replace(tzinfo=timezone.utc)
+            if taken_before.tzinfo is None
+            else taken_before.astimezone(timezone.utc)
+        )
+        if after_utc > before_utc:
+            raise ValueError("taken_after must not be after taken_before")
+
     # Get integration
     from app.core.database import get_session_context
 
@@ -487,14 +505,19 @@ async def list_integration_assets(
     provider_module = get_provider_module(provider)
     try:
         # Expected to return (assets, total)
-        result = await provider_module.list_assets(
-            session=session,
-            user=user,
-            integration=integration,
-            page=page,
-            limit=limit,
-            force_refresh=force_refresh
-        )
+        list_kwargs: Dict[str, Any] = {
+            "session": session,
+            "user": user,
+            "integration": integration,
+            "page": page,
+            "limit": limit,
+            "force_refresh": force_refresh,
+        }
+        if taken_after is not None:
+            list_kwargs["taken_after"] = taken_after
+        if taken_before is not None:
+            list_kwargs["taken_before"] = taken_before
+        result = await provider_module.list_assets(**list_kwargs)
 
         if integration.last_error:
             integration.last_error = None

@@ -19,6 +19,7 @@ import {
 import { api } from "../../api/client/api";
 import { isConflict } from "../../api/client/errors";
 import type {
+  IntegrationAssetResponse,
   JournalResponse,
   MomentCreate,
   MomentMediaResponse,
@@ -49,7 +50,12 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { browserTimeZone } from "../../lib/datetime";
+import {
+  browserTimeZone,
+  defaultUtcForDay,
+  isIsoDay,
+  todayInTimezone,
+} from "../../lib/datetime";
 import { defaultJournalId } from "../../lib/journalOrder";
 import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
@@ -81,6 +87,7 @@ import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
 import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
+import { consumePendingImmichAssets } from "./immich/pendingImmichAssets";
 import { useImmichAttachments } from "./immich/useImmichAttachments";
 import { acceptAttribute } from "./mediaUpload";
 import {
@@ -155,12 +162,14 @@ export function EntryEditorPage() {
     journalId?: string;
   };
   const {
+    date: dateParam,
     draft: draftParam,
     q = "",
     prompt: promptParam,
     seedNote: seedNoteParam,
     fromDrafts = false,
   } = useSearch({ strict: false }) as {
+    date?: string;
     draft?: string;
     q?: string;
     prompt?: string;
@@ -244,15 +253,34 @@ export function EntryEditorPage() {
       ? navigate({
           to: "/journals/$journalId/new",
           params: { journalId },
-          search: { q, draft: localDraftId, prompt: promptParam },
+          search: {
+            q,
+            date: dateParam,
+            draft: localDraftId,
+            prompt: promptParam,
+          },
           replace: true,
         })
       : navigate({
           to: "/timeline/new",
-          search: { q, draft: localDraftId, prompt: promptParam },
+          search: {
+            q,
+            date: dateParam,
+            draft: localDraftId,
+            prompt: promptParam,
+          },
           replace: true,
         }));
-  }, [draftParam, journalId, localDraftId, navigate, promptParam, q, router]);
+  }, [
+    dateParam,
+    draftParam,
+    journalId,
+    localDraftId,
+    navigate,
+    promptParam,
+    q,
+    router,
+  ]);
 
   /**
    * Once the editor is open it stays open.
@@ -437,6 +465,7 @@ export function EntryEditorPage() {
       recoveredLoggedTimezone={
         (!momentId && recovered?.draft.loggedTimezone) || undefined
       }
+      initialDate={!momentId && isIsoDay(dateParam) ? dateParam : undefined}
       // Content the reader chose to bring back is unsaved by definition.
       startsDirty={choice === "draft"}
       fromDrafts={fromDrafts || Boolean(entry.data?.is_draft)}
@@ -465,6 +494,7 @@ function EntryEditorForm({
   recoveredMediaIds,
   recoveredLoggedAtUtc,
   recoveredLoggedTimezone,
+  initialDate,
   startsDirty,
   fromDrafts,
   recoveredRecord,
@@ -490,6 +520,8 @@ function EntryEditorForm({
   /** A backdated logged date a recovered new-entry draft carried. */
   recoveredLoggedAtUtc?: string;
   recoveredLoggedTimezone?: string;
+  /** Initial calendar day (`YYYY-MM-DD`) when started from the Calendar pane. */
+  initialDate?: string;
   startsDirty: boolean;
   /** Opened from Drafts, so Cancel goes back there. */
   fromDrafts: boolean;
@@ -527,20 +559,29 @@ function EntryEditorForm({
   const sessionMediaRef = useRef<string[]>([...(recoveredMediaIds ?? [])]);
   const allowNavigationRef = useRef(false);
   // A new entry has no Moment yet. It defaults to now in the browser's zone,
-  // but the header date control can move it (backdating, correcting a time);
-  // a recovered draft brings its own chosen value back.
-  const [draftAt, setDraftAt] = useState(() => ({
-    utc: recoveredLoggedAtUtc ?? new Date().toISOString(),
-    timezone: recoveredLoggedTimezone ?? browserTimeZone(),
-  }));
+  // or to the calendar day passed via `?date=YYYY-MM-DD`; the header date
+  // control can move it later, and a recovered draft brings its own value back.
+  const [draftAt, setDraftAt] = useState(() => {
+    const zone = recoveredLoggedTimezone ?? browserTimeZone();
+    if (recoveredLoggedAtUtc) {
+      return { utc: recoveredLoggedAtUtc, timezone: zone };
+    }
+    if (initialDate) {
+      return { utc: defaultUtcForDay(initialDate, zone), timezone: zone };
+    }
+    return { utc: new Date().toISOString(), timezone: zone };
+  });
   /** True once the writer has picked a date, so an unchanged draft is not pinned. */
-  const dateChosen = useRef(Boolean(recoveredLoggedAtUtc));
+  const dateChosen = useRef(Boolean(recoveredLoggedAtUtc || initialDate));
   // What the header, weather lookup and draft creation read. An existing Moment
   // is its own source of truth and keeps its own timezone; a new entry uses the
   // picked (or default) value.
   const effectiveLoggedAtUtc = moment?.logged_at_utc ?? draftAt.utc;
   const effectiveTimezone =
     moment?.logged_timezone || (moment ? "UTC" : draftAt.timezone);
+  const entryDateTz =
+    moment?.logged_date_tz ??
+    todayInTimezone(effectiveTimezone, new Date(effectiveLoggedAtUtc));
   const draft = useEntryDraft({
     moment,
     loggedAtUtc: draftAt.utc,
@@ -787,16 +828,49 @@ function EntryEditorForm({
   // face-suggestion list must be recomputed (M2 "face lookup" seam).
   const attachFromImmich = useCallback(
     async (assets: Parameters<typeof immichMedia.attach>[0]) => {
-      await immichMedia.attach(assets);
+      const attached = await immichMedia.attach(assets);
       const id = momentForDisplay?.id ?? draftMomentId;
-      if (id) {
+      if (attached && id) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.immichPeopleSuggestions(id),
         });
       }
+      return attached;
     },
     [immichMedia, momentForDisplay?.id, draftMomentId, queryClient],
   );
+
+  // Attach any Immich photos handed off from the Calendar day panel once the
+  // editor surface is mounted. Guarded by a ref so StrictMode cannot attach
+  // the same selection twice; retains the batch for retry if draft creation
+  // fails before anything is queued.
+  const pendingImmichAttachedRef = useRef(false);
+  const pendingHandoffInFlightRef = useRef(false);
+  const [failedHandoffAssets, setFailedHandoffAssets] = useState<
+    IntegrationAssetResponse[] | null
+  >(null);
+  const runPendingHandoff = useCallback(
+    async (assets: IntegrationAssetResponse[]) => {
+      if (pendingHandoffInFlightRef.current) return;
+      pendingHandoffInFlightRef.current = true;
+      setError("");
+      try {
+        const ok = await attachFromImmich(assets);
+        setFailedHandoffAssets(ok ? null : assets);
+      } finally {
+        pendingHandoffInFlightRef.current = false;
+      }
+    },
+    [attachFromImmich],
+  );
+  useEffect(() => {
+    if (moment || pendingImmichAttachedRef.current) return;
+    if (!surfaceRef.current) return;
+    const handedOff = consumePendingImmichAssets(initialDate);
+    if (!handedOff.length) return;
+    pendingImmichAttachedRef.current = true;
+    void runPendingHandoff(handedOff);
+  }, [initialDate, moment, runPendingHandoff]);
 
   // Dictation records at the caret and attaches the audio to the Moment; it
   // never writes to the document (docs/features/editor.md, Voice notes). A NEW
@@ -1362,7 +1436,7 @@ function EntryEditorForm({
             <Button
               variant="default"
               onClick={() => mutation.mutate(false)}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || immichMedia.preparing > 0}
             >
               {mutation.isPending ? t`Saving…` : error ? t`Retry` : t`Done`}
             </Button>
@@ -1441,7 +1515,7 @@ function EntryEditorForm({
                 loggedTimezone={effectiveTimezone}
                 onChange={handleDateChange}
                 busy={dateMutation.isPending}
-                disabled={mutation.isPending}
+                disabled={mutation.isPending || immichMedia.preparing > 0}
                 error={dateError || undefined}
               />
             }
@@ -1518,7 +1592,8 @@ function EntryEditorForm({
           {(media.error ||
             media.failed.length > 0 ||
             immichMedia.error ||
-            immichMedia.failed.length > 0) && (
+            immichMedia.failed.length > 0 ||
+            failedHandoffAssets) && (
             <div className="jv-editor__upload-errors" role="alert">
               {media.error && (
                 <p className="jv-editor__upload-error">{media.error}</p>
@@ -1544,6 +1619,30 @@ function EntryEditorForm({
               ))}
               {immichMedia.error && (
                 <p className="jv-editor__upload-error">{immichMedia.error}</p>
+              )}
+              {failedHandoffAssets && (
+                <p className="jv-editor__upload-error">
+                  <span>
+                    <Trans>
+                      Couldn’t attach the selected Immich photos. Try again.
+                    </Trans>
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={mutation.isPending || immichMedia.preparing > 0}
+                    onClick={() => void runPendingHandoff(failedHandoffAssets)}
+                  >
+                    <Trans>Retry</Trans>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFailedHandoffAssets(null)}
+                  >
+                    <Trans>Dismiss</Trans>
+                  </Button>
+                </p>
               )}
               {immichMedia.failed.map((item) => (
                 <p key={item.uploadId} className="jv-editor__upload-error">
@@ -1571,6 +1670,12 @@ function EntryEditorForm({
             onOpenChange={setImmichPickerOpen}
             connection={immichConnection}
             importMode={immichStatus.data?.import_mode ?? "link_only"}
+            date={entryDateTz}
+            dateTimezone={effectiveTimezone}
+            defaultToDate={
+              Boolean(moment) ||
+              entryDateTz !== todayInTimezone(effectiveTimezone)
+            }
             onPickDevice={() => fileInputRef.current?.click()}
             onPickImmich={(assets) => void attachFromImmich(assets)}
           />

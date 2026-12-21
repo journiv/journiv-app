@@ -7,6 +7,8 @@
  * nothing here may reference Immich, entries, or people directly.
  */
 
+import type { ReactNode } from "react";
+
 export type AssetGridItem = {
   /** Stable id used for selection and as the React key. */
   id: string;
@@ -35,7 +37,7 @@ export type AssetGridSource = {
   /** A hook returning the current page set and its paging controls. */
   useItems: () => AssetGridData;
   /** Shown by the shell when a successful load returns nothing. */
-  empty: { title: string; description?: string };
+  empty: { title: string; description?: string; action?: ReactNode };
   /** Shown when the source errors (stale key, provider unreachable, …). */
   error: { title: string; description?: string; retryLabel?: string };
 };

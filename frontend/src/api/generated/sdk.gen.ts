@@ -2163,6 +2163,8 @@ export const updateSettingsApiV1IntegrationsProviderSettingsPut = <ThrowOnError 
  * List assets from a provider.
  *
  * Returns a paginated list of assets, using cached data when available.
+ * Optional `taken_after` and `taken_before` UTC timestamps filter live by
+ * capture time and bypass the unfiltered asset cache.
  */
 export const listAssetsApiV1IntegrationsProviderAssetsGet = <ThrowOnError extends boolean = false>(options: Options<ListAssetsApiV1IntegrationsProviderAssetsGetData, ThrowOnError>): RequestResult<ListAssetsApiV1IntegrationsProviderAssetsGetResponses, ListAssetsApiV1IntegrationsProviderAssetsGetErrors, ThrowOnError> => (options.client ?? client).get<ListAssetsApiV1IntegrationsProviderAssetsGetResponses, ListAssetsApiV1IntegrationsProviderAssetsGetErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

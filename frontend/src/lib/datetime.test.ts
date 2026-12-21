@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   dayGroupLabel,
+  defaultUtcForDay,
   formatDayMedium,
+  isIsoDay,
   wallTimePartsInZone,
+  zonedDayRangeUtc,
   zonedWallTimeToUtcIso,
   type WallTimeParts,
 } from "./datetime";
@@ -128,5 +131,68 @@ describe("dayGroupLabel", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("isIsoDay", () => {
+  it("accepts valid calendar days and rejects impossible ones", () => {
+    expect(isIsoDay("2026-08-10")).toBe(true);
+    expect(isIsoDay("2024-02-29")).toBe(true);
+    expect(isIsoDay("2026-02-30")).toBe(false);
+    expect(isIsoDay("2026-13-01")).toBe(false);
+    expect(isIsoDay("2026-8-1")).toBe(false);
+    expect(isIsoDay(undefined)).toBe(false);
+  });
+});
+
+describe("zonedDayRangeUtc", () => {
+  it("covers the full local calendar day in UTC", () => {
+    expect(zonedDayRangeUtc("2026-08-10", "America/New_York")).toEqual({
+      takenAfter: "2026-08-10T04:00:00.000Z",
+      takenBefore: "2026-08-11T03:59:59.999Z",
+    });
+  });
+
+  it("handles DST fall-back days as 25-hour UTC windows", () => {
+    expect(zonedDayRangeUtc("2026-11-01", "America/New_York")).toEqual({
+      takenAfter: "2026-11-01T04:00:00.000Z",
+      takenBefore: "2026-11-02T04:59:59.999Z",
+    });
+  });
+
+  it("resolves repeated midnights to their first occurrence", () => {
+    expect(zonedDayRangeUtc("2021-10-29", "Asia/Amman")).toEqual({
+      takenAfter: "2021-10-28T21:00:00.000Z",
+      takenBefore: "2021-10-29T21:59:59.999Z",
+    });
+  });
+
+  it("returns null for 9999-12-31 while keeping 9999-12-30 working", () => {
+    expect(zonedDayRangeUtc("9999-12-31", "UTC")).toBeNull();
+    expect(zonedDayRangeUtc("9999-12-30", "UTC")).toEqual({
+      takenAfter: "9999-12-30T00:00:00.000Z",
+      takenBefore: "9999-12-30T23:59:59.999Z",
+    });
+  });
+
+  it("zero-pads years below 1000 when comparing calendar dates", () => {
+    expect(zonedDayRangeUtc("0999-08-10", "UTC")).toEqual({
+      takenAfter: "0999-08-10T00:00:00.000Z",
+      takenBefore: "0999-08-10T23:59:59.999Z",
+    });
+  });
+
+  it("returns null for skipped local calendar dates", () => {
+    expect(zonedDayRangeUtc("2011-12-30", "Pacific/Apia")).toBeNull();
+  });
+});
+
+describe("defaultUtcForDay", () => {
+  it("keeps the current instant for today and uses local noon otherwise", () => {
+    const now = new Date("2026-08-10T18:15:00.000Z");
+    expect(defaultUtcForDay("2026-08-10", "UTC", now)).toBe(now.toISOString());
+    expect(defaultUtcForDay("2026-08-05", "America/New_York", now)).toBe(
+      "2026-08-05T16:00:00.000Z",
+    );
   });
 });

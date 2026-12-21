@@ -167,6 +167,93 @@ export function shiftIsoDate(isoDate: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+/** True for a well-formed `YYYY-MM-DD` calendar date string. */
+export function isIsoDay(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+function calendarDayInZone(ms: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(ms));
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year.padStart(4, "0")}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+
+/**
+ * Earliest UTC instant whose local calendar date in `timeZone` is `isoDate`.
+ * Resolves repeated fall-back midnights (e.g. `Asia/Amman` 2021-10-29) to
+ * their first occurrence and spring-forward midnight gaps to the first valid
+ * instant of that date.
+ */
+function firstInstantOfZonedDay(isoDate: string, timeZone: string): string {
+  const anchor = Date.parse(`${isoDate}T00:00:00Z`);
+  let lo = anchor - 24 * 3_600_000;
+  let hi = anchor + 24 * 3_600_000;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (calendarDayInZone(mid, timeZone) < isoDate) lo = mid + 1;
+    else hi = mid;
+  }
+  return new Date(lo).toISOString();
+}
+
+/**
+ * The UTC ISO-8601 window `[takenAfter, takenBefore]` covering one full
+ * calendar day (`YYYY-MM-DD`) in `timeZone`. Returns `null` when the next
+ * calendar day exceeds year 9999 (e.g. `9999-12-31`).
+ */
+export function zonedDayRangeUtc(
+  isoDate: string,
+  timeZone: string,
+): { takenAfter: string; takenBefore: string } | null {
+  if (!isIsoDay(isoDate)) return null;
+  const nextDate = shiftIsoDate(isoDate, 1);
+  if (!isIsoDay(nextDate)) return null;
+  const takenAfter = firstInstantOfZonedDay(isoDate, timeZone);
+  const nextStart = firstInstantOfZonedDay(nextDate, timeZone);
+  const startMs = Date.parse(takenAfter);
+  const nextStartMs = Date.parse(nextStart);
+  if (
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(nextStartMs) ||
+    nextStartMs <= startMs
+  ) {
+    return null;
+  }
+  const takenBefore = new Date(nextStartMs - 1).toISOString();
+  return { takenAfter, takenBefore };
+}
+
+/**
+ * Default UTC instant for a new entry pre-dated to `isoDate` in `timeZone`.
+ * Today keeps the actual current instant; any other day uses local noon so
+ * DST transitions or timezone conversions never shift the entry onto an
+ * adjacent day.
+ */
+export function defaultUtcForDay(
+  isoDate: string,
+  timeZone: string,
+  now = new Date(),
+): string {
+  if (isoDate === todayInTimezone(timeZone, now)) return now.toISOString();
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return zonedWallTimeToUtcIso(
+    { year, month, day, hour: 12, minute: 0 },
+    timeZone,
+  );
+}
+
 /**
  * Heading for a day group.
  *

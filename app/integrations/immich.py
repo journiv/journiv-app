@@ -145,21 +145,33 @@ async def list_assets(
     integration: Integration,
     page: int = 1,
     limit: int = 50,
-    force_refresh: bool = False
+    force_refresh: bool = False,
+    taken_after: Optional[datetime] = None,
+    taken_before: Optional[datetime] = None,
 ) -> list[IntegrationAssetResponse]:
     """
     List Immich assets (photos/videos) for the user.
 
     Strategy:
+        - If taken_after or taken_before is given: fetch live from Immich with
+          the requested date range and bypass the unfiltered asset cache
         - If force_refresh=True: fetch live from Immich
-        - Otherwise: return cached data from ImmichAsset table
-        - If cache is empty: fetch live and populate cache
+        - Otherwise: return cached data from ScopedCache
+        - If cache is empty: fetch live
     """
     if not integration.is_active:
         raise ValueError(f"Integration {integration.id} is not active")
 
-    # If not forcing refresh, try cache first
-    if not force_refresh:
+    if taken_after is not None and taken_before is not None:
+        after_utc = _to_utc(taken_after)
+        before_utc = _to_utc(taken_before)
+        if after_utc > before_utc:
+            raise ValueError("taken_after must not be after taken_before")
+
+    has_date_filter = taken_after is not None or taken_before is not None
+
+    # If not forcing refresh or filtering by date, try cache first
+    if not force_refresh and not has_date_filter:
         cache = _get_cache()
         cached_data = cache.get(scope_id=str(user.id), cache_type="assets")
         if cached_data:
@@ -184,6 +196,16 @@ async def list_assets(
 
     api_key = decrypt_token(integration.access_token_encrypted)
 
+    payload: Dict[str, Any] = {
+        "page": page,
+        "size": limit,
+        "order": "desc",
+    }
+    if taken_after is not None:
+        payload["takenAfter"] = _format_immich_utc(taken_after)
+    if taken_before is not None:
+        payload["takenBefore"] = _format_immich_utc(taken_before)
+
     try:
         client = _get_client()
         response = await client.post(
@@ -192,11 +214,7 @@ async def list_assets(
                 "x-api-key": api_key,
                 "Content-Type": "application/json"
             },
-            json={
-                "page": page,
-                "size": limit,
-                "order": "desc",
-            },
+            json=payload,
         )
         response.raise_for_status()
         search_response = response.json()
@@ -496,6 +514,18 @@ def _save_to_cache(user_id: str, assets_data: List[Dict[str, Any]]) -> None:
         )
     except Exception as e:
         log_warning(e, f"Failed to save Immich assets to cache for user {user_id}: {e}")
+
+
+def _to_utc(value: datetime) -> datetime:
+    """Normalize a naive or aware datetime to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _format_immich_utc(value: datetime) -> str:
+    """Format a datetime as a UTC ISO-8601 string ending in Z for Immich."""
+    return _to_utc(value).isoformat().replace("+00:00", "Z")
 
 
 def _parse_immich_datetime(raw: Optional[str]) -> Optional[datetime]:

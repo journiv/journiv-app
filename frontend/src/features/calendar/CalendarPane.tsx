@@ -12,10 +12,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
+  Plus,
   TriangleAlert,
 } from "lucide-react";
 import type { MomentCalendarItem } from "../../api/generated/types.gen";
 import { momentCalendarQuery, momentsQuery } from "../../api/query/options";
+import { useBootMode } from "../../app/offline/offlineMode";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { moodColor } from "../../components/journiv/MomentMeta";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -38,6 +40,7 @@ import {
   scopeSearchFrom,
   useMomentScope,
 } from "../timeline/momentScope";
+import { CalendarDayImmichStrip } from "./CalendarDayImmichStrip";
 import {
   buildMonthGrid,
   currentMonth,
@@ -257,16 +260,26 @@ export function CalendarPane() {
                     const isSelected = cell.iso === search.date;
                     if (!item) {
                       return (
-                        <div
+                        <Link
                           key={cell.iso}
+                          to={listRoute}
+                          params={listParams}
+                          search={{ ...baseSearch, date: cell.iso }}
+                          replace
+                          aria-label={t`${formatDayHeading(cell.iso)}, no moments`}
+                          aria-current={isSelected ? "date" : undefined}
                           className={cx(
                             "jv-calendar__cell",
+                            "jv-calendar__cell--empty",
                             !cell.inMonth && "is-outside",
                             isToday && "is-today",
+                            isSelected && "is-selected",
                           )}
                         >
-                          <span className="jv-calendar__day">{cell.day}</span>
-                        </div>
+                          <span className="jv-calendar__day" aria-hidden="true">
+                            {cell.day}
+                          </span>
+                        </Link>
                       );
                     }
                     return (
@@ -319,6 +332,7 @@ export function CalendarPane() {
               <SelectedDay
                 date={search.date}
                 month={month}
+                timezone={timezone}
                 scope={scope}
                 scopeSearch={scopeSearch}
                 journalId={params.journalId}
@@ -337,6 +351,7 @@ export function CalendarPane() {
 function SelectedDay({
   date,
   month,
+  timezone,
   scope,
   scopeSearch,
   journalId,
@@ -346,6 +361,7 @@ function SelectedDay({
 }: {
   date: string;
   month: string;
+  timezone: string;
   scope: MomentScope;
   scopeSearch: Record<string, string>;
   journalId?: string;
@@ -354,6 +370,7 @@ function SelectedDay({
   journals: ReturnType<typeof useJournalLookup>;
 }) {
   const { t } = useLingui();
+  const offline = useBootMode() === "offline-restricted";
   const data = useInfiniteQuery(
     momentsQuery({ ...scope.filters, start_date: date, end_date: date }),
   );
@@ -364,9 +381,42 @@ function SelectedDay({
       className="jv-calendar__day-panel"
       aria-label={formatDayHeading(date)}
     >
-      <h2 className="jv-section-title jv-calendar__day-heading">
-        {formatDayHeading(date)}
-      </h2>
+      <div className="jv-calendar__day-header">
+        <h2 className="jv-section-title jv-calendar__day-heading">
+          {formatDayHeading(date)}
+        </h2>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={offline}
+          title={offline ? t`New entries need a connection` : t`New entry`}
+          {...(offline
+            ? {}
+            : {
+                nativeButton: false,
+                render: (
+                  <Link
+                    to={
+                      journalId ? "/journals/$journalId/new" : "/timeline/new"
+                    }
+                    params={journalId ? { journalId } : undefined}
+                    search={{ q, date }}
+                  />
+                ),
+              })}
+        >
+          <Plus aria-hidden="true" size={14} />
+          <Trans>New entry</Trans>
+        </Button>
+      </div>
+      <CalendarDayImmichStrip
+        key={date}
+        date={date}
+        timezone={timezone}
+        journalId={journalId}
+        q={q}
+        offline={offline}
+      />
       {data.isLoading && (
         <div className="jv-calendar__day-loading" role="status">
           <Skeleton height="3.5rem" />
