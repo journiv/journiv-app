@@ -306,8 +306,9 @@ class UserService:
     def set_password(self, user: User, new_password: str) -> int:
         """Set a new password and revoke every refresh token the user holds.
 
-        The only place a password is changed: self-service, admin and the CLI
-        all call it. Returns the new token version. The caller commits.
+        For admin and CLI resets, which don't prove the current password;
+        change_own_password does the same for self-service. Returns the new
+        token version. The caller commits.
         """
         user.password = get_password_hash(new_password)
         self.session.add(user)
@@ -331,7 +332,26 @@ class UserService:
                 f"Password change failed for {user.email}: current password mismatch"
             )
             raise InvalidCredentialsError("Current password is incorrect")
-        return self.set_password(user, new_password)
+        # An admin or CLI reset may have committed since the row was read. Write
+        # only if the password just checked is still the stored one, so a proof
+        # of the old password can't replace the reset or get a new session.
+        checked_hash = user.password
+        new_hash = get_password_hash(new_password)
+        new_version = self.session.execute(
+            update(User)
+            .where(col(User.id) == user.id, col(User.password) == checked_hash)
+            .values(password=new_hash, token_version=col(User.token_version) + 1)
+            .returning(col(User.token_version))
+            .execution_options(synchronize_session=False)
+        ).scalar_one_or_none()
+        if new_version is None:
+            log_warning(
+                f"Password change failed for {user.email}: password changed meanwhile"
+            )
+            raise InvalidCredentialsError("Current password is incorrect")
+        set_committed_value(user, "password", new_hash)
+        set_committed_value(user, "token_version", new_version)
+        return new_version
 
     def update_user(self, user_id: str, user_data: UserUpdate) -> User:
         """Update user information."""

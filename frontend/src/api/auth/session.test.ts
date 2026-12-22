@@ -233,6 +233,67 @@ describe("sessionStore", () => {
     expect(sessionStore.readHint()?.userId).toBe("new-user");
   });
 
+  it("beginReplacement() adopts the new session when nothing changed", () => {
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() does not undo a sign-out, and deletes the late cookie", async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) =>
+      Response.json({ message: "ok" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    await signOut();
+    fetchMock.mockClear();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+
+    expect(sessionStore.getAccessToken()).toBeNull();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://journiv.test/api/v1/auth/logout",
+    );
+    await vi.waitFor(() =>
+      expect(localStorage.getItem("journiv.logout-pending.v1")).toBeNull(),
+    );
+  });
+
+  it("beginReplacement() keeps an account that signed in meanwhile", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+    const replace = sessionStore.beginReplacement();
+    sessionStore.adopt({ accessToken: "b", userId: "user-b" });
+
+    expect(replace({ accessToken: "a2", userId: "user-a" })).toBe(false);
+
+    expect(sessionStore.getAccessToken()).toBe("b");
+    expect(sessionStore.readHint()?.userId).toBe("user-b");
+    // Until the cookie is deleted, the next launch must not restore user-a.
+    expect(localStorage.getItem("journiv.logout-pending.v1")).not.toBeNull();
+  });
+
+  it("beginReplacement() notices a sign-out in another tab", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "ok" })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    localStorage.removeItem("journiv.session-hint.v1");
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBe("old");
+  });
+
   it("signOut() writes the tombstone before the network call and removes it on success", async () => {
     sessionStore.adopt({ accessToken: "access-1", userId: "user-1" });
     let tombstonePresentDuringCall = false;

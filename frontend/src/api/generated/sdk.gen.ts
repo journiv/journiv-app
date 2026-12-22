@@ -63,9 +63,9 @@ export const loginApiV1AuthLoginPost = <ThrowOnError extends boolean = false>(op
  *
  * Accepts the refresh token either in the request body (the /legacy/
  * Flutter client and the mobile app) or via the journiv_refresh HttpOnly
- * cookie (the React PWA). Only a cookie-supplied token is written back to
- * the cookie, so its Max-Age slides; a body token never becomes a cookie.
- * The JWT's own exp claim is unchanged and still governs the session.
+ * cookie (the React PWA). Never sets the cookie: it was issued with the
+ * token's own lifetime, and writing it back could overwrite a newer cookie
+ * from a password change or sign-in that finished while this request ran.
  *
  * Rejected with 401: an inactive user, a token issued before the user's
  * last password change or "Sign out all devices" (`tv` claim), and a

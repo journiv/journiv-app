@@ -29,7 +29,6 @@ from app.core.auth_cookies import (
     AuthClient,
     clear_refresh_cookie,
     deliver_refresh_token,
-    set_refresh_cookie,
 )
 from app.core.auth_tokens import (
     CLIENT_CLAIM,
@@ -263,7 +262,6 @@ async def login(
 )
 async def refresh_token(
     request: Request,
-    response: Response,
     session: Annotated[Session, Depends(get_session)],
     body: Annotated[Optional[TokenRefresh], Body()] = None,
 ):
@@ -276,9 +274,9 @@ async def refresh_token(
 
     Accepts the refresh token either in the request body (the /legacy/
     Flutter client and the mobile app) or via the journiv_refresh HttpOnly
-    cookie (the React PWA). Only a cookie-supplied token is written back to
-    the cookie, so its Max-Age slides; a body token never becomes a cookie.
-    The JWT's own exp claim is unchanged and still governs the session.
+    cookie (the React PWA). Never sets the cookie: it was issued with the
+    token's own lifetime, and writing it back could overwrite a newer cookie
+    from a password change or sign-in that finished while this request ran.
 
     Rejected with 401: an inactive user, a token issued before the user's
     last password change or "Sign out all devices" (`tv` claim), and a
@@ -320,8 +318,6 @@ async def refresh_token(
 
         # Create new access token only (do not rotate refresh token)
         access_token = create_access_token(data={"sub": str(user.id)})
-        if from_cookie:
-            set_refresh_cookie(response, supplied)
 
         log_user_action(user.email, "refreshed access token", request_id=None)
         return Token(

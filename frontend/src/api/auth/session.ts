@@ -220,6 +220,31 @@ function adopt({
   notify();
 }
 
+/**
+ * For a request that returns a new session for the signed-in user (a password
+ * change). Call it before sending; pass the response to the returned function.
+ * If the user signed out or another account signed in meanwhile, in this tab
+ * or another, the new session is not adopted. The browser has already stored
+ * its refresh cookie by then, so that is deleted too: the next launch must
+ * never restore an account that is no longer signed in.
+ */
+function beginReplacement() {
+  const generation = sessionGeneration;
+  const hintUserId = readHint()?.userId;
+  return (next: { accessToken: string; userId: string }): boolean => {
+    const sameSession =
+      generation === sessionGeneration ||
+      (accessToken !== null && adoptedUserId === next.userId);
+    if (sameSession && readHint()?.userId === hintUserId) {
+      adopt(next);
+      return true;
+    }
+    writeTombstone();
+    retryPendingLogout();
+    return false;
+  };
+}
+
 function clear() {
   const userId = adoptedUserId ?? readHint()?.userId;
   sessionGeneration += 1;
@@ -259,6 +284,7 @@ export const sessionStore = {
   getAccessToken: (): string | null => accessToken,
   readHint,
   adopt,
+  beginReplacement,
   restore,
   clear,
   subscribe: (listener: SessionListener) => {

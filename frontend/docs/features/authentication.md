@@ -49,6 +49,13 @@ matters for a self-hosted app: the server is often LAN-reachable even when
 by boot restore, the runtime 401 retry in `src/api/client/config.ts`, and any
 future `online`-event retry, so they can never race each other.
 
+**Changing the password** returns a new access token and refresh cookie.
+`sessionStore.beginReplacement()` is called before the request and adopts them
+only if the same user is still signed in. If the user signed out or switched
+accounts meanwhile, in any tab, the late cookie is deleted through the
+tombstone flow below instead. `/auth/refresh` never sets the cookie, so a slow
+refresh cannot overwrite a newer one.
+
 **Credentialed API origins must be safe.** The shipped topology is same-origin:
 FastAPI serves both the frontend and API. An explicit cross-origin
 `VITE_API_BASE_URL` is allowed only over HTTPS or on a loopback address because

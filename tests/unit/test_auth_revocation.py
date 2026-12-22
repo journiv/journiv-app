@@ -24,8 +24,14 @@ from app.core.auth_tokens import (
 )
 from app.core.config import Settings, settings
 from app.core.database import get_session
+from app.core.exceptions import InvalidCredentialsError
 from app.core.rate_limiting import get_limiter
-from app.core.security import create_refresh_token, get_password_hash, verify_token
+from app.core.security import (
+    create_refresh_token,
+    get_password_hash,
+    verify_password,
+    verify_token,
+)
 from app.main import app
 from app.models.enums import UserRole
 from app.models.user import User
@@ -215,13 +221,14 @@ def test_refresh_rejects_a_mobile_token_sent_as_a_cookie(client, user):
     assert _refresh_with_body(client, token).status_code == 200
 
 
-def test_refresh_sets_the_cookie_only_for_a_cookie_token(client, user):
+def test_refresh_never_sets_the_cookie(client, user):
+    """A late refresh response must not overwrite a newer cookie."""
     pwa = _login(client, "pwa").cookies[REFRESH_COOKIE_NAME]
     legacy = _login(client, "legacy").json()["refresh_token"]
 
     from_cookie = _refresh_with_cookie(client, pwa)
     assert from_cookie.status_code == 200
-    assert REFRESH_COOKIE_NAME in from_cookie.headers.get("set-cookie", "")
+    assert "set-cookie" not in from_cookie.headers
 
     from_body = _refresh_with_body(client, legacy)
     assert from_body.status_code == 200
@@ -340,6 +347,26 @@ def test_change_password_rejects_a_wrong_current_password(client, user, engine):
     assert response.status_code == 400
     assert _stored_version(engine, user.id) == 0
     assert _refresh_with_body(client, login["refresh_token"]).status_code == 200
+
+
+def test_change_password_loses_to_a_reset_that_commits_first(engine, user):
+    """The old password was checked before an admin reset, written after it."""
+    with Session(engine) as own, Session(engine) as admin:
+        stale = own.get(User, user.id)
+        assert stale is not None
+        own.expunge(stale)
+        admin_service = UserService(admin)
+        admin_service.set_password(admin.get(User, user.id), "admin-reset-3")
+        admin.commit()
+
+        with pytest.raises(InvalidCredentialsError):
+            UserService(own).change_own_password(stale, PASSWORD, NEW_PASSWORD)
+        own.rollback()
+
+    with Session(engine) as session:
+        stored = session.get(User, user.id)
+        assert verify_password("admin-reset-3", stored.password)
+        assert stored.token_version == 1
 
 
 def test_change_password_enforces_the_password_rule(client, user):
@@ -480,7 +507,7 @@ def test_an_empty_body_token_does_not_skip_the_cookie_checks(client, user):
     assert response.status_code == 401
 
 
-def test_an_empty_body_token_still_slides_the_pwa_cookie(client, user):
+def test_an_empty_body_token_still_uses_the_pwa_cookie(client, user):
     _login(client, "pwa")
     cookie = client.cookies.get(REFRESH_COOKIE_NAME)
     assert cookie
@@ -490,4 +517,4 @@ def test_an_empty_body_token_still_slides_the_pwa_cookie(client, user):
     response = client.post("/api/v1/auth/refresh", json={"refresh_token": ""})
 
     assert response.status_code == 200
-    assert REFRESH_COOKIE_NAME in response.cookies
+    assert response.json()["access_token"]

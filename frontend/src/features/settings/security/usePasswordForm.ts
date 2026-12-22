@@ -50,12 +50,15 @@ export function usePasswordForm() {
     fields.confirm.length > 0;
 
   const mutation = useMutation({
-    mutationFn: () => api.changePassword(fields.current, fields.next),
-    onSuccess: (tokens) => {
-      sessionStore.adopt({
+    mutationFn: async () => {
+      const replaceSession = sessionStore.beginReplacement();
+      const tokens = await api.changePassword(fields.current, fields.next);
+      replaceSession({
         accessToken: tokens.access_token,
         userId: userIdFromAuthResponse(tokens.user),
       });
+    },
+    onSuccess: () => {
       setFields(EMPTY);
       setTouched(false);
       setSucceeded(true);

@@ -7847,7 +7847,7 @@ export type CreateMomentApiV1MomentsPostData = {
         /**
          * Idempotency-Key
          *
-         * Makes a retried create safe: a repeat with the same key returns the Moment the first request created (200, header Idempotent-Replayed: true) instead of creating another.
+         * Makes a retried create safe: a repeat with the same key returns the Moment the first request created (200, header Idempotent-Replayed: true) instead of creating another. The key is kept with the Moment: once that Moment is deleted, a repeat creates a new one, so don't retry a create that already succeeded.
          */
         'Idempotency-Key'?: string | null;
     };
