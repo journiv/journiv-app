@@ -882,6 +882,10 @@ msgstr "Activity"
 msgid "Activity groups"
 msgstr "Activity groups"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Activity groups didn't load"
+msgstr "Activity groups didn't load"
+
 #: src/features/library/ActivitiesPage.tsx
 msgid "Activity name"
 msgstr "Activity name"
@@ -3109,6 +3113,10 @@ msgstr "Group membership could not be saved."
 msgid "Group name"
 msgstr "Group name"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Grouped activities"
+msgstr "Grouped activities"
+
 #: src/features/library/MoodsPage.tsx
 #: src/features/library/PeoplePage.tsx
 msgid "Groups"
@@ -3872,6 +3880,10 @@ msgstr "Loading activities"
 msgid "Loading Activities…"
 msgstr "Loading Activities…"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Loading activity groups"
+msgstr "Loading activity groups"
+
 #: src/features/shell/Workspace.tsx
 msgid "Loading calendar…"
 msgstr "Loading calendar…"
@@ -4480,6 +4492,7 @@ msgid "Mountain"
 msgstr "Mountain"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move down"
 msgstr "Move down"
 
@@ -4488,6 +4501,7 @@ msgid "Move it to Deleted/"
 msgstr "Move it to Deleted/"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move up"
 msgstr "Move up"
 
@@ -5167,6 +5181,10 @@ msgstr "Organise the people who appear in your journal."
 #: src/features/insights/moodCategories.ts
 msgid "Other"
 msgstr "Other"
+
+#: src/components/journiv/MomentDetailsPanel.tsx
+msgid "Other activities"
+msgstr "Other activities"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Outdent list item"
@@ -6620,6 +6638,10 @@ msgstr "The activity could not be saved. Your changes are still here."
 msgid "The activity is hidden from active lists. Existing moment references remain."
 msgstr "The activity is hidden from active lists. Existing moment references remain."
 
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity order could not be saved."
+msgstr "The activity order could not be saved."
+
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "The archive file and this job record are removed. Your journal data is untouched."
 msgstr "The archive file and this job record are removed. Your journal data is untouched."
@@ -7745,6 +7767,7 @@ msgstr "What was imported"
 msgid "When a Moment is deleted in Journiv"
 msgstr "When a Moment is deleted in Journiv"
 
+#: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/MoodsPage.tsx

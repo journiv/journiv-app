@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import type { MomentResponse } from "../../api/generated/types.gen";
 import { MomentChips } from "./MomentChips";
@@ -15,14 +17,23 @@ const moment = (over: Partial<MomentResponse>): MomentResponse =>
     ...over,
   }) as MomentResponse;
 
+const renderChips = (ui: ReactNode) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+  );
+};
+
 describe("MomentChips", () => {
   it("renders nothing when there are no people or tags", () => {
-    const { container } = render(<MomentChips moment={moment({})} />);
+    const { container } = renderChips(<MomentChips moment={moment({})} />);
     expect(container.innerHTML).toBe("");
   });
 
   it("renders people and tags in their own labelled sections", () => {
-    render(
+    renderChips(
       <MomentChips
         moment={moment({
           people: [{ id: "p1", name: "Sam" }],
@@ -43,7 +54,7 @@ describe("MomentChips", () => {
   });
 
   it("omits a section that has no items", () => {
-    render(
+    renderChips(
       <MomentChips
         moment={moment({ tags: [{ id: "t1", name: "solo" } as never] })}
       />,
