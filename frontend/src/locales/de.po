@@ -3008,6 +3008,10 @@ msgstr "Vom {dateLabel}"
 msgid "From Immich"
 msgstr "Aus Immich"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "From your photo"
+msgstr ""
+
 #: src/lib/journalColors.ts
 msgid "Fuchsia"
 msgstr "Fuchsia"
@@ -5321,6 +5325,10 @@ msgstr "Personalisieren"
 msgid "Photo"
 msgstr "Foto"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Photo metadata suggestions"
+msgstr ""
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Photo unavailable"
 msgstr "Foto nicht verfügbar"
@@ -7540,6 +7548,14 @@ msgstr "Erkannte verwenden: {detected}"
 msgid "Use legacy interface"
 msgstr "Alte Oberfläche verwenden"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Use photo date:"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Use photo location:"
+msgstr ""
+
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Used for new moments unless your device reports a different one."
 msgstr "Wird für neue Momente verwendet, sofern dein Gerät keine andere meldet."
@@ -7923,6 +7939,10 @@ msgstr ""
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Your changes couldn’t be saved. Check your connection and try again."
 msgstr "Deine Änderungen konnten nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your current entry details stay as they are unless you choose a suggestion."
+msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your draft is safe, but its attachments need a connection"

@@ -1596,12 +1596,16 @@ function EntryEditorForm({
           {(photoSuggestion?.capturedAt || photoSuggestion?.location) && (
             <section
               className="jv-editor__photo-suggestions"
-              aria-label="Photo metadata suggestions"
+              aria-label={t`Photo metadata suggestions`}
             >
-              <p className="jv-label">From your photo</p>
+              <p className="jv-label">
+                <Trans>From your photo</Trans>
+              </p>
               <p className="jv-meta">
-                Your current entry details stay as they are unless you choose a
-                suggestion.
+                <Trans>
+                  Your current entry details stay as they are unless you choose
+                  a suggestion.
+                </Trans>
               </p>
               <div className="jv-editor__photo-suggestion-actions">
                 {photoSuggestion.capturedAt && (
@@ -1621,7 +1625,7 @@ function EntryEditorForm({
                       );
                     }}
                   >
-                    Use photo date:{" "}
+                    <Trans>Use photo date:</Trans>{" "}
                     {formatDayLong(
                       photoSuggestion.capturedAt.utc,
                       photoSuggestion.capturedAt.timezone,
@@ -1640,7 +1644,7 @@ function EntryEditorForm({
                     disabled={mutation.isPending}
                     onClick={() => void applyPhotoLocation()}
                   >
-                    Use photo location:{" "}
+                    <Trans>Use photo location:</Trans>{" "}
                     {photoSuggestion.location.latitude.toFixed(5)},{" "}
                     {photoSuggestion.location.longitude.toFixed(5)}
                   </Button>
