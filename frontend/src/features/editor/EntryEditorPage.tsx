@@ -674,6 +674,8 @@ function EntryEditorForm({
    * that resolves it and clear only when that retry is actually made.
    */
   const [conflict, setConflict] = useState(false);
+  // How many saves were refused, so each one brings the message into view.
+  const [refusals, setRefusals] = useState(0);
   /** The version the conflict reported, for "Save anyway" on someone else's
    *  entry, which must still name a version. */
   const conflictUpdatedAt = useRef<string | undefined>(undefined);
@@ -1301,6 +1303,7 @@ function EntryEditorForm({
         setConflictEditor(body?.last_edited_by ?? null);
         conflictUpdatedAt.current = body?.current_updated_at ?? undefined;
         setConflict(true);
+        setRefusals((count) => count + 1);
         setError("");
         return;
       }
@@ -1966,6 +1969,7 @@ function EntryEditorForm({
             <SaveConflict
               onOverwrite={() => mutation.mutate(true)}
               busy={mutation.isPending}
+              refusals={refusals}
               editor={conflictEditor}
               onCopy={copyWriting}
               onReload={reloadLatest}
@@ -2044,6 +2048,7 @@ function EntryEditorForm({
 function SaveConflict({
   onOverwrite,
   busy,
+  refusals,
   editor,
   onCopy,
   onReload,
@@ -2052,6 +2057,7 @@ function SaveConflict({
 }: {
   onOverwrite: () => void;
   busy: boolean;
+  refusals: number;
   /** Who saved in between, when the server says. */
   editor?: UserSummary | null;
   onCopy: () => void;
@@ -2063,8 +2069,14 @@ function SaveConflict({
   const { t } = useLingui();
   const me = useQuery(currentUserQuery()).data;
   const editorName = editor && editor.id !== me?.id ? personName(editor) : null;
+  // It sits below the prose, often past the fold. Show it after every refused
+  // save, including a second Done from further up.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refusals) boxRef.current?.scrollIntoView({ block: "nearest" });
+  }, [refusals]);
   return (
-    <div className="jv-editor__conflict" role="alert">
+    <div className="jv-editor__conflict" role="alert" ref={boxRef}>
       <TriangleAlert aria-hidden="true" size={17} />
       <div className="jv-editor__conflict-body">
         <p className="jv-body">

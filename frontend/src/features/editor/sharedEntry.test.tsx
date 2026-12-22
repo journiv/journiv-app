@@ -185,6 +185,28 @@ describe("editing someone else's entry in a shared journal", () => {
       screen.queryByRole("button", { name: "Save as new entry" }),
     ).toBeNull();
   });
+
+  it("brings the conflict into view after every refused save", async () => {
+    const scrolled = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    const conflictScrolls = () =>
+      scrolled.mock.contexts.filter((el) =>
+        (el as Element).classList.contains("jv-editor__conflict"),
+      ).length;
+    vi.mocked(api.updateEntry).mockRejectedValue(
+      new ApiError("changed", { status: 409, body: { detail: "changed" } }),
+    );
+    await renderRoute("/timeline/moment-1/edit");
+    await userEvent.type(await screen.findByLabelText("Entry body"), " Pie.");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(conflictScrolls()).toBeGreaterThan(0));
+
+    const first = conflictScrolls();
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(conflictScrolls()).toBeGreaterThan(first));
+    scrolled.mockRestore();
+  });
 });
 
 describe("an entry you may only read", () => {
