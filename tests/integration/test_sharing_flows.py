@@ -95,6 +95,14 @@ def test_search_invite_accept_write_coedit_conflict_remove(api_client, people):
     ).json()
     assert isinstance(conflict["detail"], str)
     assert conflict["last_edited_by"]["id"] == walt.user_id
+    # The editor saves through the moment route, which answers the same way
+    conflict = api_client.request(
+        "PUT", f"/moments/{olives['moment_id']}", token=olive.access_token,
+        json={"entry_update": {"title": "Olive again", "expected_updated_at": opened}},
+        expected=(409,),
+    ).json()
+    assert isinstance(conflict["detail"], str)
+    assert conflict["last_edited_by"]["id"] == walt.user_id
 
     # Only title and text are co-editable
     refused = api_client.request(

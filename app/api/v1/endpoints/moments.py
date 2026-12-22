@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlmodel import Session, col, select
 
 from app.api.dependencies import get_current_user, get_session
-from app.api.v1.builders.people import user_summaries
+from app.api.v1.builders.people import concurrent_modification_response, user_summaries
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import (
     ConcurrentModificationError,
@@ -753,7 +753,8 @@ async def get_moment(
         409: {
             "description": (
                 "The entry changed since `entry_update.expected_updated_at`; "
-                "saving would discard that other edit"
+                "saving would discard that other edit. The body adds "
+                "`current_updated_at` and `last_edited_by`"
             )
         },
         500: {"description": "Internal server error"},
@@ -777,7 +778,7 @@ async def update_moment(
     except MomentNotFoundError:
         raise HTTPException(status_code=404, detail="Moment not found") from None
     except ConcurrentModificationError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
+        return concurrent_modification_response(session, exc)
     except (ValueError, ValidationError) as exc:
         log_error(exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc

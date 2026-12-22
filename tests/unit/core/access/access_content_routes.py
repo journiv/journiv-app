@@ -57,6 +57,7 @@ CONTENT_ROUTES = {
     "PATCH /api/v1/journals/{journal_id}/members/{user_id}": "members:role",
     "DELETE /api/v1/journals/{journal_id}/members/{user_id}": "members:remove",
     "POST /api/v1/journals/{journal_id}/unshare": "journal:stop_sharing",
+    "GET /api/v1/journals/{journal_id}/deletion-impact": "journal:delete",
     "POST /api/v1/journals/{journal_id}/transfer": "journal:transfer",
     "DELETE /api/v1/journals/{journal_id}/transfer": "journal:transfer",
     "POST /api/v1/journals/{journal_id}/transfer/accept": "journal:transfer_target",

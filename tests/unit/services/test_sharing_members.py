@@ -394,3 +394,19 @@ def test_clients_without_sharing_see_only_their_own_journals(world):
         _memberships_shown.reset(token)
     titles = {v.journal.title for v in JournalService(world.session).get_user_journals(world.u.walt)}
     assert titles == {"Walt's", "Family"}
+
+
+# --- journal deletion impact ---------------------------------------------------------
+
+
+def test_journal_deletion_impact_counts_entries_by_author_and_members(world):
+    from app.services.sharing.deletion import journal_deletion_impact
+
+    moment = Moment(user_id=world.u.olive, logged_at_utc=utc_now(), logged_timezone="UTC")
+    world.session.add(moment)
+    world.session.flush()
+    world.session.add(Entry(user_id=world.u.olive, journal_id=world.family, moment_id=moment.id))
+    world.session.commit()
+    impact = journal_deletion_impact(world.session, world.family, world.u.olive)
+    # Olive wrote one, Walt one; Walt and Vera are members (Ivan is only invited)
+    assert (impact.entries_by_you, impact.entries_by_others, impact.member_count) == (1, 1, 2)

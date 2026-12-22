@@ -252,3 +252,36 @@
   font-size: 0.8125rem;
   font-weight: 500;
 }
+
+/* "Shared with 3 people" / "Ana’s journal · Writer". */
+.jv-jrow__shared {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.jv-jrow__shared svg {
+  flex: 0 0 auto;
+}
+
+.jv-journals__filter {
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+/* What deleting a shared journal removes (§5.7.6). */
+.jv-jdelete__impact {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+
+.jv-jdelete__impact ul {
+  margin: 0 0 var(--space-2);
+  padding-left: 1.25rem;
+}
+
+.jv-jdelete__impact p {
+  margin: 0;
+  color: var(--muted-foreground);
+}

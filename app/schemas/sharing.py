@@ -27,6 +27,16 @@ class DeletionImpactResponse(BaseModel):
     owned_shared_journals: List[OwnedSharedJournal]
 
 
+class JournalDeletionImpactResponse(BaseModel):
+    """What deleting one journal removes, for its confirmation (§5.7.6)."""
+    entries_by_you: int
+    # Entries by other members, deleted with the journal; their moments
+    # stay with them as quick logs
+    entries_by_others: int
+    # Active members other than the owner
+    member_count: int
+
+
 MemberRole = Literal["co_owner", "writer", "viewer"]
 
 

@@ -18,7 +18,7 @@ export function JournalDot({
   className,
   size = 15,
 }: {
-  journal?: JournalResponse;
+  journal?: Pick<JournalResponse, "color" | "icon">;
   className?: string;
   /** Glyph size in px. Ignored for the plain dot, which is fixed by CSS. */
   size?: number;

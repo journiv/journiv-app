@@ -165,6 +165,53 @@ export type ActivityGroupWithActivitiesResponse = {
 };
 
 /**
+ * ActivityItem
+ *
+ * One event. ``actor`` and ``target_user`` are null when the account
+ * is gone. Never includes titles, text or filenames.
+ */
+export type ActivityItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Action
+     */
+    action: string;
+    actor?: ActivityUser | null;
+    target_user?: ActivityUser | null;
+    /**
+     * Target Entry Id
+     */
+    target_entry_id?: string | null;
+    /**
+     * Extra
+     */
+    extra?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * ActivityPage
+ */
+export type ActivityPage = {
+    /**
+     * Items
+     */
+    items?: Array<ActivityItem>;
+    /**
+     * Next Cursor
+     */
+    next_cursor?: string | null;
+};
+
+/**
  * ActivityPositionUpdate
  */
 export type ActivityPositionUpdate = {
@@ -258,6 +305,20 @@ export type ActivityUpdate = {
      * Group Id
      */
     group_id?: string | null;
+};
+
+/**
+ * ActivityUser
+ */
+export type ActivityUser = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -826,6 +887,18 @@ export type CspViolationReport = {
      * Violated Directive
      */
     violated_directive?: string | null;
+};
+
+/**
+ * CoOwnerInviteRequest
+ *
+ * Invite someone to a journal as a co-owner.
+ */
+export type CoOwnerInviteRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
 };
 
 /**
@@ -2847,6 +2920,26 @@ export type JournalCreate = {
      * Icon
      */
     icon?: string | null;
+};
+
+/**
+ * JournalDeletionImpactResponse
+ *
+ * What deleting one journal removes, for its confirmation (§5.7.6).
+ */
+export type JournalDeletionImpactResponse = {
+    /**
+     * Entries By You
+     */
+    entries_by_you: number;
+    /**
+     * Entries By Others
+     */
+    entries_by_others: number;
+    /**
+     * Member Count
+     */
+    member_count: number;
 };
 
 /**
@@ -4919,6 +5012,22 @@ export type PersonUpdate = {
 };
 
 /**
+ * PlusCapabilities
+ *
+ * What this Plus build supports, for core's version handshake.
+ */
+export type PlusCapabilities = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Features
+     */
+    features: Array<string>;
+};
+
+/**
  * PlusCapability
  *
  * Public, non-sensitive summary of this instance's Journiv Plus capability.
@@ -4941,6 +5050,55 @@ export type PlusCapability = {
      * Upgrade Url
      */
     upgrade_url: string;
+};
+
+/**
+ * PlusMemberResponse
+ *
+ * Same shape as core's MemberResponse; the caller is always the owner,
+ * so the email is included.
+ */
+export type PlusMemberResponse = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
+    /**
+     * Status
+     */
+    status: 'active' | 'invited';
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    /**
+     * Joined At
+     */
+    joined_at?: string | null;
+};
+
+/**
+ * PlusRoleChangeRequest
+ *
+ * A role change to or from co-owner.
+ */
+export type PlusRoleChangeRequest = {
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
 };
 
 /**
@@ -8076,6 +8234,48 @@ export type StopSharingApiV1JournalsJournalIdUnsharePostResponses = {
 
 export type StopSharingApiV1JournalsJournalIdUnsharePostResponse = StopSharingApiV1JournalsJournalIdUnsharePostResponses[keyof StopSharingApiV1JournalsJournalIdUnsharePostResponses];
 
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/deletion-impact';
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Only the owner can delete the journal
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetError = GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors[keyof GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors];
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalDeletionImpactResponse;
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponse = GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses[keyof GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses];
+
 export type CancelTransferApiV1JournalsJournalIdTransferDeleteData = {
     body?: never;
     path: {
@@ -9655,7 +9855,7 @@ export type UpdateMomentApiV1MomentsMomentIdPutErrors = {
      */
     404: unknown;
     /**
-     * The entry changed since `entry_update.expected_updated_at`; saving would discard that other edit
+     * The entry changed since `entry_update.expected_updated_at`; saving would discard that other edit. The body adds `current_updated_at` and `last_edited_by`
      */
     409: unknown;
     /**
@@ -15835,6 +16035,125 @@ export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses = {
 };
 
 export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponse = GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses[keyof GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses];
+
+export type GetCapabilitiesApiV1PlusCapabilitiesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plus/capabilities';
+};
+
+export type GetCapabilitiesApiV1PlusCapabilitiesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlusCapabilities;
+};
+
+export type GetCapabilitiesApiV1PlusCapabilitiesGetResponse = GetCapabilitiesApiV1PlusCapabilitiesGetResponses[keyof GetCapabilitiesApiV1PlusCapabilitiesGetResponses];
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostData = {
+    body: CoOwnerInviteRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plus/sharing/journals/{journal_id}/members';
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostError = InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors[keyof InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors];
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: PlusMemberResponse;
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponse = InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses[keyof InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses];
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchData = {
+    body: PlusRoleChangeRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+        /**
+         * Member User Id
+         */
+        member_user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plus/sharing/journals/{journal_id}/members/{member_user_id}';
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchError = ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors[keyof ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors];
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlusMemberResponse;
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponse = ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses[keyof ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses];
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/plus/sharing/journals/{journal_id}/activity';
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetError = GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors[keyof GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors];
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActivityPage;
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponse = GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses[keyof GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses];
 
 export type GetTagAnalyticsApiV1PlusAnalyticsTagsGetData = {
     body?: never;

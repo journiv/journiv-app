@@ -53,6 +53,8 @@ import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { scopeSearchFrom } from "../timeline/momentScope";
+import { Byline } from "../sharing/Byline";
+import { isSharedJournal, journalPermissions } from "../sharing/permissions";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import { DeleteVideoDialog } from "./DeleteVideoDialog";
@@ -448,6 +450,16 @@ export function ReaderPage() {
   const journal = journals.get(data.entry?.journal_id ?? journalId);
   const hasWriting = Boolean(data.entry);
   const content = entry.data?.content_delta ?? EMPTY_DELTA;
+  // Shared journals: viewers read only; others edit and delete what the
+  // server allows (sharing plan §5.11, item 5). Every flag defaults to "yes",
+  // which is what a server without sharing means.
+  const perms = journalPermissions(journal);
+  const momentEditable = data.can_edit ?? true;
+  const canEdit = hasWriting
+    ? (entry.data?.can_edit ?? momentEditable)
+    : momentEditable && perms.can_create_entry;
+  const canDeleteEntry = entry.data?.can_delete ?? momentEditable;
+  const shared = isSharedJournal(journal);
   const entryActions: AppMenuAction[] = entryId
     ? [
         {
@@ -458,22 +470,26 @@ export function ReaderPage() {
           disabled: download.isPending,
           onSelect: () => download.mutate(entryId),
         },
-        {
-          kind: "command",
-          id: "delete-entry",
-          label: offline
-            ? t`Delete entry (needs a connection)`
-            : t`Delete entry…`,
-          icon: Trash2,
-          destructive: true,
-          separatorBefore: true,
-          disabled: offline,
-          onSelect: () => {
-            if (offline) return;
-            remove.reset();
-            setDeleteOpen(true);
-          },
-        },
+        ...(canDeleteEntry
+          ? ([
+              {
+                kind: "command",
+                id: "delete-entry",
+                label: offline
+                  ? t`Delete entry (needs a connection)`
+                  : t`Delete entry…`,
+                icon: Trash2,
+                destructive: true,
+                separatorBefore: true,
+                disabled: offline,
+                onSelect: () => {
+                  if (offline) return;
+                  remove.reset();
+                  setDeleteOpen(true);
+                },
+              },
+            ] satisfies AppMenuAction[])
+          : []),
       ]
     : [];
   // Media shown inside the prose must not be repeated in the gallery.
@@ -505,6 +521,8 @@ export function ReaderPage() {
       detail: string | null,
     ) => { label: string; dialogTitle: string },
   ): AppMenuAction[] => {
+    // Only the author adds or removes a moment's media.
+    if (!momentEditable) return [];
     const firstReadyRow = items.findIndex(
       (item) => !isUploadBusy(item.upload_status),
     );
@@ -596,7 +614,7 @@ export function ReaderPage() {
         title={<JournalBadge journal={journal} />}
         actions={
           <>
-            {entryId && (
+            {entryId && momentEditable && (
               <IconButton
                 label={
                   offline
@@ -619,22 +637,24 @@ export function ReaderPage() {
                 />
               </IconButton>
             )}
-            <Button
-              variant={hasWriting ? "secondary" : "default"}
-              onClick={edit}
-            >
-              {hasWriting ? (
-                <>
-                  <Pencil aria-hidden="true" size={15} />
-                  <Trans>Edit</Trans>
-                </>
-              ) : (
-                <>
-                  <NotebookPen aria-hidden="true" size={15} />
-                  <Trans>Write</Trans>
-                </>
-              )}
-            </Button>
+            {canEdit && (
+              <Button
+                variant={hasWriting ? "secondary" : "default"}
+                onClick={edit}
+              >
+                {hasWriting ? (
+                  <>
+                    <Pencil aria-hidden="true" size={15} />
+                    <Trans>Edit</Trans>
+                  </>
+                ) : (
+                  <>
+                    <NotebookPen aria-hidden="true" size={15} />
+                    <Trans>Write</Trans>
+                  </>
+                )}
+              </Button>
+            )}
             {momentActions.length > 0 && (
               <AppAdaptiveMenu
                 label={t`Moment actions`}
@@ -683,6 +703,14 @@ export function ReaderPage() {
             kindLabel={momentKindLabel(data, kind)}
             title={
               title ? <h1 className="jv-entry-title">{title}</h1> : undefined
+            }
+            byline={
+              shared ? (
+                <Byline
+                  author={entry.data?.author ?? data.author}
+                  lastEditedBy={entry.data?.last_edited_by}
+                />
+              ) : undefined
             }
           />
 

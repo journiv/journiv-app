@@ -7,12 +7,12 @@ import uuid
 from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 from sqlmodel import Session, select
 
 from app.api.dependencies import get_current_user
 from app.api.v1.builders.entries import add_entry_sharing_fields
-from app.api.v1.builders.people import user_summaries
+from app.api.v1.builders.people import concurrent_modification_response
 from app.core.access import AccessError
 from app.core.database import get_session
 from app.core.exceptions import (
@@ -403,18 +403,7 @@ async def update_entry(
             status_code=404, detail="Target journal not found"
         ) from None
     except ConcurrentModificationError as e:
-        last_editor = user_summaries(session, [e.last_edited_by_user_id]).get(
-            e.last_edited_by_user_id  # type: ignore[arg-type]
-        )
-        # `detail` stays the message; the rest is additive
-        return JSONResponse(
-            status_code=409,
-            content={
-                "detail": str(e),
-                "current_updated_at": e.current_updated_at.isoformat() if e.current_updated_at else None,
-                "last_edited_by": last_editor.model_dump(mode="json") if last_editor else None,
-            },
-        )
+        return concurrent_modification_response(session, e)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
     except ValueError as e:

@@ -541,8 +541,12 @@ retired.
 ## Conflicts, errors, and metadata
 
 For existing Entries, send expected_updated_at. A 409 leaves writing intact and
-offers Save anyway without that version. There is no merge or diff because the
-backend has no history. Do not send the version for a draft Entry this session
+offers Copy my text, Open saved version, Save as new entry (only for your own
+entries) and Save anyway, which overwrites the version named by the 409's
+`current_updated_at`. The message names `last_edited_by` when the server sends
+it. There is no merge or diff because the backend has no history. Editing
+someone else's entry saves only its title and text; see
+[sharing.md](sharing.md). Do not send the version for a draft Entry this session
 created. A draft reopened from [Drafts](drafts.md) does send it, because another
 device may have changed or published it.
 

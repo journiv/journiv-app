@@ -1,4 +1,7 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
+import { formatNumber } from "../../../app/i18n/i18n";
 import { UserRound } from "lucide-react";
 import { useId } from "react";
 import { StatusView } from "../../../components/journiv/StatusView";
@@ -12,6 +15,7 @@ import { Button } from "../../../components/ui/button";
 import { FieldError } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { useInvitationCount } from "../../sharing/InvitationsSection";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { TimezoneField } from "./TimezoneField";
@@ -149,6 +153,8 @@ export function ProfilePage() {
             disabled={form.saving}
           />
         </SettingsRow>
+
+        <SharedJournalsRow />
       </SettingsSection>
 
       {form.failed && (
@@ -166,5 +172,33 @@ export function ProfilePage() {
         </Alert>
       )}
     </form>
+  );
+}
+
+/** Where invitations to shared journals are answered, and who can find you
+ *  (every user can search every active user by name or email, D12). */
+function SharedJournalsRow() {
+  const { t } = useLingui();
+  const count = useInvitationCount();
+  const shown = formatNumber(count);
+  return (
+    <SettingsRow
+      label={t`Shared journals`}
+      description={t`People on this server can find you by name or email to invite you to a journal.`}
+    >
+      <Button
+        type="button"
+        variant="secondary"
+        nativeButton={false}
+        render={<Link to="/journals" search={{ q: "" }} hash="invitations" />}
+      >
+        {count > 0
+          ? plural(count, {
+              one: `Review ${shown} invitation`,
+              other: `Review ${shown} invitations`,
+            })
+          : t`Open journals`}
+      </Button>
+    </SettingsRow>
   );
 }

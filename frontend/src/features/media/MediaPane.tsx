@@ -21,6 +21,7 @@ import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { useHasSharedJournals } from "../sharing/useHasSharedJournals";
 import { useShell } from "../shell/AppShell";
 import {
   isEntityScope,
@@ -101,6 +102,8 @@ export function MediaPane() {
     }
   }, [isFetching, loadedAt, failures, items, markBroken]);
 
+  const shared = useHasSharedJournals();
+
   return (
     <section className="jv-shell__list" aria-label={t`Media`}>
       <PageBar
@@ -124,6 +127,14 @@ export function MediaPane() {
           </h1>
           <ListViewSwitch className="jv-list-header__switch" />
         </div>
+        {shared && (
+          <p className="jv-caption jv-media-grid__own">
+            <Trans>
+              Only photos and videos from your own moments. Other people’s are
+              in their entries on the timeline.
+            </Trans>
+          </p>
+        )}
       </header>
 
       <div className="jv-media-grid__scroll" ref={scrollRef}>

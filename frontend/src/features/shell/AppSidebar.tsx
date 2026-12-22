@@ -1,5 +1,5 @@
 import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Link,
@@ -40,6 +40,7 @@ import type {
   JournalResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
+import { formatNumber } from "../../app/i18n/i18n";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { type ThemeMode, useTheme } from "../../app/theme";
 import { BrandMark } from "../../components/journiv/BrandMark";
@@ -51,6 +52,7 @@ import { cx } from "../../lib/cx";
 import { groupJournals } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { startOidcLogout } from "../auth/oidc";
+import { useInvitationCount } from "../sharing/InvitationsSection";
 import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
 import "./shell.css";
@@ -479,6 +481,9 @@ function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
 function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useLingui();
   const matchRoute = useMatchRoute();
+  // Open invitations to shared journals live on the Journals pane.
+  const invitations = useInvitationCount();
+  const count = formatNumber(invitations);
   const selected = Boolean(matchRoute({ to: "/journals" }));
   return (
     <Link
@@ -487,12 +492,30 @@ function AllJournalsItem({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={cx("jv-nav__item", selected && "is-selected")}
       aria-current={selected ? "page" : undefined}
-      title={t`All journals`}
+      title={
+        invitations
+          ? plural(invitations, {
+              one: `All journals, ${count} invitation`,
+              other: `All journals, ${count} invitations`,
+            })
+          : t`All journals`
+      }
     >
       <Library aria-hidden="true" size={16} />
       <span className="jv-truncate jv-nav__label">
         <Trans>All journals</Trans>
       </span>
+      {invitations > 0 && (
+        <span className="jv-nav__badge">
+          <span aria-hidden="true">{count}</span>
+          <span className="sr-only">
+            {plural(invitations, {
+              one: `${count} invitation`,
+              other: `${count} invitations`,
+            })}
+          </span>
+        </span>
+      )}
     </Link>
   );
 }

@@ -34,6 +34,7 @@ export function EntryHeader({
   dateHeading: DateHeading = "h1",
   dateControl,
   kindLabel,
+  byline,
   children,
 }: {
   loggedAtUtc: string;
@@ -52,6 +53,8 @@ export function EntryHeader({
   /** Editor-only: replaces the static date/time line with an editable control. */
   dateControl?: ReactNode;
   kindLabel?: string | null;
+  /** Who wrote and last edited it, in a shared journal. */
+  byline?: ReactNode;
   children?: ReactNode;
 }) {
   const day = formatDayLong(loggedAtUtc, loggedTimezone);
@@ -81,6 +84,7 @@ export function EntryHeader({
           )}
         </>
       )}
+      {byline}
       {moment ? (
         <MomentMeta
           moment={moment}

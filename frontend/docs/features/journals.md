@@ -27,5 +27,12 @@ and a human alert on failure.
 Deletion is a typed-title AppAdaptiveDialog because it includes the reversible
 Archive alternative. DELETE /journals/{id} deletes Entries' narrative while
 parent Moments survive as quick logs; state that effect plainly. Do not replace
-the flow with simple confirmation or an invented Undo.
+the flow with simple confirmation or an invented Undo. A shared journal's dialog
+also lists what `GET /journals/{id}/deletion-impact` counts: entries by you,
+entries by other people, and members who lose access.
+
+Shared journals add an invitations list above the panel, an "All / Shared with
+me" filter once you are a member of someone's journal, and a sharing line per
+row. Row actions follow the journal's `permissions`. See
+[sharing.md](sharing.md).
 

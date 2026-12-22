@@ -14,7 +14,11 @@ from app.core.access import entry_record_owned_by, journals_owned_by
 from app.models.entry import Entry
 from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus
-from app.schemas.sharing import DeletionImpactResponse, OwnedSharedJournal
+from app.schemas.sharing import (
+    DeletionImpactResponse,
+    JournalDeletionImpactResponse,
+    OwnedSharedJournal,
+)
 
 
 def deletion_impact(session: Session, user_id: uuid.UUID) -> DeletionImpactResponse:
@@ -59,6 +63,30 @@ def deletion_impact(session: Session, user_id: uuid.UUID) -> DeletionImpactRespo
         entries_in_others_journals=int(entries or 0),
         others_journal_count=int(journal_count or 0),
         owned_shared_journals=journals,
+    )
+
+
+def journal_deletion_impact(
+    session: Session, journal_id: uuid.UUID, user_id: uuid.UUID
+) -> JournalDeletionImpactResponse:
+    """Entries by the caller and by others in a journal, and its members.
+    The caller must already be allowed to delete it."""
+    mine, others = session.execute(
+        select(
+            func.count(col(Entry.id)).filter(entry_record_owned_by(user_id)),
+            func.count(col(Entry.id)).filter(~entry_record_owned_by(user_id)),
+        ).where(col(Entry.journal_id) == journal_id)
+    ).one()
+    members = session.execute(
+        select(func.count(col(JournalMembership.id))).where(
+            col(JournalMembership.journal_id) == journal_id,
+            col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+        )
+    ).scalar_one()
+    return JournalDeletionImpactResponse(
+        entries_by_you=int(mine or 0),
+        entries_by_others=int(others or 0),
+        member_count=int(members or 0),
     )
 
 

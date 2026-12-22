@@ -12,7 +12,13 @@ from sqlmodel import Session
 
 from app.api.dependencies import get_current_user
 from app.api.v1.builders.journals import build_journal_response
-from app.core.access import NotAllowedChange, NotVisible
+from app.core.access import (
+    Capability,
+    NotAllowedChange,
+    NotVisible,
+    require,
+    resolve_access,
+)
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.exceptions import JournalNotFoundError
@@ -22,6 +28,7 @@ from app.schemas.journal import JournalResponse
 from app.schemas.sharing import (
     InvitationResponse,
     InviteRequest,
+    JournalDeletionImpactResponse,
     MemberResponse,
     MyMembershipUpdate,
     RoleChangeRequest,
@@ -29,6 +36,7 @@ from app.schemas.sharing import (
     UserSearchResult,
 )
 from app.services.journal_service import JournalService
+from app.services.sharing.deletion import journal_deletion_impact
 from app.services.sharing.members import (
     MembershipService,
     search_users,
@@ -193,6 +201,23 @@ async def stop_sharing(journal_id: uuid.UUID, current_user: CurrentUser, session
     in the journal."""
     MembershipService(session, current_user.id).unshare(journal_id)
     return _journal_response(session, journal_id, current_user.id)
+
+
+@router.get(
+    "/journals/{journal_id}/deletion-impact",
+    response_model=JournalDeletionImpactResponse,
+    responses={**_COMMON, 403: {"description": "Only the owner can delete the journal"}},
+)
+async def get_journal_deletion_impact(
+    journal_id: uuid.UUID, current_user: CurrentUser, session: DbSession
+):
+    """What deleting this journal removes: entries by you and by others, and
+    how many members it has. For the delete confirmation."""
+    access = resolve_access(session, current_user.id, journal_id)
+    if access is None:
+        raise NotVisible("Journal not found")
+    require(access, Capability.DELETE_JOURNAL)
+    return journal_deletion_impact(session, journal_id, current_user.id)
 
 
 # --- ownership transfer ---------------------------------------------------------------
