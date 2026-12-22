@@ -6,7 +6,8 @@ Two policies, chosen per request by its `Origin` header:
   credentials (the app authenticates with a bearer token), and independent of
   `ENABLE_CORS`, `CORS_ORIGINS` and the trusted hosts.
 - **Admin**: `CORS_ORIGINS` when `ENABLE_CORS` is true, with credentials, as
-  before.
+  before. The mobile policy wins for the app's two origins, even if they are
+  listed there.
 
 Starlette's `CORSMiddleware` answers a preflight it doesn't allow with a 400
 and never calls the app inside it, so two instances can't be stacked; one

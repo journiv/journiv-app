@@ -23,6 +23,9 @@ type SessionListener = (accessToken: string | null) => void;
 
 const HINT_KEY = "journiv.session-hint.v1";
 const TOMBSTONE_KEY = "journiv.logout-pending.v1";
+/** The user whose refresh token the server last rejected, until the next
+ *  sign-in or sign-out. Lets beginReplacement() tell the two apart. */
+const EXPIRED_KEY = "journiv.session-expired.v1";
 /** Superseded by the in-memory token + HttpOnly cookie model; dropped on
  *  first load so a tab left open from before this change can't keep a
  *  stale refresh token sitting in sessionStorage. */
@@ -100,6 +103,31 @@ function clearTombstone() {
   }
 }
 
+function readExpired(): string | null {
+  try {
+    return localStorage.getItem(EXPIRED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeExpired(userId: string | undefined) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(EXPIRED_KEY, userId);
+  } catch {
+    // Best-effort: a password change in flight then asks for a new sign-in.
+  }
+}
+
+function clearExpired() {
+  try {
+    localStorage.removeItem(EXPIRED_KEY);
+  } catch {
+    // Best-effort.
+  }
+}
+
 /** Fire-and-forget: the endpoint tolerates no credentials at all (1-B6), so
  *  this costs nothing to attempt and nothing to lose if it fails. */
 function retryPendingLogout() {
@@ -171,6 +199,7 @@ async function performRefresh(): Promise<RestoreResult> {
 
   if (superseded()) return "superseded";
   if (response.status === 401 || response.status === 403) {
+    writeExpired(adoptedUserId ?? readHint()?.userId);
     clear();
     return "unauthenticated";
   }
@@ -216,6 +245,7 @@ function adopt({
   adoptedUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
   clearTombstone();
+  clearExpired();
   offlineCacheSubscribe?.(userId);
   notify();
 }
@@ -227,6 +257,9 @@ function adopt({
  * or another, the new session is not adopted. The browser has already stored
  * its refresh cookie by then, so that is deleted too: the next launch must
  * never restore an account that is no longer signed in.
+ *
+ * A refresh rejected meanwhile is not a sign-out: the password change itself
+ * revoked the old cookie, and the new session replaces it.
  */
 function beginReplacement() {
   const generation = sessionGeneration;
@@ -235,7 +268,10 @@ function beginReplacement() {
     const sameSession =
       generation === sessionGeneration ||
       (accessToken !== null && adoptedUserId === next.userId);
-    if (sameSession && readHint()?.userId === hintUserId) {
+    const currentUserId = readHint()?.userId;
+    const onlyExpired =
+      currentUserId === undefined && readExpired() === next.userId;
+    if (onlyExpired || (sameSession && currentUserId === hintUserId)) {
       adopt(next);
       return true;
     }
@@ -304,6 +340,7 @@ export const sessionStore = {
 export async function signOut(): Promise<void> {
   const token = accessToken;
   writeTombstone();
+  clearExpired();
   clear();
   try {
     const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {

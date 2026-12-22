@@ -18,10 +18,12 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.core.security import create_access_token
 from app.main import app
+from app.models.analytics import WritingStreak
 from app.models.entry import Entry
 from app.models.journal import Journal
 from app.models.moment import Moment
 from app.models.user import User
+from app.services.entry_service import EntryService
 
 POSTGRES_URL = os.getenv("JOURNIV_TEST_POSTGRES_URL")
 
@@ -119,6 +121,34 @@ def test_a_retry_with_the_same_key_returns_the_first_moment(client, engine):
     assert retry.json()["id"] == first.json()["id"]
     assert retry.json()["entry"]["title"] == "Hello"
     assert _counts(engine, user_id) == (1, 1)
+
+
+def test_a_retry_restores_counts_the_first_request_missed(
+    client, engine, monkeypatch
+):
+    """Counts and streak are updated after the commit, so they can be lost."""
+    user_id, journal_id, token = _user(engine, "missed@example.com")
+    key = str(uuid.uuid4())
+
+    def stats():
+        with Session(engine) as session:
+            streak = session.exec(
+                select(WritingStreak).where(WritingStreak.user_id == user_id)
+            ).first()
+            return (
+                session.get(Journal, journal_id).entry_count,
+                (streak.current_streak, streak.total_entries) if streak else None,
+            )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(EntryService, "_run_entry_side_effects", lambda *a, **k: None)
+        assert _post(client, token, journal_id, key).status_code == 200
+    assert stats() == (0, None)
+
+    for _ in range(2):
+        retry = _post(client, token, journal_id, key)
+        assert retry.headers["idempotent-replayed"] == "true"
+        assert stats() == (1, (1, 1))
 
 
 def test_without_a_key_every_request_creates(client, engine):

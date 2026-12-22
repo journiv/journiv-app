@@ -281,6 +281,35 @@ describe("sessionStore", () => {
     expect(localStorage.getItem("journiv.logout-pending.v1")).not.toBeNull();
   });
 
+  it("beginReplacement() adopts after a refresh was rejected meanwhile", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // The password change revoked the old cookie before its response arrived.
+    expect(await attemptRefresh()).toBe("unauthenticated");
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+    expect(localStorage.getItem("journiv.session-expired.v1")).toBeNull();
+  });
+
+  it("beginReplacement() respects a sign-out that follows a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    await attemptRefresh();
+    await signOut();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
   it("beginReplacement() notices a sign-out in another tab", () => {
     vi.stubGlobal(
       "fetch",

@@ -400,8 +400,10 @@ class MomentService:
     ) -> tuple[Moment, bool]:
         """Create a Moment once per (user, key). Returns (moment, replayed).
 
-        The key is checked before anything is written, so a retry repeats no
-        side effect (streaks, counts, media links, goal logs). Two requests
+        The key is checked before anything is written, so a retry adds nothing
+        twice (media links, goal logs). It does redo the journal counts and
+        writing streak, which are updated after the commit and so can be
+        missing if the first request was interrupted. Two requests
         racing with one key both reach the INSERT; the unique index stops the
         second, whose transaction is rolled back whole, and it returns the
         first one's Moment. A reused key returns the original Moment even if
@@ -409,6 +411,7 @@ class MomentService:
         """
         existing = self.find_by_idempotency_key(user_id, idempotency_key)
         if existing is not None:
+            self._redo_entry_side_effects(existing)
             return existing, True
         try:
             return (
@@ -423,7 +426,20 @@ class MomentService:
                 log_error(exc)
                 raise
             log_info(f"Idempotent moment create replayed for user {user_id}")
+            self._redo_entry_side_effects(existing)
             return existing, True
+
+    def _redo_entry_side_effects(self, moment: Moment) -> None:
+        """Update counts and streak for a replayed Moment. Safe to repeat."""
+        from app.services.entry_service import EntryService
+
+        entry = self.session.exec(
+            select(Entry).where(Entry.moment_id == moment.id)
+        ).first()
+        if entry is not None and not entry.is_draft:
+            EntryService(self.session)._run_entry_side_effects(
+                entry, moment.user_id, skip_moment_sync=True
+            )
 
     def create_moment(
         self,
