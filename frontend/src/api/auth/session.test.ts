@@ -353,6 +353,25 @@ describe("sessionStore", () => {
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
   });
 
+  it("beginReplacement() ignores an old sign-out when storage was full at sign-in", () => {
+    localStorage.setItem("journiv.last-account.v1", "");
+    const storage = localStorage;
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.getItem(key),
+      removeItem: (key: string) => storage.removeItem(key),
+      setItem: () => {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    });
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    expect(sessionStore.readHint()).toBeNull();
+
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
   it("beginReplacement() never adopts another account's session", () => {
     vi.stubGlobal(
       "fetch",

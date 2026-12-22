@@ -46,6 +46,7 @@ CORS_EXPOSE_HEADERS: Final[tuple[str, ...]] = (
     "Accept-Ranges",
     "Content-Length",
     "Content-Range",
+    "Idempotent-Replayed",
 )
 
 CORS_ALLOW_METHODS: Final[tuple[str, ...]] = (
@@ -72,7 +73,6 @@ MOBILE_CORS_ALLOW_HEADERS: Final[tuple[str, ...]] = (
 MOBILE_CORS_EXPOSE_HEADERS: Final[tuple[str, ...]] = (
     *CORS_EXPOSE_HEADERS,
     "Content-Disposition",
-    "Idempotent-Replayed",
 )
 
 

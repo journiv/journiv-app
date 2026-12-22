@@ -118,6 +118,9 @@ function readLastAccount(): string | undefined {
 function writeLastAccount(userId: string) {
   localLastAccount = userId;
   try {
+    // Removed first: if storage is full, the write fails but would keep the
+    // old value, such as an earlier sign-out.
+    localStorage.removeItem(LAST_ACCOUNT_KEY);
     localStorage.setItem(LAST_ACCOUNT_KEY, userId);
   } catch {
     // Best-effort, see localLastAccount.
