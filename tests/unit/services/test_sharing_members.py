@@ -7,7 +7,7 @@ Sam is a stranger, and Zed's account is switched off.
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import delete, event
 from sqlmodel import Session, create_engine, select
 
 from app.core.access import (
@@ -29,6 +29,7 @@ from app.models.moment import Moment
 from app.models.user import User
 from app.schemas.journal import JournalUpdate
 from app.services.journal_service import JournalService
+from app.services.sharing import members
 from app.services.sharing.members import MembershipService, search_users
 
 NAMES = ("olive", "walt", "vera", "ivan", "sam", "zed")
@@ -203,6 +204,20 @@ def test_sharing_disabled_stops_invitations_only(world, monkeypatch):
     # Existing shares keep working; the owner can still remove and accept works
     svc(world, "olive").remove(world.family, world.u.vera)
     svc(world, "ivan").accept_invitation(row(world, "ivan").id)
+
+
+@pytest.mark.parametrize("answer", ["accept_invitation", "decline_invitation"])
+def test_answering_after_the_journal_was_deleted_is_not_found(world, monkeypatch, answer):
+    """The journal goes between finding the invitation and getting the lock."""
+    invitation = row(world, "ivan").id
+
+    def deleted_while_waiting(session, journal_id):
+        session.execute(delete(Journal).where(Journal.id == journal_id))
+
+    monkeypatch.setattr(members, "lock_journal", deleted_while_waiting)
+    with pytest.raises(NotVisible) as error:
+        getattr(svc(world, "ivan"), answer)(invitation)
+    assert error.value.code == "invitation_not_found"
 
 
 def test_decline_then_reinvite_makes_a_new_row(world):

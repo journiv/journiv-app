@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import QueryableAttribute, selectinload
 from sqlmodel import Session, col, func, select
 
-from app.core.access import authored_moment_ids, visible_moment_ids
+from app.core.access import authored_moment_ids
 from app.core.config import settings
 from app.core.exceptions import TagNotFoundError
 from app.core.logging_config import log_error, log_info
@@ -327,7 +327,7 @@ class TagService:
             .join(MomentTagLink)
             .where(
                 MomentTagLink.tag_id == tag_id,
-                col(Moment.id).in_(visible_moment_ids(user_id)),
+                col(Moment.id).in_(authored_moment_ids(user_id)),
             )
             .order_by(col(Moment.logged_at_utc).desc())
             .offset(offset)

@@ -365,6 +365,7 @@ async def sign_export_url(
     job_id: uuid.UUID,
     request: Request,
     current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
 ):
     """
     Generate a short-lived signed URL for export download.
@@ -372,6 +373,13 @@ async def sign_export_url(
     """
     from app.core.signing import generate_export_signature
     from app.core.time_utils import utc_now
+
+    # Someone else's job answers like a missing one
+    job = session.exec(
+        select(ExportJob).where(ExportJob.id == job_id, ExportJob.user_id == current_user.id)
+    ).first()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Export job not found")
 
     # Expiration
     expires_at = int(utc_now().timestamp()) + settings.export_signed_url_expiration_seconds
@@ -435,12 +443,9 @@ async def download_export_signed(
     try:
         job = session.exec(select(ExportJob).where(ExportJob.id == job_id)).first()
 
-        if not job:
+        # Someone else's job answers like a missing one
+        if not job or job.user_id != uid:
             raise HTTPException(status_code=404, detail="Export job not found")
-
-        # Verify user matches signature
-        if job.user_id != uid:
-            raise HTTPException(status_code=403, detail="Not authorized for this export")
 
         if job.status not in _DOWNLOADABLE_STATUSES:
             raise HTTPException(

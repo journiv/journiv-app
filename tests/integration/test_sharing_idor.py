@@ -5,11 +5,18 @@ invited but hasn't accepted, and Lena was a member and left. None of them
 may reach Olive's journal, entries, moments, media, invitations or export
 jobs by ID, and lists and counts don't leak them.
 """
+import io
+import zipfile
 from datetime import date
 
 import pytest
+from PIL import Image
 
-from tests.integration.helpers import upload_sample_media, wait_for_export_completion
+from tests.integration.helpers import (
+    download_export,
+    upload_sample_media,
+    wait_for_export_completion,
+)
 from tests.lib import JournivApiClient, make_api_user
 
 
@@ -64,21 +71,28 @@ def _routes(s):
         ("GET", f"/journals/{j}/members", None),
         ("POST", f"/journals/{j}/members", {"user_id": s["walt"].user_id, "role": "writer"}),
         ("DELETE", f"/journals/{j}/members/{s['walt'].user_id}", None),
+        ("GET", f"/journals/{j}/deletion-impact", None),
+        ("PATCH", f"/journals/{j}/members/me", {"include_in_timeline": False}),
         ("POST", f"/journals/{j}/unshare", None),
         ("POST", f"/journals/{j}/transfer", {"user_id": s["walt"].user_id}),
         ("GET", f"/entries/journal/{j}", None),
         ("GET", f"/entries/{e}", None),
         ("PUT", f"/entries/{e}", {"title": "x"}),
         ("DELETE", f"/entries/{e}", None),
+        ("GET", f"/entries/{e}/pdf", None),
+        ("POST", f"/entries/{e}/favorite", None),
         ("GET", f"/moments/{m}", None),
         ("PUT", f"/moments/{m}", {"note": "x"}),
         ("DELETE", f"/moments/{m}", None),
         ("GET", f"/moments/{m}/media", None),
+        ("GET", f"/moments/{m}/tags", None),
+        ("GET", f"/moments/{m}/people", None),
         ("GET", f"/media/{md}/info", None),
         ("GET", f"/media/{md}/sign", None),
         ("DELETE", f"/media/{md}", None),
         ("GET", f"/export/{job}", None),
         ("GET", f"/export/{job}/download", None),
+        ("GET", f"/export/{job}/sign", None),
         ("POST", f"/invitations/{s['invitation']}/decline", None),
     ]
 
@@ -134,3 +148,59 @@ def test_lists_and_counts_dont_leak(scene):
     assert scene["moment"] in walt_ids
     assert not walt_ids & {scene["draft_moment"], scene["quick_log"]}
     assert walt_page.get("total", len(walt_page["items"])) == len(walt_ids)
+
+
+def _export_text(api, user, **request) -> str:
+    """Everything readable in a finished export, as one string."""
+    job = api.request_export(user.access_token, **request)
+    wait_for_export_completion(api, user.access_token, job["id"])
+    with zipfile.ZipFile(io.BytesIO(download_export(api, user.access_token, job["id"]))) as archive:
+        return "\n".join(archive.read(name).decode("utf-8", "ignore") for name in archive.namelist())
+
+
+def _upload_photo(api, user, moment_id) -> dict:
+    """A photo that can be decoded, so it gets a thumbnail."""
+    photo = io.BytesIO()
+    Image.new("RGB", (64, 64), "teal").save(photo, "JPEG")
+    return api.upload_media(
+        user.access_token, moment_id=moment_id, filename="photo.jpg",
+        content=photo.getvalue(), content_type="image/jpeg",
+    )
+
+
+def test_a_removed_member_loses_what_they_already_had(scene):
+    """Links signed while Walt was a member, and what he wrote himself, stop
+    working for him the moment he is removed (D13)."""
+    api, olive, walt = scene["api"], scene["olive"], scene["walt"]
+    walts = api.create_entry_with_moment(
+        walt.access_token, journal_id=scene["journal"], title="Walts own words",
+        content="Written by Walt", logged_date=date.today().isoformat(),
+    )
+    photos = [_upload_photo(api, olive, scene["moment"]), _upload_photo(api, walt, walts["moment_id"])]
+    urls = []
+    for media_id in (photo["id"] for photo in photos):
+        api.wait_for_media_ready(walt.access_token, media_id)
+        # The thumbnail link lasts a day, so it matters most
+        signed = api.request(
+            "POST", "/media/batch-sign", token=walt.access_token, expected=(200,),
+            json={"items": [{"id": media_id, "variant": v} for v in ("original", "thumbnail")]},
+        ).json()
+        assert signed["errors"] == []
+        urls += [item["signed_url"] for item in signed["results"]]
+    assert len(urls) == 4
+    for url in urls:
+        assert api.request("GET", url, absolute=True).status_code == 200
+    api.request("GET", f"/entries/{scene['entry']}/pdf", token=walt.access_token, expected=(200,))
+    assert "Walts own words" in _export_text(api, walt)
+
+    api.remove_member(olive.access_token, scene["journal"], walt.user_id, expected=(204,))
+
+    for url in urls:
+        assert api.request("GET", url, absolute=True).status_code == 404
+    for entry_id in (scene["entry"], walts["id"]):
+        api.request("GET", f"/entries/{entry_id}", token=walt.access_token, expected=(404,))
+        api.request("GET", f"/entries/{entry_id}/pdf", token=walt.access_token, expected=(404,))
+    api.request("PUT", f"/entries/{walts['id']}", token=walt.access_token, json={"title": "x"}, expected=(404,))
+    for request in ({}, {"export_type": "journal", "journal_ids": [scene["journal"]]}):
+        text = _export_text(api, walt, **request)
+        assert "Walts own words" not in text and "Secret" not in text

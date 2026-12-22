@@ -23,6 +23,8 @@ from app.core.access import (
     entries_visible_to,
     media_visible_to,
     moments_visible_to,
+    moments_visible_to_fast,
+    only_sees_own_moments,
     require,
     resolve_access,
     timeline_journal_ids,
@@ -326,3 +328,32 @@ def test_builders_work_inside_statements_over_the_same_tables(world):
     )
     i = world.items
     assert moments == {i.olive_published.moment, i.walt_published.moment, i.lena_old.moment}
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("journal_ids", [visible_journal_ids, timeline_journal_ids])
+def test_the_indexed_rule_finds_the_same_moments(world, name, journal_ids):
+    s, user_id = world.session, getattr(world.u, name)
+
+    def found(rule):
+        joined = select(col(Moment.id)).outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        return set(s.execute(joined.where(rule)).scalars())
+
+    ids = journal_ids(user_id)
+    assert found(moments_visible_to_fast(s, user_id, journal_ids=ids)) == found(
+        moments_visible_to(user_id, journal_ids=ids)
+    )
+
+
+def test_who_only_sees_their_own_moments(world):
+    s, u = world.session, world.u
+    assert {n for n in NAMES if only_sees_own_moments(s, getattr(u, n))} == {
+        "ivan", "dina", "lena", "sam",
+    }
+    # What members wrote stays in the journal after they have all gone
+    for row in s.execute(select(JournalMembership)).scalars():
+        row.status = "removed"
+        s.add(row)
+    s.commit()
+    assert not only_sees_own_moments(s, u.olive)
+    assert only_sees_own_moments(s, u.walt)

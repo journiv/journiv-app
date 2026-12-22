@@ -63,6 +63,10 @@ else sends no signal: `createRemovalDetector` reacts to a 404 on a moment, entry
 or sharing query, refetches the journals, and clears shared content if one is
 gone.
 
+Every fetched journal list also runs `dropLostContent()`, which forgets cached
+Moments, entries and timelines holding a journal that is not in the list. They
+would otherwise stay readable offline for up to seven days (`pwa.md`).
+
 ## Deleting an account
 
 Settings → Security lists owned shared journals, offers a transfer for each, and
@@ -73,4 +77,5 @@ requires an explicit choice to delete them with the account.
 - Favourites belong to the author, so other people's entries cannot be starred.
 - When the sidebar is collapsed into a drawer, the invitation count is only
   visible after opening it.
-- A removed member keeps seeing cached content until the next request for it.
+- A removed member keeps seeing cached content until the app next fetches the
+  journal list. A device that stays offline keeps it for up to seven days.

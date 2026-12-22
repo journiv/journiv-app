@@ -19,12 +19,14 @@ from sqlalchemy import (
     Select,
     and_,
     case,
+    exists,
     false,
     func,
     or_,
     select,
     union,
 )
+from sqlalchemy.orm import Session
 from sqlmodel import col
 
 from app.models.entry import Entry
@@ -50,7 +52,7 @@ def _owned_journal_ids(user_id: uuid.UUID) -> Select:
     return select(col(Journal.id)).where(col(Journal.user_id) == user_id).correlate(None)
 
 
-# Every builder here is uncorrelated (correlate(None)): they are placed
+# These builders are uncorrelated (correlate(None)): they are placed
 # inside statements that already select Journal, Entry or Moment, and must
 # not silently bind to the outer row.
 
@@ -95,6 +97,36 @@ def moments_visible_to(
     )
 
 
+def only_sees_own_moments(session: Session, user_id: uuid.UUID) -> bool:
+    """Whether nobody else's moments can be visible to this user: they are not
+    a member of anyone's journal, and nobody ever joined one of theirs. Any
+    membership row counts, whatever its status, because entries stay behind
+    when a member leaves and after a transfer. Erring towards False is safe."""
+    others = select(col(JournalMembership.id)).where(
+        or_(
+            and_(
+                col(JournalMembership.user_id) == user_id,
+                col(JournalMembership.status) == MembershipStatus.ACTIVE.value,
+            ),
+            col(JournalMembership.journal_id).in_(_owned_journal_ids(user_id)),
+        )
+    )
+    return session.execute(others.limit(1)).first() is None
+
+
+def moments_visible_to_fast(
+    session: Session, user_id: uuid.UUID, *, journal_ids: Select | None = None
+) -> ColumnElement[bool]:
+    """moments_visible_to for lists ordered or limited by date. The plain rule
+    can't use the (user_id, date) indexes, so it reads every moment on the
+    server. When only the user's own moments can match, saying so brings the
+    index back; the rule itself still applies."""
+    rule = moments_visible_to(user_id, journal_ids=journal_ids)
+    if only_sees_own_moments(session, user_id):
+        return and_(col(Moment.user_id) == user_id, rule)
+    return rule
+
+
 def visible_moment_ids(user_id: uuid.UUID) -> Select:
     """IDs of moments the user can see, for statements without the join."""
     return (
@@ -107,7 +139,19 @@ def visible_moment_ids(user_id: uuid.UUID) -> Select:
 
 def media_visible_to(user_id: uuid.UUID) -> ColumnElement[bool]:
     """For a statement that selects MomentMedia."""
-    return col(MomentMedia.moment_id).in_(visible_moment_ids(user_id))
+    return _media_moment_matches(moments_visible_to(user_id))
+
+
+def _media_moment_matches(rule: ColumnElement[bool]) -> ColumnElement[bool]:
+    """Check only the media row's own moment. ``IN (every visible moment)``
+    gives the same answer, but reads every moment on the server for each
+    signed photo request."""
+    return exists(
+        select(col(Moment.id))
+        .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+        .where(col(Moment.id) == col(MomentMedia.moment_id), rule)
+        .correlate(MomentMedia)
+    )
 
 
 # Authorship. Personal views (drafts, memories, the media library) and
@@ -139,7 +183,7 @@ def authored_moment_ids(user_id: uuid.UUID) -> Select:
 def media_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
     """For a statement that selects MomentMedia: media on the user's own
     visible moments."""
-    return col(MomentMedia.moment_id).in_(authored_moment_ids(user_id))
+    return _media_moment_matches(moments_authored_by(user_id))
 
 
 def moment_record_owned_by(user_id: uuid.UUID) -> ColumnElement[bool]:

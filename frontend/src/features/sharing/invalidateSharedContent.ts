@@ -8,7 +8,8 @@ import { queryKeys } from "../../api/query/keys";
  * change, an ownership transfer and stopping sharing (sharing plan §5.11).
  *
  * The moments prefix covers the timeline, search, favourites and the map;
- * calendars, media, single moments and entries have their own prefixes.
+ * calendars, media, single moments, entries and tag previews have their own
+ * prefixes.
  */
 export function invalidateSharedContent(qc: QueryClient, journalId?: string) {
   const keys: ReadonlyArray<readonly unknown[]> = [
@@ -20,6 +21,7 @@ export function invalidateSharedContent(qc: QueryClient, journalId?: string) {
     ["moment"],
     ["entry"],
     queryKeys.drafts,
+    queryKeys.tags,
     queryKeys.insights,
     journalId ? queryKeys.journalSharing(journalId) : ["journal-sharing"],
   ];

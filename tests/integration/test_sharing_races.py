@@ -105,3 +105,20 @@ def test_transfer_accept_racing_with_leave_and_remove(api_client, other):
         assert roles == {"walt": "owner", "olive": "co_owner"}
     else:
         assert roles["olive"] == "owner" and roles["walt"] is None
+
+
+@pytest.mark.parametrize("answer", ["accept", "decline"])
+@pytest.mark.parametrize("attempt", range(3))
+def test_answering_racing_with_deleting_the_journal(api_client, answer, attempt):
+    olive, walt = make_api_user(api_client), make_api_user(api_client)
+    journal_id = _journal(api_client, olive)
+    api_client.invite(olive.access_token, journal_id, walt.user_id, expected=(201,))
+    membership_id = api_client.list_invitations(walt.access_token, expected=(200,)).json()[0]["membership_id"]
+
+    answered, deleted = _race(
+        lambda: _client().answer_invitation(walt.access_token, membership_id, answer).status_code,
+        lambda: _client().request("DELETE", f"/journals/{journal_id}", token=olive.access_token).status_code,
+    )
+    assert deleted in (200, 204)
+    assert answered in (200, 204, 404)
+    assert api_client.list_invitations(walt.access_token, expected=(200,)).json() == []

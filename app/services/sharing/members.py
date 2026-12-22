@@ -642,15 +642,26 @@ class MembershipService:
             raise NotVisible("Invitation not found", "invitation_not_found")
         return membership
 
-    def accept_invitation(self, membership_id: uuid.UUID) -> uuid.UUID:
-        """Join the journal. Accepting twice is fine. Returns the journal ID."""
-        journal_id = self._my_invitation(membership_id).journal_id
+    def _locked_invitation(
+        self, journal_id: uuid.UUID, membership_id: uuid.UUID
+    ) -> JournalMembership:
+        """Lock the journal and read the invitation again. It is gone if the
+        journal was deleted while waiting."""
         lock_journal(self.session, journal_id)
         membership = self.session.execute(
             select(JournalMembership)
             .where(col(JournalMembership.id) == membership_id)
             .execution_options(populate_existing=True)
-        ).scalar_one()
+        ).scalar_one_or_none()
+        if membership is None:
+            self.session.rollback()
+            raise NotVisible("Invitation not found", "invitation_not_found")
+        return membership
+
+    def accept_invitation(self, membership_id: uuid.UUID) -> uuid.UUID:
+        """Join the journal. Accepting twice is fine. Returns the journal ID."""
+        journal_id = self._my_invitation(membership_id).journal_id
+        membership = self._locked_invitation(journal_id, membership_id)
         if membership.status == MembershipStatus.ACTIVE.value:
             self.session.rollback()
             return journal_id
@@ -671,12 +682,7 @@ class MembershipService:
 
     def decline_invitation(self, membership_id: uuid.UUID) -> None:
         journal_id = self._my_invitation(membership_id).journal_id
-        lock_journal(self.session, journal_id)
-        membership = self.session.execute(
-            select(JournalMembership)
-            .where(col(JournalMembership.id) == membership_id)
-            .execution_options(populate_existing=True)
-        ).scalar_one()
+        membership = self._locked_invitation(journal_id, membership_id)
         if membership.status == MembershipStatus.DECLINED.value:
             self.session.rollback()
             return

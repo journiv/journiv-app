@@ -34,6 +34,7 @@ from app.schemas.journal import JournalUpdate
 from app.services.entry_service import EntryService
 from app.services.export_service import ExportService
 from app.services.journal_service import JournalService
+from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.services.media_service import MediaService
 from app.services.moment_lookup import (
     MomentNotFoundError,
@@ -516,6 +517,27 @@ def test_export_marks_other_authors_and_drops_their_people(world):
     assert authors["walt published"] == "Walt"
     assert authors["olive published"] is None
     assert "walt draft" not in authors
+
+
+def test_a_sync_run_leaves_out_a_journal_you_were_removed_from(world):
+    """The target still names the journal; the run skips it and says so."""
+    s, u = world.session, world.u
+
+    def titles():
+        builder = MarkdownVaultBuilder(
+            ExportService(s), u.walt, export_type=ExportType.JOURNAL,
+            journal_ids=[str(world.family), str(world.walts_own)],
+        )
+        builder.skip_unavailable_journals = True
+        rows = s.execute(builder._scoped_moment_query()).all()
+        return {title for _, _, _, title in rows}, builder.skipped_journal_ids
+
+    assert titles() == ({"walt published", "walt draft", "walt private"}, [])
+    row = s.exec(select(JournalMembership).where(JournalMembership.user_id == u.walt)).one()
+    row.status = "removed"
+    s.add(row)
+    s.commit()
+    assert titles() == ({"walt private"}, [world.family])
 
 
 # --- account deletion -------------------------------------------------------------

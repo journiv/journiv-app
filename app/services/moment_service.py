@@ -18,7 +18,7 @@ from app.core.access import (
     entries_authored_by,
     moment_record_owned_by,
     moments_authored_by,
-    moments_visible_to,
+    moments_visible_to_fast,
     timeline_journal_ids,
 )
 from app.core.db_utils import normalize_uuid_list
@@ -713,12 +713,10 @@ class MomentService:
 
         return moment
 
-    @staticmethod
-    def _visibility(user_id: uuid.UUID, journal_id: Optional[uuid.UUID]) -> Any:
+    def _visibility(self, user_id: uuid.UUID, journal_id: Optional[uuid.UUID]) -> Any:
         """For timeline and calendar statements that join Entry once."""
-        if journal_id:
-            return moments_visible_to(user_id)
-        return moments_visible_to(user_id, journal_ids=timeline_journal_ids(user_id))
+        journal_ids = None if journal_id else timeline_journal_ids(user_id)
+        return moments_visible_to_fast(self.session, user_id, journal_ids=journal_ids)
 
     def _apply_journal_join(
         self, statement: Any, journal_id: Optional[uuid.UUID]
