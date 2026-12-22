@@ -8404,12 +8404,12 @@ msgid "Writers and co-owners can edit the text of entries other people wrote. On
 msgstr "Writers and co-owners can edit the text of entries other people wrote. Only the author can add or remove photos and other media. When it is off, people edit only their own entries."
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries and edits their own. Reads everyone else’s."
-msgstr "Writes entries and edits their own. Reads everyone else’s."
+msgid "Writes entries and edits their own. Deletes anyone’s, and invites and removes people."
+msgstr "Writes entries and edits their own. Deletes anyone’s, and invites and removes people."
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries, edits and deletes anyone’s, and invites and removes people."
-msgstr "Writes entries, edits and deletes anyone’s, and invites and removes people."
+msgid "Writes entries and edits their own. Reads everyone else’s."
+msgstr "Writes entries and edits their own. Reads everyone else’s."
 
 #: src/features/insights/OverviewTab.tsx
 msgid "Writing frequency"

@@ -8404,12 +8404,12 @@ msgid "Writers and co-owners can edit the text of entries other people wrote. On
 msgstr "Schreibende und Mitinhaber:innen können den Text von Einträgen anderer bearbeiten. Fotos und andere Medien kann nur die Person hinzufügen oder entfernen, die den Eintrag geschrieben hat. Ist es aus, bearbeitet jede Person nur ihre eigenen Einträge."
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries and edits their own. Reads everyone else’s."
-msgstr "Schreibt Einträge und bearbeitet die eigenen. Liest die aller anderen."
+msgid "Writes entries and edits their own. Deletes anyone’s, and invites and removes people."
+msgstr "Schreibt Einträge und bearbeitet die eigenen. Löscht die aller anderen und lädt Personen ein oder entfernt sie."
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries, edits and deletes anyone’s, and invites and removes people."
-msgstr "Schreibt Einträge, bearbeitet und löscht die aller anderen und lädt Personen ein oder entfernt sie."
+msgid "Writes entries and edits their own. Reads everyone else’s."
+msgstr "Schreibt Einträge und bearbeitet die eigenen. Liest die aller anderen."
 
 #: src/features/insights/OverviewTab.tsx
 msgid "Writing frequency"

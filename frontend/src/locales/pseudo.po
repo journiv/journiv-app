@@ -8404,11 +8404,11 @@ msgid "Writers and co-owners can edit the text of entries other people wrote. On
 msgstr ""
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries and edits their own. Reads everyone else’s."
+msgid "Writes entries and edits their own. Deletes anyone’s, and invites and removes people."
 msgstr ""
 
 #: src/features/sharing/roleCopy.ts
-msgid "Writes entries, edits and deletes anyone’s, and invites and removes people."
+msgid "Writes entries and edits their own. Reads everyone else’s."
 msgstr ""
 
 #: src/features/insights/OverviewTab.tsx
