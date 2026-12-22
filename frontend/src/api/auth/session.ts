@@ -23,9 +23,10 @@ type SessionListener = (accessToken: string | null) => void;
 
 const HINT_KEY = "journiv.session-hint.v1";
 const TOMBSTONE_KEY = "journiv.logout-pending.v1";
-/** Changes on every sign-in and sign-out, in any tab, but not when a refresh is
- *  rejected. Lets beginReplacement() tell the two apart. */
-const REVISION_KEY = "journiv.session-revision.v1";
+/** The account that last signed in, in any tab, or "" after a sign-out. A
+ *  rejected refresh leaves it alone, so beginReplacement() can tell the two
+ *  apart. */
+const LAST_ACCOUNT_KEY = "journiv.last-account.v1";
 /** Superseded by the in-memory token + HttpOnly cookie model; dropped on
  *  first load so a tab left open from before this change can't keep a
  *  stale refresh token sitting in sessionStorage. */
@@ -103,24 +104,23 @@ function clearTombstone() {
   }
 }
 
-let localRevision = 0;
+/** Without storage, only this tab's own sign-ins and sign-outs are seen. */
+let localLastAccount: string | undefined;
 
-function readRevision(): string {
-  let shared: string | null = null;
+function readLastAccount(): string | undefined {
   try {
-    shared = localStorage.getItem(REVISION_KEY);
+    return localStorage.getItem(LAST_ACCOUNT_KEY) ?? localLastAccount;
   } catch {
-    // Without storage only this tab's own changes are seen.
+    return localLastAccount;
   }
-  return `${localRevision}:${shared}`;
 }
 
-function advanceRevision() {
-  localRevision += 1;
+function writeLastAccount(userId: string) {
+  localLastAccount = userId;
   try {
-    localStorage.setItem(REVISION_KEY, `${Date.now()}-${Math.random()}`);
+    localStorage.setItem(LAST_ACCOUNT_KEY, userId);
   } catch {
-    // Best-effort, see readRevision().
+    // Best-effort, see localLastAccount.
   }
 }
 
@@ -240,7 +240,7 @@ function adopt({
   adoptedUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
   clearTombstone();
-  advanceRevision();
+  writeLastAccount(userId);
   offlineCacheSubscribe?.(userId);
   notify();
 }
@@ -257,14 +257,14 @@ function adopt({
  * revoked the old cookie, and the new session replaces it.
  */
 function beginReplacement() {
-  const revision = readRevision();
-  const startedBy = adoptedUserId ?? readHint()?.userId;
+  const startedBy = adoptedUserId ?? readHint()?.userId ?? readLastAccount();
   return (next: { accessToken: string; userId: string }): boolean => {
-    const signedIn = readHint()?.userId;
-    const stillSignedIn = signedIn
-      ? signedIn === next.userId
-      : readRevision() === revision;
-    if (stillSignedIn && (!startedBy || startedBy === next.userId)) {
+    // Unknown for a session restored from before this was recorded
+    const lastAccount = readLastAccount() ?? next.userId;
+    if (
+      lastAccount === next.userId &&
+      (startedBy ?? next.userId) === next.userId
+    ) {
       adopt(next);
       return true;
     }
@@ -290,6 +290,7 @@ export function resetSessionForTests() {
   sessionGeneration += 1;
   accessToken = null;
   adoptedUserId = undefined;
+  localLastAccount = undefined;
   refreshInFlight = undefined;
   offlineCachePurge = undefined;
   offlineCacheSubscribe = undefined;
@@ -333,7 +334,7 @@ export const sessionStore = {
 export async function signOut(): Promise<void> {
   const token = accessToken;
   writeTombstone();
-  advanceRevision();
+  writeLastAccount("");
   clear();
   try {
     const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {

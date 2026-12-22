@@ -430,16 +430,34 @@ class MomentService:
             return existing, True
 
     def _redo_entry_side_effects(self, moment: Moment) -> None:
-        """Update counts and streak for a replayed Moment. Safe to repeat."""
-        from app.services.entry_service import EntryService
+        """Update counts and streak for a replayed Moment. Safe to repeat.
 
+        Rebuilds the streak from the entries that exist now, instead of adding
+        this Moment's day: its entry may be deleted while this runs. Failures
+        are logged, as after a normal create, because the Moment is saved.
+        """
+        from app.services.analytics_service import AnalyticsService
+        from app.services.journal_service import JournalService
+
+        user_id = moment.user_id
         entry = self.session.exec(
             select(Entry).where(Entry.moment_id == moment.id)
         ).first()
-        if entry is not None and not entry.is_draft:
-            EntryService(self.session)._run_entry_side_effects(
-                entry, moment.user_id, skip_moment_sync=True
+        if entry is None or entry.is_draft:
+            return
+        journal_id = entry.journal_id
+        try:
+            JournalService(self.session).recalculate_journal_entry_count(
+                journal_id, user_id
             )
+        except Exception as exc:
+            self.session.rollback()
+            log_error(exc)
+        try:
+            AnalyticsService(self.session).recalculate_writing_streak_stats(user_id)
+        except Exception as exc:
+            self.session.rollback()
+            log_error(exc)
 
     def create_moment(
         self,

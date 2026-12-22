@@ -6,14 +6,14 @@ JOURNIV_TEST_POSTGRES_URL points at an empty database you can write to.
 
 import os
 import threading
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func
+from sqlalchemy import event, func, text
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.core.config import settings
@@ -153,6 +153,52 @@ def test_a_retry_restores_counts_the_first_request_missed(
         assert retry.headers["idempotent-replayed"] == "true"
         assert stats() == (1, (1, 1))
 
+    # Rebuilt from the entries, not adjusted from what is stored
+    with Session(engine) as session:
+        streak = session.exec(
+            select(WritingStreak).where(WritingStreak.user_id == user_id)
+        ).one()
+        streak.current_streak = streak.longest_streak = 5
+        session.commit()
+    _post(client, token, journal_id, key)
+    assert stats() == (1, (1, 1))
+
+
+def test_a_replay_succeeds_when_the_recount_fails(client, engine, monkeypatch):
+    """The Moment is saved, so a retry must not report a failure."""
+    user_id, journal_id, token = _user(engine, "failing@example.com")
+    key = str(uuid.uuid4())
+    first = _post(client, token, journal_id, key)
+
+    def fail(self, *_):
+        self.session.execute(text("SELECT * FROM no_such_table"))
+
+    monkeypatch.setattr(JournalService, "recalculate_journal_entry_count", fail)
+    retry = _post(client, token, journal_id, key)
+
+    assert retry.status_code == 200, retry.text
+    assert retry.json()["id"] == first.json()["id"]
+
+
+def test_a_recount_rolls_back_when_the_lock_fails(client, engine):
+    """Or the caller, which only logs the error, is left with a dead session."""
+    user_id, journal_id, _ = _user(engine, "lock@example.com")
+
+    def fail(_conn, _cursor, statement, *_):
+        if statement.startswith("UPDATE journal"):
+            raise OperationalError(statement, {}, Exception("lock timeout"))
+
+    with Session(engine) as session:
+        event.listen(engine, "before_cursor_execute", fail)
+        try:
+            with pytest.raises(OperationalError):
+                JournalService(session).recalculate_journal_entry_count(
+                    journal_id, user_id
+                )
+        finally:
+            event.remove(engine, "before_cursor_execute", fail)
+        assert not session.in_transaction()
+
 
 def test_a_recount_waits_for_a_concurrent_one(client, engine):
     """Counting before the lock would store a count without the new entry."""
@@ -162,6 +208,12 @@ def test_a_recount_waits_for_a_concurrent_one(client, engine):
         # As after an interrupted create, which is when a replay repairs it
         session.get(Journal, journal_id).entry_count = 0
         session.commit()
+
+    reached = threading.Event()
+
+    def on_update(_conn, _cursor, statement, *_):
+        if statement.startswith("UPDATE journal"):
+            reached.set()
 
     def recount():
         with Session(engine) as session:
@@ -188,11 +240,16 @@ def test_a_recount_waits_for_a_concurrent_one(client, engine):
             )
         )
         other.flush()
-        waiting = pool.submit(recount)
-        time.sleep(1)
-        assert not waiting.done()
-        other.commit()
-        waiting.result(timeout=20)
+        # Commit once the recount writes to the journal. Without the lock that
+        # is after it counted, so its count is already out of date.
+        event.listen(engine, "before_cursor_execute", on_update)
+        try:
+            waiting = pool.submit(recount)
+            assert reached.wait(timeout=20)
+            other.commit()
+            waiting.result(timeout=20)
+        finally:
+            event.remove(engine, "before_cursor_execute", on_update)
 
     with Session(engine) as session:
         assert session.get(Journal, journal_id).entry_count == 2

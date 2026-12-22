@@ -318,11 +318,39 @@ describe("sessionStore", () => {
     const replace = sessionStore.beginReplacement();
     // What the other tab's signOut() leaves in the shared storage.
     localStorage.removeItem("journiv.session-hint.v1");
-    localStorage.setItem("journiv.session-revision.v1", "other-tab");
+    localStorage.setItem("journiv.last-account.v1", "");
     await attemptRefresh();
 
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
     expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("beginReplacement() adopts after another tab's same-user sign-in and a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // The other tab signed out, then in again as the same user.
+    localStorage.setItem("journiv.last-account.v1", "");
+    localStorage.setItem("journiv.last-account.v1", "user-1");
+    await attemptRefresh();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() works for a session restored from before accounts were recorded", () => {
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const hint = localStorage.getItem("journiv.session-hint.v1") ?? "";
+    resetSessionForTests();
+    localStorage.clear();
+    localStorage.setItem("journiv.session-hint.v1", hint);
+
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
   });
 
   it("beginReplacement() never adopts another account's session", () => {
@@ -345,7 +373,7 @@ describe("sessionStore", () => {
     sessionStore.adopt({ accessToken: "old", userId: "user-1" });
     const replace = sessionStore.beginReplacement();
     localStorage.removeItem("journiv.session-hint.v1");
-    localStorage.setItem("journiv.session-revision.v1", "other-tab");
+    localStorage.setItem("journiv.last-account.v1", "");
 
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
     expect(sessionStore.getAccessToken()).toBe("old");

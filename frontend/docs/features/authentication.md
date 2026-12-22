@@ -55,7 +55,7 @@ only if the same user is still signed in. If the user signed out or switched
 accounts meanwhile, in any tab, the late cookie is deleted through the
 tombstone flow below instead. A refresh rejected meanwhile does not count as a
 sign-out, because the change itself revoked the old cookie: only a sign-in or
-sign-out changes `journiv.session-revision.v1`. `/auth/refresh` never sets the cookie, so a slow
+sign-out changes `journiv.last-account.v1`. `/auth/refresh` never sets the cookie, so a slow
 refresh cannot overwrite a newer one.
 
 **Credentialed API origins must be safe.** The shipped topology is same-origin:
