@@ -209,7 +209,7 @@ function ActivityListItem({
             {
               kind: "command",
               id: "move-up",
-              label: "Move up",
+              label: t`Move up`,
               icon: ArrowUp,
               disabled: !canReorder || reordering || index === 0,
               onSelect: () => onMove(-1),
@@ -217,7 +217,7 @@ function ActivityListItem({
             {
               kind: "command",
               id: "move-down",
-              label: "Move down",
+              label: t`Move down`,
               icon: ArrowDown,
               disabled: !canReorder || reordering || index === siblingCount - 1,
               onSelect: () => onMove(1),
@@ -465,7 +465,7 @@ export function ActivitiesPage() {
           )}
           {reorderActivity.isError && (
             <p className="jv-library__alert" role="alert">
-              The activity order could not be saved.
+              <Trans>The activity order could not be saved.</Trans>
             </p>
           )}
           {!loading && !loadError && !activities.length && !groups.length && (

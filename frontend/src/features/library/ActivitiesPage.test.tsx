@@ -329,17 +329,18 @@ describe("Library · Activities", () => {
 
     const readRow = screen.getByText("Reading").closest("li");
     const journalRow = screen.getByText("Journaling").closest("li");
-    expect(readRow).not.toBeNull();
-    expect(journalRow).not.toBeNull();
+    if (!readRow || !journalRow) {
+      throw new Error("Expected ungrouped activity rows");
+    }
     const dataTransfer = {
       effectAllowed: "",
       dropEffect: "",
       setData: vi.fn(),
       getData: vi.fn(() => read.id),
     };
-    fireEvent.dragStart(readRow!, { dataTransfer });
-    fireEvent.dragOver(journalRow!, { dataTransfer });
-    fireEvent.drop(journalRow!, { dataTransfer });
+    fireEvent.dragStart(readRow, { dataTransfer });
+    fireEvent.dragOver(journalRow, { dataTransfer });
+    fireEvent.drop(journalRow, { dataTransfer });
 
     await waitFor(() =>
       expect(api.reorderActivities).toHaveBeenCalledWith({

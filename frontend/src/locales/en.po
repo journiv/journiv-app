@@ -4492,6 +4492,7 @@ msgid "Mountain"
 msgstr "Mountain"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move down"
 msgstr "Move down"
 
@@ -4500,6 +4501,7 @@ msgid "Move it to Deleted/"
 msgstr "Move it to Deleted/"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move up"
 msgstr "Move up"
 
@@ -6635,6 +6637,10 @@ msgstr "The activity could not be saved. Your changes are still here."
 #: src/features/library/ActivitiesPage.tsx
 msgid "The activity is hidden from active lists. Existing moment references remain."
 msgstr "The activity is hidden from active lists. Existing moment references remain."
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity order could not be saved."
+msgstr "The activity order could not be saved."
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "The archive file and this job record are removed. Your journal data is untouched."

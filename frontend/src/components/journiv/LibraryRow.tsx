@@ -62,7 +62,11 @@ export function LibraryRow({
     return (
       <li
         {...listItemProps}
-        className={cx("jv-lib-row jv-lib-row--link", className, listItemProps?.className)}
+        className={cx(
+          "jv-lib-row jv-lib-row--link",
+          className,
+          listItemProps?.className,
+        )}
       >
         {cloneElement(
           rowLink,

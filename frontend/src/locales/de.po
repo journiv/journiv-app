@@ -884,7 +884,7 @@ msgstr "Aktivitätsgruppen"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Activity groups didn't load"
-msgstr ""
+msgstr "Aktivitätsgruppen wurden nicht geladen"
 
 #: src/features/library/ActivitiesPage.tsx
 msgid "Activity name"
@@ -3115,7 +3115,7 @@ msgstr "Gruppenname"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Grouped activities"
-msgstr ""
+msgstr "Gruppierte Aktivitäten"
 
 #: src/features/library/MoodsPage.tsx
 #: src/features/library/PeoplePage.tsx
@@ -3882,7 +3882,7 @@ msgstr "Aktivitäten werden geladen…"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Loading activity groups"
-msgstr ""
+msgstr "Aktivitätsgruppen werden geladen"
 
 #: src/features/shell/Workspace.tsx
 msgid "Loading calendar…"
@@ -4492,6 +4492,7 @@ msgid "Mountain"
 msgstr "Berg"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move down"
 msgstr "Nach unten"
 
@@ -4500,6 +4501,7 @@ msgid "Move it to Deleted/"
 msgstr "Nach Deleted/ verschieben"
 
 #: src/features/journals/JournalRow.tsx
+#: src/features/library/ActivitiesPage.tsx
 msgid "Move up"
 msgstr "Nach oben"
 
@@ -5182,7 +5184,7 @@ msgstr "Andere"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Other activities"
-msgstr ""
+msgstr "Andere Aktivitäten"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Outdent list item"
@@ -6635,6 +6637,10 @@ msgstr "Die Aktivität konnte nicht gespeichert werden. Deine Änderungen sind n
 #: src/features/library/ActivitiesPage.tsx
 msgid "The activity is hidden from active lists. Existing moment references remain."
 msgstr "Die Aktivität wird in aktiven Listen ausgeblendet. Bestehende Verweise in Momenten bleiben erhalten."
+
+#: src/features/library/ActivitiesPage.tsx
+msgid "The activity order could not be saved."
+msgstr "Die Reihenfolge der Aktivitäten konnte nicht gespeichert werden."
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "The archive file and this job record are removed. Your journal data is untouched."
