@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     secret_key_file: Optional[str] = None
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
+    # Refresh-token lifetime for clients that send `X-Journiv-Client: mobile`.
+    # The header is asserted by the client, so admins who want one cap for
+    # every client can set this to the same value as REFRESH_TOKEN_EXPIRE_DAYS.
+    mobile_refresh_token_expire_days: int = Field(default=90, ge=1, le=365)
     algorithm: str = "HS256"
 
     # OIDC Configuration
@@ -959,6 +963,13 @@ class Settings(BaseSettings):
             warnings.append(
                 f"ACCESS_TOKEN_EXPIRE_MINUTES is {self.access_token_expire_minutes}. "
                 "Consider using a shorter expiration time (e.g., 15-30 minutes)."
+            )
+
+        if self.mobile_refresh_token_expire_days > 180:
+            warnings.append(
+                f"MOBILE_REFRESH_TOKEN_EXPIRE_DAYS is {self.mobile_refresh_token_expire_days}. "
+                "A stolen phone stays signed in that long unless you use "
+                "'Sign out all devices'. Consider 90 days or less."
             )
 
         if self.max_file_size_mb > 100:

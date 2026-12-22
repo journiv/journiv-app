@@ -15,6 +15,7 @@ vi.mock("../../../api/client/api", () => ({
     userSettings: vi.fn(),
     instanceConfig: vi.fn(),
     updateMe: vi.fn(),
+    changePassword: vi.fn(),
     deleteMe: vi.fn(),
     journals: vi.fn(),
     moments: vi.fn(),
@@ -63,6 +64,11 @@ beforeEach(() => {
     },
   });
   vi.mocked(api.updateMe).mockResolvedValue(passwordUser);
+  vi.mocked(api.changePassword).mockResolvedValue({
+    access_token: "fresh-access-token",
+    token_type: "bearer",
+    user: { id: passwordUser.id, email: passwordUser.email },
+  });
   vi.mocked(api.deleteMe).mockResolvedValue({
     message: "User account deleted successfully",
   });
@@ -124,7 +130,7 @@ describe("Settings · Security", () => {
 
     expect(await view.findByText("Use at least 8 characters.")).toBeTruthy();
     expect(view.getByText("This doesn’t match the new password.")).toBeTruthy();
-    expect(api.updateMe).not.toHaveBeenCalled();
+    expect(api.changePassword).not.toHaveBeenCalled();
   });
 
   it("changes the password, clears the fields, and confirms", async () => {
@@ -144,10 +150,10 @@ describe("Settings · Security", () => {
     );
 
     await waitFor(() =>
-      expect(api.updateMe).toHaveBeenCalledWith({
-        current_password: "old-pass-1",
-        new_password: "brand-new-2",
-      }),
+      expect(api.changePassword).toHaveBeenCalledWith(
+        "old-pass-1",
+        "brand-new-2",
+      ),
     );
     expect(
       await view.findByText("Your password has been changed."),
@@ -158,7 +164,7 @@ describe("Settings · Security", () => {
   });
 
   it("keeps the fields and reports failure when the change is rejected", async () => {
-    vi.mocked(api.updateMe).mockRejectedValueOnce({
+    vi.mocked(api.changePassword).mockRejectedValueOnce({
       detail: "Current password is incorrect",
     });
     const view = await renderSecurity();

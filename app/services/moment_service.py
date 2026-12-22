@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import String, and_, cast, extract, func, or_
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, delete, select
 
@@ -385,7 +385,86 @@ class MomentService:
 
         return None
 
-    def create_moment(self, user_id: uuid.UUID, moment_data: MomentCreate) -> Moment:
+    def find_by_idempotency_key(
+        self, user_id: uuid.UUID, idempotency_key: str
+    ) -> Optional[Moment]:
+        return self.session.exec(
+            select(Moment).where(
+                Moment.user_id == user_id,
+                Moment.idempotency_key == idempotency_key,
+            )
+        ).first()
+
+    def create_moment_idempotent(
+        self, user_id: uuid.UUID, moment_data: MomentCreate, idempotency_key: str
+    ) -> tuple[Moment, bool]:
+        """Create a Moment once per (user, key). Returns (moment, replayed).
+
+        The key is checked before anything is written, so a retry adds nothing
+        twice (media links, goal logs). It does redo the journal counts and
+        writing streak, which are updated after the commit and so can be
+        missing if the first request was interrupted. Two requests
+        racing with one key both reach the INSERT; the unique index stops the
+        second, whose transaction is rolled back whole, and it returns the
+        first one's Moment. A reused key returns the original Moment even if
+        the payload differs.
+        """
+        existing = self.find_by_idempotency_key(user_id, idempotency_key)
+        if existing is not None:
+            self._redo_entry_side_effects(existing)
+            return existing, True
+        try:
+            return (
+                self.create_moment(
+                    user_id, moment_data, idempotency_key=idempotency_key
+                ),
+                False,
+            )
+        except IntegrityError as exc:
+            existing = self.find_by_idempotency_key(user_id, idempotency_key)
+            if existing is None:
+                log_error(exc)
+                raise
+            log_info(f"Idempotent moment create replayed for user {user_id}")
+            self._redo_entry_side_effects(existing)
+            return existing, True
+
+    def _redo_entry_side_effects(self, moment: Moment) -> None:
+        """Update counts and streak for a replayed Moment. Safe to repeat.
+
+        Rebuilds the streak from the entries that exist now, instead of adding
+        this Moment's day: its entry may be deleted while this runs. Failures
+        are logged, as after a normal create, because the Moment is saved.
+        """
+        from app.services.analytics_service import AnalyticsService
+        from app.services.journal_service import JournalService
+
+        user_id = moment.user_id
+        entry = self.session.exec(
+            select(Entry).where(Entry.moment_id == moment.id)
+        ).first()
+        if entry is None or entry.is_draft:
+            return
+        journal_id = entry.journal_id
+        try:
+            JournalService(self.session).recalculate_journal_entry_count(
+                journal_id, user_id
+            )
+        except Exception as exc:
+            self.session.rollback()
+            log_error(exc)
+        try:
+            AnalyticsService(self.session).recalculate_writing_streak_stats(user_id)
+        except Exception as exc:
+            self.session.rollback()
+            log_error(exc)
+
+    def create_moment(
+        self,
+        user_id: uuid.UUID,
+        moment_data: MomentCreate,
+        idempotency_key: Optional[str] = None,
+    ) -> Moment:
         from app.services.entry_service import EntryService
         from app.services.user_service import UserService
 
@@ -418,6 +497,7 @@ class MomentService:
             weather_json=moment_data.weather_json,
             weather_summary=moment_data.weather_summary,
             is_pinned=moment_data.is_pinned,
+            idempotency_key=idempotency_key,
         )
 
         created_entry: Optional[Entry] = None
@@ -440,6 +520,14 @@ class MomentService:
             self.session.refresh(moment)
             if created_entry:
                 self.session.refresh(created_entry)
+        except IntegrityError as exc:
+            self.session.rollback()
+            # With a key, this is usually a concurrent retry that won the
+            # race: create_moment_idempotent returns its Moment and logs only
+            # if there is none.
+            if idempotency_key is None:
+                log_error(exc)
+            raise
         except SQLAlchemyError as exc:
             self.session.rollback()
             log_error(exc)

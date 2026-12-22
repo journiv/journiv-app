@@ -303,27 +303,38 @@ class JournalService:
 
         from app.models.moment import Moment
 
-        stats = self.session.exec(
-            select(
-                func.count(Entry.id).label("count"),
-                func.sum(Entry.word_count).label("total_words"),
-                func.max(Moment.logged_at_utc).label("last_created")
-            )
-            .join(Moment, Entry.moment_id == Moment.id)
-            .where(
-                Entry.journal_id == journal_id,
-                col(Entry.is_draft).is_(False)
-            )
-        ).first()
-        entry_count = int(stats.count) if stats and stats.count is not None else 0
-        total_words = int(stats.total_words) if stats and stats.total_words is not None else 0
-        last_created = stats.last_created if stats else None
-
-        journal.entry_count = entry_count
-        journal.total_words = total_words
-        journal.last_entry_at = last_created
-        journal.updated_at = utc_now()
         try:
+            # Make concurrent recounts of this journal wait, so an older count can't
+            # overwrite a newer one. Writes the row without changing it, because
+            # SQLite ignores SELECT ... FOR UPDATE.
+            self.session.execute(
+                update(Journal)
+                .where(col(Journal.id) == journal_id)
+                .values(user_id=Journal.user_id)
+                .execution_options(synchronize_session=False)
+            )
+            self.session.refresh(journal)
+
+            stats = self.session.exec(
+                select(
+                    func.count(Entry.id).label("count"),
+                    func.sum(Entry.word_count).label("total_words"),
+                    func.max(Moment.logged_at_utc).label("last_created")
+                )
+                .join(Moment, Entry.moment_id == Moment.id)
+                .where(
+                    Entry.journal_id == journal_id,
+                    col(Entry.is_draft).is_(False)
+                )
+            ).first()
+            entry_count = int(stats.count) if stats and stats.count is not None else 0
+            total_words = int(stats.total_words) if stats and stats.total_words is not None else 0
+            last_created = stats.last_created if stats else None
+
+            journal.entry_count = entry_count
+            journal.total_words = total_words
+            journal.last_entry_at = last_created
+            journal.updated_at = utc_now()
             self.session.add(journal)
             self.session.commit()
             self.session.refresh(journal)

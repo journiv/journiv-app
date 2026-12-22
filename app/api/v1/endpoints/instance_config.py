@@ -1,7 +1,8 @@
 """
 Instance configuration endpoints.
 """
-from typing import Annotated
+from typing import Annotated, Final, Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
@@ -12,6 +13,33 @@ from app.core.plus_capability import get_plus_capability
 from app.schemas.instance import InstanceConfigResponse
 
 router = APIRouter(prefix="/instance", tags=["instance"])
+
+# See InstanceConfigResponse.capabilities. Reserved for later releases:
+# "sharing_v1" (shared journals) and "vault_v1" (vault journals).
+CAPABILITIES: Final[tuple[str, ...]] = (
+    "mobile_auth_v1",  # X-Journiv-Client: mobile, token versions, change-password, revoke-all
+    "mobile_oidc_v1",  # client=mobile + app PKCE on /auth/oidc/login and /exchange
+    "mobile_cors_v1",  # CORS for the app's WebView origins
+    "idempotent_writes_v1",  # Idempotency-Key on POST /moments
+)
+
+
+def _oidc_origin() -> Optional[str]:
+    if not settings.oidc_enabled or not settings.oidc_redirect_uri:
+        return None
+    # A malformed URI must not break this public endpoint.
+    try:
+        parts = urlsplit(settings.oidc_redirect_uri)
+        host = parts.hostname
+        port = f":{parts.port}" if parts.port else ""
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not host:
+        return None
+    # Never echo any user:password@ from the configured URI.
+    if ":" in host:
+        host = f"[{host}]"
+    return f"{parts.scheme}://{host}{port}"
 
 
 @router.get(
@@ -46,4 +74,7 @@ async def get_instance_config(
         plus=get_plus_capability(session),
         map_style_url=settings.map_style_url,
         map_style_url_dark=settings.map_style_url_dark,
+        server_version=settings.app_version,
+        capabilities=list(CAPABILITIES),
+        oidc_origin=_oidc_origin(),
     )

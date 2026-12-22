@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PlusCapability(BaseModel):
@@ -36,3 +36,17 @@ class InstanceConfigResponse(BaseModel):
     # (light, and an optional dark variant). Configurable for self-hosted tiles.
     map_style_url: str
     map_style_url_dark: Optional[str] = None
+    # The server's version (also public on /health), so clients that are
+    # updated separately (the mobile app) can explain a version mismatch.
+    # Optional in the schema because clients must handle servers that
+    # predate it; this server always sends it.
+    server_version: Optional[str] = None
+    # Protocol features this server supports. Clients gate new behaviour on
+    # these strings, never on the version number, and treat a missing list as
+    # empty (an older server). Only ever add strings; a string, once listed,
+    # keeps its meaning.
+    capabilities: List[str] = Field(default_factory=list)
+    # Scheme, host and port of the OIDC redirect URI, when OIDC is enabled.
+    # The mobile app starts OIDC sign-in on this origin so the state cookie
+    # is set on the host that receives the callback.
+    oidc_origin: Optional[str] = None

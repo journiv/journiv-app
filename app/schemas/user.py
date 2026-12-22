@@ -35,6 +35,19 @@ class UserCreate(UserBase):
         return v.strip()
 
 
+def validate_new_password_strength(v: str) -> str:
+    """The rule for a password a user sets for themselves."""
+    if len(v) < 8:
+        raise ValueError('Password must be at least 8 characters long')
+
+    # Check for at least one letter and one number
+    has_letter = any(c.isalpha() for c in v)
+    has_digit = any(c.isdigit() for c in v)
+    if not (has_letter and has_digit):
+        raise ValueError('Password must contain at least one letter and one number')
+    return v
+
+
 class UserUpdate(BaseModel):
     """User update schema."""
     name: Optional[str] = None
@@ -46,15 +59,7 @@ class UserUpdate(BaseModel):
     def validate_new_password(cls, v, values):
         """Validate new password strength and requirements."""
         if v is not None:
-            # Validate password strength
-            if len(v) < 8:
-                raise ValueError('Password must be at least 8 characters long')
-
-            # Check for at least one letter and one number
-            has_letter = any(c.isalpha() for c in v)
-            has_digit = any(c.isdigit() for c in v)
-            if not (has_letter and has_digit):
-                raise ValueError('Password must contain at least one letter and one number')
+            validate_new_password_strength(v)
 
             # Check current_password is also provided
             if values.get('current_password') is None:

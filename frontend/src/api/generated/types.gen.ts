@@ -2347,6 +2347,18 @@ export type InstanceConfigResponse = {
      * Map Style Url Dark
      */
     map_style_url_dark?: string | null;
+    /**
+     * Server Version
+     */
+    server_version?: string | null;
+    /**
+     * Capabilities
+     */
+    capabilities?: Array<string>;
+    /**
+     * Oidc Origin
+     */
+    oidc_origin?: string | null;
 };
 
 /**
@@ -4261,6 +4273,26 @@ export type OidcTicketExchangeRequest = {
      * Ticket
      */
     ticket: string;
+    /**
+     * App Verifier
+     */
+    app_verifier?: string | null;
+};
+
+/**
+ * PasswordChangeRequest
+ *
+ * Change your own password and stay signed in on this device.
+ */
+export type PasswordChangeRequest = {
+    /**
+     * Current Password
+     */
+    current_password: string;
+    /**
+     * New Password
+     */
+    new_password: string;
 };
 
 /**
@@ -6277,7 +6309,7 @@ export type LoginApiV1AuthLoginPostData = {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;
@@ -6350,13 +6382,99 @@ export type RefreshTokenApiV1AuthRefreshPostResponses = {
 
 export type RefreshTokenApiV1AuthRefreshPostResponse = RefreshTokenApiV1AuthRefreshPostResponses[keyof RefreshTokenApiV1AuthRefreshPostResponses];
 
+export type ChangePasswordApiV1AuthChangePasswordPostData = {
+    body: PasswordChangeRequest;
+    headers?: {
+        /**
+         * X-Journiv-Client
+         */
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/change-password';
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostErrors = {
+    /**
+     * Current password is incorrect, or the account uses OIDC
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too many requests
+     */
+    429: unknown;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostError = ChangePasswordApiV1AuthChangePasswordPostErrors[keyof ChangePasswordApiV1AuthChangePasswordPostErrors];
+
+export type ChangePasswordApiV1AuthChangePasswordPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: LoginResponse;
+};
+
+export type ChangePasswordApiV1AuthChangePasswordPostResponse = ChangePasswordApiV1AuthChangePasswordPostResponses[keyof ChangePasswordApiV1AuthChangePasswordPostResponses];
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/revoke-all';
+};
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostError = RevokeAllSessionsApiV1AuthRevokeAllPostErrors[keyof RevokeAllSessionsApiV1AuthRevokeAllPostErrors];
+
+export type RevokeAllSessionsApiV1AuthRevokeAllPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type LoginForAccessTokenApiV1AuthTokenPostData = {
     body: BodyLoginForAccessTokenApiV1AuthTokenPost;
     headers?: {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;
@@ -6417,16 +6535,39 @@ export type LogoutApiV1AuthLogoutPostResponses = {
 export type OidcLoginApiV1AuthOidcLoginGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Client
+         */
+        client?: 'mobile' | null;
+        /**
+         * App Challenge
+         */
+        app_challenge?: string | null;
+        /**
+         * App State
+         */
+        app_state?: string | null;
+    };
     url: '/api/v1/auth/oidc/login';
 };
 
 export type OidcLoginApiV1AuthOidcLoginGetErrors = {
     /**
+     * Invalid mobile sign-in parameters
+     */
+    400: unknown;
+    /**
      * OIDC authentication is not enabled
      */
     404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
+
+export type OidcLoginApiV1AuthOidcLoginGetError = OidcLoginApiV1AuthOidcLoginGetErrors[keyof OidcLoginApiV1AuthOidcLoginGetErrors];
 
 export type OidcCallbackApiV1AuthOidcCallbackGetData = {
     body?: never;
@@ -6437,7 +6578,7 @@ export type OidcCallbackApiV1AuthOidcCallbackGetData = {
 
 export type OidcCallbackApiV1AuthOidcCallbackGetErrors = {
     /**
-     * Invalid or expired state parameter, token exchange failed, invalid ID token, or missing OIDC claims
+     * Invalid or expired state parameter (an HTML page), token exchange failed, invalid ID token, or missing OIDC claims
      */
     400: unknown;
     /**
@@ -6456,7 +6597,7 @@ export type OidcExchangeApiV1AuthOidcExchangePostData = {
         /**
          * X-Journiv-Client
          */
-        'X-Journiv-Client'?: 'legacy' | 'pwa';
+        'X-Journiv-Client'?: 'legacy' | 'pwa' | 'mobile';
     };
     path?: never;
     query?: never;
@@ -6465,9 +6606,13 @@ export type OidcExchangeApiV1AuthOidcExchangePostData = {
 
 export type OidcExchangeApiV1AuthOidcExchangePostErrors = {
     /**
-     * Invalid or expired ticket
+     * Invalid or expired ticket, or a missing or wrong app_verifier
      */
     400: unknown;
+    /**
+     * User account is inactive or no longer exists
+     */
+    401: unknown;
     /**
      * OIDC authentication is not enabled
      */
@@ -7698,6 +7843,14 @@ export type GetMomentsApiV1MomentsGetResponse = GetMomentsApiV1MomentsGetRespons
 
 export type CreateMomentApiV1MomentsPostData = {
     body: MomentCreate;
+    headers?: {
+        /**
+         * Idempotency-Key
+         *
+         * Makes a retried create safe: a repeat with the same key returns the Moment the first request created (200, header Idempotent-Replayed: true) instead of creating another. The key is kept with the Moment: once that Moment is deleted, a repeat creates a new one, so don't retry a create that already succeeded.
+         */
+        'Idempotency-Key'?: string | null;
+    };
     path?: never;
     query?: never;
     url: '/api/v1/moments';

@@ -6,6 +6,7 @@ import {
   cancelExportJobApiV1ExportJobIdCancelPost,
   cancelImportJobApiV1ImportJobIdCancelPost,
   cancelSyncRunApiV1SyncTargetsTargetIdCancelPost,
+  changePasswordApiV1AuthChangePasswordPost,
   connectApiV1IntegrationsConnectPost,
   createActivityApiV1ActivitiesPost,
   createActivityGroupApiV1ActivityGroupsPost,
@@ -258,6 +259,19 @@ export const api = {
    */
   updateMe: (body: UserUpdate) =>
     data(updateCurrentUserApiV1UsersMePut({ ...options(), body })),
+  /**
+   * Changes the signed-in user's password and keeps this browser signed in:
+   * every other refresh token is revoked, and the response carries a new
+   * access token plus a new refresh cookie.
+   */
+  changePassword: (current_password: string, new_password: string) =>
+    data(
+      changePasswordApiV1AuthChangePasswordPost({
+        ...options(),
+        body: { current_password, new_password },
+        headers: pwaAuthHeaders,
+      }),
+    ),
   /** Preferences (timezone, theme, …) — separate table from the user row. */
   userSettings: () =>
     data(getCurrentUserSettingsApiV1UsersMeSettingsGet(options())),

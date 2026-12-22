@@ -152,11 +152,13 @@ except ImportError:
 # CORS
 cors_enabled = bool(settings.enable_cors)
 cors_origins = settings.cors_origins or []
+# The mobile app's origins always get their own credential-free policy; they
+# never join CORS_ORIGINS or the trusted hosts below.
+add_cors_middleware(app, cors_origins if cors_enabled else None)
 if cors_enabled:
-    add_cors_middleware(app, cors_origins)
     log_info(f"CORS enabled for origins: {cors_origins}")
 else:
-    log_info("CORS disabled (same-origin SPA mode)")
+    log_info("CORS disabled (same-origin SPA mode); mobile app origins allowed")
 
 # Best-effort domain fallback
 if not settings.domain_name:
@@ -250,7 +252,10 @@ app.add_middleware(cast(Any, CSPMiddlewareClass))
 app.add_middleware(
     cast(Any, SessionMiddleware),
     secret_key=settings.secret_key,
-    https_only=(settings.environment == "production"),
+    # Follows the public scheme, like the refresh cookie: a server an admin
+    # runs on plain HTTP (DOMAIN_SCHEME=http, OIDC_ALLOW_INSECURE_PROD=true)
+    # would otherwise lose Authlib's state cookie and fail every OIDC login.
+    https_only=(settings.domain_scheme == "https"),
     same_site="lax",  # required for OIDC redirects to keep cookies alive
 )
 

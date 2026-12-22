@@ -23,6 +23,10 @@ type SessionListener = (accessToken: string | null) => void;
 
 const HINT_KEY = "journiv.session-hint.v1";
 const TOMBSTONE_KEY = "journiv.logout-pending.v1";
+/** The account that last signed in, in any tab, or "" after a sign-out. A
+ *  rejected refresh leaves it alone, so beginReplacement() can tell the two
+ *  apart. */
+const LAST_ACCOUNT_KEY = "journiv.last-account.v1";
 /** Superseded by the in-memory token + HttpOnly cookie model; dropped on
  *  first load so a tab left open from before this change can't keep a
  *  stale refresh token sitting in sessionStorage. */
@@ -97,6 +101,29 @@ function clearTombstone() {
     localStorage.removeItem(TOMBSTONE_KEY);
   } catch {
     // Best-effort.
+  }
+}
+
+/** Without storage, only this tab's own sign-ins and sign-outs are seen. */
+let localLastAccount: string | undefined;
+
+function readLastAccount(): string | undefined {
+  try {
+    return localStorage.getItem(LAST_ACCOUNT_KEY) ?? localLastAccount;
+  } catch {
+    return localLastAccount;
+  }
+}
+
+function writeLastAccount(userId: string) {
+  localLastAccount = userId;
+  try {
+    // Removed first: if storage is full, the write fails but would keep the
+    // old value, such as an earlier sign-out.
+    localStorage.removeItem(LAST_ACCOUNT_KEY);
+    localStorage.setItem(LAST_ACCOUNT_KEY, userId);
+  } catch {
+    // Best-effort, see localLastAccount.
   }
 }
 
@@ -216,8 +243,38 @@ function adopt({
   adoptedUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
   clearTombstone();
+  writeLastAccount(userId);
   offlineCacheSubscribe?.(userId);
   notify();
+}
+
+/**
+ * For a request that returns a new session for the signed-in user (a password
+ * change). Call it before sending; pass the response to the returned function.
+ * If the user signed out or another account signed in meanwhile, in this tab
+ * or another, the new session is not adopted. The browser has already stored
+ * its refresh cookie by then, so that is deleted too: the next launch must
+ * never restore an account that is no longer signed in.
+ *
+ * A refresh rejected meanwhile is not a sign-out: the password change itself
+ * revoked the old cookie, and the new session replaces it.
+ */
+function beginReplacement() {
+  const startedBy = adoptedUserId ?? readHint()?.userId ?? readLastAccount();
+  return (next: { accessToken: string; userId: string }): boolean => {
+    // Unknown for a session restored from before this was recorded
+    const lastAccount = readLastAccount() ?? next.userId;
+    if (
+      lastAccount === next.userId &&
+      (startedBy ?? next.userId) === next.userId
+    ) {
+      adopt(next);
+      return true;
+    }
+    writeTombstone();
+    retryPendingLogout();
+    return false;
+  };
 }
 
 function clear() {
@@ -236,6 +293,7 @@ export function resetSessionForTests() {
   sessionGeneration += 1;
   accessToken = null;
   adoptedUserId = undefined;
+  localLastAccount = undefined;
   refreshInFlight = undefined;
   offlineCachePurge = undefined;
   offlineCacheSubscribe = undefined;
@@ -259,6 +317,7 @@ export const sessionStore = {
   getAccessToken: (): string | null => accessToken,
   readHint,
   adopt,
+  beginReplacement,
   restore,
   clear,
   subscribe: (listener: SessionListener) => {
@@ -278,6 +337,7 @@ export const sessionStore = {
 export async function signOut(): Promise<void> {
   const token = accessToken;
   writeTombstone();
+  writeLastAccount("");
   clear();
   try {
     const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
