@@ -293,7 +293,6 @@ describe("sessionStore", () => {
 
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
     expect(sessionStore.getAccessToken()).toBe("new");
-    expect(localStorage.getItem("journiv.session-expired.v1")).toBeNull();
   });
 
   it("beginReplacement() respects a sign-out that follows a rejected refresh", async () => {
@@ -310,6 +309,34 @@ describe("sessionStore", () => {
     expect(sessionStore.getAccessToken()).toBeNull();
   });
 
+  it("beginReplacement() respects another tab's sign-out before a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // What the other tab's signOut() leaves in the shared storage.
+    localStorage.removeItem("journiv.session-hint.v1");
+    localStorage.setItem("journiv.session-revision.v1", "other-tab");
+    await attemptRefresh();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("beginReplacement() never adopts another account's session", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "ok" })),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "b", userId: "user-b" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBe("a");
+  });
+
   it("beginReplacement() notices a sign-out in another tab", () => {
     vi.stubGlobal(
       "fetch",
@@ -318,6 +345,7 @@ describe("sessionStore", () => {
     sessionStore.adopt({ accessToken: "old", userId: "user-1" });
     const replace = sessionStore.beginReplacement();
     localStorage.removeItem("journiv.session-hint.v1");
+    localStorage.setItem("journiv.session-revision.v1", "other-tab");
 
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
     expect(sessionStore.getAccessToken()).toBe("old");

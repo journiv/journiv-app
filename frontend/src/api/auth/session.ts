@@ -23,9 +23,9 @@ type SessionListener = (accessToken: string | null) => void;
 
 const HINT_KEY = "journiv.session-hint.v1";
 const TOMBSTONE_KEY = "journiv.logout-pending.v1";
-/** The user whose refresh token the server last rejected, until the next
- *  sign-in or sign-out. Lets beginReplacement() tell the two apart. */
-const EXPIRED_KEY = "journiv.session-expired.v1";
+/** Changes on every sign-in and sign-out, in any tab, but not when a refresh is
+ *  rejected. Lets beginReplacement() tell the two apart. */
+const REVISION_KEY = "journiv.session-revision.v1";
 /** Superseded by the in-memory token + HttpOnly cookie model; dropped on
  *  first load so a tab left open from before this change can't keep a
  *  stale refresh token sitting in sessionStorage. */
@@ -103,28 +103,24 @@ function clearTombstone() {
   }
 }
 
-function readExpired(): string | null {
+let localRevision = 0;
+
+function readRevision(): string {
+  let shared: string | null = null;
   try {
-    return localStorage.getItem(EXPIRED_KEY);
+    shared = localStorage.getItem(REVISION_KEY);
   } catch {
-    return null;
+    // Without storage only this tab's own changes are seen.
   }
+  return `${localRevision}:${shared}`;
 }
 
-function writeExpired(userId: string | undefined) {
-  if (!userId) return;
+function advanceRevision() {
+  localRevision += 1;
   try {
-    localStorage.setItem(EXPIRED_KEY, userId);
+    localStorage.setItem(REVISION_KEY, `${Date.now()}-${Math.random()}`);
   } catch {
-    // Best-effort: a password change in flight then asks for a new sign-in.
-  }
-}
-
-function clearExpired() {
-  try {
-    localStorage.removeItem(EXPIRED_KEY);
-  } catch {
-    // Best-effort.
+    // Best-effort, see readRevision().
   }
 }
 
@@ -199,7 +195,6 @@ async function performRefresh(): Promise<RestoreResult> {
 
   if (superseded()) return "superseded";
   if (response.status === 401 || response.status === 403) {
-    writeExpired(adoptedUserId ?? readHint()?.userId);
     clear();
     return "unauthenticated";
   }
@@ -245,7 +240,7 @@ function adopt({
   adoptedUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
   clearTombstone();
-  clearExpired();
+  advanceRevision();
   offlineCacheSubscribe?.(userId);
   notify();
 }
@@ -262,16 +257,14 @@ function adopt({
  * revoked the old cookie, and the new session replaces it.
  */
 function beginReplacement() {
-  const generation = sessionGeneration;
-  const hintUserId = readHint()?.userId;
+  const revision = readRevision();
+  const startedBy = adoptedUserId ?? readHint()?.userId;
   return (next: { accessToken: string; userId: string }): boolean => {
-    const sameSession =
-      generation === sessionGeneration ||
-      (accessToken !== null && adoptedUserId === next.userId);
-    const currentUserId = readHint()?.userId;
-    const onlyExpired =
-      currentUserId === undefined && readExpired() === next.userId;
-    if (onlyExpired || (sameSession && currentUserId === hintUserId)) {
+    const signedIn = readHint()?.userId;
+    const stillSignedIn = signedIn
+      ? signedIn === next.userId
+      : readRevision() === revision;
+    if (stillSignedIn && (!startedBy || startedBy === next.userId)) {
       adopt(next);
       return true;
     }
@@ -340,7 +333,7 @@ export const sessionStore = {
 export async function signOut(): Promise<void> {
   const token = accessToken;
   writeTombstone();
-  clearExpired();
+  advanceRevision();
   clear();
   try {
     const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {

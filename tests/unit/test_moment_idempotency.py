@@ -6,8 +6,10 @@ JOURNIV_TEST_POSTGRES_URL points at an empty database you can write to.
 
 import os
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,6 +26,7 @@ from app.models.journal import Journal
 from app.models.moment import Moment
 from app.models.user import User
 from app.services.entry_service import EntryService
+from app.services.journal_service import JournalService
 
 POSTGRES_URL = os.getenv("JOURNIV_TEST_POSTGRES_URL")
 
@@ -149,6 +152,50 @@ def test_a_retry_restores_counts_the_first_request_missed(
         retry = _post(client, token, journal_id, key)
         assert retry.headers["idempotent-replayed"] == "true"
         assert stats() == (1, (1, 1))
+
+
+def test_a_recount_waits_for_a_concurrent_one(client, engine):
+    """Counting before the lock would store a count without the new entry."""
+    user_id, journal_id, token = _user(engine, "recount@example.com")
+    assert _post(client, token, journal_id, None).status_code == 200
+    with Session(engine) as session:
+        # As after an interrupted create, which is when a replay repairs it
+        session.get(Journal, journal_id).entry_count = 0
+        session.commit()
+
+    def recount():
+        with Session(engine) as session:
+            JournalService(session).recalculate_journal_entry_count(journal_id, user_id)
+
+    with Session(engine) as other, ThreadPoolExecutor(1) as pool:
+        journal = other.get(Journal, journal_id)
+        journal.entry_count = 2
+        moment = Moment(
+            user_id=user_id,
+            logged_at_utc=datetime.now(timezone.utc),
+            logged_date_tz=date(2026, 1, 1),
+            logged_timezone="UTC",
+        )
+        other.add(moment)
+        other.flush()
+        other.add(
+            Entry(
+                user_id=user_id,
+                journal_id=journal_id,
+                moment_id=moment.id,
+                title="Second",
+                is_draft=False,
+            )
+        )
+        other.flush()
+        waiting = pool.submit(recount)
+        time.sleep(1)
+        assert not waiting.done()
+        other.commit()
+        waiting.result(timeout=20)
+
+    with Session(engine) as session:
+        assert session.get(Journal, journal_id).entry_count == 2
 
 
 def test_without_a_key_every_request_creates(client, engine):

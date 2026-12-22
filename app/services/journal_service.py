@@ -303,6 +303,17 @@ class JournalService:
 
         from app.models.moment import Moment
 
+        # Make concurrent recounts of this journal wait, so an older count can't
+        # overwrite a newer one. Writes the row without changing it, because
+        # SQLite ignores SELECT ... FOR UPDATE.
+        self.session.execute(
+            update(Journal)
+            .where(col(Journal.id) == journal_id)
+            .values(user_id=Journal.user_id)
+            .execution_options(synchronize_session=False)
+        )
+        self.session.refresh(journal)
+
         stats = self.session.exec(
             select(
                 func.count(Entry.id).label("count"),
