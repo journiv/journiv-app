@@ -9,7 +9,7 @@ import types
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlmodel import Session, create_engine
+from sqlmodel import Session, create_engine, select
 
 import app.plus as plus
 from app.core.access import entitlement as ent
@@ -52,6 +52,7 @@ def plus_with_sharing(monkeypatch):
     monkeypatch.setattr(plus, "PLUS_MODE", "inline")
     version = types.ModuleType("app.plus._version")
     version.SUPPORTED_CORE_FEATURES = {"sharing_v1"}  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "app.plus.plus_features", None)  # import fails
     monkeypatch.setitem(sys.modules, "app.plus._version", version)
     monkeypatch.setitem(sys.modules, "app.plus.core.security", None)  # import fails
     yield
@@ -75,12 +76,84 @@ def test_a_plus_build_without_sharing_is_outdated(session, monkeypatch):
     ent.clear_plus_extras_cache()
     monkeypatch.setattr(plus, "PLUS_AVAILABLE", True)
     monkeypatch.setattr(plus, "PLUS_MODE", "inline")
+    monkeypatch.setitem(sys.modules, "app.plus.plus_features", None)
     monkeypatch.setitem(sys.modules, "app.plus._version", types.ModuleType("app.plus._version"))
     assert get_plus_extras_entitlement(session).reason == "plus_outdated"
     ent.clear_plus_extras_cache()
-    monkeypatch.setattr(plus, "PLUS_MODE", "proxy")
-    assert get_plus_extras_entitlement(session).reason == "plus_outdated"
+
+
+@pytest.mark.parametrize(
+    ("features", "reason"),
+    [
+        (frozenset(), "plus_outdated"),  # an older sidecar: no sharing_v1, or no endpoint
+        (None, "plus_unreachable"),
+        (frozenset({"sharing_v1"}), "no_license"),  # gets past the handshake
+    ],
+)
+def test_proxy_mode_asks_the_sidecar(session, monkeypatch, features, reason):
     ent.clear_plus_extras_cache()
+    ent.clear_plus_capabilities_cache()
+    monkeypatch.setattr(plus, "PLUS_AVAILABLE", True)
+    monkeypatch.setattr(plus, "PLUS_MODE", "proxy")
+    monkeypatch.setattr(plus, "PLUS_SERVICE_URL", "http://plus.example.com:8001")
+    monkeypatch.setattr(ent, "_fetch_sidecar_features", lambda url: features)
+    result = get_plus_extras_entitlement(session)
+    assert (result.state, result.reason) == (PlusExtrasState.UNAVAILABLE, reason)
+    ent.clear_plus_extras_cache()
+    ent.clear_plus_capabilities_cache()
+
+
+class _Response:
+    def __init__(self, status_code, body=None):
+        self.status_code = status_code
+        self._body = body
+
+    def json(self):
+        if self._body is None:
+            raise ValueError("no JSON")
+        return self._body
+
+
+@pytest.mark.parametrize(
+    ("answer", "features"),
+    [
+        (_Response(200, {"version": "2.1.0", "features": ["sharing_v1"]}), frozenset({"sharing_v1"})),
+        (_Response(200, {"version": "2.1.0", "features": []}), frozenset()),
+        (_Response(404), frozenset()),
+        (_Response(200), frozenset()),
+        (_Response(503), None),
+        (ent.httpx.ConnectError("refused"), None),
+    ],
+)
+def test_reading_the_sidecar_answer(monkeypatch, answer, features):
+    calls = []
+
+    def fake_get(url, timeout):
+        calls.append((url, timeout))
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(ent.httpx, "get", fake_get)
+    assert ent._fetch_sidecar_features("http://plus.example.com:8001/") == features
+    assert calls == [("http://plus.example.com:8001/api/v1/plus/capabilities", 2.0)]
+
+
+def test_the_sidecar_answer_is_cached(monkeypatch):
+    ent.clear_plus_capabilities_cache()
+    answers = [None, frozenset({"sharing_v1"})]
+    monkeypatch.setattr(ent, "_fetch_sidecar_features", lambda url: answers.pop(0))
+    clock = [1000.0]
+    monkeypatch.setattr(ent.time, "monotonic", lambda: clock[0])
+    assert ent._sidecar_features("http://plus.example.com") is None
+    clock[0] += ent.CAPABILITIES_RETRY_SECONDS - 1
+    assert ent._sidecar_features("http://plus.example.com") is None  # still cached
+    clock[0] += 2  # a failure is retried after thirty seconds
+    assert ent._sidecar_features("http://plus.example.com") == frozenset({"sharing_v1"})
+    clock[0] += ent.CAPABILITIES_CACHE_SECONDS - 1
+    assert ent._sidecar_features("http://plus.example.com") == frozenset({"sharing_v1"})
+    assert answers == []
+    ent.clear_plus_capabilities_cache()
 
 
 @pytest.mark.parametrize(
@@ -110,7 +183,7 @@ def test_licence_states(session, plus_with_sharing, claim, state, reason):
         assert result.grace_until is not None
 
 
-def test_inline_mode_rejects_a_bad_signature_on_a_current_licence(session, plus_with_sharing, monkeypatch):
+def test_inline_mode_rejects_a_bad_signature(session, plus_with_sharing, monkeypatch):
     security = types.ModuleType("app.plus.core.security")
 
     def verify(**_kwargs):
@@ -118,8 +191,32 @@ def test_inline_mode_rejects_a_bad_signature_on_a_current_licence(session, plus_
 
     security.verify_license_signature = verify  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "app.plus.core.security", security)
-    _store(session, _license(tier="supporter", signed_license_expires_at=_iso(30)))
-    assert get_plus_extras_entitlement(session).state is PlusExtrasState.EXPIRED
+    _store(session, None)
+    instance = session.exec(select(InstanceDetail)).one()
+    for expires in (30, -3):  # current, or within the grace period
+        ent.clear_plus_extras_cache()
+        instance.signed_license = _license(tier="supporter", signed_license_expires_at=_iso(expires))
+        session.add(instance)
+        session.commit()
+        result = get_plus_extras_entitlement(session)
+        assert (result.state, result.reason) == (PlusExtrasState.EXPIRED, "tier")
+
+
+def test_inline_mode_verifies_without_the_dates_so_grace_applies(session, plus_with_sharing, monkeypatch):
+    seen = {}
+    claim = {"install_id": INSTALL_ID, "tier": "supporter", "signed_license_expires_at": _iso(-3)}
+
+    def verify(**kwargs):
+        seen.update(kwargs)
+        return dict(claim)
+
+    security = types.ModuleType("app.plus.core.security")
+    security.verify_license_signature = verify  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "app.plus.core.security", security)
+    _store(session, "signed")
+    result = get_plus_extras_entitlement(session)
+    assert result.state is PlusExtrasState.GRACE
+    assert seen == {"signed_license_base64": "signed", "install_id": INSTALL_ID, "check_expiry": False}
 
 
 def test_the_answer_is_cached_until_cleared(session, plus_with_sharing):

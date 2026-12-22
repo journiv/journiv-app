@@ -28,8 +28,9 @@ class SharingConfig(BaseModel):
     # "expired" or "unavailable". Basic sharing never depends on it.
     plus_extras: str
     grace_until: Optional[datetime] = None
-    # Why the extras are not active: "no_plus", "plus_outdated",
-    # "no_license", "tier" or "expired".
+    # Why the extras are not active: "no_plus", "plus_unreachable" (the
+    # Plus sidecar did not answer), "plus_outdated", "no_license", "tier" or
+    # "expired".
     reason: Optional[str] = None
 
 
