@@ -31,7 +31,7 @@ from app.core.time_utils import ensure_utc
 # fingerprint definition change must force one even though the renderer's
 # output for unchanged inputs did not change.
 FINGERPRINT_VERSION = 1
-RENDERER_VERSION = 1
+RENDERER_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,9 @@ class MediaFingerprintInput:
     # Whether the local file is there to copy: a restored file must make the
     # note (and its media) sync again, though its checksum is unchanged.
     source_available: bool = True
+    # Whether an on-disk display copy (e.g. WebP for HEIC/HEIF) is available
+    # and will be exported in place of the original file.
+    display_available: bool = False
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,7 @@ def _media_dict(m: MediaFingerprintInput) -> Dict[str, Any]:
         "external_asset_id": m.external_asset_id,
         "content_identity": m.content_identity,
         "source_available": m.source_available,
+        "display_available": m.display_available,
     }
 
 

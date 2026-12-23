@@ -134,3 +134,61 @@ def test_renaming_the_primary_mood_changes_the_fingerprint():
         session.add(mood)
         session.commit()
         assert _fingerprint_for(session, fixture, "moment_b") != before
+
+
+def test_heic_display_copy_appearance_modification_and_removal_change_fingerprint():
+    import os
+    from pathlib import Path
+
+    from app.core.config import settings
+    from app.models.enums import MediaType, UploadStatus
+    from app.models.moment import MomentMedia
+
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        moment = fixture["moment_b"]
+
+        heic_rel = f"{user_id}/images/photo.heic"
+        disp_rel = f"{user_id}/images/photo_display.webp"
+        heic_path = Path(settings.media_root) / heic_rel
+        heic_path.parent.mkdir(parents=True, exist_ok=True)
+        heic_path.write_bytes(b"HEIC-ORIGINAL")
+
+        media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=heic_rel,
+            display_path=disp_rel,
+            file_size=13,
+            original_filename="IMG_0001.HEIC",
+            mime_type="image/heic",
+            checksum="sha256-of-original-heic",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add(media)
+        session.commit()
+
+        # 1. Before display copy exists on disk -> falls back to .heic.
+        fp_without_display = _fingerprint_for(session, fixture, "moment_b")
+
+        # 2. Display copy appears on disk -> fingerprint must change.
+        disp_path = Path(settings.media_root) / disp_rel
+        disp_path.write_bytes(b"WEBP-V1")
+        fp_with_display_v1 = _fingerprint_for(session, fixture, "moment_b")
+        assert fp_with_display_v1 != fp_without_display
+
+        # 3. Display copy is modified in place (same media.checksum) -> fingerprint must change.
+        st = disp_path.stat()
+        disp_path.write_bytes(b"WEBP-V2-LONGER")
+        os.utime(disp_path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+        fp_with_display_v2 = _fingerprint_for(session, fixture, "moment_b")
+        assert fp_with_display_v2 != fp_with_display_v1
+
+        # 4. Display copy disappears from disk -> reverts to original .heic fingerprint.
+        disp_path.unlink()
+        fp_after_removal = _fingerprint_for(session, fixture, "moment_b")
+        assert fp_after_removal != fp_with_display_v2
+        assert fp_after_removal == fp_without_display

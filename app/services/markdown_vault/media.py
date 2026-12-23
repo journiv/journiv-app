@@ -55,11 +55,21 @@ def extension_from_mime_type(mime_type: str) -> str:
     return guessed if guessed else _FALLBACK_EXTENSION
 
 
-def sanitize_media_basename(name: str) -> str:
+def _clean_override_extension(override_extension: Optional[str]) -> str:
+    if not override_extension:
+        return ""
+    clean = _ILLEGAL_FILENAME_CHARS.sub("", override_extension.lstrip(".")).strip()
+    if clean and len(clean.encode("utf-8")) <= _MAX_EXTENSION_BYTES:
+        return clean
+    return ""
+
+
+def sanitize_media_basename(name: str, *, override_extension: Optional[str] = None) -> str:
     """
     Sanitise an original filename for the vault: strip any path components a
     stored value might carry, drop illegal filename characters, normalise
-    diacritics and collapse whitespace. Preserves case and the extension.
+    diacritics and collapse whitespace. Preserves case and the extension
+    (unless `override_extension` is provided).
     """
     name = name.replace("\\", "/").rsplit("/", 1)[-1]
     stem, _, ext = name.rpartition(".")
@@ -73,6 +83,10 @@ def sanitize_media_basename(name: str) -> str:
         # Not a real extension; keep it as part of the name so it is cut
         # to fit like the rest.
         stem, ext = f"{stem}.{ext}", ""
+    if override_extension is not None:
+        clean_override = _clean_override_extension(override_extension)
+        if clean_override:
+            ext = clean_override
     stem = fit_stem(stem or "file", f".{ext}" if ext else "")
     # "CON.jpg" can't be created on Windows; guard it like a note name.
     stem = _guard_reserved_and_trailing(stem) or "file"
@@ -84,6 +98,7 @@ class MediaNamingInput:
     media_id: UUID
     original_filename: Optional[str]
     mime_type: str
+    override_extension: Optional[str] = None
 
 
 def media_basename(media: MediaNamingInput) -> str:
@@ -93,10 +108,15 @@ def media_basename(media: MediaNamingInput) -> str:
     `original_filename` is null (FORMAT.md §6, step 1).
     """
     if media.original_filename:
-        sanitized = sanitize_media_basename(media.original_filename)
+        sanitized = sanitize_media_basename(
+            media.original_filename,
+            override_extension=media.override_extension,
+        )
         if sanitized and sanitized != ".":
             return sanitized
-    return f"{media.media_id}{extension_from_mime_type(media.mime_type)}"
+    clean_override = _clean_override_extension(media.override_extension)
+    ext = f".{clean_override}" if clean_override else extension_from_mime_type(media.mime_type)
+    return f"{media.media_id}{ext}"
 
 
 def resolve_media_filenames(media_items: List[MediaNamingInput]) -> Dict[UUID, str]:

@@ -1258,3 +1258,74 @@ def test_a_run_stopped_before_it_starts_does_not_mark_the_folder_as_its_vault(tm
         # A later sync can still adopt the folder.
         _run_sync(session, target, sync_root)
         assert (fresh / ".journiv" / MANIFEST_FILENAME).exists()
+
+
+def test_heic_display_copy_upgrade_rewrites_note_copies_webp_and_removes_stale_heic(tmp_path: Path):
+    from app.core.config import settings
+    from app.models.enums import MediaType, UploadStatus
+    from app.models.moment import MomentMedia
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        moment = fixture["moment_b"]
+
+        heic_rel = f"{user_id}/images/vacation.heic"
+        disp_rel = f"{user_id}/images/vacation_display.webp"
+        heic_src = Path(settings.media_root) / heic_rel
+        heic_src.parent.mkdir(parents=True, exist_ok=True)
+        heic_src.write_bytes(b"RAW-HEIC-BYTES")
+
+        media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=heic_rel,
+            display_path=None,
+            file_size=14,
+            original_filename="IMG_9999.HEIC",
+            mime_type="image/heic",
+            checksum="heic-checksum",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add(media)
+        session.commit()
+
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        # First sync: no display copy yet -> .heic is copied and linked.
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        note_path = next(vault.glob("Moments/2026/09/2026-09-10*"))
+        stale_heic = vault / "Media" / str(moment.id) / "IMG_9999.HEIC"
+        upgraded_webp = vault / "Media" / str(moment.id) / "IMG_9999.webp"
+
+        assert stale_heic.exists()
+        assert stale_heic.read_bytes() == b"RAW-HEIC-BYTES"
+        assert not upgraded_webp.exists()
+        assert f"![[Media/{moment.id}/IMG_9999.HEIC]]" in note_path.read_text()
+
+        # Display copy is generated and recorded on the media row.
+        disp_src = Path(settings.media_root) / disp_rel
+        disp_src.write_bytes(b"RIFF-WEBP-DISPLAY")
+        media.display_path = disp_rel
+        session.add(media)
+        session.commit()
+
+        # Incremental sync rewrites the note to .webp, copies WebP, and removes stale .heic.
+        run = _run_sync(session, target, sync_root)
+        assert run.notes_written == 1
+        assert upgraded_webp.exists()
+        assert upgraded_webp.read_bytes() == b"RIFF-WEBP-DISPLAY"
+        assert not stale_heic.exists()
+        note_text = note_path.read_text()
+        assert f"![[Media/{moment.id}/IMG_9999.webp]]" in note_text
+        assert "IMG_9999.HEIC" not in note_text
+
+        # Settled: a subsequent incremental sync writes nothing.
+        settled = _run_sync(session, target, sync_root)
+        assert settled.notes_written == 0
+        assert settled.notes_skipped == 3
