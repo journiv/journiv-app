@@ -136,7 +136,11 @@ function ActivityText({ item }: { item: ActivityItem }) {
         </Trans>
       );
     case "ownership_transfer_cancelled":
-      return <Trans>{actor} withdrew the ownership offer</Trans>;
+      return extra.reason === "declined" ? (
+        <Trans>{actor} declined to become the owner</Trans>
+      ) : (
+        <Trans>{actor} withdrew the ownership offer</Trans>
+      );
     case "ownership_transferred":
       return <Trans>{actor} became the owner</Trans>;
     case "co_editing_changed":

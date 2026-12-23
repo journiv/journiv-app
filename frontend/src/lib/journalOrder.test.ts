@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OWNER_PERMISSIONS } from "../features/sharing/permissions";
 import type { JournalResponse } from "../api/generated/types.gen";
 import {
   compareJournals,
@@ -69,6 +70,11 @@ describe("defaultJournalId", () => {
       make({ id: "fav", is_favorite: true, position: 3 }),
     ];
     expect(defaultJournalId(list)).toBe("fav");
+  });
+  it("skips a journal you can only view", () => {
+    const viewOnly = make({ id: "viewed", is_favorite: true });
+    viewOnly.permissions = { ...OWNER_PERMISSIONS, can_create_entry: false };
+    expect(defaultJournalId([viewOnly, make({ id: "own" })])).toBe("own");
   });
   it("is undefined when every journal is archived", () => {
     expect(

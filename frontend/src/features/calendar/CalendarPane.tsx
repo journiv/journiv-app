@@ -30,6 +30,7 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
+import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { MomentListItem } from "../timeline/MomentListItem";
 import {
@@ -369,6 +370,8 @@ function SelectedDay({
     momentsQuery({ ...scope.filters, start_date: date, end_date: date }),
   );
   const moments = data.data?.pages.flatMap((page) => page.items) ?? [];
+  const canWrite =
+    !journalId || journalPermissions(journals.get(journalId)).can_create_entry;
 
   return (
     <section
@@ -379,38 +382,43 @@ function SelectedDay({
         <h2 className="jv-section-title jv-calendar__day-heading">
           {formatDayHeading(date)}
         </h2>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={offline}
-          title={offline ? t`New entries need a connection` : t`New entry`}
-          {...(offline
-            ? {}
-            : {
-                nativeButton: false,
-                render: (
-                  <Link
-                    to={
-                      journalId ? "/journals/$journalId/new" : "/timeline/new"
-                    }
-                    params={journalId ? { journalId } : undefined}
-                    search={{ q, date }}
-                  />
-                ),
-              })}
-        >
-          <Plus aria-hidden="true" size={14} />
-          <Trans>New entry</Trans>
-        </Button>
+        {canWrite && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={offline}
+            title={offline ? t`New entries need a connection` : t`New entry`}
+            {...(offline
+              ? {}
+              : {
+                  nativeButton: false,
+                  render: (
+                    <Link
+                      to={
+                        journalId ? "/journals/$journalId/new" : "/timeline/new"
+                      }
+                      params={journalId ? { journalId } : undefined}
+                      search={{ q, date }}
+                    />
+                  ),
+                })}
+          >
+            <Plus aria-hidden="true" size={14} />
+            <Trans>New entry</Trans>
+          </Button>
+        )}
       </div>
-      <CalendarDayImmichStrip
-        key={date}
-        date={date}
-        timezone={timezone}
-        journalId={journalId}
-        q={q}
-        offline={offline}
-      />
+      {/* Its photos start a new entry, so not in a journal you only view. */}
+      {canWrite && (
+        <CalendarDayImmichStrip
+          key={date}
+          date={date}
+          timezone={timezone}
+          journalId={journalId}
+          q={q}
+          offline={offline}
+        />
+      )}
       {data.isLoading && (
         <div className="jv-calendar__day-loading" role="status">
           <Skeleton height="3.5rem" />

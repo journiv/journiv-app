@@ -34,7 +34,7 @@ from app.models.moment_person_link import MomentPersonLink
 from app.models.person import Person
 from app.models.person_external_identity import PersonExternalIdentity
 from app.schemas.person import PersonCreate, PersonSummaryResponse
-from app.services.moment_lookup import MomentNotFoundError, get_owned_moment
+from app.services.moment_lookup import MomentNotFoundError, get_editable_moment
 from app.services.person_service import PersonService
 
 
@@ -580,7 +580,7 @@ class ImmichFaceService:
         moment_id: uuid.UUID,
     ) -> MomentImmichPeopleSuggestionsResponse:
         try:
-            get_owned_moment(self.session, user_id, moment_id)
+            get_editable_moment(self.session, user_id, moment_id)
         except MomentNotFoundError:
             raise ValueError("Moment not found") from None
 

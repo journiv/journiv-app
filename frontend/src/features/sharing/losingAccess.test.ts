@@ -1,8 +1,11 @@
+import "fake-indexeddb/auto";
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sessionStore } from "../../api/auth/session";
 import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
+import { draftRepository, type EditorDraftV1 } from "../editor/draftRepository";
 
 const FAMILY = "family";
 const cached: ReadonlyArray<readonly unknown[]> = [
@@ -50,7 +53,9 @@ describe("losing access to a shared journal", () => {
     const t = setUp([{ id: "mine" }]);
     stop = t.stop;
     await t.readGone();
-    await vi.waitFor(() => expect(t.stale()).toEqual(cached));
+    // The member list names its journal, so that one is forgotten at once.
+    const rest = cached.filter((key) => key[0] !== "journal-sharing");
+    await vi.waitFor(() => expect(t.stale()).toEqual(rest));
   });
 
   it("keeps the cache when a 404 is only one deleted entry", async () => {
@@ -86,6 +91,68 @@ describe("losing access to a shared journal", () => {
       ["moment", "quick-log"],
       queryKeys.journals,
     ]);
+  });
+
+  it("forgets media, members and mixed caches when a journal leaves the list", async () => {
+    const qc = createAppQueryClient();
+    const journals = (ids: string[]) =>
+      qc.fetchQuery({
+        queryKey: queryKeys.journals,
+        queryFn: async () => ids.map((id) => ({ id })),
+        staleTime: 0,
+      });
+    await journals([FAMILY, "mine"]);
+    qc.setQueryData(["moment", "lost"], { entry: { journal_id: FAMILY } });
+    qc.setQueryData(["moment", "lost", "media"], [{ id: "photo" }]);
+    qc.setQueryData(["moment", "kept", "media"], [{ id: "photo-2" }]);
+    qc.setQueryData(["moments", "atlas", "points", {}], {
+      points: [{ journal_id: FAMILY }],
+    });
+    qc.setQueryData(queryKeys.journalSharing(FAMILY), [{ email: "a" }]);
+    qc.setQueryData(["moment-calendar", {}], [{ thumbnail_url: "x" }]);
+    qc.setQueryData(["media-library", {}], "photos");
+    qc.setQueryData(queryKeys.tags, "my tags");
+    qc.setQueryData(["tags", "t1", "moments"], "moments");
+    await journals(["mine"]);
+    const left = qc
+      .getQueryCache()
+      .findAll()
+      .map((query) => query.queryKey);
+    expect(left).toEqual([
+      queryKeys.journals,
+      ["moment", "kept", "media"],
+      queryKeys.tags,
+    ]);
+  });
+
+  it("forgets unsaved edits of other people's entries, never your own writing", async () => {
+    sessionStore.adopt({ accessToken: "a", userId: "me" });
+    const draft = (key: string, over: Partial<EditorDraftV1>) =>
+      draftRepository.write({
+        key,
+        userId: "me",
+        title: "",
+        contentDelta: { ops: [] } as never,
+        modifiedAt: "2026-12-20T08:00:00Z",
+        dirty: true,
+        ...over,
+      });
+    await draft("theirs", { journalId: FAMILY, othersEntry: true });
+    await draft("theirs-still-shared", {
+      journalId: "mine",
+      othersEntry: true,
+    });
+    await draft("my-own", { journalId: FAMILY });
+    const qc = createAppQueryClient();
+    await qc.fetchQuery({
+      queryKey: queryKeys.journals,
+      queryFn: async () => [{ id: "mine" }],
+    });
+    await vi.waitFor(async () =>
+      expect(
+        (await draftRepository.listForUser("me")).map((d) => d.key),
+      ).toEqual(["my-own", "theirs-still-shared"]),
+    );
   });
 
   it("refetches a lost entry that is open instead of leaving it on screen", async () => {

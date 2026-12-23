@@ -121,6 +121,9 @@ class MomentResponse(TimestampMixin):
     # Sharing (optional, so older clients ignore them). ``user_id`` is the author.
     author: Optional[UserSummary] = None
     can_edit: bool = True
+    # The mood behind ``primary_mood_id``, only on another member's moment:
+    # moods belong to one account, so the caller's own list doesn't have it.
+    primary_mood: Optional[MoodResponse] = None
 
 
 class MomentCalendarItem(BaseModel):

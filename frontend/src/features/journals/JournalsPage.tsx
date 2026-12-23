@@ -97,8 +97,9 @@ export function JournalsPage() {
         key={journal.id}
         journal={journal}
         search={q}
-        canMoveUp={peers[0]?.id !== journal.id}
-        canMoveDown={peers[peers.length - 1]?.id !== journal.id}
+        // The filter hides journals a move would pass, so no moving there.
+        canMoveUp={!showShared && peers[0]?.id !== journal.id}
+        canMoveDown={!showShared && peers[peers.length - 1]?.id !== journal.id}
         onRename={openEdit}
         onEditAppearance={openEdit}
         onDelete={openDelete}

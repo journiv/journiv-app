@@ -30,8 +30,7 @@ services:
     volumes:
       - ./data:/data
     networks:
-      - backend
-      - journiv-internal
+      - journiv-internal # no internet connection, only accessible by other services on this network
     environment:
       SERVICE_ROLE: plus-service
       ENVIRONMENT: production
@@ -39,9 +38,6 @@ services:
       DB_DRIVER: sqlite
       DATABASE_URL: sqlite:////data/journiv.db
       PLUS_SERVICE_URL: ""
-    depends_on:
-      valkey:
-        condition: service_healthy
     healthcheck:
       test:
         [

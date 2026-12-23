@@ -10,7 +10,9 @@ less. Work outside a request (exports, sync, Celery tasks) sees everything
 the user may see.
 """
 
+from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import Iterator
 
 from sqlalchemy import Boolean, ColumnElement, literal
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -24,6 +26,18 @@ _memberships_shown: ContextVar[bool] = ContextVar("journiv_memberships_shown", d
 def memberships_shown() -> bool:
     """Whether the current caller's journal memberships count."""
     return _memberships_shown.get()
+
+
+@contextmanager
+def all_memberships_shown() -> Iterator[None]:
+    """For work whose result outlives the request (stored statistics, exports
+    and sync runs done in the request when there is no worker): it must not
+    depend on which client happened to start it."""
+    token = _memberships_shown.set(True)
+    try:
+        yield
+    finally:
+        _memberships_shown.reset(token)
 
 
 def memberships_condition() -> ColumnElement[bool]:

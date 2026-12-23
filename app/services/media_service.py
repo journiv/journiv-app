@@ -60,7 +60,7 @@ from app.schemas.media_library import MediaLibraryItem
 from app.schemas.moment import MomentMediaThumbnail, PeopleMatch
 from app.services.audio_waveform import extract_waveform
 from app.services.media_storage_service import MediaStorageService
-from app.services.moment_lookup import MomentNotFoundError, get_owned_moment
+from app.services.moment_lookup import MomentNotFoundError, get_editable_moment
 from app.utils.import_export.media_handler import MediaHandler
 from app.utils.quill_delta import extract_media_sources
 
@@ -202,7 +202,7 @@ class MediaService:
         user_id: uuid.UUID,
     ) -> Moment:
         try:
-            return get_owned_moment(session, user_id, moment_id)
+            return get_editable_moment(session, user_id, moment_id)
         except MomentNotFoundError:
             log_warning(f"Moment not found for user {user_id}: {moment_id}")
             raise
@@ -301,8 +301,12 @@ class MediaService:
             )
         ).all()
         moment = session.get(Moment, moment_id) if media_items else None
-        immich_base_url = self._get_immich_base_url(
-            session, moment.user_id if moment else user_id
+        # The "open in Immich" link is only for the author: the address of
+        # someone's own Immich (often on their home network) isn't shared.
+        immich_base_url = (
+            self._get_immich_base_url(session, user_id)
+            if moment is not None and moment.user_id == user_id
+            else None
         )
         signed_media: list[MomentMediaResponse] = []
         for media_item in media_items:
@@ -390,6 +394,7 @@ class MediaService:
 
         statement = MomentService(session).apply_scope_filters(
             statement,
+            user_id=user_id,
             mood_ids=mood_ids,
             person_ids=person_ids,
             people_match=people_match,
@@ -2178,6 +2183,7 @@ class MediaService:
             )
         ).first()
         if media:
+            get_editable_moment(session, user_id, media.moment_id)
             return media
         self.get_media_by_id(media_id, user_id, session)  # 404 if not visible
         raise AccessDenied("Only the person who added it can change it", "not_author")
@@ -2876,7 +2882,8 @@ class MediaService:
                 continue
 
             if external_provider == "immich":
-                if not immich_active_by_author.get(media_meta["author_id"], False):
+                has_local_copy = bool(thumbnail_path if item.variant == "thumbnail" else file_path)
+                if not has_local_copy and not immich_active_by_author.get(media_meta["author_id"], False):
                     errors[item_key] = (
                         "Immich integration not active"
                         if media_meta["author_id"] == current_user_id

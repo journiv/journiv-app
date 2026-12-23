@@ -24,7 +24,11 @@ export function createRemovalDetector(qc: QueryClient) {
     last = now;
     const before = qc.getQueryData<JournalResponse[]>(queryKeys.journals);
     if (!before) return;
-    await qc.invalidateQueries({ queryKey: queryKeys.journals });
+    await qc.invalidateQueries({
+      queryKey: queryKeys.journals,
+      // Also when nothing on this screen shows the list.
+      refetchType: "all",
+    });
     const after = qc.getQueryData<JournalResponse[]>(queryKeys.journals);
     if (!after) return;
     const ids = new Set(after.map((j) => j.id));

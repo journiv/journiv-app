@@ -33,7 +33,10 @@ export function AddPeople({
   const { t } = useLingui();
   const roleId = useId();
   const [term, setTerm] = useState("");
-  const [role, setRole] = useState<InviteRole>("writer");
+  const [chosenRole, setRole] = useState<InviteRole>("writer");
+  // Co-owner can stop being on offer while the panel is open.
+  const role =
+    chosenRole === "co_owner" && !allowCoOwner ? "writer" : chosenRole;
   const [failed, setFailed] = useState<string | null>(null);
   const [invitedNow, setInvitedNow] = useState<string | null>(null);
   const q = useDebouncedValue(term.trim(), 250);
@@ -80,6 +83,7 @@ export function AddPeople({
         <SearchInput
           label={t`Search people by name or email`}
           placeholder={t`Add people by name or email…`}
+          maxLength={100}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           onClear={() => setTerm("")}

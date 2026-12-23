@@ -110,16 +110,17 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Dropping columns rebuilds these tables on SQLite; batch mode does that.
-    with op.batch_alter_table("entry") as batch:
-        batch.drop_column("last_edited_by_user_id")
-    with op.batch_alter_table("journal") as batch:
-        batch.drop_column("pending_owner_at")
-        batch.drop_column("pending_owner_user_id")
-        batch.drop_column("co_editing")
     op.drop_index("idx_journal_activity_journal_created", table_name="journal_activity")
     op.drop_table("journal_activity")
     op.drop_index("idx_journal_membership_journal_status", table_name="journal_membership")
     op.drop_index("idx_journal_membership_user_status", table_name="journal_membership")
     op.drop_index("uq_journal_membership_current", table_name="journal_membership")
     op.drop_table("journal_membership")
+    # Dropping columns rebuilds these tables on SQLite; batch mode does that.
+    # After the tables above, which point at journal.
+    with op.batch_alter_table("entry") as batch:
+        batch.drop_column("last_edited_by_user_id")
+    with op.batch_alter_table("journal") as batch:
+        batch.drop_column("pending_owner_at")
+        batch.drop_column("pending_owner_user_id")
+        batch.drop_column("co_editing")

@@ -13,11 +13,12 @@ import {
 import { useMemo, useState } from "react";
 import { signOut } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
-import { ApiError } from "../../../api/client/errors";
+import { ApiError, errorCode } from "../../../api/client/errors";
 import type {
   AdminUserCreate,
   AdminUserListResponse,
   AdminUserUpdate,
+  OwnedSharedJournal,
 } from "../../../api/generated/types.gen";
 import { queryKeys } from "../../../api/query/keys";
 import { adminUsersQuery, currentUserQuery } from "../../../api/query/options";
@@ -56,6 +57,15 @@ import "./users.css";
 import { formatLocale, formatNumber } from "../../../app/i18n/i18n";
 
 const PAGE_SIZE = 10;
+
+/** The journals a refused delete names, from the 409 body. */
+function ownedSharedJournals(error: unknown): OwnedSharedJournal[] {
+  if (errorCode(error) !== "owns_shared_journals") return [];
+  const body = (error as ApiError).body as {
+    detail?: { journals?: OwnedSharedJournal[] };
+  };
+  return body.detail?.journals ?? [];
+}
 
 /**
  * The backend returns a precise `detail` for the rules an admin can hit
@@ -152,6 +162,11 @@ export function UsersPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminUserListResponse>();
   const [deleting, setDeleting] = useState(false);
   const [deleteFailure, setDeleteFailure] = useState<string>();
+  // Journals other people write in, which go with the account. Known only
+  // after the server refuses the first try.
+  const [sharedJournals, setSharedJournals] = useState<OwnedSharedJournal[]>(
+    [],
+  );
   useSettingsDirty(formDirty);
 
   const filtered = useMemo(() => {
@@ -251,19 +266,30 @@ export function UsersPage() {
     }
   }
 
+  function closeDelete() {
+    setDeleteTarget(undefined);
+    setDeleteFailure(undefined);
+    setSharedJournals([]);
+  }
+
   async function deleteUser() {
     if (!deleteTarget) return;
     setDeleting(true);
     setDeleteFailure(undefined);
     try {
-      await api.deleteAdminUser(deleteTarget.id);
+      await api.deleteAdminUser(deleteTarget.id, sharedJournals.length > 0);
       if (deleteTarget.id === currentUser.data?.id) {
         signOutAndReload();
         return;
       }
       await refreshUsers();
-      setDeleteTarget(undefined);
+      closeDelete();
     } catch (error) {
+      const owned = ownedSharedJournals(error);
+      if (owned.length > 0) {
+        setSharedJournals(owned);
+        return;
+      }
       setDeleteFailure(
         writeReason(error, t`This account couldn’t be deleted. Try again.`),
       );
@@ -611,8 +637,9 @@ export function UsersPage() {
           currentUserId={currentUser.data?.id}
           deleting={deleting}
           failure={deleteFailure}
+          sharedJournals={sharedJournals}
           onOpenChange={(open) => {
-            if (!open && !deleting) setDeleteTarget(undefined);
+            if (!open && !deleting) closeDelete();
           }}
           onConfirm={deleteUser}
         />

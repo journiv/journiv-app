@@ -43,11 +43,12 @@ export function DeleteJournalDialog({
   const matches = confirmText.trim() === journal.title;
   // What a shared journal takes with it (sharing plan §5.7.6). A server
   // without the route just shows the plain confirmation.
-  const impact = useQuery({
+  const impactQuery = useQuery({
     ...journalDeletionImpactQuery(journal.id),
     enabled: open,
     retry: false,
-  }).data;
+  });
+  const impact = impactQuery.data;
   const showImpact =
     impact && (impact.member_count > 0 || impact.entries_by_others > 0);
 
@@ -68,7 +69,7 @@ export function DeleteJournalDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={!matches || deleting}
+            disabled={!matches || deleting || impactQuery.isLoading}
             onClick={() => {
               void onConfirm();
             }}

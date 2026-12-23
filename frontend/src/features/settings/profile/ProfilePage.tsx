@@ -16,6 +16,7 @@ import { FieldError } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { useInvitationCount } from "../../sharing/InvitationsSection";
+import { useSharingExtras } from "../../sharing/useSharingExtras";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { TimezoneField } from "./TimezoneField";
@@ -181,10 +182,15 @@ function SharedJournalsRow() {
   const { t } = useLingui();
   const count = useInvitationCount();
   const shown = formatNumber(count);
+  const { enabled } = useSharingExtras();
   return (
     <SettingsRow
       label={t`Shared journals`}
-      description={t`People on this server can find you by name or email to invite you to a journal.`}
+      description={
+        enabled
+          ? t`People on this server can find you by name or email to invite you to a journal.`
+          : t`Inviting people to journals is turned off on this server.`
+      }
     >
       <Button
         type="button"

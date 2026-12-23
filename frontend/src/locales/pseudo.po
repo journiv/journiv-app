@@ -290,6 +290,11 @@ msgstr ""
 msgid "{0} of {1} prompts"
 msgstr ""
 
+#. placeholder {0}: user.name
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "{0} owns journals other people write in"
+msgstr ""
+
 #. placeholder {0}: formatNumber(readyItems.length)
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{0} ready to import"
@@ -335,6 +340,10 @@ msgstr ""
 
 #: src/features/sharing/ActivityLog.tsx
 msgid "{actor} declined the invitation"
+msgstr ""
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} declined to become the owner"
 msgstr ""
 
 #: src/features/sharing/ActivityLog.tsx
@@ -384,6 +393,12 @@ msgstr ""
 #. placeholder {0}: mood.score
 #: src/features/library/MoodsPage.tsx
 msgid "{category} · {0} out of 5"
+msgstr ""
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "{count, plural, one {{0} entry by other members will be deleted} other {{1} entries by other members will be deleted}}"
 msgstr ""
 
 #. placeholder {0}: formatNumber(count)
@@ -1994,6 +2009,10 @@ msgstr ""
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
 msgstr ""
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners and the activity log need a newer Journiv Plus than this server runs. Ask its administrator to update it."
+msgstr ""
+
 #: src/features/sharing/sharingErrors.tsx
 msgid "Co-owners need Journiv Plus."
 msgstr ""
@@ -2586,6 +2605,7 @@ msgstr ""
 msgid "Delete the Markdown copy"
 msgstr ""
 
+#: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Delete these journals anyway"
 msgstr ""
@@ -2652,6 +2672,11 @@ msgstr ""
 
 #: src/features/journals/JournalRow.tsx
 msgid "Delete…"
+msgstr ""
+
+#. placeholder {0}: user.name
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Deleting this account deletes these journals, including other members’ entries. To keep one, {0} can hand it to a member first."
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -3787,6 +3812,10 @@ msgstr ""
 msgid "Inviting people is turned off on this server. People already in the journal keep access."
 msgstr ""
 
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Inviting people to journals is turned off on this server."
+msgstr ""
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
 msgstr ""
@@ -3894,6 +3923,10 @@ msgstr ""
 msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
 msgstr ""
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Journiv can’t reach its Journiv Plus service, so co-owners and the activity log are unavailable for now."
+msgstr ""
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Journiv checks for updates automatically."
 msgstr ""
@@ -3932,6 +3965,10 @@ msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Journiv Plus"
+msgstr ""
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "Journiv Plus couldn’t check its licence. Try again in a few minutes."
 msgstr ""
 
 #: src/features/settings/support/HelpPage.tsx
@@ -5517,6 +5554,10 @@ msgstr ""
 msgid "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr ""
 
+#: src/features/sharing/sharingErrors.tsx
+msgid "Only the journal’s owner can do that."
+msgstr ""
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
 msgstr ""
@@ -5762,6 +5803,10 @@ msgstr ""
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Photo unavailable"
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Photos and recordings in this entry are the author’s to add or remove. Undo that change before you save."
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -6781,6 +6826,11 @@ msgstr ""
 msgid "Some map tiles didn’t load."
 msgstr ""
 
+#. placeholder {0}: personName(author)
+#: src/features/sharing/useAuthorPhotos.tsx
+msgid "Some photos here are in {0}’s Immich, which isn’t connected, so they can’t be shown."
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/profile/ProfilePage.tsx
 #: src/features/settings/security/SecurityPage.tsx
@@ -7134,6 +7184,10 @@ msgstr ""
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "That language couldn’t be loaded. Reload the page, then choose it again."
+msgstr ""
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That person is no longer available here."
 msgstr ""
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
@@ -7708,6 +7762,10 @@ msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "This removes the recording from this moment permanently."
+msgstr ""
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "This server’s Journiv Plus needs an update first. Ask its administrator."
 msgstr ""
 
 #: src/features/library/TagDetailPage.tsx
@@ -8473,6 +8531,10 @@ msgstr ""
 msgid "You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
 msgstr ""
 
+#: src/features/sharing/sharingErrors.tsx
+msgid "You can’t do that in this journal any more."
+msgstr ""
+
 #: src/features/settings/backup/ExportPage.tsx
 msgid "You have no journals to export."
 msgstr ""
@@ -8555,6 +8617,15 @@ msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Your Journiv Plus licence has lapsed. Co-owners act as writers, and the activity log returns with Journiv Plus."
+msgstr ""
+
+#. placeholder {0}: formatDateMedium(extras.graceUntil)
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your Journiv Plus licence has lapsed. Co-owners and the activity log keep working until {0}."
+msgstr ""
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your Journiv Plus licence has lapsed. Co-owners and the activity log return with Journiv Plus."
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx

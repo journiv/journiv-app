@@ -6,8 +6,13 @@ and ``require`` for one journal, and compose the query builders from
 """
 
 from .capabilities import PLUS_ONLY, ROLE_CAPABILITIES, Capability, capabilities_for
-from .client_features import memberships_condition, memberships_shown
+from .client_features import (
+    all_memberships_shown,
+    memberships_condition,
+    memberships_shown,
+)
 from .entitlement import (
+    EXTRAS_UNAVAILABLE,
     PlusExtrasEntitlement,
     PlusExtrasState,
     clear_plus_extras_cache,
@@ -17,6 +22,7 @@ from .errors import AccessDenied, AccessError, NotAllowedChange, NotVisible
 from .policy import JournalAccess, require, resolve_access
 from .queries import (
     authored_moment_ids,
+    by_this_author,
     entries_authored_by,
     entries_visible_to,
     entry_record_owned_by,
@@ -36,6 +42,7 @@ from .queries import (
 from .roles import JournalRole
 
 __all__ = [
+    "EXTRAS_UNAVAILABLE",
     "PLUS_ONLY",
     "ROLE_CAPABILITIES",
     "AccessDenied",
@@ -47,11 +54,13 @@ __all__ = [
     "NotVisible",
     "PlusExtrasEntitlement",
     "PlusExtrasState",
+    "all_memberships_shown",
     "authored_moment_ids",
     "capabilities_for",
     "entries_authored_by",
     "media_authored_by",
     "moment_record_owned_by",
+    "by_this_author",
     "moments_authored_by",
     "entries_visible_to",
     "entry_record_owned_by",

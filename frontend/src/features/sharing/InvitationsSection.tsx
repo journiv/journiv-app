@@ -129,6 +129,8 @@ function InvitationDialog({
 
   async function answer(which: "accept" | "decline") {
     const mutation = which === "accept" ? accept : decline;
+    // An earlier try's error is about the other answer.
+    (which === "accept" ? decline : accept).reset();
     try {
       await mutation.mutateAsync(item);
       onClose();

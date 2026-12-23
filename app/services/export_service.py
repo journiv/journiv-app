@@ -869,12 +869,15 @@ class ExportService:
             "people_links_by_moment": people_links_by_moment,
         }
 
-    def _build_tags_and_goals_prefetch(self, moment_ids: List[UUID]) -> dict:
+    def _build_tags_and_goals_prefetch(self, moment_ids: List[UUID], user_id: UUID) -> dict:
         """
         Parallel prefetch for tags and goal logs, the two participating
         tables `_build_moment_prefetch` does not cover — used by the
         Markdown vault builder, which needs both per Moment. A fixed
         number of narrow queries per chunk, never one per Moment.
+
+        Goals are private: only `user_id`'s own are included, though a shared
+        journal's export has other members' Moments too.
         """
         if not moment_ids:
             return {"tags_by_moment": {}, "goal_logs_by_moment": {}}
@@ -895,7 +898,9 @@ class ExportService:
             self.db.execute(
                 select(GoalLog, Goal)
                 .join(Goal, col(Goal.id) == col(GoalLog.goal_id))
-                .where(col(GoalLog.moment_id).in_(moment_ids))
+                .where(
+                    col(GoalLog.moment_id).in_(moment_ids), col(GoalLog.user_id) == user_id
+                )
             )
             .all()
         )

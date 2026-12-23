@@ -20,10 +20,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 from uuid import UUID
 
-from sqlalchemy import func, update
+from sqlalchemy import and_, func, or_, update
 from sqlmodel import Session, col, select
 
-from app.core.access import visible_journal_ids
+from app.core.access import entry_record_owned_by, visible_journal_ids
 from app.core.logging_config import log_error
 from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
@@ -36,7 +36,7 @@ from app.models.enums import (
     SyncRunMode,
 )
 from app.models.journal import Journal
-from app.models.moment import Moment, MomentMedia
+from app.models.moment import Moment
 from app.models.moment_person_link import MomentPersonLink
 from app.models.moment_tag_link import MomentTagLink
 from app.models.sync_run import SyncRun
@@ -777,14 +777,18 @@ class SyncEngine:
 
     def _lost_journal_stubs(self) -> Dict[UUID, str]:
         """The paths of tracked journal notes whose journal is still in
-        Journiv, but which the user can no longer see."""
+        Journiv, but which the user can no longer see or export."""
+        self.builder.scope  # noqa: B018 - resolving it lists the skipped journals
         rows = self.db.execute(
             select(SyncTargetFile.entity_id, SyncTargetFile.relative_path)
             .join(Journal, col(Journal.id) == col(SyncTargetFile.entity_id))
             .where(
                 col(SyncTargetFile.sync_target_id) == self.target.id,
                 col(SyncTargetFile.entity_kind) == SyncEntityKind.JOURNAL,
-                col(Journal.id).notin_(visible_journal_ids(self.target.user_id)),
+                or_(
+                    col(Journal.id).notin_(visible_journal_ids(self.target.user_id)),
+                    col(Journal.id).in_(self.builder.skipped_journal_ids),
+                ),
             )
         ).all()
         return {journal_id: path for journal_id, path in rows if journal_id is not None}
@@ -891,11 +895,12 @@ class SyncEngine:
         # draft, or its journal archived, since.
         still_in_scope = self.builder.moment_ids_still_in_scope(chunk_ids)
         # Includes Moments deleted since the run listed them.
-        for moment_id in [i for i in chunk_ids if i not in still_in_scope]:
+        gone = {i for i in chunk_ids if i not in still_in_scope}
+        for moment_id in gone - self._kept_after_losing_access(gone):
             self._remove_moment_files(moment_id)
         moments = [m for m in moments if m.id in still_in_scope]
         prefetch = self.export_service._build_moment_prefetch(moments, include_media=True)
-        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids)
+        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids, self.target.user_id)
         media_rows_by_moment: Dict[UUID, List[SyncTargetFile]] = {}
         for media_row in self.db.execute(
             select(SyncTargetFile).where(
@@ -1239,38 +1244,31 @@ class SyncEngine:
             self._save_progress()
 
     def _kept_after_losing_access(self, entity_ids: Set[UUID]) -> Set[UUID]:
-        """Of the out-of-scope Moments and media, those still in Journiv whose
-        journal the user can no longer see (they left or were removed). Their
-        files stay in the folder: losing access never deletes what the user
-        already has (sharing plan §5.7.8)."""
-        if not entity_ids:
-            return set()
-        ids = list(entity_ids)
-        lost_moments = set(
-            self.db.execute(
-                select(Moment.id)
-                .join(Entry, col(Entry.moment_id) == col(Moment.id))
-                .where(
-                    col(Moment.id).in_(ids),
-                    col(Entry.journal_id).notin_(visible_journal_ids(self.target.user_id)),
-                )
-            ).scalars().all()
+        """Of the out-of-scope Moments, those still in Journiv that the user
+        lost the right to export: they left or were removed, became a viewer,
+        or may now export only their own entries. Their files stay in the
+        folder (media is tracked by its Moment, so it stays too): losing
+        access never deletes what the user already has (sharing plan §5.7.8)."""
+        user_id = self.target.user_id
+        scope = self.builder.scope
+        lost = or_(
+            col(Entry.journal_id).notin_(visible_journal_ids(user_id)),
+            col(Entry.journal_id).in_(self.builder.skipped_journal_ids),
+            and_(
+                col(Entry.journal_id).in_(scope.own_only),
+                ~entry_record_owned_by(user_id),
+            ),
         )
-        lost_media = set(
-            self.db.execute(
-                select(MomentMedia.id)
-                .join(Moment, col(Moment.id) == col(MomentMedia.moment_id))
-                .join(Entry, col(Entry.moment_id) == col(Moment.id))
-                .where(
-                    col(MomentMedia.id).in_(ids),
-                    col(Entry.journal_id).notin_(visible_journal_ids(self.target.user_id)),
-                )
-            ).scalars().all()
-        )
-        kept = lost_moments | lost_media
+        kept: Set[UUID] = set()
+        for batch in _batches(list(entity_ids), ORPHAN_BATCH_SIZE):
+            kept.update(
+                self.db.execute(
+                    select(Entry.moment_id).where(col(Entry.moment_id).in_(batch), lost)
+                ).scalars()
+            )
         if kept:
             self.stats.warnings.append(
-                f"Kept {len(lost_moments)} notes from journals you can no longer see."
+                f"Kept {len(kept)} notes from journals you can no longer see or export."
             )
         return kept
 

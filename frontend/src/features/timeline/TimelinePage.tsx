@@ -18,6 +18,7 @@ import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
 import { groupMomentsByDay } from "./dateGroups";
@@ -44,7 +45,10 @@ export function TimelinePage() {
   // `useSearch` returns a structurally-stable object, so this recomputes only
   // when a search value actually changes.
   const scopeSearch = useMemo(() => scopeSearchFrom(search), [search]);
-  const canWriteFromEmpty = scope.kind === "all" || scope.kind === "journal";
+  const canWriteFromEmpty =
+    scope.kind === "all" ||
+    (scope.kind === "journal" &&
+      journalPermissions(journals.get(scope.id)).can_create_entry);
 
   useEffect(() => setInput(search.q ?? ""), [search.q]);
   useEffect(() => {

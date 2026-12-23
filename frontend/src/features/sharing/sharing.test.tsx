@@ -331,6 +331,86 @@ describe("Sharing dialog", () => {
     expect(api.inviteMember).toHaveBeenCalledWith("family", "sam", "writer");
   });
 
+  const coOwned = journal({
+    ...family,
+    id: "trip",
+    title: "Trip",
+    user_id: "olive",
+    access_role: "co_owner",
+    owner: { id: "olive", name: "Olive" },
+    permissions: perms({ can_manage_co_owners: false, can_transfer: false }),
+  });
+  const person = (name: string, over: Partial<MemberResponse>) => ({
+    user_id: name.toLowerCase(),
+    name,
+    email: `${name.toLowerCase()}@example.com`,
+    role: "writer" as const,
+    status: "active" as const,
+    ...over,
+  });
+
+  it("offers a co-owner no way to remove another co-owner", async () => {
+    vi.mocked(api.journals).mockResolvedValue([coOwned]);
+    vi.mocked(api.journalMembers).mockResolvedValue([
+      person("Olive", { role: "owner" }),
+      person("Cora", { role: "co_owner" }),
+      person("Nia", { role: "co_owner", status: "invited" }),
+      person("Walt", {}),
+    ]);
+    await renderAt("/journals");
+    await openRowMenu("Trip");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByRole("button", { name: "Actions for Walt" }),
+    ).toBeTruthy();
+    for (const name of ["Cora", "Nia"])
+      expect(
+        within(dialog).queryByRole("button", { name: `Actions for ${name}` }),
+      ).toBeNull();
+  });
+
+  it.each([
+    ["plus_outdated", /need a newer Journiv Plus/],
+    ["plus_unreachable", /can’t reach its Journiv Plus service/],
+  ])("explains %s instead of selling Plus", async (reason, text) => {
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      sharing: { enabled: true, plus_extras: "unavailable", reason },
+      plus: { available: true, tier: "supporter", upgrade_url: "" },
+    } as never);
+    await renderAt("/journals");
+    await openRowMenu("Family");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(text)).toBeTruthy();
+    expect(within(dialog).queryByText(/come with Journiv Plus/)).toBeNull();
+  });
+
+  it("says in the confirmation when leaving failed", async () => {
+    vi.mocked(api.leaveJournal).mockRejectedValue(
+      new ApiError("no", { status: 500 }),
+    );
+    await renderAt("/journals");
+    await openRowMenu("Book club");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "People…" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Leave journal",
+      }),
+    );
+    const confirm = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "Leave journal" }),
+    );
+    expect(await within(confirm).findByText(/That didn’t work/)).toBeTruthy();
+  });
+
   it("lets a viewer see the people and leave", async () => {
     vi.mocked(api.leaveJournal).mockResolvedValue(undefined as never);
     await renderAt("/journals");

@@ -69,7 +69,12 @@ async def lifespan(app: FastAPI):
 
         # Log Plus features availability
         try:
-            from app.plus import PLUS_AVAILABLE, PLUS_MODE
+            from app.plus import PLUS_AVAILABLE, PLUS_MODE, PLUS_SERVICE_URL
+
+            if PLUS_MODE == "proxy":
+                from app.core import plus_sidecar
+
+                plus_sidecar.refresh_in_background(PLUS_SERVICE_URL)
 
             if PLUS_AVAILABLE:
                 log_info(f"Journiv Plus features available (mode: {PLUS_MODE})")

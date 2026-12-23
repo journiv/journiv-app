@@ -83,6 +83,11 @@ class TestEntryServiceImmichAssetRemoval:
         service.delete_entry(entry_id, user_id)
         mock_services.send_task.assert_not_called()
 
+    @pytest.fixture(autouse=True)
+    def _editable(self, monkeypatch):
+        """These sessions are mocks: the access check has its own tests."""
+        monkeypatch.setattr("app.services.media_service.get_editable_moment", MagicMock())
+
     def test_delete_entry_media_with_shared_asset(self, mock_services):
         """
         Test that when deleting a single media item that uses a shared asset,

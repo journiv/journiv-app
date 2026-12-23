@@ -11,6 +11,7 @@ from sqlalchemy.orm import joinedload
 from sqlmodel import Session, col, func, select
 
 from app.core.access import (
+    all_memberships_shown,
     authored_moment_ids,
     entries_authored_by,
     visible_journal_ids,
@@ -214,13 +215,16 @@ class AnalyticsService:
         return streak
 
     def _update_entry_stats(self, user_id: uuid.UUID, streak: WritingStreak):
-        """Update total entries and words statistics."""
+        """Update total entries and words statistics. They are stored, so they
+        count shared journals whichever client sent the request."""
+        with all_memberships_shown():
+            mine = entries_authored_by(user_id)
         result = self.session.exec(
             select(
                 func.count(Entry.id).label("entry_count"),
                 func.coalesce(func.sum(Entry.word_count), 0).label("total_words"),
             ).where(
-                entries_authored_by(user_id),
+                mine,
                 col(Entry.is_draft).is_(False),
             )
         ).first()
@@ -253,13 +257,16 @@ class AnalyticsService:
         self.session.expire_all()
 
         # Read only the dates: loading every entry's text would use a lot of
-        # memory after a large import.
+        # memory after a large import. The result is stored, so it counts shared
+        # journals whichever client sent the request.
+        with all_memberships_shown():
+            mine = entries_authored_by(user_id)
         rows = self.session.exec(
             select(col(Moment.logged_date_tz), col(Entry.created_at))
             .select_from(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
-                entries_authored_by(user_id),
+                mine,
                 col(Entry.is_draft).is_(False),
             )
         ).all()

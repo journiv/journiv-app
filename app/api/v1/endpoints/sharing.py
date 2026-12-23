@@ -19,6 +19,8 @@ from app.core.access import (
     require,
     resolve_access,
 )
+from app.core.access.client_features import count_memberships_for_this_request
+from app.core.access.errors import InvitationGone
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.exceptions import JournalNotFoundError
@@ -298,8 +300,14 @@ async def list_my_invitations(current_user: CurrentUser, session: DbSession):
 )
 async def accept_invitation(membership_id: uuid.UUID, current_user: CurrentUser, session: DbSession):
     """Join the journal. Accepting again is fine."""
+    # Whoever calls this knows about shared journals, header or not
+    count_memberships_for_this_request()
     journal_id = MembershipService(session, current_user.id).accept_invitation(membership_id)
-    return _journal_response(session, journal_id, current_user.id)
+    try:
+        return _journal_response(session, journal_id, current_user.id)
+    except NotVisible:
+        # Removed again, or the journal deleted, between joining and this answer
+        raise InvitationGone("This journal is no longer shared with you") from None
 
 
 @router.post(

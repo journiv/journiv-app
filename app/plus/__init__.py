@@ -30,7 +30,7 @@ from app.core.logging_config import LogCategory
 
 logger = logging.getLogger(LogCategory.PLUS)
 
-PLUS_SERVICE_URL: str = os.getenv("PLUS_SERVICE_URL", "").strip()
+PLUS_SERVICE_URL: str = os.getenv("PLUS_SERVICE_URL", "").strip().rstrip("/")
 PLUS_MODE: str = "proxy" if PLUS_SERVICE_URL else "inline"
 PLUS_AVAILABLE: bool = False
 

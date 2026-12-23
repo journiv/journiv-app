@@ -54,6 +54,10 @@ import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { scopeSearchFrom } from "../timeline/momentScope";
 import { Byline } from "../sharing/Byline";
+import {
+  AuthorPhotosNotice,
+  useAuthorPhotos,
+} from "../sharing/useAuthorPhotos";
 import { isSharedJournal, journalPermissions } from "../sharing/permissions";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
@@ -137,6 +141,11 @@ export function ReaderPage() {
   // One media query for the whole reader: the prose resolves inline embeds from
   // it, and the gallery renders whatever is left over.
   const media = useMomentMedia(momentId, (moment.data?.media_count ?? 0) > 0);
+  const authorPhotos = useAuthorPhotos(
+    momentId,
+    moment.data?.can_edit === false,
+    media,
+  );
   // Housekeeping for device-local dictation anchors whose media is gone — the
   // reader is where a writer lands after a save that dropped a recording.
   useAnchorPruning({
@@ -716,6 +725,8 @@ export function ReaderPage() {
 
           {prompt.data && <PromptBanner text={prompt.data.text} readOnly />}
 
+          {authorPhotos.missing && <AuthorPhotosNotice author={data.author} />}
+
           <MomentMediaGallery
             media={media}
             excludePaths={inlinePaths}
@@ -743,7 +754,10 @@ export function ReaderPage() {
               plainText={entry.data?.content_plain_text}
               // Inline sources are signed URLs inside the document, so a stale
               // signature is recovered by refetching the entry.
-              onMediaError={() => void entry.refetch()}
+              onMediaError={(src) => {
+                void entry.refetch();
+                void authorPhotos.check(src);
+              }}
               onImageActivate={openInlineImage}
             />
           )}

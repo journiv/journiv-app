@@ -34,6 +34,11 @@ export interface EditorDraftV1 {
   momentId?: string;
   localDraftId?: string;
   journalId?: string;
+  /**
+   * An unsaved edit of an entry someone else wrote, so it holds their text.
+   * Forgotten when you lose access to the journal; your own writing never is.
+   */
+  othersEntry?: true;
   title: string;
   /**
    * The prompt link selected when this local copy was written. `null` is
@@ -221,6 +226,28 @@ export const draftRepository = {
     withDb("Local drafts could not be listed", (db) =>
       db.getAllFromIndex(DRAFT_STORE, DRAFT_USER_INDEX, userId),
     ),
+
+  /**
+   * Removes unsaved edits of other people's entries in journals that are not
+   * in `journalIds`, the ones this user can still see. Returns how many.
+   */
+  deleteOthersInLostJournals: (
+    userId: string,
+    journalIds: ReadonlySet<string>,
+  ) =>
+    withDb("Local drafts could not be removed", async (db) => {
+      const tx = db.transaction(DRAFT_STORE, "readwrite");
+      const index = tx.store.index(DRAFT_USER_INDEX);
+      let removed = 0;
+      for await (const cursor of index.iterate(userId)) {
+        const { othersEntry, journalId } = cursor.value;
+        if (!othersEntry || !journalId || journalIds.has(journalId)) continue;
+        await cursor.delete();
+        removed += 1;
+      }
+      await tx.done;
+      return removed;
+    }),
 
   /** Removes every draft belonging to one user. Not used by Phase D. */
   deleteForUser: (userId: string) =>

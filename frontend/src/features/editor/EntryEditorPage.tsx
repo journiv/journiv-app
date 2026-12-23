@@ -433,6 +433,13 @@ export function EntryEditorPage() {
         ? prependPlainParagraph(serverInitialContent, noteToSeed)
         : serverInitialContent;
 
+  // A new entry can't start in a journal you only view, or, from an old draft
+  // on this device, in one you have left.
+  const canWriteIn = (id: string | undefined) => {
+    const journal = journals.data?.find((item) => item.id === id);
+    return Boolean(journal && journalPermissions(journal).can_create_entry);
+  };
+
   return (
     <EntryEditorForm
       key={momentId ?? `new-${journalId ?? "timeline"}`}
@@ -453,8 +460,9 @@ export function EntryEditorPage() {
           : promptForEntry?.text
       }
       initialJournalId={
-        recovered?.draft.journalId ??
-        entry.data?.journal_id ??
+        (momentId
+          ? (recovered?.draft.journalId ?? entry.data?.journal_id)
+          : [recovered?.draft.journalId, journalId].find(canWriteIn)) ??
         journalId ??
         defaultJournalId(journals.data) ??
         ""
@@ -765,6 +773,7 @@ function EntryEditorForm({
         }
       : null,
     journalId,
+    othersEntry: moment?.can_edit === false,
     title,
     promptId,
     // Only a NEW entry's picked date needs keeping locally — an existing
@@ -798,11 +807,16 @@ function EntryEditorForm({
    */
   const keepLocally = localDraft.schedule;
   // Journals you can write in: not archived, and not one you only view.
+  const writableJournals = journals.filter(
+    (journal) =>
+      !journal.is_archived && journalPermissions(journal).can_create_entry,
+  );
   const activeJournals = journals.filter(
     (journal) =>
-      !journal.is_archived &&
-      (journalPermissions(journal).can_create_entry ||
-        (Boolean(moment) && journal.id === initialJournalId)),
+      writableJournals.includes(journal) ||
+      (!journal.is_archived &&
+        Boolean(moment) &&
+        journal.id === initialJournalId),
   );
   /**
    * Someone else's entry, opened because co-editing is on. The server lets
@@ -810,6 +824,12 @@ function EntryEditorForm({
    * the entry route, so media, details, the date and the journal are locked.
    */
   const editingOthers = moment?.can_edit === false;
+  // Say it while Undo still helps, not only when the server refuses the save.
+  const authorMedia = new Set(inlineMediaPaths(initialContent));
+  const authorMediaChanged =
+    editingOthers &&
+    (authorMedia.size !== inlineMediaPathSet.size ||
+      [...authorMedia].some((path) => !inlineMediaPathSet.has(path)));
   const needsJournalSelector =
     !editingOthers &&
     (!moment ||
@@ -1140,10 +1160,9 @@ function EntryEditorForm({
     mutationFn: async () => {
       const contentDelta = surfaceRef.current?.getContents();
       if (!contentDelta) throw new Error("Editor is not ready");
-      const target =
-        currentJournal && journalPermissions(currentJournal).can_create_entry
-          ? journalId
-          : defaultJournalId(activeJournals);
+      const target = writableJournals.some((item) => item.id === journalId)
+        ? journalId
+        : defaultJournalId(writableJournals);
       if (!target) throw new Error(t`Choose a Journal before saving`);
       return api.createMoment({
         entry: {
@@ -1750,6 +1769,7 @@ function EntryEditorForm({
           {bannerPromptText && (
             <PromptBanner
               text={bannerPromptText}
+              readOnly={editingOthers}
               onRemove={() => {
                 setPromptId(null);
                 setPickedPromptText(undefined);
@@ -1887,6 +1907,8 @@ function EntryEditorForm({
               media={momentMedia}
               excludePaths={inlineMediaPathSet}
               renderItemAction={(item) => {
+                // Attached media is the author's to place or delete.
+                if (editingOthers) return null;
                 const canAdd = canAddToEntry(item);
                 const canDelete =
                   item.media_type === "audio" &&
@@ -1965,6 +1987,14 @@ function EntryEditorForm({
             placeholder={t`Write about this moment…`}
             readOnly={mutation.isPending}
           />
+          {authorMediaChanged && (
+            <p className="jv-editor__error" role="status">
+              <Trans>
+                Photos and recordings in this entry are the author’s to add or
+                remove. Undo that change before you save.
+              </Trans>
+            </p>
+          )}
           {conflict && (
             <SaveConflict
               onOverwrite={() => mutation.mutate(true)}
@@ -1973,7 +2003,11 @@ function EntryEditorForm({
               editor={conflictEditor}
               onCopy={copyWriting}
               onReload={reloadLatest}
-              onSaveAsNew={editingOthers ? undefined : () => saveAsNew.mutate()}
+              onSaveAsNew={
+                writableJournals.length > 0
+                  ? () => saveAsNew.mutate()
+                  : undefined
+              }
               savingAsNew={saveAsNew.isPending}
             />
           )}
@@ -2062,7 +2096,7 @@ function SaveConflict({
   editor?: UserSummary | null;
   onCopy: () => void;
   onReload: () => void;
-  /** Absent on someone else's entry, whose photos you cannot take along. */
+  /** Absent when there is no journal you can write in. */
   onSaveAsNew?: () => void;
   savingAsNew?: boolean;
 }) {

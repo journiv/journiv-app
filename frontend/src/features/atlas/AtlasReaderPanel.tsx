@@ -32,6 +32,12 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { cn } from "../../lib/utils";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
+import { Byline } from "../sharing/Byline";
+import { isSharedJournal } from "../sharing/permissions";
+import {
+  AuthorPhotosNotice,
+  useAuthorPhotos,
+} from "../sharing/useAuthorPhotos";
 import { PromptBanner } from "../prompts/PromptBanner";
 // The panel reuses the Reader's note / invitation / body-skeleton treatments.
 import "../reader/reader.css";
@@ -71,6 +77,11 @@ export function AtlasReaderPanel({
     enabled: Boolean(moment.data?.prompt_id),
   });
   const media = useMomentMedia(momentId, (moment.data?.media_count ?? 0) > 0);
+  const authorPhotos = useAuthorPhotos(
+    momentId,
+    moment.data?.can_edit === false,
+    media,
+  );
 
   const [viewerId, setViewerId] = useState<string | null>(null);
   const viewerItems = useMemo(
@@ -189,9 +200,21 @@ export function AtlasReaderPanel({
               title={
                 title ? <h2 className="jv-entry-title">{title}</h2> : undefined
               }
+              byline={
+                isSharedJournal(journal) ? (
+                  <Byline
+                    author={entry.data?.author ?? data.author}
+                    lastEditedBy={entry.data?.last_edited_by}
+                  />
+                ) : undefined
+              }
             />
 
             {prompt.data && <PromptBanner text={prompt.data.text} readOnly />}
+
+            {authorPhotos.missing && (
+              <AuthorPhotosNotice author={data.author} />
+            )}
 
             <MomentMediaGallery
               media={media}
@@ -225,7 +248,10 @@ export function AtlasReaderPanel({
                 content={content}
                 entryId={data.entry?.id ?? momentId}
                 plainText={entry.data?.content_plain_text}
-                onMediaError={() => void entry.refetch()}
+                onMediaError={(src) => {
+                  void entry.refetch();
+                  void authorPhotos.check(src);
+                }}
                 onImageActivate={(src) => {
                   const target = mediaPath(src);
                   const match = viewerItems.find(

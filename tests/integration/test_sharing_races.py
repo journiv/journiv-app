@@ -120,5 +120,6 @@ def test_answering_racing_with_deleting_the_journal(api_client, answer, attempt)
         lambda: _client().request("DELETE", f"/journals/{journal_id}", token=olive.access_token).status_code,
     )
     assert deleted in (200, 204)
-    assert answered in (200, 204, 404)
+    # 410: they joined, and the journal was gone before the answer was built
+    assert answered in ((200, 404, 410) if answer == "accept" else (204, 404))
     assert api_client.list_invitations(walt.access_token, expected=(200,)).json() == []

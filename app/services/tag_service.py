@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import QueryableAttribute, selectinload
 from sqlmodel import Session, col, func, select
 
-from app.core.access import authored_moment_ids
+from app.core.access import authored_moment_ids, memberships_shown
 from app.core.config import settings
 from app.core.exceptions import TagNotFoundError
 from app.core.logging_config import log_error, log_info
@@ -35,7 +35,7 @@ from app.schemas.tag_plus import (
 )
 from app.services.moment_lookup import (
     MomentNotFoundError,
-    get_owned_moment,
+    get_editable_moment,
     get_visible_moment,
 )
 
@@ -231,7 +231,7 @@ class TagService:
     def _get_moment_for_user(self, moment_id: uuid.UUID, user_id: uuid.UUID) -> Moment:
         """Load the user's own moment, for tag changes (author only)."""
         try:
-            return get_owned_moment(self.session, user_id, moment_id)
+            return get_editable_moment(self.session, user_id, moment_id)
         except MomentNotFoundError:
             raise ValueError("Moment not found") from None
 
@@ -725,5 +725,8 @@ class TagService:
                 raise RuntimeError(message) from fallback_exc
 
         return PlusTagService(
-            db=self.session, user_id=user_id, license_data=license_data
+            db=self.session,
+            user_id=user_id,
+            license_data=license_data,
+            include_memberships=memberships_shown(),
         )

@@ -340,8 +340,10 @@ class JournalService:
         favourite and archive preferences (anyone who can see it)."""
         access = self.get_access(journal_id, user_id)
         fields = {k for k, v in journal_data.model_dump(exclude_unset=True).items() if v is not None}
-        if fields - _PREFERENCE_FIELDS:
+        changes_journal = bool(fields - _PREFERENCE_FIELDS)
+        if changes_journal:
             require(access, Capability.MANAGE_JOURNAL)
+            access = self._lock_and_require(journal_id, user_id, Capability.MANAGE_JOURNAL)
 
         journal = self._journal(journal_id)
         prefs = journal if access.is_owner else self._prefs(access)
@@ -370,8 +372,10 @@ class JournalService:
             prefs.is_archived = journal_data.is_archived
 
         now = utc_now()
-        journal.updated_at = now
         prefs.updated_at = now
+        if changes_journal:
+            # A member's own favourite or archive flag doesn't touch the journal
+            journal.updated_at = now
         try:
             self.session.add(journal)
             self.session.add(prefs)
@@ -392,14 +396,10 @@ class JournalService:
         empty ones are pruned per author.
         """
         self.require(journal_id, user_id, Capability.DELETE_JOURNAL)
+        # An ownership transfer may be accepted at the same moment
+        self._lock_and_require(journal_id, user_id, Capability.DELETE_JOURNAL)
         journal = self._journal(journal_id)
-        moments_by_author: dict[uuid.UUID, list[uuid.UUID]] = {}
-        for author_id, moment_id in self.session.exec(
-            select(col(Entry.user_id), col(Entry.moment_id)).where(
-                col(Entry.journal_id) == journal_id
-            )
-        ).all():
-            moments_by_author.setdefault(author_id, []).append(moment_id)
+        moments_by_author = self.entry_moments_by_author(col(Entry.journal_id) == journal_id)
 
         # Hard delete the journal itself; entries, memberships and activity cascade
         self.session.delete(journal)
@@ -411,7 +411,42 @@ class JournalService:
             log_error(exc)
             raise
 
-        # Prune moments that became empty, as their own author
+        self.tidy_authors_after_deletion(moments_by_author, also=user_id)
+
+        log_info(
+            f"Journal deleted and entries removed; moments preserved as quick logs for {user_id}: {journal_id}"
+        )
+        return True
+
+    def _lock_and_require(
+        self, journal_id: uuid.UUID, user_id: uuid.UUID, capability: Capability
+    ) -> JournalAccess:
+        """Lock the journal as membership changes do, then check the caller's
+        right again and read the row again: both may have changed meanwhile."""
+        from app.services.sharing.members import lock_journal
+
+        lock_journal(self.session, journal_id)
+        access = self.require(journal_id, user_id, capability)
+        self.session.refresh(self._journal(journal_id))
+        return access
+
+    def entry_moments_by_author(
+        self, condition: ColumnElement[bool]
+    ) -> dict[uuid.UUID, list[uuid.UUID]]:
+        """The Moments of the entries matching ``condition``, by author."""
+        moments: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for author_id, moment_id in self.session.exec(
+            select(col(Entry.user_id), col(Entry.moment_id)).where(condition)
+        ).all():
+            moments.setdefault(author_id, []).append(moment_id)
+        return moments
+
+    def tidy_authors_after_deletion(
+        self, moments_by_author: dict[uuid.UUID, list[uuid.UUID]], *, also: Optional[uuid.UUID] = None
+    ) -> None:
+        """After journals were deleted: remove each author's Moments that are
+        now empty and rebuild their streak. Failures are logged; the deletion
+        is already saved."""
         if moments_by_author:
             from app.services.moment_service import MomentService
 
@@ -421,7 +456,7 @@ class JournalService:
                     pruned = moment_service.prune_empty_moments(author_id, moment_ids=moment_ids)
                     if pruned > 0:
                         log_info(
-                            f"Pruned {pruned} empty moments of user {author_id} after journal deletion: {journal_id}"
+                            f"Pruned {pruned} empty moments of user {author_id} after journal deletion"
                         )
                 except Exception as exc:
                     log_warning(f"Failed to prune empty moments after journal deletion: {exc}")
@@ -429,7 +464,7 @@ class JournalService:
         # Every author's streak may have changed
         from app.services.analytics_service import AnalyticsService
 
-        for author_id in moments_by_author.keys() | {user_id}:
+        for author_id in moments_by_author.keys() | ({also} if also else set()):
             try:
                 AnalyticsService(self.session).recalculate_writing_streak_stats(author_id)
             except Exception as exc:
@@ -439,11 +474,6 @@ class JournalService:
                 except Exception:
                     # Session cleanup is best-effort only.
                     pass
-
-        log_info(
-            f"Journal deleted and entries removed; moments preserved as quick logs for {user_id}: {journal_id}"
-        )
-        return True
 
     def toggle_favorite(self, journal_id: uuid.UUID, user_id: uuid.UUID) -> JournalView:
         """

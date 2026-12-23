@@ -344,11 +344,15 @@ export const api = {
         body,
       }),
     ),
-  deleteAdminUser: (user_id: string) =>
+  /** Answers 409 `owns_shared_journals`, like `deleteMe`. */
+  deleteAdminUser: (user_id: string, confirmSharedJournals = false) =>
     data(
       deleteUserApiV1AdminUsersUserIdDelete({
         ...options(),
         path: { user_id },
+        query: confirmSharedJournals
+          ? { confirm_shared_journals: true }
+          : undefined,
       }),
     ),
   /**

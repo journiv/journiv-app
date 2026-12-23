@@ -627,6 +627,7 @@ class MarkdownVaultBuilder:
                 for log, goal in goal_logs_for_moment
             ),
             prompt_text=refs.prompt_text,
+            author_name=self._other_author_name(moment.user_id),
             config_generation=config_generation,
         )
         return compute_fingerprint(fingerprint_input)
@@ -692,7 +693,7 @@ class MarkdownVaultBuilder:
             self.db.execute(select(Moment).where(col(Moment.id).in_(chunk_ids))).scalars().all()
         )
         prefetch = self.export_service._build_moment_prefetch(moments, include_media=True)
-        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids)
+        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids, self.user_id)
 
         media_since_check = 0
         for moment in moments:

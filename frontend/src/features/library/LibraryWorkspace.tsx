@@ -1,4 +1,3 @@
-import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { PageBar } from "../../components/journiv/PageBar";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
@@ -27,7 +26,6 @@ export function LibraryWorkspace({
   isLoading?: boolean;
   children: ReactNode;
 }) {
-  const { t } = useLingui();
   // Distinct Library sections mount `LibraryWorkspace` from sibling routes
   // (Tags, Insights, Prompts), so the title already gives each an
   // independent scroll-restoration identity without a new prop.

@@ -6,11 +6,11 @@ account, including other members' entries, so the delete routes ask for
 """
 import uuid
 
-from sqlalchemy import distinct
-from sqlalchemy.orm import Session
-from sqlmodel import col, func, select
+from sqlalchemy import distinct, update
+from sqlmodel import Session, col, func, select
 
 from app.core.access import entry_record_owned_by, journals_owned_by
+from app.core.logging_config import log_error
 from app.models.entry import Entry
 from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus
@@ -88,6 +88,55 @@ def journal_deletion_impact(
         entries_by_others=int(others or 0),
         member_count=int(members or 0),
     )
+
+
+class SharedJournalCleanup:
+    """What the database cascade leaves behind in shared journals when an
+    account is deleted: the counts of other people's journals the user wrote
+    in, ownership offered to them, and, for journals they owned, other
+    members' Moments that are now empty and their streaks."""
+
+    def __init__(self, session: Session, user_id: uuid.UUID) -> None:
+        self.session = session
+        self.user_id = user_id
+        self._others_journals: list[uuid.UUID] = []
+        self._others_moments: dict[uuid.UUID, list[uuid.UUID]] = {}
+
+    def before_deletion(self) -> None:
+        """In the deletion's transaction, while the rows still exist."""
+        from app.services.journal_service import JournalService
+
+        my_journals = select(col(Journal.id)).where(journals_owned_by(self.user_id))
+        self._others_journals = list(
+            self.session.execute(
+                select(distinct(col(Entry.journal_id))).where(
+                    entry_record_owned_by(self.user_id), col(Entry.journal_id).notin_(my_journals)
+                )
+            ).scalars()
+        )
+        self._others_moments = JournalService(self.session).entry_moments_by_author(
+            col(Entry.journal_id).in_(my_journals) & ~entry_record_owned_by(self.user_id)
+        )
+        # No foreign key clears this one
+        self.session.execute(
+            update(Journal)
+            .where(col(Journal.pending_owner_user_id) == self.user_id)
+            .values(pending_owner_user_id=None, pending_owner_at=None)
+            .execution_options(synchronize_session=False)
+        )
+
+    def after_deletion(self) -> None:
+        """Once the deletion is saved; failures are logged."""
+        from app.services.journal_service import JournalService
+
+        journals = JournalService(self.session)
+        for journal_id in self._others_journals:
+            try:
+                journals.recalculate_journal_entry_count(journal_id)
+            except Exception as exc:  # noqa: BLE001 - the account is already gone
+                self.session.rollback()
+                log_error(exc, message="Recount after account deletion failed")
+        journals.tidy_authors_after_deletion(self._others_moments)
 
 
 def owns_shared_journals_error(impact: DeletionImpactResponse) -> dict:

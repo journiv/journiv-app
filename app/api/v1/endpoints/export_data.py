@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session, and_, col, or_, select
 
 from app.api.dependencies import get_current_user
+from app.core.access import all_memberships_shown
 from app.core.access.export import check_export_request
 from app.core.celery_app import (
     BACKGROUND_WORKER_UNREACHABLE_DETAIL,
@@ -170,10 +171,12 @@ async def create_export(
             detail="start_date must be before or equal to end_date",
         )
 
-    if export_type == ExportType.JOURNAL and export_request.journal_ids:
-        check_export_request(
-            session, current_user.id, [uuid.UUID(jid) for jid in export_request.journal_ids]
-        )
+    try:
+        journal_ids = [uuid.UUID(jid) for jid in export_request.journal_ids or []]
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid journal ID") from None
+    if export_type == ExportType.JOURNAL and journal_ids:
+        check_export_request(session, current_user.id, journal_ids)
 
     job: Optional[ExportJob] = None
     try:
@@ -183,7 +186,7 @@ async def create_export(
         job = export_service.create_export(
             user_id=current_user.id,
             export_type=export_type,
-            journal_ids=[uuid.UUID(jid) for jid in export_request.journal_ids] if export_request.journal_ids else None,
+            journal_ids=journal_ids or None,
             include_media=export_request.include_media,
             export_format=export_request.export_format,
             include_entryless=export_request.include_entryless,
@@ -213,7 +216,8 @@ async def create_export(
                     detail=BACKGROUND_WORKER_UNREACHABLE_DETAIL,
                 ) from None
         else:
-            process_export_job(str(job.id))
+            with all_memberships_shown():
+                process_export_job(str(job.id))
 
         log_user_action(
             current_user.email,

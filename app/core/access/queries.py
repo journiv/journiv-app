@@ -164,6 +164,12 @@ def entries_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
     return and_(col(Entry.user_id) == user_id, entries_visible_to(user_id))
 
 
+def by_this_author(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Narrows a statement over Moment that is already limited to what the user
+    can see to the moments they wrote. On its own it decides nothing."""
+    return col(Moment.user_id) == user_id
+
+
 def moments_authored_by(user_id: uuid.UUID) -> ColumnElement[bool]:
     """For a statement with ``Moment LEFT OUTER JOIN Entry`` (as
     moments_visible_to): the user's own visible moments."""

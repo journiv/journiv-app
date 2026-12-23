@@ -22,8 +22,32 @@ export function SharingErrorText({ code }: { code: string }) {
         </Trans>
       );
     case "plus_required":
+    case "license_required":
     case "license_expired":
+    case "license_invalid":
+    case "invalid_license":
+    case "plus_tier_required":
       return <Trans>Co-owners need Journiv Plus.</Trans>;
+    case "plus_outdated":
+      return (
+        <Trans>
+          This server’s Journiv Plus needs an update first. Ask its
+          administrator.
+        </Trans>
+      );
+    case "license_verification_unavailable":
+      return (
+        <Trans>
+          Journiv Plus couldn’t check its licence. Try again in a few minutes.
+        </Trans>
+      );
+    case "owner_only":
+      return <Trans>Only the journal’s owner can do that.</Trans>;
+    case "access_denied":
+      return <Trans>You can’t do that in this journal any more.</Trans>;
+    case "member_not_found":
+    case "user_not_found":
+      return <Trans>That person is no longer available here.</Trans>;
     case "rate_limited":
       return (
         <Trans>Too many changes at once. Wait a minute and try again.</Trans>

@@ -4126,6 +4126,7 @@ export type MomentResponse = {
      * Can Edit
      */
     can_edit?: boolean;
+    primary_mood?: MoodResponse | null;
 };
 
 /**
@@ -5014,7 +5015,8 @@ export type PersonUpdate = {
 /**
  * PlusCapabilities
  *
- * What this Plus build supports, for core's version handshake.
+ * What this Plus build supports and the installed licence covers, for
+ * core in proxy mode.
  */
 export type PlusCapabilities = {
     /**
@@ -5025,6 +5027,11 @@ export type PlusCapabilities = {
      * Features
      */
     features: Array<string>;
+    /**
+     * License Valid
+     */
+    license_valid: boolean;
+    sharing: SharingExtrasState;
 };
 
 /**
@@ -5520,6 +5527,26 @@ export type SharingConfig = {
      * Reason
      */
     reason?: string | null;
+};
+
+/**
+ * SharingExtrasState
+ *
+ * Whether the installed licence covers the sharing extras.
+ */
+export type SharingExtrasState = {
+    /**
+     * State
+     */
+    state: 'active' | 'grace' | 'expired' | 'unavailable';
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Grace Until
+     */
+    grace_until?: string | null;
 };
 
 /**
@@ -9182,9 +9209,17 @@ export type CreateMomentApiV1MomentsPostErrors = {
      */
     401: unknown;
     /**
-     * Account inactive
+     * Account inactive, or you can't write in the entry's journal
      */
     403: unknown;
+    /**
+     * The entry's journal was not found
+     */
+    404: unknown;
+    /**
+     * `idempotent_moment_not_visible`: this key already created a Moment, in a journal you can no longer see
+     */
+    409: unknown;
     /**
      * Validation Error
      */

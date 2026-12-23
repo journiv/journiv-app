@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, delete, select
 
+from app.core.access import authored_moment_ids
 from app.core.config import settings
 from app.core.db_utils import normalize_uuid_list
 from app.core.logging_config import log_error, log_info
@@ -34,7 +35,7 @@ from app.schemas.person import (
     PersonUpdate,
 )
 from app.services.moment_lookup import (
-    get_owned_moment,
+    get_editable_moment,
     get_visible_moment,
 )
 
@@ -198,7 +199,11 @@ class PersonService:
             )
             .join(Person, col(Person.id) == col(MomentPersonLink.person_id))
             .join(Moment, col(Moment.id) == col(MomentPersonLink.moment_id))
-            .where(col(Person.user_id) == user_id)
+            .where(
+                col(Person.user_id) == user_id,
+                # Not moments in a journal the user has left
+                col(Moment.id).in_(authored_moment_ids(user_id)),
+            )
             .group_by(col(MomentPersonLink.person_id))
             .subquery()
         )
@@ -315,9 +320,9 @@ class PersonService:
             updated_at=person.updated_at,
         )
 
-    def _get_owned_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
+    def _get_editable_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
         """The user's own moment, for changing its people (author only)."""
-        return get_owned_moment(self.session, user_id, moment_id)
+        return get_editable_moment(self.session, user_id, moment_id)
 
     def _get_owned_person(
         self,
@@ -697,7 +702,7 @@ class PersonService:
         person_ids: Sequence[uuid.UUID],
         user_id: uuid.UUID,
     ) -> List[PersonResponse]:
-        self._get_owned_moment(user_id, moment_id)
+        self._get_editable_moment(user_id, moment_id)
         requested_ids = list(dict.fromkeys(person_ids))
 
         if requested_ids:
@@ -736,7 +741,7 @@ class PersonService:
         person_id: uuid.UUID,
         user_id: uuid.UUID,
     ) -> bool:
-        self._get_owned_moment(user_id, moment_id)
+        self._get_editable_moment(user_id, moment_id)
         self._get_owned_person(user_id, person_id, include_archived=True)
         link = self.session.exec(
             select(MomentPersonLink).where(

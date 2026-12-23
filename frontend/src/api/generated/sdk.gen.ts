@@ -2820,7 +2820,9 @@ export const getSyncRunApiV1SyncTargetsTargetIdRunsRunIdGet = <ThrowOnError exte
  * Plus version and supported core features
  *
  * Core asks this in proxy mode to learn which core features this Plus
- * build supports. Holds no user or licence data, so it needs no token.
+ * build supports and what the installed licence covers, which only Plus can
+ * verify. The instance config already shows the same to everyone, so it
+ * needs no token; it holds no user data and no licence details.
  */
 export const getCapabilitiesApiV1PlusCapabilitiesGet = <ThrowOnError extends boolean = false>(options?: Options<GetCapabilitiesApiV1PlusCapabilitiesGetData, ThrowOnError>): RequestResult<GetCapabilitiesApiV1PlusCapabilitiesGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetCapabilitiesApiV1PlusCapabilitiesGetResponses, unknown, ThrowOnError>({ url: '/api/v1/plus/capabilities', ...options });
 
@@ -2933,7 +2935,7 @@ export const getAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGet = <ThrowOnError 
  *
  * Publishing needs the caller to have written the entry and to own its
  * journal or be an active co-owner of it; unpublishing your own entry is
- * always allowed.
+ * always allowed, also without a current licence.
  */
 export const toggleEntryPublishApiV1PlusEntriesEntryIdPublishPatch = <ThrowOnError extends boolean = false>(options: Options<ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchData, ThrowOnError>): RequestResult<ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchResponses, ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchErrors, ThrowOnError> => (options.client ?? client).patch<ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchResponses, ToggleEntryPublishApiV1PlusEntriesEntryIdPublishPatchErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -2964,7 +2966,8 @@ export const updatePublishingConfigApiV1PlusEntriesEntryIdPublishingConfigPatch 
 /**
  * Download Published Entry Pdf
  *
- * Download a published entry as PDF.
+ * Download a published entry as PDF. Like the entry's public page, it
+ * needs Journiv Plus and a current licence.
  */
 export const downloadPublishedEntryPdfPubIdentifierPdfGet = <ThrowOnError extends boolean = false>(options: Options<DownloadPublishedEntryPdfPubIdentifierPdfGetData, ThrowOnError>): RequestResult<DownloadPublishedEntryPdfPubIdentifierPdfGetResponses, DownloadPublishedEntryPdfPubIdentifierPdfGetErrors, ThrowOnError> => (options.client ?? client).get<DownloadPublishedEntryPdfPubIdentifierPdfGetResponses, DownloadPublishedEntryPdfPubIdentifierPdfGetErrors, ThrowOnError>({ url: '/pub/{identifier}/pdf', ...options });
 

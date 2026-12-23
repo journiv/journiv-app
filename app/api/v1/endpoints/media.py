@@ -115,6 +115,8 @@ def _handle_batch_sign_errors(batch_response: MediaBatchSignResponse) -> None:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=error.error
             )
+        elif error_msg == "author_integration_unavailable":
+            raise _author_integration_unavailable()
         elif "not active" in error_msg or "integration" in error_msg:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -545,6 +547,8 @@ async def get_media_signed(
                         author_id, IntegrationProvider.IMMICH, "Authentication failed"
                     )
                 await _close_httpx_stream(response)
+                if response.status_code in (401, 403) and author_id != uid:
+                    raise _author_integration_unavailable()
                 # Map proxied status codes
                 if response.status_code == 404:
                      raise HTTPException(status_code=404, detail="Media not found")
@@ -718,6 +722,8 @@ async def get_media_thumbnail_signed(
                         author_id, IntegrationProvider.IMMICH, "Authentication failed"
                     )
                 await _close_httpx_stream(response)
+                if response.status_code in (401, 403) and author_id != uid:
+                    raise _author_integration_unavailable()
                 # If 404/401, we might want to try refreshing or just fail
                 raise HTTPException(status_code=response.status_code, detail="Thumbnail not found in provider")
 
@@ -933,10 +939,10 @@ async def import_from_immich_async(
         )
 
         # 2. Verify moment exists
-        from app.services.moment_lookup import MomentNotFoundError, get_owned_moment
+        from app.services.moment_lookup import MomentNotFoundError, get_editable_moment
 
         try:
-            get_owned_moment(session, current_user.id, request.moment_id)
+            get_editable_moment(session, current_user.id, request.moment_id)
         except MomentNotFoundError:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

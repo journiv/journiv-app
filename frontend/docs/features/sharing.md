@@ -39,14 +39,18 @@ and the owner can withdraw it.
 The co-owner role and the activity log are the only paid parts. Use
 `useSharingExtras()`: `usable` covers active and grace, `paused` means the
 licence lapsed. While paused, co-owners act as writers and the owner sees a
-note. Nothing becomes read-only.
+note; during grace the note says until when they work. Nothing becomes
+read-only. `problem` means Plus is there but too old or not answering: say that,
+never sell a licence for it.
 
 ## Editing someone else's entry
 
 With co-editing on, writers and co-owners may change another author's title and
 text through `PUT /entries/{id}`. `expected_updated_at` is required. The editor
-hides media, dictation, prompt, journal and details controls and says why. A
-409 for `media_change_not_allowed` has its own message.
+hides media, dictation, prompt, journal and details controls and says why. It
+warns as soon as a photo or recording leaves the text, and a 422 for
+`media_change_not_allowed` has its own message. After a 409 conflict the writer
+can save their text as a new entry of their own, without the author's media.
 
 ## Authors
 
@@ -55,6 +59,11 @@ cards name the author only for other people's Moments. A deleted account reads
 "Former member"; pass names through `personName()` so it is translated.
 Other people's Moments show their tagged people by name and initials: the API
 leaves out `profile_image_url` when `is_mine` is false.
+
+Another member's tags, people and activities are shown but don't link to the
+Timeline, which can't filter by them. Their mood comes in `primary_mood`,
+because it isn't in your own mood list. Photos from their Immich that can't load
+get a note naming the author (`useAuthorPhotos`).
 
 Insights and the media library cover only the user's own Moments, and say so
 when the user has shared journals.
@@ -66,9 +75,13 @@ else sends no signal: `createRemovalDetector` reacts to a 404 on a moment, entry
 or sharing query, refetches the journals, and clears shared content if one is
 gone.
 
-Every fetched journal list also runs `dropLostContent()`, which forgets cached
-Moments, entries and timelines holding a journal that is not in the list. They
-would otherwise stay readable offline for up to seven days (`pwa.md`).
+Every fetched journal list also runs `createLostContentCleaner()`. It forgets
+cached Moments, their media, entries, timelines and member lists of a journal
+that is not in the list; they would otherwise stay readable offline for up to
+seven days (`pwa.md`). When a journal has gone since the last list it also
+forgets caches that mix journals, such as the calendar. Unsaved edits of other
+people's entries (`othersEntry` on a local draft) go too. The user's own unsaved
+writing always stays on the device.
 
 ## Deleting an account
 

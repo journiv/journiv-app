@@ -180,9 +180,41 @@ describe("editing someone else's entry in a shared journal", () => {
     expect(
       screen.getByRole("button", { name: "Open saved version" }),
     ).toBeTruthy();
-    // Someone else's photos can't come along, so no "save as new" here.
+    // Kept as your own entry, without the author's photos.
+    vi.mocked(api.createMoment).mockResolvedValue(
+      moment({ id: "moment-new", user_id: "me", can_edit: true }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save as new entry" }),
+    );
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalled());
+    const [body] = vi.mocked(api.createMoment).mock.calls[0] ?? [];
+    expect(body?.entry?.journal_id).toBe("family");
+  });
+
+  it("shows attached media without offering to place or delete it", async () => {
+    const attached = (id: string, media_type: "image" | "audio") => ({
+      id,
+      media_type,
+      mime_type: media_type === "image" ? "image/jpeg" : "audio/mp4",
+      upload_status: "completed" as const,
+      signed_url: `/api/v1/media/${id}/signed?sig=1`,
+      created_at: now,
+      original_filename: `${id}.file`,
+    });
+    vi.mocked(api.moment).mockResolvedValue(moment({ media_count: 2 }));
+    vi.mocked(api.momentMedia).mockResolvedValue([
+      attached("photo", "image"),
+      attached("voice", "audio"),
+    ] as never);
+    await renderRoute("/timeline/moment-1/edit");
+    await screen.findByLabelText("Entry body");
+    await waitFor(() =>
+      expect(document.querySelector(".jv-media__tile, audio")).toBeTruthy(),
+    );
+    expect(screen.queryByRole("button", { name: "Add to entry" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Save as new entry" }),
+      screen.queryByRole("button", { name: "Delete voice note" }),
     ).toBeNull();
   });
 

@@ -16,10 +16,10 @@ from enum import StrEnum
 from importlib import import_module
 from typing import Any, Optional
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import plus_sidecar
 from app.models.instance_detail import InstanceDetail
 
 logger = logging.getLogger(__name__)
@@ -40,8 +40,8 @@ class PlusExtrasState(StrEnum):
 class PlusExtrasEntitlement:
     state: PlusExtrasState
     grace_until: datetime | None = None
-    # "no_plus", "plus_unreachable", "plus_outdated", "no_license", "tier"
-    # or "expired"
+    # "no_plus", "plus_unreachable", "plus_outdated", "no_license",
+    # "invalid_license", "tier" or "expired"
     reason: str | None = None
 
     @property
@@ -60,18 +60,17 @@ def clear_plus_extras_cache() -> None:
     global _cached
     with _cache_lock:
         _cached = None
-
-
-def clear_plus_capabilities_cache() -> None:
-    """Forget what the sidecar said it supports (tests, or a Plus upgrade)."""
-    global _capabilities
-    with _capabilities_lock:
-        _capabilities = None
+    plus_sidecar.clear()
 
 
 def get_plus_extras_entitlement(session: Session) -> PlusExtrasEntitlement:
     """The extras' state, cached per process for five minutes."""
     global _cached
+    from app.plus import PLUS_MODE, PLUS_SERVICE_URL  # avoids a startup cycle
+
+    if PLUS_MODE == "proxy":
+        # plus_sidecar has its own cache
+        return _from_sidecar(plus_sidecar.get_status(PLUS_SERVICE_URL))
     now = time.monotonic()
     with _cache_lock:
         if _cached is not None and now - _cached[0] < CACHE_SECONDS:
@@ -80,15 +79,6 @@ def get_plus_extras_entitlement(session: Session) -> PlusExtrasEntitlement:
     with _cache_lock:
         _cached = (now, result)
     return result
-
-
-CAPABILITIES_PATH = "/api/v1/plus/capabilities"
-CAPABILITIES_CACHE_SECONDS = 600
-CAPABILITIES_RETRY_SECONDS = 30
-CAPABILITIES_TIMEOUT_SECONDS = 2.0
-
-_capabilities_lock = threading.Lock()
-_capabilities: Optional[tuple[float, Optional[frozenset[str]]]] = None
 
 
 def _declared_features(module: Any) -> frozenset[str]:
@@ -108,49 +98,9 @@ def _inline_features() -> frozenset[str]:
     return frozenset()
 
 
-def _fetch_sidecar_features(service_url: str) -> Optional[frozenset[str]]:
-    """Ask the sidecar. An empty set means it answered without sharing_v1
-    (or predates the endpoint: 404); None means it could not be reached."""
-    try:
-        response = httpx.get(
-            f"{service_url.rstrip('/')}{CAPABILITIES_PATH}",
-            timeout=CAPABILITIES_TIMEOUT_SECONDS,
-        )
-    except httpx.HTTPError as exc:
-        logger.warning("Plus sidecar capabilities unavailable: %s", type(exc).__name__)
-        return None
-    if response.status_code == 404:
-        return frozenset()
-    if response.status_code != 200:
-        logger.warning("Plus sidecar capabilities answered %s", response.status_code)
-        return None
-    try:
-        features = response.json().get("features") or []
-    except (ValueError, AttributeError):
-        return frozenset()
-    return frozenset(str(f) for f in features if isinstance(f, str))
-
-
-def _sidecar_features(service_url: str) -> Optional[frozenset[str]]:
-    """The sidecar's features, cached ten minutes (thirty seconds after a
-    failed request, so a sidecar that starts late is noticed soon)."""
-    global _capabilities
-    now = time.monotonic()
-    with _capabilities_lock:
-        if _capabilities is not None:
-            fetched_at, features = _capabilities
-            ttl = CAPABILITIES_CACHE_SECONDS if features is not None else CAPABILITIES_RETRY_SECONDS
-            if now - fetched_at < ttl:
-                return features
-    features = _fetch_sidecar_features(service_url)
-    with _capabilities_lock:
-        _capabilities = (now, features)
-    return features
-
-
-def _plus_supports_sharing() -> Optional[bool]:
-    """None when Plus is absent or the sidecar can't be reached; otherwise
-    whether this Plus build declares sharing_v1."""
+def plus_supports_sharing() -> Optional[bool]:
+    """Whether this Plus build declares sharing_v1; None when Plus is absent
+    or the sidecar can't be reached."""
     from app.plus import (  # local import: avoids a startup cycle
         PLUS_AVAILABLE,
         PLUS_MODE,
@@ -161,10 +111,23 @@ def _plus_supports_sharing() -> Optional[bool]:
         return None
     if PLUS_MODE == "inline":
         return SHARING_FEATURE in _inline_features()
-    features = _sidecar_features(PLUS_SERVICE_URL)
-    if features is None:
-        return None
-    return SHARING_FEATURE in features
+    status = plus_sidecar.get_status(PLUS_SERVICE_URL)
+    return None if status is None else SHARING_FEATURE in status.features
+
+
+def _from_sidecar(status: Optional[plus_sidecar.SidecarStatus]) -> PlusExtrasEntitlement:
+    """The sidecar verified the licence; this process can't."""
+    if status is None:
+        return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="plus_unreachable")
+    if SHARING_FEATURE not in status.features:
+        return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="plus_outdated")
+    try:
+        state = PlusExtrasState(status.sharing_state or "")
+    except ValueError:
+        return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="plus_outdated")
+    return PlusExtrasEntitlement(
+        state, grace_until=status.sharing_grace_until, reason=status.sharing_reason
+    )
 
 
 def _parse(raw: Any) -> Optional[datetime]:
@@ -178,17 +141,14 @@ def _parse(raw: Any) -> Optional[datetime]:
 
 
 def _resolve(session: Session) -> PlusExtrasEntitlement:
+    """Inline mode: Plus runs in this process, or isn't there."""
     from app.core.plus_capability import (  # local import: avoids a startup cycle
         SUPPORTER_TIERS,
         _claim_is_current,
-        _decode_claim_unverified,
     )
-    from app.plus import PLUS_AVAILABLE  # local import: avoids a startup cycle
 
-    supported = _plus_supports_sharing()
+    supported = plus_supports_sharing()
     if supported is None:
-        if PLUS_AVAILABLE:
-            return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="plus_unreachable")
         return EXTRAS_UNAVAILABLE
     if not supported:
         return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="plus_outdated")
@@ -197,8 +157,10 @@ def _resolve(session: Session) -> PlusExtrasEntitlement:
     if instance is None or not instance.signed_license:
         return PlusExtrasEntitlement(PlusExtrasState.UNAVAILABLE, reason="no_license")
 
-    claim = _read_claim(instance.signed_license, str(instance.install_id), _decode_claim_unverified)
-    if claim is None or claim.get("tier") not in SUPPORTER_TIERS:
+    claim = _read_claim(instance.signed_license, str(instance.install_id))
+    if claim is None:
+        return PlusExtrasEntitlement(PlusExtrasState.EXPIRED, reason="invalid_license")
+    if str(claim.get("tier") or "").strip().lower() not in SUPPORTER_TIERS:
         return PlusExtrasEntitlement(PlusExtrasState.EXPIRED, reason="tier")
     if _claim_is_current(claim):
         return PlusExtrasEntitlement(PlusExtrasState.ACTIVE)
@@ -212,27 +174,25 @@ def _resolve(session: Session) -> PlusExtrasEntitlement:
         if moment is not None
     ]
     if ends:
-        grace_until = max(ends) + GRACE_PERIOD
+        # From when it stopped being current. The signed licence is short-lived
+        # and renewed while the subscription is active on this server, so a
+        # moved or cancelled one doesn't last until the end of the paid year.
+        grace_until = min(ends) + GRACE_PERIOD
         if datetime.now(timezone.utc) <= grace_until:
             return PlusExtrasEntitlement(PlusExtrasState.GRACE, grace_until=grace_until)
     return PlusExtrasEntitlement(PlusExtrasState.EXPIRED, reason="expired")
 
 
-def _read_claim(signed_license: str, install_id: str, decode_unverified) -> Optional[dict]:
+def _read_claim(signed_license: str, install_id: str) -> Optional[dict]:
     """The licence claim, or None if it can't be trusted.
 
-    Inline mode verifies the signature, claim and installation binding with
-    the compiled Plus module, as get_plus_factory does, but leaves the dates
-    to _resolve so an expired licence still gets its grace period. Every
-    Plus build that declares sharing_v1 accepts ``check_expiry``. Proxy mode
-    reads the claim unverified, as _resolve_tier does; the sidecar checks the
-    licence itself on every sharing route.
+    The compiled Plus module verifies the signature, claim and installation
+    binding, as get_plus_factory does, but leaves the dates to _resolve so an
+    expired licence still gets its grace period. Every Plus build that
+    declares sharing_v1 accepts ``check_expiry``.
     """
     try:
         security = import_module("app.plus.core.security")
-    except ImportError:
-        return decode_unverified(signed_license)
-    try:
         claim = security.verify_license_signature(
             signed_license_base64=signed_license,
             install_id=install_id,

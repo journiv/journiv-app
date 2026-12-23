@@ -36,6 +36,7 @@ import { Spinner } from "../../../components/ui/spinner";
 import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
 import { groupJournals } from "../../../lib/journalOrder";
+import { canExportFrom } from "../../sharing/permissions";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { ExportDetailsDialog } from "./ExportDetailsDialog";
 import { exportDownloadLabel } from "./exportLabels";
@@ -110,7 +111,7 @@ export function ExportPage() {
   const busy = inProgress || anotherRunning;
 
   const groups = useMemo(
-    () => groupJournals(journals.data ?? []),
+    () => groupJournals((journals.data ?? []).filter(canExportFrom)),
     [journals.data],
   );
 

@@ -15,7 +15,7 @@ def _fingerprint_for(session: Session, fixture: dict, moment_key: str, *, config
     moment = fixture[moment_key]
     moments = [moment]
     prefetch = service._build_moment_prefetch(moments, include_media=True)
-    extra = service._build_tags_and_goals_prefetch([moment.id])
+    extra = service._build_tags_and_goals_prefetch([moment.id], fixture["user"].id)
 
     return builder.compute_moment_fingerprint(
         moment=moment,

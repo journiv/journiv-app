@@ -8,7 +8,7 @@ event in the same transaction.
 
 import uuid
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Iterable, List, Optional
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -31,6 +31,7 @@ from app.core.access.errors import (
     SharingConflict,
 )
 from app.core.config import settings
+from app.core.logging_config import log_error
 from app.core.time_utils import utc_now
 from app.models.entry import Entry
 from app.models.journal import Journal
@@ -192,6 +193,18 @@ class MembershipService:
         except Exception:
             self.session.rollback()
             raise
+
+    def _refresh_streaks(self, user_ids: Iterable[uuid.UUID]) -> None:
+        """Rebuild the writing streak of people who gained or lost sight of
+        their own entries here. The change is already saved: failures are logged."""
+        from app.services.analytics_service import AnalyticsService
+
+        for user_id in user_ids:
+            try:
+                AnalyticsService(self.session).recalculate_writing_streak_stats(user_id)
+            except Exception as exc:  # noqa: BLE001 - statistics never undo the change
+                self.session.rollback()
+                log_error(exc, message="Streak update after a membership change failed")
 
     # --- members ------------------------------------------------------------------
 
@@ -394,12 +407,18 @@ class MembershipService:
             self.leave(journal_id)
             return
         locked = self._lock(journal_id)
+        if not (
+            locked.access.can(Capability.REMOVE_MEMBERS)
+            or locked.access.can(Capability.INVITE_MEMBERS)
+        ):
+            # Before looking the person up: the answer mustn't say who is invited
+            raise AccessDenied()
         membership = self._current_row(journal_id, target_user_id)
         if membership is None:
-            require(locked.access, Capability.READ)
             raise NotVisible("Member not found", "member_not_found")
 
         is_owner = locked.access.is_owner
+        was_active = membership.status == MembershipStatus.ACTIVE.value
         target_is_co_owner = membership.role == MembershipRole.CO_OWNER.value
         if membership.status == MembershipStatus.INVITED.value:
             require(locked.access, Capability.INVITE_MEMBERS)
@@ -419,6 +438,8 @@ class MembershipService:
                 locked, membership, MembershipStatus.REMOVED, JournalActivityAction.MEMBER_REMOVED
             )
         self._commit()
+        if was_active:
+            self._refresh_streaks([target_user_id])
 
     def leave(self, journal_id: uuid.UUID) -> None:
         locked = self._lock(journal_id)
@@ -433,6 +454,7 @@ class MembershipService:
             raise NotVisible("Journal not found")
         self._end_membership(locked, membership, MembershipStatus.LEFT, JournalActivityAction.MEMBER_LEFT)
         self._commit()
+        self._refresh_streaks([self.user_id])
 
     def unshare(self, journal_id: uuid.UUID) -> None:
         """Stop sharing: remove every member, cancel every invitation, clear
@@ -447,10 +469,11 @@ class MembershipService:
             )
             .execution_options(populate_existing=True)
         ).scalars().all()
-        removed = cancelled = unpublished = 0
+        cancelled = unpublished = 0
+        removed_ids: List[uuid.UUID] = []
         for membership in rows:
             if membership.status == MembershipStatus.ACTIVE.value:
-                removed += 1
+                removed_ids.append(membership.user_id)
                 unpublished += self._end_membership(
                     locked, membership, MembershipStatus.REMOVED,
                     JournalActivityAction.MEMBER_REMOVED, write_activity=False,
@@ -465,13 +488,14 @@ class MembershipService:
             locked.journal.pending_owner_user_id = None
             locked.journal.pending_owner_at = None
             self.session.add(locked.journal)
-        extra = {"members_removed": removed, "invitations_cancelled": cancelled}
+        extra = {"members_removed": len(removed_ids), "invitations_cancelled": cancelled}
         if unpublished:
             extra["unpublished_entries"] = unpublished
         record_activity(
             self.session, journal_id, self.user_id, JournalActivityAction.SHARING_STOPPED, extra=extra
         )
         self._commit()
+        self._refresh_streaks(removed_ids)
 
     # --- ownership transfer ---------------------------------------------------------
 
@@ -479,7 +503,13 @@ class MembershipService:
         locked = self._lock(journal_id)
         require(locked.access, Capability.TRANSFER)
         membership = self._current_row(journal_id, target_user_id)
-        if membership is None or membership.status != MembershipStatus.ACTIVE.value:
+        target = self.session.get(User, target_user_id)
+        if (
+            membership is None
+            or membership.status != MembershipStatus.ACTIVE.value
+            or target is None
+            or not target.is_active
+        ):
             raise SharingBadRequest(
                 "Ownership can only go to an active member of this journal",
                 "transfer_target_not_member",
@@ -678,6 +708,8 @@ class MembershipService:
             target_user_id=self.user_id, extra={"role": membership.role},
         )
         self._commit()
+        # Someone who rejoins sees what they wrote here before
+        self._refresh_streaks([self.user_id])
         return journal_id
 
     def decline_invitation(self, membership_id: uuid.UUID) -> None:

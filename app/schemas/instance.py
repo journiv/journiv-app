@@ -29,8 +29,8 @@ class SharingConfig(BaseModel):
     plus_extras: str
     grace_until: Optional[datetime] = None
     # Why the extras are not active: "no_plus", "plus_unreachable" (the
-    # Plus sidecar did not answer), "plus_outdated", "no_license", "tier" or
-    # "expired".
+    # Plus sidecar did not answer), "plus_outdated", "no_license",
+    # "invalid_license", "tier" or "expired".
     reason: Optional[str] = None
 
 

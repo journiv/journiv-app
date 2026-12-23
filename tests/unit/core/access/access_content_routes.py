@@ -14,6 +14,11 @@ CONTENT_PREFIXES = (
     "/sync-targets",
     "/invitations",
     "/users/search",
+    # Built from entries and moments, or named after someone on them
+    "/users/me/deletion-impact",
+    "/tags",
+    "/people",
+    "/analytics",
 )
 
 RULES = {
@@ -48,6 +53,40 @@ RULES = {
 }
 
 CONTENT_ROUTES = {
+    # The caller's own taxonomy and statistics
+    "GET /api/v1/users/me/deletion-impact": "own",
+    "GET /api/v1/tags/": "own",
+    "POST /api/v1/tags/": "own",
+    "GET /api/v1/tags/popular": "own",
+    "GET /api/v1/tags/search": "own",
+    "DELETE /api/v1/tags/unused": "own",
+    "GET /api/v1/tags/analytics": "own",
+    "GET /api/v1/tags/{tag_id}/analytics": "own",
+    "GET /api/v1/tags/{tag_id}": "own",
+    "PUT /api/v1/tags/{tag_id}": "own",
+    "DELETE /api/v1/tags/{tag_id}": "own",
+    "POST /api/v1/tags/{source_id}/merge/{target_id}": "own",
+    "GET /api/v1/tags/{tag_id}/moments": "list:own",
+    "GET /api/v1/people/": "own",
+    "POST /api/v1/people/": "own",
+    "GET /api/v1/people/{person_id}": "own",
+    "PUT /api/v1/people/{person_id}": "own",
+    "DELETE /api/v1/people/{person_id}": "own",
+    "POST /api/v1/people/{person_id}/profile-image": "own",
+    "DELETE /api/v1/people/{person_id}/profile-image": "own",
+    "POST /api/v1/people/{person_id}/restore": "own",
+    "POST /api/v1/people/{source_id}/merge/{target_id}": "own",
+    "GET /api/v1/people-groups/": "own",
+    "POST /api/v1/people-groups/": "own",
+    "GET /api/v1/people-groups/{group_id}": "own",
+    "PUT /api/v1/people-groups/{group_id}": "own",
+    "DELETE /api/v1/people-groups/{group_id}": "own",
+    "PUT /api/v1/people-groups/reorder": "own",
+    "GET /api/v1/analytics/writing-streak": "list:own",
+    "GET /api/v1/analytics/writing-patterns": "list:own",
+    "GET /api/v1/analytics/productivity": "list:own",
+    "GET /api/v1/analytics/journals": "list:own",
+    "GET /api/v1/analytics/dashboard": "list:own",
     # Sharing
     "GET /api/v1/users/search": "people:search",
     "GET /api/v1/journals/{journal_id}/members": "members:read",

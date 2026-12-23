@@ -40,9 +40,14 @@ from app.schemas.entry import (
 )
 from app.services.media_service import MediaService
 from app.services.moment_lookup import MomentNotFoundError, get_owned_moment
-from app.utils.quill_delta import extract_media_sources, extract_plain_text
+from app.utils.quill_delta import (
+    extract_media_sources,
+    extract_plain_text,
+    media_embeds,
+)
 
 if TYPE_CHECKING:
+    from app.core.access import JournalAccess
     from app.services.journal_service import JournalService
 
 DEFAULT_ENTRY_PAGE_LIMIT = 50
@@ -158,12 +163,17 @@ class EntryService:
 
         raise ValidationError("Unable to generate unique public_id after multiple attempts")
 
-    def _get_visible_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
-        """An entry the user can see (another member's drafts never)."""
+    def _get_visible_entry(
+        self, entry_id: uuid.UUID, user_id: uuid.UUID, *, reload: bool = False
+    ) -> Entry:
+        """An entry the user can see (another member's drafts never).
+        ``reload`` reads it again from the database, after taking a lock."""
         statement = select(Entry).where(
             col(Entry.id) == entry_id,
             entries_visible_to(user_id),
         ).options(joinedload(self._entry_moment_relation()))
+        if reload:
+            statement = statement.execution_options(populate_existing=True)
 
         entry = self.session.exec(statement).first()
         if not entry:
@@ -478,14 +488,10 @@ class EntryService:
             last_edited_by_user_id=entry.last_edited_by_user_id or entry.user_id,
         )
 
-    def update_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID, entry_data: EntryUpdate) -> Entry:
-        """Update an entry — content fields only. Metadata lives on Moment.
-
-        The author may change everything, as before. Another member may change
-        only the title and text, in a journal with co-editing on, and must say
-        which version they edited (``expected_updated_at``).
-        """
-        entry = self._get_visible_entry(entry_id, user_id)
+    def _require_may_update(
+        self, entry: Entry, user_id: uuid.UUID, entry_data: EntryUpdate
+    ) -> "JournalAccess":
+        """What update_entry allows the caller to send for this entry."""
         access = self._journals().get_access(entry.journal_id, user_id)
         is_author = entry.user_id == user_id
         sent = {
@@ -509,14 +515,25 @@ class EntryService:
                     "Editing another member's entry needs expected_updated_at",
                     "expected_updated_at_required",
                 )
+        return access
 
-        # Serialize concurrent edits, then compare versions under the lock
+    def update_entry(self, entry_id: uuid.UUID, user_id: uuid.UUID, entry_data: EntryUpdate) -> Entry:
+        """Update an entry — content fields only. Metadata lives on Moment.
+
+        The author may change everything, as before. Another member may change
+        only the title and text, in a journal with co-editing on, and must say
+        which version they edited (``expected_updated_at``).
+        """
+        entry = self._get_visible_entry(entry_id, user_id)
+        self._require_may_update(entry, user_id, entry_data)
+
+        # Serialize concurrent edits, then check again under the lock: while
+        # waiting, the entry may have been deleted, moved or turned into a
+        # draft, and the caller removed or given another role.
         self._lock_entry(entry_id)
-        entry = self.session.exec(
-            select(Entry)
-            .where(col(Entry.id) == entry_id)
-            .execution_options(populate_existing=True)
-        ).one()
+        entry = self._get_visible_entry(entry_id, user_id, reload=True)
+        access = self._require_may_update(entry, user_id, entry_data)
+        is_author = entry.user_id == user_id
         self._check_expected_version(entry, entry_data.expected_updated_at)
         was_draft = entry.is_draft
         media_service = MediaService(self.session)
@@ -545,6 +562,9 @@ class EntryService:
             old_journal_id = entry.journal_id
             new_journal_id = entry_data.journal_id
             entry.journal_id = new_journal_id
+            if entry.is_published and not target.access.can(Capability.PUBLISH):
+                # Moving an entry doesn't bring the right to publish with it
+                entry.is_published = False
             log_info(f"Entry {entry_id} journal changed from {old_journal_id} to {new_journal_id}")
 
         if entry_data.title is not None:
@@ -590,8 +610,8 @@ class EntryService:
                 self.session.expunge(media)
             normalized_delta = normalize_delta_media_ids(delta_payload, list(media_items)) or {}
             normalized_sources = extract_media_sources(normalized_delta)
-            if not is_author and set(normalized_sources) != set(
-                extract_media_sources(entry.content_delta or {})
+            if not is_author and media_embeds(normalized_delta) != media_embeds(
+                normalize_delta_media_ids(entry.content_delta or {}, list(media_items))
             ):
                 raise NotAllowedChange(
                     "Photos and recordings in another member's entry can't be changed",
@@ -646,6 +666,13 @@ class EntryService:
             except Exception as exc:
                 log_error(exc)
 
+
+        if not was_draft and entry.is_draft and old_journal_id is None:
+            # A draft no longer counts towards its journal
+            try:
+                self._journals().recalculate_journal_entry_count(entry.journal_id)
+            except Exception as exc:
+                log_error(exc)
 
         # Draft -> published transition is treated as finalize.
         if was_draft and not entry.is_draft:
@@ -799,6 +826,7 @@ class EntryService:
     def toggle_favorite(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> Entry:
         """Toggle favorite status of an entry (on/off)."""
         entry = self._get_owned_entry(entry_id, user_id)
+        self._journals().require(entry.journal_id, user_id, Capability.EDIT_OWN)
         entry.is_favorite = not entry.is_favorite
         entry.updated_at = utc_now()
         try:

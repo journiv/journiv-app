@@ -114,6 +114,8 @@ class MomentFingerprintInput:
     primary_mood: Optional[EntityFingerprintRef] = None
     goal_logs: Tuple[GoalLogFingerprintInput, ...] = ()
     prompt_text: Optional[str] = None
+    # Only for another member's Moment, whose note names them
+    author_name: Optional[str] = None
 
     config_generation: int = 0
 
@@ -228,6 +230,8 @@ def build_fingerprint_document(m: MomentFingerprintInput) -> Dict[str, Any]:
             for g in sorted(m.goal_logs, key=lambda g: str(g.goal_log_id))
         ],
         "prompt_text": m.prompt_text,
+        # Left out for the user's own Moments, so existing vaults don't resync
+        **({"author_name": m.author_name} if m.author_name is not None else {}),
     }
 
 

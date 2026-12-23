@@ -39,6 +39,14 @@ export function journalPermissions(
   return journal?.permissions ?? OWNER_PERMISSIONS;
 }
 
+/** You can export or sync something from this journal: viewers can't. */
+export function canExportFrom(
+  journal: Pick<JournalResponse, "permissions">,
+): boolean {
+  const perms = journalPermissions(journal);
+  return perms.can_export_all || perms.can_export_own;
+}
+
 export function journalRole(
   journal: Pick<JournalResponse, "access_role"> | undefined | null,
 ): JournalRole {

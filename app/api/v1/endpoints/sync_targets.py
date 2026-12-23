@@ -12,7 +12,7 @@ from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies import get_current_user
-from app.core.access import NotVisible
+from app.core.access import NotVisible, all_memberships_shown
 from app.core.access.export import resolve_export_scope
 from app.core.config import settings
 from app.core.database import get_session
@@ -149,10 +149,9 @@ def _to_run_response(r: SyncRun) -> SyncRunResponse:
 
 def _get_owned_target(session: Session, target_id: UUID, user: User) -> SyncTarget:
     target = session.get(SyncTarget, target_id)
-    if not target:
+    # Someone else's answers like a missing one
+    if not target or target.user_id != user.id:
         raise HTTPException(status_code=404, detail="Sync target not found")
-    if target.user_id != user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to access this sync target")
     return target
 
 
@@ -168,7 +167,8 @@ async def _enqueue_run(session: Session, run: SyncRun) -> None:
             raise HTTPException(status_code=503, detail=NOT_DELIVERED_MESSAGE) from None
     else:
         # No worker: run it here, off the event loop so other requests go on.
-        await run_in_threadpool(process_sync_run, str(run.id))
+        with all_memberships_shown():
+            await run_in_threadpool(process_sync_run, str(run.id))
 
 
 def _normalized_path(relative_path: str) -> str:

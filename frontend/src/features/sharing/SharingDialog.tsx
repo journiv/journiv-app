@@ -105,8 +105,10 @@ export function SharingDialog({
     const out: AppMenuAction[] = [];
     if (member.role === "owner" || member.user_id === me?.id) return out;
     const name = member.name;
+    // Only the owner removes a co-owner or takes back their invitation.
+    const mayEnd = member.role !== "co_owner" || myRole === "owner";
     if (member.status === "invited") {
-      if (perms.can_invite || perms.can_remove_members) {
+      if (mayEnd && (perms.can_invite || perms.can_remove_members)) {
         out.push({
           kind: "command",
           id: "cancel",
@@ -153,7 +155,7 @@ export function SharingDialog({
         onSelect: () => setConfirm({ kind: "transfer", member }),
       });
     }
-    if (perms.can_remove_members) {
+    if (mayEnd && perms.can_remove_members) {
       out.push({
         kind: "command",
         id: "remove",
@@ -226,7 +228,10 @@ export function SharingDialog({
               <Button
                 variant="ghost"
                 className="jv-share__footer-start"
-                onClick={() => setConfirm({ kind: "leave" })}
+                onClick={() => {
+                  setActionFailed(null);
+                  setConfirm({ kind: "leave" });
+                }}
               >
                 <LogOut aria-hidden="true" size={16} />
                 <Trans>Leave journal</Trans>
@@ -286,14 +291,36 @@ export function SharingDialog({
               </div>
             )}
 
-            {extras.paused && myRole === "owner" && hasCoOwners && (
+            {extras.graceUntil &&
+              extras.state === "grace" &&
+              myRole === "owner" && (
+                <p className="jv-share__notice" role="note">
+                  <Sparkles aria-hidden="true" size={16} />
+                  <span>
+                    <Trans>
+                      Your Journiv Plus licence has lapsed. Co-owners and the
+                      activity log keep working until{" "}
+                      {formatDateMedium(extras.graceUntil)}.
+                    </Trans>
+                  </span>
+                </p>
+              )}
+
+            {extras.paused && myRole === "owner" && (
               <p className="jv-share__notice" role="note">
                 <Sparkles aria-hidden="true" size={16} />
                 <span>
-                  <Trans>
-                    Your Journiv Plus licence has lapsed. Co-owners act as
-                    writers, and the activity log returns with Journiv Plus.
-                  </Trans>
+                  {hasCoOwners ? (
+                    <Trans>
+                      Your Journiv Plus licence has lapsed. Co-owners act as
+                      writers, and the activity log returns with Journiv Plus.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Your Journiv Plus licence has lapsed. Co-owners and the
+                      activity log return with Journiv Plus.
+                    </Trans>
+                  )}
                 </span>
               </p>
             )}
@@ -341,7 +368,7 @@ export function SharingDialog({
               )}
             </section>
 
-            {actionFailed && (
+            {actionFailed && confirm?.kind !== "leave" && (
               <p className="jv-share__error" role="alert">
                 <TriangleAlert aria-hidden="true" size={15} />
                 <SharingErrorText code={actionFailed} />
@@ -377,7 +404,26 @@ export function SharingDialog({
               />
             </section>
 
-            {myRole === "owner" && !extras.usable && !extras.paused && (
+            {extras.problem && myRole === "owner" && (
+              <p className="jv-share__notice" role="note">
+                <TriangleAlert aria-hidden="true" size={16} />
+                <span>
+                  {extras.problem === "plus_outdated" ? (
+                    <Trans>
+                      Co-owners and the activity log need a newer Journiv Plus
+                      than this server runs. Ask its administrator to update it.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Journiv can’t reach its Journiv Plus service, so co-owners
+                      and the activity log are unavailable for now.
+                    </Trans>
+                  )}
+                </span>
+              </p>
+            )}
+
+            {myRole === "owner" && extras.offerPlus && (
               <PlusExtrasUpsell
                 plusInBuild={extras.plusInBuild}
                 upgradeUrl={extras.upgradeUrl}
@@ -394,7 +440,15 @@ export function SharingDialog({
           {...confirmCopy(confirm, journal.title)}
           pending={confirmPending}
           onConfirm={confirmAction}
-        />
+        >
+          {/* A failed leave keeps this open, over the message behind it. */}
+          {confirm.kind === "leave" && actionFailed && (
+            <p className="jv-share__error" role="alert">
+              <TriangleAlert aria-hidden="true" size={15} />
+              <SharingErrorText code={actionFailed} />
+            </p>
+          )}
+        </AppConfirmDialog>
       )}
     </>
   );
