@@ -1258,3 +1258,162 @@ def test_a_run_stopped_before_it_starts_does_not_mark_the_folder_as_its_vault(tm
         # A later sync can still adopt the folder.
         _run_sync(session, target, sync_root)
         assert (fresh / ".journiv" / MANIFEST_FILENAME).exists()
+
+
+def test_heic_display_copy_upgrade_rewrites_note_copies_webp_and_removes_stale_heic(tmp_path: Path):
+    from app.core.config import settings
+    from app.models.enums import MediaType, UploadStatus
+    from app.models.moment import MomentMedia
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        moment = fixture["moment_b"]
+
+        heic_rel = f"{user_id}/images/vacation.heic"
+        disp_rel = f"{user_id}/images/vacation_display.webp"
+        heic_src = Path(settings.media_root) / heic_rel
+        heic_src.parent.mkdir(parents=True, exist_ok=True)
+        heic_src.write_bytes(b"RAW-HEIC-BYTES")
+
+        media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=heic_rel,
+            display_path=None,
+            file_size=14,
+            original_filename="IMG_9999.HEIC",
+            mime_type="image/heic",
+            checksum="heic-checksum",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add(media)
+        session.commit()
+
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        # First sync: no display copy yet -> .heic is copied and linked.
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        note_path = next(vault.glob("Moments/2026/09/2026-09-10*"))
+        stale_heic = vault / "Media" / str(moment.id) / "IMG_9999.HEIC"
+        upgraded_webp = vault / "Media" / str(moment.id) / "IMG_9999.webp"
+
+        assert stale_heic.exists()
+        assert stale_heic.read_bytes() == b"RAW-HEIC-BYTES"
+        assert not upgraded_webp.exists()
+        assert f"![[Media/{moment.id}/IMG_9999.HEIC]]" in note_path.read_text()
+
+        # Display copy is generated and recorded on the media row.
+        disp_src = Path(settings.media_root) / disp_rel
+        disp_src.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY")
+        media.display_path = disp_rel
+        session.add(media)
+        session.commit()
+
+        # Incremental sync rewrites the note to .webp, copies WebP, and removes stale .heic.
+        run = _run_sync(session, target, sync_root)
+        assert run.notes_written == 1
+        assert upgraded_webp.exists()
+        assert upgraded_webp.read_bytes() == b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY"
+        assert not stale_heic.exists()
+        note_text = note_path.read_text()
+        assert f"![[Media/{moment.id}/IMG_9999.webp]]" in note_text
+        assert "IMG_9999.HEIC" not in note_text
+
+        # Settled: a subsequent incremental sync writes nothing.
+        settled = _run_sync(session, target, sync_root)
+        assert settled.notes_written == 0
+        assert settled.notes_skipped == 3
+
+
+def test_heic_upgrade_keeps_tracked_heic_when_webp_destination_is_occupied(tmp_path: Path):
+    from app.core.config import settings
+    from app.models.enums import MediaType, UploadStatus
+    from app.models.moment import MomentMedia
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        moment = fixture["moment_b"]
+
+        heic_rel = f"{user_id}/images/occupied.heic"
+        disp_rel = f"{user_id}/images/occupied_display.webp"
+        sibling_rel = f"{user_id}/images/removed_sibling.jpg"
+        heic_src = Path(settings.media_root) / heic_rel
+        heic_src.parent.mkdir(parents=True, exist_ok=True)
+        heic_src.write_bytes(b"RAW-HEIC-BYTES")
+        sibling_src = Path(settings.media_root) / sibling_rel
+        sibling_src.write_bytes(b"REMOVED-SIBLING-BYTES")
+
+        media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=heic_rel,
+            display_path=None,
+            file_size=14,
+            original_filename="IMG_8888.HEIC",
+            mime_type="image/heic",
+            checksum="heic-checksum-8888",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        sibling = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=sibling_rel,
+            file_size=21,
+            original_filename="removed_sibling.jpg",
+            mime_type="image/jpeg",
+            checksum="sibling-checksum-8888",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add_all([media, sibling])
+        session.commit()
+
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        # First sync writes the tracked .heic copy and sibling .jpg copy.
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        tracked_heic = vault / "Media" / str(moment.id) / "IMG_8888.HEIC"
+        tracked_sibling = vault / "Media" / str(moment.id) / "removed_sibling.jpg"
+        occupied_webp = vault / "Media" / str(moment.id) / "IMG_8888.webp"
+        assert tracked_heic.exists()
+        assert tracked_sibling.exists()
+
+        # An unrelated untracked file occupies the destination .webp path.
+        occupied_webp.write_bytes(b"USER-UNTRACKED-FILE")
+
+        # Display copy appears with valid WebP header; sibling photo is removed.
+        disp_src = Path(settings.media_root) / disp_rel
+        disp_src.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY")
+        media.display_path = disp_rel
+        session.add(media)
+        session.delete(sibling)
+        session.commit()
+
+        run = _run_sync(session, target, sync_root)
+        assert any("not tracked by Journiv" in w for w in (run.warnings or []))
+        assert occupied_webp.read_bytes() == b"USER-UNTRACKED-FILE"
+        # Existing tracked .heic must NOT be retired when the replacement failed.
+        assert tracked_heic.exists()
+        assert tracked_heic.read_bytes() == b"RAW-HEIC-BYTES"
+        # Unrelated removed attachment on the same Moment IS still cleaned up.
+        assert not tracked_sibling.exists()
+        # Note fingerprint is cleared so the next run retries.
+        note_row = session.execute(
+            select(SyncTargetFile).where(
+                col(SyncTargetFile.sync_target_id) == target.id,
+                col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
+                col(SyncTargetFile.entity_id) == moment.id,
+            )
+        ).scalars().one()
+        assert note_row.input_fingerprint is None

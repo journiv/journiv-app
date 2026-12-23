@@ -973,10 +973,18 @@ class SyncEngine:
         self.stats.notes_written += 1
 
         all_media_written = True
+        failed_stems: Set[str] = set()
         for media_entry in media_entries:
             if not self._write_media_entry(moment_id=moment.id, media_entry=media_entry):
                 all_media_written = False
-        if not self._remove_stale_media(moment.id, keep={m.path for m in media_entries}):
+                failed_stems.add(str(Path(media_entry.path).with_suffix("")).lower())
+        # Keep only the previous rendition of a failed replacement copy; other
+        # removed attachments on the same Moment are still cleaned up.
+        if not self._remove_stale_media(
+            moment.id,
+            keep={m.path for m in media_entries},
+            keep_stems=failed_stems,
+        ):
             all_media_written = False
         if not all_media_written:
             # Leave the note due, so the next run tries the media again
@@ -1119,7 +1127,9 @@ class SyncEngine:
         self.stats.media_bytes += hashed[1]
         return True
 
-    def _remove_stale_media(self, moment_id: UUID, *, keep: Set[str]) -> bool:
+    def _remove_stale_media(
+        self, moment_id: UUID, *, keep: Set[str], keep_stems: Optional[Set[str]] = None
+    ) -> bool:
         """Media this Moment no longer has, or no longer includes."""
         rows = self.db.execute(
             select(SyncTargetFile).where(
@@ -1128,9 +1138,14 @@ class SyncEngine:
                 col(SyncTargetFile.entity_id) == moment_id,
             )
         ).scalars().all()
+        protected_stems = keep_stems or set()
         removed_all = True
         for row in rows:
-            if row.relative_path not in keep and not self._remove_tracked_file(row):
+            if row.relative_path in keep:
+                continue
+            if str(Path(row.relative_path).with_suffix("")).lower() in protected_stems:
+                continue
+            if not self._remove_tracked_file(row):
                 removed_all = False
         return removed_all
 

@@ -7,7 +7,17 @@ notes, and Moment notes with their media. It writes no files itself.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Set
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+)
 from uuid import UUID
 
 from sqlalchemy import or_
@@ -16,7 +26,7 @@ from sqlmodel import col, select
 from app.core.config import settings
 from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
-from app.models.enums import ExportType
+from app.models.enums import ExportType, MediaType
 from app.models.journal import Journal
 from app.models.moment import Moment
 from app.models.moment_person_link import MomentPersonLink
@@ -304,6 +314,67 @@ class MarkdownVaultBuilder:
             )
         return naming.resolve_moment_paths(naming_inputs)
 
+    def _validate_media_relpath(self, rel_path: str) -> Tuple[Optional[Path], Optional[str]]:
+        """
+        Resolve `rel_path` under `settings.media_root`, rejecting escapes,
+        another user's top-level UUID folder, and non-existent/non-file paths.
+        """
+        media_root = Path(settings.media_root).resolve()
+        resolved = (media_root / rel_path).resolve()
+        if not resolved.is_relative_to(media_root):
+            return None, "outside"
+        # Media lives in {user_id}/..., except in old installs' shared folders.
+        top_folder = resolved.relative_to(media_root).parts[:1]
+        try:
+            folder_user_id = UUID(top_folder[0]) if top_folder else None
+        except ValueError:
+            folder_user_id = None
+        if folder_user_id is not None and folder_user_id != self.user_id:
+            return None, "other_user"
+        if not resolved.is_file():
+            return None, "missing"
+        return resolved, None
+
+    @staticmethod
+    def _detect_display_extension(path: Path) -> Optional[str]:
+        """
+        Inspect the leading bytes of a stored display copy and return the
+        extension matching its actual image format, or None when unrecognized.
+        Immich defaults to JPEG previews stored at `*_display.webp`, so trusting
+        the path suffix alone would mislabel JPEG bytes as `.webp`.
+        """
+        try:
+            with path.open("rb") as fh:
+                header = fh.read(12)
+        except OSError:
+            return None
+        if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+            return ".webp"
+        if len(header) >= 3 and header[:3] == b"\xff\xd8\xff":
+            return ".jpg"
+        if len(header) >= 8 and header[:8] == b"\x89PNG\r\n\x1a\n":
+            return ".png"
+        return None
+
+    def _usable_display_path(self, media: Any) -> Optional[Tuple[Path, str]]:
+        """
+        Return `(resolved_path, extension)` for a validated on-disk display copy
+        (e.g. `*_display.webp` for HEIC/HEIF photos) when safe, present, and of
+        a recognized image format, else None so callers fall back to the
+        original `file_path`.
+        """
+        if media.media_type != MediaType.IMAGE:
+            return None
+        if not media.file_path or not media.display_path:
+            return None
+        resolved, error_kind = self._validate_media_relpath(media.display_path)
+        if error_kind is not None or resolved is None:
+            return None
+        ext = self._detect_display_extension(resolved)
+        if ext is None:
+            return None
+        return resolved, ext
+
     def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
         """
         The media file to copy into the vault, or None with a warning when the
@@ -313,25 +384,18 @@ class MarkdownVaultBuilder:
         if not media.file_path:
             self.warnings.append(f"Moment {moment_id}: media {media.id} has no file and was left out.")
             return None
-        media_root = Path(settings.media_root).resolve()
-        resolved = (media_root / media.file_path).resolve()
-        if not resolved.is_relative_to(media_root):
+        resolved, error_kind = self._validate_media_relpath(media.file_path)
+        if error_kind == "outside":
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} is outside the media folder and was left out."
             )
             return None
-        # Media lives in {user_id}/..., except in old installs' shared folders.
-        top_folder = resolved.relative_to(media_root).parts[:1]
-        try:
-            folder_user_id = UUID(top_folder[0]) if top_folder else None
-        except ValueError:
-            folder_user_id = None
-        if folder_user_id is not None and folder_user_id != self.user_id:
+        if error_kind == "other_user":
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} belongs to another user and was left out."
             )
             return None
-        if not resolved.is_file():
+        if error_kind == "missing":
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} is missing from disk and was left out."
             )
@@ -381,15 +445,20 @@ class MarkdownVaultBuilder:
             return False
 
     @staticmethod
-    def _stat_media_source(media) -> Optional[tuple]:
-        """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
-        if not media.file_path:
-            return None
+    def _stat_path(path: Path) -> Optional[Tuple[int, int]]:
+        """`(st_size, st_mtime_ns)` of a file path, or None if unreadable."""
         try:
-            stat_result = (Path(settings.media_root) / media.file_path).stat()
+            stat_result = path.stat()
         except OSError:
             return None
         return (stat_result.st_size, stat_result.st_mtime_ns)
+
+    @staticmethod
+    def _stat_media_source(media) -> Optional[Tuple[int, int]]:
+        """`(st_size, st_mtime_ns)` of a local media file, or None if unreadable."""
+        if not media.file_path:
+            return None
+        return MarkdownVaultBuilder._stat_path(Path(settings.media_root) / media.file_path)
 
     def compute_moment_fingerprint(
         self,
@@ -426,30 +495,47 @@ class MarkdownVaultBuilder:
             prefetch=prefetch,
         )
 
-        media_inputs = tuple(
-            MediaFingerprintInput(
-                media_id=media.id,
-                media_type=media.media_type.value,
-                file_path=media.file_path,
-                display_path=media.display_path,
-                original_filename=media.original_filename,
-                mime_type=media.mime_type,
-                alt_text=media.alt_text,
-                upload_status=media.upload_status.value,
-                external_provider=media.external_provider,
-                external_asset_id=media.external_asset_id,
-                content_identity=resolve_media_content_identity(
+        media_inputs_list: List[MediaFingerprintInput] = []
+        for media in media_rows:
+            display = self._usable_display_path(media)
+            display_file = display[0] if display is not None else None
+            display_available = display_file is not None
+            if display_file is not None:
+                source_available = True
+                content_identity = resolve_media_content_identity(
+                    checksum=None,
+                    source_stat=self._stat_path(display_file),
+                    external_asset_id=media.external_asset_id,
+                    external_created_at=media.external_created_at,
+                )
+            else:
+                source_available = self._media_source_available(media)
+                content_identity = resolve_media_content_identity(
                     checksum=media.checksum,
                     source_stat=(
                         self._stat_media_source(media) if not media.checksum else None
                     ),
                     external_asset_id=media.external_asset_id,
                     external_created_at=media.external_created_at,
-                ),
-                source_available=self._media_source_available(media),
+                )
+            media_inputs_list.append(
+                MediaFingerprintInput(
+                    media_id=media.id,
+                    media_type=media.media_type.value,
+                    file_path=media.file_path,
+                    display_path=media.display_path,
+                    original_filename=media.original_filename,
+                    mime_type=media.mime_type,
+                    alt_text=media.alt_text,
+                    upload_status=media.upload_status.value,
+                    external_provider=media.external_provider,
+                    external_asset_id=media.external_asset_id,
+                    content_identity=content_identity,
+                    source_available=source_available,
+                    display_available=display_available,
+                )
             )
-            for media in media_rows
-        )
+        media_inputs = tuple(media_inputs_list)
 
         def _entity_ref(ref: WikilinkRef) -> EntityFingerprintRef:
             return EntityFingerprintRef(ref.entity_id, ref.name, ref.stub_path)
@@ -620,14 +706,24 @@ class MarkdownVaultBuilder:
                     external_provider=m.external_provider, file_path=m.file_path
                 )
             ]
-            resolved_names = resolve_media_filenames(
-                [
+            display_by_id: Dict[UUID, Path] = {}
+            naming_inputs: List[MediaNamingInput] = []
+            for m in resolvable:
+                display = self._usable_display_path(m)
+                if display is not None:
+                    display_file, override_ext = display
+                    display_by_id[m.id] = display_file
+                else:
+                    override_ext = None
+                naming_inputs.append(
                     MediaNamingInput(
-                        media_id=m.id, original_filename=m.original_filename, mime_type=m.mime_type
+                        media_id=m.id,
+                        original_filename=m.original_filename,
+                        mime_type=m.mime_type,
+                        override_extension=override_ext,
                     )
-                    for m in resolvable
-                ]
-            )
+                )
+            resolved_names = resolve_media_filenames(naming_inputs)
             for media in media_rows:
                 if is_immich_link_only(external_provider=media.external_provider, file_path=media.file_path):
                     label = media.original_filename or f"{media.media_type.value} from Immich"
@@ -646,7 +742,7 @@ class MarkdownVaultBuilder:
                 filename = resolved_names.get(media.id)
                 if filename is None:
                     continue
-                source_path = self._local_media_path(moment.id, media)
+                source_path = display_by_id.get(media.id) or self._local_media_path(moment.id, media)
                 if source_path is None:
                     continue
                 filenames_by_id[str(media.id)] = filename
