@@ -81,7 +81,8 @@ itself. `signOut()` therefore writes a local tombstone
 in-memory state first, attempt `POST /api/v1/auth/logout`, and only remove the
 tombstone on success. `restore()` checks the tombstone first and returns
 `"unauthenticated"` immediately with no network request while it exists,
-additionally firing one best-effort retry of the logout call. This is what
+additionally firing one best-effort retry of the logout call. An `online`
+event retries it too, before any refresh. This is what
 stops a logout that happened while offline from being silently undone by a
 later `restore()` that still finds a valid cookie. `POST /auth/logout` is
 deliberately callable without a valid access token (backend

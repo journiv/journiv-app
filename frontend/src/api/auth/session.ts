@@ -147,19 +147,25 @@ function writeLastAccount(userId: string) {
   }
 }
 
-/** Fire-and-forget: the endpoint tolerates no credentials at all (1-B6), so
- *  this costs nothing to attempt and nothing to lose if it fails. */
-function retryPendingLogout() {
-  void fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  })
-    .then((response) => {
-      if (response.ok) clearTombstone();
-    })
-    .catch(() => {
-      // Leave the tombstone for the next launch to retry.
+/** The endpoint tolerates no credentials at all (1-B6), so this costs nothing
+ *  to attempt and nothing to lose if it fails. */
+async function retryPendingLogout() {
+  try {
+    const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
+      method: "POST",
+      credentials: "include",
     });
+    if (response.ok) clearTombstone();
+  } catch {
+    // Leave the tombstone for the next launch or `online` event to retry.
+  }
+}
+
+/** Finishes a sign-out that could not reach the server. False if it is still
+ *  pending: the cookie still works then, so it must not be used to refresh. */
+export async function finishPendingLogout(): Promise<boolean> {
+  if (hasTombstone()) await retryPendingLogout();
+  return !hasTombstone();
 }
 
 let offlineCachePurge: ((userId: string | undefined) => void) | undefined;
@@ -250,7 +256,7 @@ async function performRefresh(): Promise<RestoreResult> {
 
 async function restore(): Promise<RestoreResult> {
   if (hasTombstone()) {
-    retryPendingLogout();
+    void retryPendingLogout();
     return "unauthenticated";
   }
   // The app shows this user's cached content before the refresh answers.
@@ -308,7 +314,7 @@ function beginReplacement() {
       return true;
     }
     writeTombstone();
-    retryPendingLogout();
+    void retryPendingLogout();
     return false;
   };
 }

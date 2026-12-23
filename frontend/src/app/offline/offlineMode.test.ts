@@ -87,7 +87,7 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("unauthenticated");
   });
 
-  it("an online event retries only for a tab showing offline content", () => {
+  it("an online event retries only for a tab showing offline content", async () => {
     const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -100,6 +100,60 @@ describe("offlineMode", () => {
     hintFromAPreviousSession();
     initBootMode("offline");
     window.dispatchEvent(new Event("online"));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  describe("an online event with a sign-out still pending", () => {
+    const PENDING = "journiv.logout-pending.v1";
+    const stubServer = (logout: () => Response) => {
+      const paths: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          paths.push(url.split("/").at(-1) ?? "");
+          return url.endsWith("/logout")
+            ? logout()
+            : new Response(null, { status: 401 });
+        }),
+      );
+      return paths;
+    };
+
+    it("finishes the sign-out and does not refresh a signed-out tab", async () => {
+      localStorage.setItem(PENDING, "1");
+      const paths = stubServer(() => Response.json({ message: "ok" }));
+      initBootMode("unauthenticated");
+
+      window.dispatchEvent(new Event("online"));
+
+      await vi.waitFor(() => expect(localStorage.getItem(PENDING)).toBeNull());
+      expect(paths).toEqual(["logout"]);
+    });
+
+    it("finishes it before a tab showing offline content refreshes", async () => {
+      hintFromAPreviousSession();
+      initBootMode("offline");
+      localStorage.setItem(PENDING, "1");
+      const paths = stubServer(() => Response.json({ message: "ok" }));
+
+      window.dispatchEvent(new Event("online"));
+
+      await vi.waitFor(() => expect(getBootMode()).toBe("unauthenticated"));
+      expect(paths).toEqual(["logout", "refresh"]);
+    });
+
+    it("never refreshes while the sign-out keeps failing", async () => {
+      hintFromAPreviousSession();
+      initBootMode("offline");
+      localStorage.setItem(PENDING, "1");
+      const paths = stubServer(() => new Response(null, { status: 503 }));
+
+      window.dispatchEvent(new Event("online"));
+      await vi.waitFor(() => expect(paths).toEqual(["logout"]));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(paths).toEqual(["logout"]);
+      expect(localStorage.getItem(PENDING)).not.toBeNull();
+    });
   });
 });
