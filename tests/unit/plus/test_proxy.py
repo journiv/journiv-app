@@ -160,6 +160,20 @@ class TestForwardSuccess:
         assert captured_body == [b"request-payload"]
 
     @pytest.mark.asyncio
+    async def test_a_redirect_does_not_name_the_sidecar(self):
+        from app.plus._proxy import _forward
+
+        for location, shown in (
+            ("http://sidecar:8001/api/v1/plus/foo?a=1", "/api/v1/plus/foo?a=1"),
+            ("https://example.com/elsewhere", "https://example.com/elsewhere"),
+        ):
+            mock_resp = _make_httpx_response(status_code=307, headers={"location": location})
+            with patch("app.plus._proxy._proxy_client") as mock_client:
+                mock_client.request = AsyncMock(return_value=mock_resp)
+                response = await _forward(_make_request(), "http://sidecar:8001/api/v1/plus/foo/")
+            assert response.headers["location"] == shown
+
+    @pytest.mark.asyncio
     async def test_non_200_status_code_passes_through(self):
         from app.plus._proxy import _forward
 

@@ -527,6 +527,14 @@ class EntryService:
         entry = self._get_visible_entry(entry_id, user_id)
         self._require_may_update(entry, user_id, entry_data)
 
+        if entry_data.journal_id is not None and entry_data.journal_id != entry.journal_id:
+            # The right to publish in the new journal decides whether the entry
+            # stays public. Losing that right locks the journal, then its
+            # entries, so take them in the same order.
+            from app.services.sharing.members import lock_journal
+
+            lock_journal(self.session, entry_data.journal_id)
+
         # Serialize concurrent edits, then check again under the lock: while
         # waiting, the entry may have been deleted, moved or turned into a
         # draft, and the caller removed or given another role.
@@ -736,6 +744,14 @@ class EntryService:
         if draft_only:
             self._lock_draft(entry_id, user_id)
         entry = self._get_visible_entry(entry_id, user_id)
+        if entry.user_id != user_id:
+            from app.services.sharing.members import lock_journal
+
+            lock_journal(self.session, entry.journal_id)
+        # Check again under the lock: the author may have moved it to a
+        # journal of their own meanwhile
+        self._lock_entry(entry_id)
+        entry = self._get_visible_entry(entry_id, user_id, reload=True)
         author_id = entry.user_id
         by_moderator = author_id != user_id
         self._journals().require(

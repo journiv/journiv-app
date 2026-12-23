@@ -11,7 +11,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
-from sqlalchemy import ColumnElement, and_, false, or_
+from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.orm import Session
 from sqlmodel import col
 
@@ -25,6 +25,7 @@ from app.core.access.queries import (
     moments_authored_by,
 )
 from app.models.entry import Entry
+from app.models.journal import Journal
 
 
 class ExportNotAllowed(AccessDenied):
@@ -65,6 +66,15 @@ class ExportScope:
         if self.all_data:
             return moments_authored_by(self.user_id)
         return and_(col(Entry.id).isnot(None), self.entries())
+
+
+def journals_in_all_data(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """For a statement that selects Journal: your own journals, and the shared
+    ones you wrote in. Your content is in no other."""
+    return or_(
+        col(Journal.user_id) == user_id,
+        col(Journal.id).in_(select(col(Entry.journal_id)).where(entries_authored_by(user_id))),
+    )
 
 
 def resolve_export_scope(

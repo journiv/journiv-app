@@ -387,7 +387,7 @@ def require_supporter_tier(license_data: Dict[str, Any]) -> None:
     """
     from app.core.config import JOURNIV_PLUS_DOC_URL
 
-    tier = license_data.get("tier")
+    tier = str(license_data.get("tier") or "").strip().lower()
     if tier not in PLUS_SUPPORTER_TIERS:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

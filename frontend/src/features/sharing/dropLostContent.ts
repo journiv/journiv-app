@@ -4,17 +4,19 @@ import type { JournalResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { draftRepository } from "../editor/draftRepository";
 
-/** Does this cached value (a Moment, an Entry, map points, or pages of them) hold an entry
+/** Does this cached value (a Moment, an Entry, map points, a place's Moments, or pages of them) hold an entry
  *  from a journal that isn't in `ids`? */
 function holdsLostEntry(value: unknown, ids: ReadonlySet<string>): boolean {
   if (Array.isArray(value)) return value.some((v) => holdsLostEntry(v, ids));
   if (!value || typeof value !== "object") return false;
-  const { journal_id, entry, items, pages, points } = value as Record<
+  const { journal_id, entry, items, moments, pages, points } = value as Record<
     string,
     unknown
   >;
   if (typeof journal_id === "string" && !ids.has(journal_id)) return true;
-  return [entry, items, pages, points].some((v) => holdsLostEntry(v, ids));
+  return [entry, items, moments, pages, points].some((v) =>
+    holdsLostEntry(v, ids),
+  );
 }
 
 /**
@@ -90,6 +92,9 @@ export function createLostContentCleaner(qc: QueryClient) {
         qc,
         ({ queryKey }) =>
           MIXED.has(queryKey[0]) ||
+          // The map's list of places counts Moments without naming journals.
+          (queryKey[0] === queryKeys.allAtlas[0] &&
+            queryKey[1] === queryKeys.allAtlas[1]) ||
           // ["tags"] is your own list; longer keys are a tag's Moments.
           (queryKey[0] === queryKeys.tags[0] && queryKey.length > 1),
       );

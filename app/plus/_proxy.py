@@ -63,6 +63,18 @@ def _request_headers(request: Request) -> list[tuple[str, str]]:
     )
 
 
+def _response_headers(response: httpx.Response, url: str) -> list[tuple[bytes, bytes]]:
+    """A redirect the sidecar makes to itself names its internal address:
+    leave only the path, which is the same here."""
+    origin = "/".join(url.split("/", 3)[:3])
+    headers = []
+    for key, value in _filter_proxy_headers(_header_or_param_items(response.headers)):
+        if key.lower() == "location" and value.startswith(origin + "/"):
+            value = value[len(origin):]
+        headers.append((key.encode("latin-1"), value.encode("latin-1")))
+    return headers
+
+
 def _header_or_param_items(values: object) -> list[tuple[str, str]]:
     """Return key/value pairs from httpx/starlette multi-maps or plain dicts."""
     if hasattr(values, "multi_items"):
@@ -121,15 +133,11 @@ async def _forward(request: Request, url: str) -> Response:
             content=await request.body(),
             params=forwarded_params,
         )
-        response_headers = _filter_proxy_headers(_header_or_param_items(response.headers))
         proxied_response = Response(
             content=response.content,
             status_code=response.status_code,
         )
-        proxied_response.raw_headers = [
-            (key.encode("latin-1"), value.encode("latin-1"))
-            for key, value in response_headers
-        ]
+        proxied_response.raw_headers = _response_headers(response, url)
         return proxied_response
     except httpx.RequestError as exc:
         return _sidecar_error(url, exc)
@@ -160,10 +168,7 @@ async def _forward_stream(request: Request, url: str) -> Response:
             await response.aclose()
 
     streamed = StreamingResponse(body(), status_code=response.status_code)
-    streamed.raw_headers = [
-        (key.encode("latin-1"), value.encode("latin-1"))
-        for key, value in _filter_proxy_headers(_header_or_param_items(response.headers))
-    ]
+    streamed.raw_headers = _response_headers(response, url)
     return streamed
 
 

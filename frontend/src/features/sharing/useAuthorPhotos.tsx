@@ -36,14 +36,27 @@ export function useAuthorPhotos(
   const [missingFor, setMissingFor] = useState<string | null>(null);
   const check = useCallback(
     async (src: string | null | undefined) => {
-      if (foreign && src && (await authorIsDisconnected(src)))
-        setMissingFor(momentId);
+      if (!foreign || !src || !(await authorIsDisconnected(src))) return false;
+      setMissingFor(momentId);
+      return true;
     },
     [foreign, momentId],
   );
-  const broken = media.items?.find((item) => media.broken[item.id]);
-  const brokenSrc = broken?.signed_url;
-  useEffect(() => void check(brokenSrc), [brokenSrc, check]);
+  // The first broken one may be missing for another reason, so ask in turn.
+  const brokenSrcs = (media.items ?? [])
+    .filter((item) => media.broken[item.id] && item.signed_url)
+    .map((item) => item.signed_url)
+    .join("\n");
+  useEffect(() => {
+    let stopped = false;
+    void (async () => {
+      for (const src of brokenSrcs.split("\n"))
+        if (stopped || (await check(src))) return;
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [brokenSrcs, check]);
   return { missing: missingFor === momentId, check };
 }
 

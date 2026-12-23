@@ -832,6 +832,7 @@ class EntryPDFService:
         entry = self.session.exec(
             select(Entry).where(
                 col(Entry.is_published).is_(True),
+                col(Entry.is_draft).is_(False),
                 col(Entry.public_id) == identifier,
             )
         ).first()
@@ -839,6 +840,7 @@ class EntryPDFService:
             entry = self.session.exec(
                 select(Entry).where(
                     col(Entry.is_published).is_(True),
+                    col(Entry.is_draft).is_(False),
                     col(Entry.slug) == identifier,
                 )
             ).first()

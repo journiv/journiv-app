@@ -679,6 +679,10 @@ msgid "{name} (you)"
 msgstr "{name} (you)"
 
 #: src/features/sharing/SharingDialog.tsx
+msgid "{name} becomes the owner when they accept, and you can withdraw the offer until then. You stay in the journal and can write in it, but no longer manage it."
+msgstr "{name} becomes the owner when they accept, and you can withdraw the offer until then. You stay in the journal and can write in it, but no longer manage it."
+
+#: src/features/sharing/SharingDialog.tsx
 msgid "{name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then."
 msgstr "{name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then."
 
@@ -706,6 +710,10 @@ msgstr "{ownerName} offered you ownership"
 #: src/features/sharing/InvitationsSection.tsx
 msgid "{ownerName} offered you ownership on {0}."
 msgstr "{ownerName} offered you ownership on {0}."
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} stays in the journal and can write in it."
+msgstr "{ownerName} stays in the journal and can write in it."
 
 #: src/features/sharing/InvitationsSection.tsx
 msgid "{ownerName} stays in the journal as a co-owner."
@@ -2004,6 +2012,10 @@ msgstr "Co-editing"
 #: src/features/sharing/roleCopy.ts
 msgid "Co-owner"
 msgstr "Co-owner"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
+msgstr "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
@@ -7187,8 +7199,16 @@ msgid "That language couldn’t be loaded. Reload the page, then choose it again
 msgstr "That language couldn’t be loaded. Reload the page, then choose it again."
 
 #: src/features/sharing/sharingErrors.tsx
+msgid "That offer is no longer open."
+msgstr "That offer is no longer open."
+
+#: src/features/sharing/sharingErrors.tsx
 msgid "That person is no longer available here."
 msgstr "That person is no longer available here."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That person is no longer in this journal."
+msgstr "That person is no longer in this journal."
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "That place isn’t here"

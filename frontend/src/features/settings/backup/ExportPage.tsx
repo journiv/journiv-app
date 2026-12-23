@@ -115,13 +115,19 @@ export function ExportPage() {
     [journals.data],
   );
 
+  // A chosen journal may since have become one you can only view, or left.
+  const chosenJournalIds = [...groups.active, ...groups.archived]
+    .map((journal) => journal.id)
+    .filter((id) => journalIds.has(id));
+
   const offersDateRange = format === "pdf";
   const invalidDateRange =
     offersDateRange &&
     Boolean(startDate) &&
     Boolean(endDate) &&
     startDate > endDate;
-  const valid = (scope === "full" || journalIds.size > 0) && !invalidDateRange;
+  const valid =
+    (scope === "full" || chosenJournalIds.length > 0) && !invalidDateRange;
   // Moments without an entry belong to no journal, so a PDF export has
   // somewhere to put them only when the scope is everything.
   const offersEntryless = format === "pdf" && scope === "full";
@@ -132,7 +138,7 @@ export function ExportPage() {
         export_type: scope,
         export_format: format,
         include_media: includeMedia,
-        ...(scope === "journal" ? { journal_ids: [...journalIds] } : {}),
+        ...(scope === "journal" ? { journal_ids: chosenJournalIds } : {}),
         ...(offersEntryless && includeEntryless
           ? { include_entryless: true }
           : {}),

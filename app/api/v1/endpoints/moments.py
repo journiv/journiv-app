@@ -428,17 +428,19 @@ async def get_moment_calendar(
             (thumb.signed_thumbnail_url for thumb in thumbnails if thumb.signed_thumbnail_url),
             None,
         )
+        # Only your own mood colours the day: another member's isn't in your list
+        mood_id = moment.primary_mood_id if moment.user_id == current_user.id else None
         item = summary.get(logged_date_tz)
         if item:
             item.moment_count += 1
-            if item.primary_mood_id is None and moment.primary_mood_id is not None:
-                item.primary_mood_id = moment.primary_mood_id
+            if item.primary_mood_id is None and mood_id is not None:
+                item.primary_mood_id = mood_id
             if item.thumbnail_url is None and thumbnail_url is not None:
                 item.thumbnail_url = thumbnail_url
         else:
             summary[logged_date_tz] = MomentCalendarItem(
                 logged_date_tz=logged_date_tz,
-                primary_mood_id=moment.primary_mood_id,
+                primary_mood_id=mood_id,
                 moment_count=1,
                 thumbnail_url=thumbnail_url,
             )

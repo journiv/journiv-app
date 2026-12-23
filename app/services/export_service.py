@@ -16,8 +16,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlmodel import col
 
-from app.core.access import visible_journal_ids
-from app.core.access.export import ExportScope, resolve_export_scope
+from app.core.access.export import (
+    ExportScope,
+    journals_in_all_data,
+    resolve_export_scope,
+)
 from app.core.config import settings
 from app.core.db_utils import normalize_uuid_list
 from app.core.logging_config import log_info, log_warning
@@ -209,9 +212,8 @@ class ExportService:
         self._export_user_id = user_id
         self._author_names = {}
         if scope.all_data:
-            # Journals the user can still see; their entries are only their own
             journals_statement = select(Journal).where(
-                col(Journal.id).in_(visible_journal_ids(user_id))
+                journals_in_all_data(user_id)
             )
         else:
             # Selective journal export

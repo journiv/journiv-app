@@ -23,8 +23,12 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 from sqlmodel import col, select
 
-from app.core.access import moment_record_owned_by, visible_journal_ids
-from app.core.access.export import ExportScope, resolve_export_scope
+from app.core.access import moment_record_owned_by
+from app.core.access.export import (
+    ExportScope,
+    journals_in_all_data,
+    resolve_export_scope,
+)
 from app.core.config import settings
 from app.core.logging_config import log_info
 from app.core.time_utils import to_local, utc_now
@@ -168,7 +172,7 @@ class JournalPDFBuilder:
 
     def _resolve_journals(self) -> List[Journal]:
         if self.scope.all_data:
-            query = select(Journal).where(col(Journal.id).in_(visible_journal_ids(self.user_id)))
+            query = select(Journal).where(journals_in_all_data(self.user_id))
         else:
             query = select(Journal).where(col(Journal.id).in_(self.scope.journal_ids))
         query = query.order_by(col(Journal.title), col(Journal.id))

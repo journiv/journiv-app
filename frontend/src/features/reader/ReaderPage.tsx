@@ -464,10 +464,10 @@ export function ReaderPage() {
   // which is what a server without sharing means.
   const perms = journalPermissions(journal);
   const momentEditable = data.can_edit ?? true;
-  const canEdit = hasWriting
-    ? (entry.data?.can_edit ?? momentEditable)
-    : momentEditable && perms.can_create_entry;
-  const canDeleteEntry = entry.data?.can_delete ?? momentEditable;
+  // Until the entry has loaded: a viewer can't change even their own.
+  const mayWrite = momentEditable && perms.can_create_entry;
+  const canEdit = hasWriting ? (entry.data?.can_edit ?? mayWrite) : mayWrite;
+  const canDeleteEntry = entry.data?.can_delete ?? mayWrite;
   const shared = isSharedJournal(journal);
   const entryActions: AppMenuAction[] = entryId
     ? [
@@ -785,11 +785,15 @@ export function ReaderPage() {
                       ? t`This moment has photos but no writing`
                       : t`Nothing written yet`
                 }
-                description={t`Add an entry whenever you are ready.`}
+                description={
+                  canEdit ? t`Add an entry whenever you are ready.` : undefined
+                }
                 action={
-                  <Button variant="default" onClick={edit}>
-                    <Trans>Write about this moment</Trans>
-                  </Button>
+                  canEdit ? (
+                    <Button variant="default" onClick={edit}>
+                      <Trans>Write about this moment</Trans>
+                    </Button>
+                  ) : undefined
                 }
               />
             </div>

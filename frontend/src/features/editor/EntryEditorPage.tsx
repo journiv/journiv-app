@@ -463,7 +463,6 @@ export function EntryEditorPage() {
         (momentId
           ? (recovered?.draft.journalId ?? entry.data?.journal_id)
           : [recovered?.draft.journalId, journalId].find(canWriteIn)) ??
-        journalId ??
         defaultJournalId(journals.data) ??
         ""
       }

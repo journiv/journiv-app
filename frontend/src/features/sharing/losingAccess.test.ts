@@ -108,6 +108,10 @@ describe("losing access to a shared journal", () => {
     qc.setQueryData(["moments", "atlas", "points", {}], {
       points: [{ journal_id: FAMILY }],
     });
+    qc.setQueryData(["moments", "atlas", "place-detail", "park", {}], {
+      pages: [{ moments: [{ journal_id: FAMILY }] }],
+    });
+    qc.setQueryData(["moments", "atlas", "places", {}], { named: [] });
     qc.setQueryData(queryKeys.journalSharing(FAMILY), [{ email: "a" }]);
     qc.setQueryData(["moment-calendar", {}], [{ thumbnail_url: "x" }]);
     qc.setQueryData(["media-library", {}], "photos");

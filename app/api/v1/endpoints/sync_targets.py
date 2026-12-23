@@ -157,7 +157,8 @@ def _get_owned_target(session: Session, target_id: UUID, user: User) -> SyncTarg
 
 async def _enqueue_run(session: Session, run: SyncRun) -> None:
     if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
-        process_sync_run(str(run.id))
+        with all_memberships_shown():
+            process_sync_run(str(run.id))
     elif settings.celery_broker_url:
         try:
             process_sync_run.delay(str(run.id))

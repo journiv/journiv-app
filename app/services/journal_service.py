@@ -453,12 +453,19 @@ class JournalService:
             moment_service = MomentService(self.session)
             for author_id, moment_ids in moments_by_author.items():
                 try:
-                    pruned = moment_service.prune_empty_moments(author_id, moment_ids=moment_ids)
+                    # In parts: databases limit how many IDs a query may name
+                    pruned = sum(
+                        moment_service.prune_empty_moments(
+                            author_id, moment_ids=moment_ids[start : start + 500]
+                        )
+                        for start in range(0, len(moment_ids), 500)
+                    )
                     if pruned > 0:
                         log_info(
                             f"Pruned {pruned} empty moments of user {author_id} after journal deletion"
                         )
                 except Exception as exc:
+                    self.session.rollback()
                     log_warning(f"Failed to prune empty moments after journal deletion: {exc}")
 
         # Every author's streak may have changed

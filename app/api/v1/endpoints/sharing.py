@@ -261,6 +261,7 @@ async def cancel_transfer(journal_id: uuid.UUID, current_user: CurrentUser, sess
 )
 async def accept_transfer(journal_id: uuid.UUID, current_user: CurrentUser, session: DbSession):
     """Become the owner of a journal offered to you."""
+    count_memberships_for_this_request()
     MembershipService(session, current_user.id).accept_transfer(journal_id)
     return _journal_response(session, journal_id, current_user.id)
 
@@ -272,6 +273,7 @@ async def accept_transfer(journal_id: uuid.UUID, current_user: CurrentUser, sess
 )
 async def decline_transfer(journal_id: uuid.UUID, current_user: CurrentUser, session: DbSession):
     """Turn down an ownership offer."""
+    count_memberships_for_this_request()
     MembershipService(session, current_user.id).decline_transfer(journal_id)
     return _journal_response(session, journal_id, current_user.id)
 

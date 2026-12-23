@@ -193,6 +193,14 @@ export function SharingDialog({
     actions.leave.isPending ||
     actions.stopSharing.isPending;
 
+  // On both tabs: "Stop sharing" is in the footer of either.
+  const failure = actionFailed && confirm?.kind !== "leave" && (
+    <p className="jv-share__error" role="alert">
+      <TriangleAlert aria-hidden="true" size={15} />
+      <SharingErrorText code={actionFailed} />
+    </p>
+  );
+
   return (
     <>
       <AppAdaptiveDialog
@@ -253,7 +261,10 @@ export function SharingDialog({
         }
       >
         {tab === "activity" && showActivity ? (
-          <ActivityLog journalId={journal.id} />
+          <div className="jv-share">
+            {failure}
+            <ActivityLog journalId={journal.id} />
+          </div>
         ) : (
           <div className="jv-share">
             {perms.can_invite && (
@@ -368,12 +379,7 @@ export function SharingDialog({
               )}
             </section>
 
-            {actionFailed && confirm?.kind !== "leave" && (
-              <p className="jv-share__error" role="alert">
-                <TriangleAlert aria-hidden="true" size={15} />
-                <SharingErrorText code={actionFailed} />
-              </p>
-            )}
+            {failure}
 
             <section className="jv-share__setting">
               <span className="jv-share__setting-text">
@@ -423,6 +429,18 @@ export function SharingDialog({
               </p>
             )}
 
+            {myRole === "owner" && extras.offerPlus && hasCoOwners && (
+              <p className="jv-share__notice" role="note">
+                <Sparkles aria-hidden="true" size={16} />
+                <span>
+                  <Trans>
+                    Co-owners act as writers here, because managing a journal
+                    together needs Journiv Plus.
+                  </Trans>
+                </span>
+              </p>
+            )}
+
             {myRole === "owner" && extras.offerPlus && (
               <PlusExtrasUpsell
                 plusInBuild={extras.plusInBuild}
@@ -437,7 +455,7 @@ export function SharingDialog({
         <AppConfirmDialog
           open
           onOpenChange={(next) => !next && !confirmPending && setConfirm(null)}
-          {...confirmCopy(confirm, journal.title)}
+          {...confirmCopy(confirm, journal.title, extras.usable)}
           pending={confirmPending}
           onConfirm={confirmAction}
         >
@@ -457,6 +475,7 @@ export function SharingDialog({
 function confirmCopy(
   confirm: Confirm,
   journalTitle: string,
+  coOwnersWork: boolean,
 ): {
   title: string;
   description: string;
@@ -490,9 +509,13 @@ function confirmCopy(
       const name = confirm.member.name;
       return {
         title: i18n._(msg`Make ${name} the owner?`),
-        description: i18n._(
-          msg`${name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then.`,
-        ),
+        description: coOwnersWork
+          ? i18n._(
+              msg`${name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then.`,
+            )
+          : i18n._(
+              msg`${name} becomes the owner when they accept, and you can withdraw the offer until then. You stay in the journal and can write in it, but no longer manage it.`,
+            ),
         confirmLabel: i18n._(msg`Offer ownership`),
       };
     }

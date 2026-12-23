@@ -154,6 +154,8 @@ def get_limiter():
                         return func
                     return decorator
 
+                shared_limit = limit
+
             limiter = DummyLimiter()
             if settings.rate_limiting_enabled:
                 logger.info("Rate limiting disabled: dependencies unavailable, using no-op limiter.")
@@ -342,4 +344,10 @@ def sharing_rate_limit(endpoint: str):
     """Per-user rate limit for sharing endpoints (user search, invitations)."""
     if not settings.rate_limiting_enabled:
         return lambda func: func  # No-op decorator
-    return get_limiter().limit(get_rate_limit("sharing", endpoint), key_func=_user_or_address_key)
+    # One count for every route and journal: counted by URL, each journal (and
+    # each spelling of its ID) would have a limit of its own
+    return get_limiter().shared_limit(
+        get_rate_limit("sharing", endpoint),
+        scope=f"sharing:{endpoint}",
+        key_func=_user_or_address_key,
+    )

@@ -4,6 +4,8 @@ Clients that understand shared journals send ``X-Journiv-Features: sharing_v1``
 on every request. Without it (the legacy Flutter client, mobile builds from
 before sharing) the access layer treats the caller as having no memberships,
 so lists, the timeline, the calendar and search show only their own content.
+In a journal they own, that leaves out what other members wrote: such a client
+would show it as theirs, and every edit would fail.
 
 This is a display guard for old clients, not security: it only ever shows
 less. Work outside a request (exports, sync, Celery tasks) sees everything

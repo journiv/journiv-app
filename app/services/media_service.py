@@ -24,6 +24,7 @@ from sqlmodel import Session, col, func, or_, select
 
 from app.core.access import (
     AccessDenied,
+    AccessError,
     media_authored_by,
     media_visible_to,
     moment_record_owned_by,
@@ -194,6 +195,17 @@ class MediaService:
         if isinstance(media_type, MediaType):
             return media_type.value.lower()
         return str(media_type).lower()
+
+    def _discard_saved_upload(self, media_info: Dict[str, Any], user_id: uuid.UUID) -> None:
+        try:
+            self.media_storage_service.delete_media(
+                relative_path=media_info["file_path"],
+                checksum=media_info["checksum"],
+                user_id=str(user_id),
+                force=True,
+            )
+        except (RuntimeError, OSError) as exc:
+            log_warning(f"Failed to remove a refused upload: {exc}")
 
     def _get_moment_for_user(
         self,
@@ -1072,6 +1084,15 @@ class MediaService:
 
         # Finalize DB write in a short-lived session to avoid holding connections during file I/O.
         with get_session_context() as db_session:
+            # Saving a large file takes a while: they may have been removed from
+            # the journal, or become a viewer, since the check above
+            try:
+                self._get_moment_for_user(db_session, moment_id, user_id)
+            except (AccessError, MomentNotFoundError):
+                if media_info.get("file_path") and not media_info.get("was_deduplicated"):
+                    self._discard_saved_upload(media_info, user_id)
+                raise
+
             # Check if MomentMedia record already exists for this moment and checksum
             # This prevents duplicate media within the same moment
             checksum = media_info.get("checksum")

@@ -38,7 +38,7 @@ and the owner can withdraw it.
 
 The co-owner role and the activity log are the only paid parts. Use
 `useSharingExtras()`: `usable` covers active and grace, `paused` means the
-licence lapsed. While paused, co-owners act as writers and the owner sees a
+licence lapsed, not that a free licence never included them (`offerPlus`). While paused, co-owners act as writers and the owner sees a
 note; during grace the note says until when they work. Nothing becomes
 read-only. `problem` means Plus is there but too old or not answering: say that,
 never sell a licence for it.

@@ -196,7 +196,8 @@ async def create_export(
 
         # Queue Celery task
         if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
-            process_export_job(str(job.id))
+            with all_memberships_shown():
+                process_export_job(str(job.id))
         elif is_celery_broker_configured():
             try:
                 process_export_job.delay(str(job.id))

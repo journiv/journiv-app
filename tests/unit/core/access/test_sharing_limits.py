@@ -14,16 +14,18 @@ from app.api.v1.endpoints.moments import (
     _build_moment_response,
     _build_moment_responses,
     _moment_tags,
+    get_moment_calendar,
     update_moment,
 )
 from app.core.access import AccessDenied, NotAllowedChange
 from app.core.access.client_features import _memberships_shown
 from app.core.access.errors import SharingConflict
+from app.core.access.export import ExportScope, journals_in_all_data
 from app.core.exceptions import EntryNotFoundError
 from app.core.time_utils import utc_now
 from app.models.analytics import WritingStreak
 from app.models.entry import Entry
-from app.models.enums import GoalFrequency, GoalLogSource, GoalLogStatus, GoalType
+from app.models.enums import ExportType, GoalFrequency, GoalLogSource, GoalLogStatus, GoalType
 from app.models.goal import Goal, GoalLog
 from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership
@@ -41,8 +43,11 @@ from app.services.analytics_service import AnalyticsService
 from app.services.entry_service import EntryService
 from app.services.export_service import ExportService
 from app.services.journal_service import JournalService
+from app.services.markdown_vault.builder import MarkdownVaultBuilder
 from app.services.media_service import MediaService
+from app.services.moment_lookup import MomentNotFoundError, get_visible_moment
 from app.services.moment_service import MomentService
+from app.services.mood_service import MoodService
 from app.services.person_service import PersonService
 from app.services.sharing.members import MembershipService
 from app.services.tag_service import TagService
@@ -411,3 +416,114 @@ def test_becoming_a_viewer_keeps_the_synced_notes(world, media_root, tmp_path):
     _member(world, role="viewer")
     _sync(world, target, tmp_path / "sync")
     assert len(_notes(vault)) == len(before) - 1
+
+
+def test_an_older_app_shows_only_what_you_wrote_in_your_own_journal(world):
+    theirs = world.items.walt_pub.moment
+    assert get_visible_moment(world.session, world.u.olive, theirs)
+    token = _memberships_shown.set(False)
+    try:
+        with pytest.raises(MomentNotFoundError):
+            get_visible_moment(world.session, world.u.olive, theirs)
+        with pytest.raises(EntryNotFoundError):
+            EntryService(world.session)._get_visible_entry(
+                world.items.walt_pub.entry, world.u.olive
+            )
+    finally:
+        _memberships_shown.reset(token)
+
+
+def test_a_day_in_the_calendar_shows_your_own_mood(world):
+    mine = Mood(user_id=world.u.olive, name="Calm", score=4, category="positive", position=0)
+    theirs = Mood(user_id=world.u.walt, name="Cosy", score=4, category="positive", position=0)
+    world.session.add_all([mine, theirs])
+    world.session.flush()
+    now = utc_now()
+    for item, mood, at in (
+        (world.items.olive_pub, mine, now - timedelta(minutes=5)),
+        (world.items.walt_pub, theirs, now),
+    ):
+        moment = world.session.get(Moment, item.moment)
+        moment.primary_mood_id, moment.logged_at_utc, moment.logged_date_tz = mood.id, at, now.date()
+        moment.logged_timezone = "UTC"
+        world.session.add(moment)
+    world.session.commit()
+    [day] = [
+        d
+        for d in asyncio.run(
+            get_moment_calendar(
+                world.session.get(User, world.u.olive), world.session,
+                start_date=now.date(), end_date=now.date(),
+                mood_ids=[], person_ids=[], tag_ids=[], activity_ids=[],
+            )
+        )
+        if d.logged_date_tz == now.date()
+    ]
+    assert day.primary_mood_id == mine.id
+
+
+def test_an_all_data_export_names_only_journals_you_wrote_in(world):
+    def journals(user):
+        return set(
+            world.session.exec(select(Journal.id).where(journals_in_all_data(user))).all()
+        )
+
+    shared = world.session.get(Entry, world.items.walt_pub.entry).journal_id
+    assert shared in journals(world.u.walt)
+    assert shared in journals(world.u.olive)  # hers, even without entries
+    assert shared not in journals(world.u.vera)  # only reads it
+
+
+def test_a_moderator_cannot_delete_an_entry_moved_away_meanwhile(world, monkeypatch):
+    own = Journal(user_id=world.u.walt, title="Private")
+    world.session.add(own)
+    world.session.commit()
+    own_id, entry_id = own.id, world.items.walt_pub.entry
+    lock = EntryService._lock_entry
+
+    def moved_while_waiting(self, locked_id):
+        entry = self.session.get(Entry, locked_id)
+        entry.journal_id = own_id
+        self.session.add(entry)
+        self.session.commit()
+        lock(self, locked_id)
+
+    monkeypatch.setattr(EntryService, "_lock_entry", moved_while_waiting)
+    with pytest.raises(EntryNotFoundError):
+        EntryService(world.session).delete_entry(entry_id, world.u.olive)
+    assert world.session.get(Entry, entry_id) is not None
+
+
+def test_mood_statistics_leave_out_a_journal_you_left(world):
+    mood = Mood(user_id=world.u.walt, name="Cosy", score=4, category="positive", position=0)
+    world.session.add(mood)
+    world.session.flush()
+    moment = world.session.get(Moment, world.items.walt_pub.moment)
+    moment.primary_mood_id = mood.id
+    world.session.add(moment)
+    world.session.commit()
+    journal_id = world.session.get(Entry, world.items.walt_pub.entry).journal_id
+    moods = MoodService(world.session)
+    assert moods.get_mood_streak(world.u.walt)["total_days_logged"] == 1
+    MembershipService(world.session, world.u.walt).leave(journal_id)
+    assert moods.get_mood_streak(world.u.walt)["total_days_logged"] == 0
+
+
+def test_a_sync_stops_copying_others_notes_when_the_role_changes_midway(world):
+    builder = MarkdownVaultBuilder(
+        ExportService(world.session),
+        world.u.vera,
+        export_type=ExportType.JOURNAL,
+        journal_ids=[str(world.family)],
+    )
+    moments = [world.items.walt_pub.moment, world.items.olive_pub.moment]
+    row = world.session.exec(
+        select(JournalMembership).where(JournalMembership.user_id == world.u.vera)
+    ).one()
+    as_co_owner = ExportScope(user_id=world.u.vera, all_authors=frozenset([world.family]))
+    builder._scope = as_co_owner  # what an earlier chunk resolved as co-owner
+    assert set(world.session.exec(builder._scoped_moment_query()).all())
+    row.role = "writer"
+    world.session.add(row)
+    world.session.commit()
+    assert builder.moment_ids_still_in_scope(moments) == set()

@@ -24,10 +24,22 @@ def refuse_outdated_plus(session: Session) -> None:
     them: it doesn't know who may see what."""
     from app.core.access.entitlement import plus_supports_sharing
     from app.models.journal_membership import JournalMembership
+    from app.plus import PLUS_AVAILABLE
 
-    if plus_supports_sharing() is not False:
+    supported = plus_supports_sharing()
+    if supported or not PLUS_AVAILABLE:
         return
     if session.exec(select(col(JournalMembership.id)).limit(1)).first() is not None:
+        if supported is None:
+            # The sidecar didn't say which version it is; it may be an old one
+            # that is still starting.
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "error": "plus_unreachable",
+                    "message": "Journiv Plus isn't answering. Try again in a minute.",
+                },
+            )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={

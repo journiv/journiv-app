@@ -34,7 +34,7 @@ from app.models.journal import Journal
 from app.models.journal_membership import JournalMembership, MembershipStatus
 from app.models.moment import Moment, MomentMedia
 
-from .client_features import memberships_condition
+from .client_features import memberships_condition, memberships_shown
 
 
 def _active_membership_journal_ids(user_id: uuid.UUID, *, timeline_only: bool = False) -> Select:
@@ -80,6 +80,9 @@ def entries_visible_to(
     """For a statement that selects Entry. ``journal_ids`` defaults to
     visible_journal_ids; pass timeline_journal_ids for the timeline."""
     journals = journal_ids if journal_ids is not None else visible_journal_ids(user_id)
+    if not memberships_shown():
+        # An older app would show what others wrote in your journal as yours
+        return and_(col(Entry.journal_id).in_(journals), col(Entry.user_id) == user_id)
     return and_(
         col(Entry.journal_id).in_(journals),
         or_(col(Entry.is_draft).is_(False), col(Entry.user_id) == user_id),

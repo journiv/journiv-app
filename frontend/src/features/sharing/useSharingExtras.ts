@@ -9,10 +9,11 @@ export type ExtrasState = "active" | "grace" | "expired" | "unavailable";
  * log) work on this instance, from `sharing` in `GET /instance/config`.
  *
  * - `usable`: active, or in the 14-day grace after a licence lapses.
- * - `paused`: they were licensed and lapsed. Existing co-owners act as writers.
+ * - `paused`: the licence lapsed. Existing co-owners act as writers.
  * - `problem`: Plus is there but can't provide them (too old, or its service
  *   doesn't answer). Buying a licence wouldn't help, so no upsell.
- * - `offerPlus`: otherwise unavailable, show the upsell or "not in this build".
+ * - `offerPlus`: no licence, or one that doesn't include them. Show the upsell
+ *   or "not in this build".
  */
 export function useSharingExtras() {
   const { data } = useQuery(instanceConfigQuery());
@@ -29,14 +30,16 @@ export function useSharingExtras() {
     (reason === "plus_outdated" || reason === "plus_unreachable")
       ? reason
       : null;
+  const enabled = sharing?.enabled ?? true;
+  const otherTier = state === "expired" && reason === "tier";
   return {
     /** Basic sharing is on (`SHARING_ENABLED`). Old servers report nothing. */
-    enabled: sharing?.enabled ?? true,
+    enabled,
     state,
     usable: state === "active" || state === "grace",
-    paused: state === "expired",
+    paused: state === "expired" && !otherTier,
     problem,
-    offerPlus: state === "unavailable" && !problem,
+    offerPlus: enabled && (otherTier || (state === "unavailable" && !problem)),
     graceUntil: sharing?.grace_until ?? null,
     /** Plus code is in this build, so the upsell can link to a licence. */
     plusInBuild: plus.available,

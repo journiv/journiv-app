@@ -23,8 +23,12 @@ from uuid import UUID
 from sqlalchemy import or_
 from sqlmodel import col, select
 
-from app.core.access import journal_archived_for, visible_journal_ids
-from app.core.access.export import ExportScope, resolve_export_scope
+from app.core.access import journal_archived_for
+from app.core.access.export import (
+    ExportScope,
+    journals_in_all_data,
+    resolve_export_scope,
+)
 from app.core.config import settings
 from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
@@ -273,23 +277,27 @@ class MarkdownVaultBuilder:
 
     @property
     def scope(self) -> ExportScope:
-        """Who and what may be included, resolved once per run."""
-        if self._scope is None:
-            # A sync run warns about journals it skips; an export leaves them
-            # out (the request was checked when the job was created)
-            skipped: List[UUID] = []
-            self._scope = resolve_export_scope(
-                self.db,
-                self.user_id,
-                self.journal_ids if self.export_type == ExportType.JOURNAL else None,
-                skipped=skipped,
+        """Who and what may be included. Checked again before each chunk."""
+        return self._scope if self._scope is not None else self._resolve_scope()
+
+    def _resolve_scope(self) -> ExportScope:
+        # A sync run warns about journals it skips; an export leaves them
+        # out (the request was checked when the job was created)
+        skipped: List[UUID] = []
+        self._scope = resolve_export_scope(
+            self.db,
+            self.user_id,
+            self.journal_ids if self.export_type == ExportType.JOURNAL else None,
+            skipped=skipped,
+        )
+        for journal_id in skipped if self.skip_unavailable_journals else []:
+            if journal_id in self.skipped_journal_ids:
+                continue
+            self.skipped_journal_ids.append(journal_id)
+            self.warnings.append(
+                f"Journal {journal_id} was skipped: you can no longer see or export it. "
+                "Notes already in the folder were kept."
             )
-            for journal_id in skipped if self.skip_unavailable_journals else []:
-                self.skipped_journal_ids.append(journal_id)
-                self.warnings.append(
-                    f"Journal {journal_id} was skipped: you can no longer see or export it. "
-                    "Notes already in the folder were kept."
-                )
         return self._scope
 
     def _other_author_name(self, author_id: UUID) -> Optional[str]:
@@ -323,10 +331,12 @@ class MarkdownVaultBuilder:
     def moment_ids_still_in_scope(self, moment_ids: List[UUID]) -> Set[UUID]:
         """
         Of `moment_ids`, those still in scope now: a Moment can become a
-        draft, or its journal archived, after the run listed it.
+        draft, or its journal archived, after the run listed it. The user may
+        also have lost the right to export other members' entries.
         """
         if not moment_ids:
             return set()
+        self._resolve_scope()
         query = self._scoped_moment_query().where(col(Moment.id).in_(moment_ids))
         return {row[0] for row in self.db.execute(query).all()}
 
@@ -471,7 +481,7 @@ class MarkdownVaultBuilder:
         people = list(self.db.execute(people_query).scalars().all())
         tags = list(self.db.execute(tags_query).scalars().all())
         if self.scope.all_data:
-            journals_query = select(Journal).where(col(Journal.id).in_(visible_journal_ids(self.user_id)))
+            journals_query = select(Journal).where(journals_in_all_data(self.user_id))
         else:
             journals_query = select(Journal).where(col(Journal.id).in_(self.scope.journal_ids))
         if not self.include_archived:

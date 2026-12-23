@@ -372,6 +372,23 @@ describe("Sharing dialog", () => {
       ).toBeNull();
   });
 
+  it("offers Plus, not a lapsed licence, to an instance with a free one", async () => {
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      sharing: { enabled: true, plus_extras: "expired", reason: "tier" },
+      plus: { available: true, tier: "member", upgrade_url: "" },
+    } as never);
+    await renderAt("/journals");
+    await openRowMenu("Family");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(/come with Journiv Plus/),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(/has lapsed/)).toBeNull();
+  });
+
   it.each([
     ["plus_outdated", /need a newer Journiv Plus/],
     ["plus_unreachable", /can’t reach its Journiv Plus service/],

@@ -679,6 +679,10 @@ msgid "{name} (you)"
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
+msgid "{name} becomes the owner when they accept, and you can withdraw the offer until then. You stay in the journal and can write in it, but no longer manage it."
+msgstr ""
+
+#: src/features/sharing/SharingDialog.tsx
 msgid "{name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then."
 msgstr ""
 
@@ -705,6 +709,10 @@ msgstr ""
 #. placeholder {0}: formatDateMedium(item.invited_at)
 #: src/features/sharing/InvitationsSection.tsx
 msgid "{ownerName} offered you ownership on {0}."
+msgstr ""
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} stays in the journal and can write in it."
 msgstr ""
 
 #: src/features/sharing/InvitationsSection.tsx
@@ -2003,6 +2011,10 @@ msgstr ""
 
 #: src/features/sharing/roleCopy.ts
 msgid "Co-owner"
+msgstr ""
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
@@ -7187,7 +7199,15 @@ msgid "That language couldn’t be loaded. Reload the page, then choose it again
 msgstr ""
 
 #: src/features/sharing/sharingErrors.tsx
+msgid "That offer is no longer open."
+msgstr ""
+
+#: src/features/sharing/sharingErrors.tsx
 msgid "That person is no longer available here."
+msgstr ""
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That person is no longer in this journal."
 msgstr ""
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx

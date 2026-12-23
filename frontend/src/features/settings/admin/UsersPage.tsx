@@ -21,6 +21,7 @@ import type {
   OwnedSharedJournal,
 } from "../../../api/generated/types.gen";
 import { queryKeys } from "../../../api/query/keys";
+import { invalidateSharedContent } from "../../sharing/invalidateSharedContent";
 import { adminUsersQuery, currentUserQuery } from "../../../api/query/options";
 import {
   AppAdaptiveMenu,
@@ -282,7 +283,7 @@ export function UsersPage() {
         signOutAndReload();
         return;
       }
-      await refreshUsers();
+      await Promise.all([refreshUsers(), invalidateSharedContent(queryClient)]);
       closeDelete();
     } catch (error) {
       const owned = ownedSharedJournals(error);

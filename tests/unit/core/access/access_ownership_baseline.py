@@ -18,14 +18,12 @@ BASELINE: dict[str, int] = {
     "app/services/import_job_service.py": 2,
     "app/services/import_service.py": 3,
     "app/services/media_storage_service.py": 1,
-    "app/services/mood_service.py": 3,
     "app/services/prompt_service.py": 3,
 }
 
 ALLOWED_EXCEPTIONS: dict[str, str] = {
     "app/services/activity_service.py": "author-only activity usage counts",
     "app/services/goal_service.py": "author-only goal statistics",
-    "app/services/mood_service.py": "author-only mood statistics",
     "app/services/prompt_service.py": "author-only prompt usage counts",
     "app/services/import_service.py": "imports write into the importer's own journals",
     "app/services/import_job_service.py": "imports write into the importer's own journals",

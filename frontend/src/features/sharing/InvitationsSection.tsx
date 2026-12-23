@@ -15,6 +15,7 @@ import { Button } from "../../components/ui/button";
 import { formatDateMedium } from "../../lib/datetime";
 import { personName } from "./permissions";
 import { ROLE_DESCRIPTION, ROLE_LABEL } from "./roleCopy";
+import { useSharingExtras } from "./useSharingExtras";
 import { useInvitationMutations } from "./useSharingMutations";
 import "./sharing.css";
 
@@ -121,6 +122,7 @@ function InvitationDialog({
 }) {
   const { t } = useLingui();
   const { accept, decline } = useInvitationMutations();
+  const extras = useSharingExtras();
   const pending = accept.isPending || decline.isPending;
   const error = accept.error ?? decline.error;
   const ownership = item.kind === "ownership";
@@ -185,7 +187,13 @@ function InvitationDialog({
               </Trans>
             </li>
             <li>
-              <Trans>{ownerName} stays in the journal as a co-owner.</Trans>
+              {extras.usable ? (
+                <Trans>{ownerName} stays in the journal as a co-owner.</Trans>
+              ) : (
+                <Trans>
+                  {ownerName} stays in the journal and can write in it.
+                </Trans>
+              )}
             </li>
           </ul>
         ) : (

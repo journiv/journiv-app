@@ -2,6 +2,7 @@
 Unit tests for MediaService upload streaming behavior.
 """
 import uuid
+from contextlib import nullcontext
 from io import BytesIO
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from fastapi import UploadFile
 from sqlmodel import Session, create_engine
 
+from app.core.access import AccessDenied
 from app.core.exceptions import MediaNotFoundError
 from app.models.base import BaseModel
 from app.models.entry import Entry
@@ -188,3 +190,28 @@ def test_process_uploaded_file_reraises_when_media_row_not_visible(tmp_path, tes
             str(tmp_path / "media" / "does-not-matter.jpg"),
             str(uuid.uuid4()),
         )
+
+
+@pytest.mark.asyncio
+async def test_an_upload_refused_after_saving_leaves_no_file(tmp_path, test_db, test_user, test_entry, monkeypatch):
+    """Someone may lose the right to add media while a large file is saved."""
+    service = _build_service(tmp_path, test_db)
+    monkeypatch.setattr(media_service_module, "get_session_context", lambda: nullcontext(test_db))
+    checks = []
+
+    def allowed_once(_session, _moment_id, _user_id):
+        checks.append(1)
+        if len(checks) > 1:
+            raise AccessDenied("You can't change this")
+
+    monkeypatch.setattr(service, "_get_moment_for_user", allowed_once)
+    payload = _sample_jpeg_bytes()
+    before = {path for path in tmp_path.rglob("*") if path.is_file()}
+    with pytest.raises(AccessDenied):
+        await service.upload_media(
+            file=UploadFile(file=BytesIO(payload), filename="a.jpg", size=len(payload)),
+            moment_id=test_entry.moment_id,
+            user_id=test_user.id,
+        )
+    assert len(checks) == 2
+    assert {path for path in tmp_path.rglob("*") if path.is_file()} == before

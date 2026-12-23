@@ -48,6 +48,10 @@ export function SharingErrorText({ code }: { code: string }) {
     case "member_not_found":
     case "user_not_found":
       return <Trans>That person is no longer available here.</Trans>;
+    case "transfer_target_not_member":
+      return <Trans>That person is no longer in this journal.</Trans>;
+    case "no_pending_transfer":
+      return <Trans>That offer is no longer open.</Trans>;
     case "rate_limited":
       return (
         <Trans>Too many changes at once. Wait a minute and try again.</Trans>

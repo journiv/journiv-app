@@ -251,6 +251,28 @@ describe("an entry you may only read", () => {
   });
 });
 
+describe("a new entry from a journal you can only view", () => {
+  it("starts in a journal you can write in", async () => {
+    vi.mocked(api.journals).mockResolvedValue([
+      {
+        ...journal,
+        access_role: "viewer",
+        permissions: { ...OWNER_PERMISSIONS, can_create_entry: false },
+      },
+      { ...journal, id: "mine", title: "Mine", access_role: "owner" },
+    ]);
+    vi.mocked(api.createMoment).mockResolvedValue(
+      moment({ id: "moment-new", user_id: "me", can_edit: true }),
+    );
+    await renderRoute("/journals/family/new");
+    await userEvent.type(await screen.findByLabelText("Entry body"), "Hi");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalled());
+    const [body] = vi.mocked(api.createMoment).mock.calls[0] ?? [];
+    expect(body?.entry?.journal_id).toBe("mine");
+  });
+});
+
 describe("your own entry, saved over by someone else", () => {
   it("can be kept as a new entry", async () => {
     vi.mocked(api.moment).mockResolvedValue(
