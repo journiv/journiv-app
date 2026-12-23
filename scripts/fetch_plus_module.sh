@@ -19,8 +19,8 @@ set -euo pipefail
 REPO=journiv/journiv-plus-features
 RELEASE=latest
 CHECKSUMS="\
-769e57d47c3e28bf41c48899b3b4596e687055a35a07c9218694467e295b97fe  plus_features.cpython-312-aarch64-linux-gnu.so
-f77c0dad243801fa0447fd94dd577a2935fde2a3deab6012252beea8548172d2  plus_features.cpython-312-x86_64-linux-gnu.so"
+86b3197e1d8e575f020c049787ff74ab7186b65093a3414689fea2a4dec098eb  plus_features.cpython-312-aarch64-linux-gnu.so
+06864b770ea4f9cc3ceadc04cde288f1a0df25e82f33bccf866f8c412e6cf0db  plus_features.cpython-312-x86_64-linux-gnu.so"
 
 DEST="$(cd "$(dirname "$0")/.." && pwd)/app/plus"
 DOWNLOADS="$(mktemp -d)"
