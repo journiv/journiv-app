@@ -46,6 +46,8 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PLUS_SERVICE_URL: ""
+      # APP_PORT in .env is the port on your computer. Inside, it stays 8000.
+      APP_PORT: "8000"
       # SECRET_KEY is picked up from .env via env_file above
     depends_on:
       postgres:
