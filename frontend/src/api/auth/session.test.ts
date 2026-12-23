@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accessTokenFor } from "../../test/accessToken";
 import {
   attemptRefresh,
   registerOfflineCachePurge,
@@ -85,16 +86,18 @@ describe("sessionStore", () => {
   });
 
   it("restore() succeeds against a reachable server", async () => {
+    const token = accessTokenFor("user-1");
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ access_token: "new-access" })),
+      vi.fn(async () => Response.json({ access_token: token })),
     );
     stubOnline(true);
 
     const result = await sessionStore.restore();
 
     expect(result).toBe("restored");
-    expect(sessionStore.getAccessToken()).toBe("new-access");
+    expect(sessionStore.getAccessToken()).toBe(token);
+    expect(sessionStore.getUserId()).toBe("user-1");
   });
 
   it("restore() clears the hint on a definite 401", async () => {
@@ -147,9 +150,10 @@ describe("sessionStore", () => {
     ).toBe("offline");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    resolveFetch(Response.json({ access_token: "renewed" }));
+    const renewed = accessTokenFor("user-1");
+    resolveFetch(Response.json({ access_token: renewed }));
     await vi.waitFor(() => {
-      expect(sessionStore.getAccessToken()).toBe("renewed");
+      expect(sessionStore.getAccessToken()).toBe(renewed);
     });
   });
 
@@ -176,7 +180,7 @@ describe("sessionStore", () => {
       vi.fn(async () => {
         calls += 1;
         await Promise.resolve();
-        return Response.json({ access_token: "shared-refresh" });
+        return Response.json({ access_token: accessTokenFor("user-1") });
       }),
     );
 
@@ -205,7 +209,7 @@ describe("sessionStore", () => {
 
     const refresh = attemptRefresh();
     await signOut();
-    resolveRefresh(Response.json({ access_token: "stale-access" }));
+    resolveRefresh(Response.json({ access_token: accessTokenFor("old-user") }));
 
     expect(await refresh).toBe("superseded");
     expect(sessionStore.getAccessToken()).toBeNull();
@@ -393,6 +397,134 @@ describe("sessionStore", () => {
     const replace = sessionStore.beginReplacement();
     localStorage.removeItem("journiv.session-hint.v1");
     localStorage.setItem("journiv.last-account.v1", "");
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBe("old");
+  });
+
+  describe("when another tab signed in as someone else", () => {
+    function writeHintFor(userId: string) {
+      localStorage.setItem(
+        "journiv.session-hint.v1",
+        JSON.stringify({
+          version: 1,
+          userId,
+          signedInAt: new Date().toISOString(),
+        }),
+      );
+    }
+
+    /** The cookie is shared by all tabs, so a refresh returns user-b. */
+    function refreshReturnsUserB() {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          Response.json({ access_token: accessTokenFor("user-b") }),
+        ),
+      );
+    }
+
+    it("a refresh signs this tab out and leaves the other tab's session alone", async () => {
+      const purge = vi.fn();
+      registerOfflineCachePurge(purge);
+      sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+      writeHintFor("user-b");
+      refreshReturnsUserB();
+
+      expect(await attemptRefresh()).toBe("unauthenticated");
+
+      expect(sessionStore.getAccessToken()).toBeNull();
+      expect(sessionStore.getUserId()).toBeUndefined();
+      expect(purge).toHaveBeenCalledWith("user-a");
+      expect(sessionStore.readHint()?.userId).toBe("user-b");
+      expect(localStorage.getItem("journiv.logout-pending.v1")).toBeNull();
+
+      // A late 401 clears again, in a tab that no longer has a user.
+      sessionStore.clear();
+      expect(sessionStore.readHint()?.userId).toBe("user-b");
+      expect(purge).not.toHaveBeenCalledWith("user-b");
+    });
+
+    it("a tab restored at launch remembers its own user", async () => {
+      writeHintFor("user-a");
+      stubOnline(true);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          Response.json({ access_token: accessTokenFor("user-a") }),
+        ),
+      );
+      expect(await sessionStore.restore()).toBe("restored");
+
+      writeHintFor("user-b");
+      refreshReturnsUserB();
+
+      expect(await attemptRefresh()).toBe("unauthenticated");
+      expect(sessionStore.getAccessToken()).toBeNull();
+    });
+
+    it("a tab showing offline content is not upgraded to the other user", async () => {
+      writeHintFor("user-a");
+      stubOnline(true);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          throw new TypeError("Failed to fetch");
+        }),
+      );
+      expect(await sessionStore.restore()).toBe("offline");
+
+      writeHintFor("user-b");
+      refreshReturnsUserB();
+
+      expect(await attemptRefresh()).toBe("unauthenticated");
+      expect(sessionStore.getAccessToken()).toBeNull();
+    });
+
+    it("an outdated hint is dropped, so the next launch restores the cookie's user", async () => {
+      writeHintFor("user-a");
+      stubOnline(true);
+      refreshReturnsUserB();
+
+      expect(await sessionStore.restore()).toBe("unauthenticated");
+      expect(sessionStore.readHint()).toBeNull();
+
+      resetSessionForTests();
+      expect(await sessionStore.restore()).toBe("restored");
+      expect(sessionStore.getUserId()).toBe("user-b");
+    });
+
+    it("signOut() still clears the other user's hint, because it ends the shared session", async () => {
+      sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+      writeHintFor("user-b");
+      refreshReturnsUserB();
+
+      await signOut();
+
+      expect(sessionStore.readHint()).toBeNull();
+    });
+  });
+
+  it("a refresh whose token names no user is not adopted", async () => {
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ access_token: "not-a-token" })),
+    );
+
+    expect(await attemptRefresh()).toBe("offline");
+    expect(sessionStore.getAccessToken()).toBe("old");
+  });
+
+  it("beginReplacement() notices another tab's account change when storage was full", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "ok" })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // The other tab removed the old record but had no room to write its own.
+    localStorage.removeItem("journiv.last-account.v1");
 
     expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
     expect(sessionStore.getAccessToken()).toBe("old");

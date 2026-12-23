@@ -86,4 +86,20 @@ describe("offlineMode", () => {
     sessionStore.clear();
     expect(getBootMode()).toBe("unauthenticated");
   });
+
+  it("an online event retries only for a tab showing offline content", () => {
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    // A signed-out tab must not be signed in by the shared cookie.
+    initBootMode("unauthenticated");
+    window.dispatchEvent(new Event("online"));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    resetBootModeForTests();
+    hintFromAPreviousSession();
+    initBootMode("offline");
+    window.dispatchEvent(new Event("online"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

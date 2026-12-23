@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accessTokenFor } from "../../test/accessToken";
 import { resetSessionForTests, sessionStore } from "../auth/session";
 import { apiBaseUrl } from "./baseUrl";
 import {
@@ -32,6 +33,8 @@ describe("credentialed API base URL", () => {
 });
 
 describe("authenticatedFetch", () => {
+  const renewedAccess = accessTokenFor("user-1");
+
   beforeEach(() => {
     localStorage.clear();
     resetSessionForTests();
@@ -53,10 +56,10 @@ describe("authenticatedFetch", () => {
           expect(init?.credentials).toBe("include");
           expect(init?.body).toBeUndefined();
           await Promise.resolve();
-          return Response.json({ access_token: "renewed-access" });
+          return Response.json({ access_token: renewedAccess });
         }
         const headers = new Headers(init?.headers ?? candidate.headers);
-        return headers.get("Authorization") === "Bearer renewed-access"
+        return headers.get("Authorization") === `Bearer ${renewedAccess}`
           ? Response.json({ ok: true })
           : new Response(null, { status: 401 });
       },
@@ -78,7 +81,7 @@ describe("authenticatedFetch", () => {
 
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(refreshCalls).toBe(1);
-    expect(sessionStore.getAccessToken()).toBe("renewed-access");
+    expect(sessionStore.getAccessToken()).toBe(renewedAccess);
   });
 
   it("clears the session when refresh is rejected", async () => {
@@ -122,6 +125,69 @@ describe("authenticatedFetch", () => {
     expect(response.status).toBe(401);
     // A network error while refreshing is not proof of sign-out.
     expect(sessionStore.getAccessToken()).toBe("expired-access");
+  });
+
+  /** The API rejects every token except user-2's; a refresh returns user-2. */
+  function stubServerSignedInAsUser2() {
+    const token = accessTokenFor("user-2");
+    const fetchMock = vi.fn(
+      async (request: RequestInfo | URL, init?: RequestInit) => {
+        const candidate = request instanceof Request ? request : undefined;
+        const url = candidate?.url ?? request.toString();
+        if (url.endsWith("/api/v1/auth/refresh"))
+          return Response.json({ access_token: token });
+        const headers = new Headers(init?.headers ?? candidate?.headers);
+        return new Response(null, {
+          status:
+            headers.get("Authorization") === `Bearer ${token}` ? 200 : 401,
+        });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const urls = () =>
+      fetchMock.mock.calls.map(([request]) =>
+        request instanceof Request ? request.url : request.toString(),
+      );
+    return { token, urls };
+  }
+
+  const createMoment = () =>
+    authenticatedFetch(
+      new Request("http://journiv.test/api/v1/moments", {
+        method: "POST",
+        body: "{}",
+        headers: { Authorization: "Bearer expired-access" },
+      }),
+    );
+
+  it("never resends a request as an account that another tab signed in", async () => {
+    const { urls } = stubServerSignedInAsUser2();
+
+    const response = await createMoment();
+
+    expect(response.status).toBe(401);
+    expect(urls().filter((url) => url.endsWith("/moments"))).toHaveLength(1);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("never resends a request as an account that this tab signed in meanwhile", async () => {
+    const { token, urls } = stubServerSignedInAsUser2();
+
+    const pending = createMoment();
+    sessionStore.adopt({ accessToken: token, userId: "user-2" });
+
+    expect((await pending).status).toBe(401);
+    expect(urls()).toHaveLength(1);
+    expect(sessionStore.getAccessToken()).toBe(token);
+  });
+
+  it("does not refresh or resend for a signed-out tab", async () => {
+    const { urls } = stubServerSignedInAsUser2();
+    sessionStore.clear();
+
+    expect((await createMoment()).status).toBe(401);
+    expect(urls()).toHaveLength(1);
+    expect(sessionStore.getAccessToken()).toBeNull();
   });
 });
 

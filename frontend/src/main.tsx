@@ -100,7 +100,7 @@ async function boot() {
   });
   const unsubscribeOfflineCache = subscribeOfflineCache(
     queryClient,
-    sessionStore.readHint()?.userId,
+    sessionStore.getUserId(),
   );
   void unsubscribeBootMode; // kept alive for the app's lifetime
   void unsubscribeOfflineCache; // kept alive for the app's lifetime

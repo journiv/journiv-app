@@ -77,10 +77,11 @@ export function initBootMode(restoreResult: RestoreResult) {
   // The retry an `online` event triggers (docs/features/pwa.md,
   // useOnlineStatus.ts) -- opportunistic only. attemptRefresh() is
   // single-flight, so this can never race the boot attempt or a runtime 401
-  // retry already in progress.
+  // retry already in progress. A signed-out tab never retries: the shared
+  // cookie could belong to an account that another tab signed in.
   if (typeof window !== "undefined") {
     window.addEventListener("online", () => {
-      if (currentMode !== "normal") void attemptRefresh();
+      if (currentMode === "offline-restricted") void attemptRefresh();
     });
   }
 }
