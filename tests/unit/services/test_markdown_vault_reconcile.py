@@ -1345,9 +1345,12 @@ def test_heic_upgrade_keeps_tracked_heic_when_webp_destination_is_occupied(tmp_p
 
         heic_rel = f"{user_id}/images/occupied.heic"
         disp_rel = f"{user_id}/images/occupied_display.webp"
+        sibling_rel = f"{user_id}/images/removed_sibling.jpg"
         heic_src = Path(settings.media_root) / heic_rel
         heic_src.parent.mkdir(parents=True, exist_ok=True)
         heic_src.write_bytes(b"RAW-HEIC-BYTES")
+        sibling_src = Path(settings.media_root) / sibling_rel
+        sibling_src.write_bytes(b"REMOVED-SIBLING-BYTES")
 
         media = MomentMedia(
             moment_id=moment.id,
@@ -1360,28 +1363,41 @@ def test_heic_upgrade_keeps_tracked_heic_when_webp_destination_is_occupied(tmp_p
             checksum="heic-checksum-8888",
             upload_status=UploadStatus.COMPLETED,
         )
-        session.add(media)
+        sibling = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=sibling_rel,
+            file_size=21,
+            original_filename="removed_sibling.jpg",
+            mime_type="image/jpeg",
+            checksum="sibling-checksum-8888",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add_all([media, sibling])
         session.commit()
 
         target = _make_target(fixture)
         sync_root = tmp_path / "sync"
         sync_root.mkdir()
 
-        # First sync writes the tracked .heic copy.
+        # First sync writes the tracked .heic copy and sibling .jpg copy.
         _run_sync(session, target, sync_root)
         vault = sync_root / "vault"
         tracked_heic = vault / "Media" / str(moment.id) / "IMG_8888.HEIC"
+        tracked_sibling = vault / "Media" / str(moment.id) / "removed_sibling.jpg"
         occupied_webp = vault / "Media" / str(moment.id) / "IMG_8888.webp"
         assert tracked_heic.exists()
+        assert tracked_sibling.exists()
 
         # An unrelated untracked file occupies the destination .webp path.
         occupied_webp.write_bytes(b"USER-UNTRACKED-FILE")
 
-        # Display copy appears with valid WebP header.
+        # Display copy appears with valid WebP header; sibling photo is removed.
         disp_src = Path(settings.media_root) / disp_rel
         disp_src.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY")
         media.display_path = disp_rel
         session.add(media)
+        session.delete(sibling)
         session.commit()
 
         run = _run_sync(session, target, sync_root)
@@ -1390,6 +1406,8 @@ def test_heic_upgrade_keeps_tracked_heic_when_webp_destination_is_occupied(tmp_p
         # Existing tracked .heic must NOT be retired when the replacement failed.
         assert tracked_heic.exists()
         assert tracked_heic.read_bytes() == b"RAW-HEIC-BYTES"
+        # Unrelated removed attachment on the same Moment IS still cleaned up.
+        assert not tracked_sibling.exists()
         # Note fingerprint is cleared so the next run retries.
         note_row = session.execute(
             select(SyncTargetFile).where(

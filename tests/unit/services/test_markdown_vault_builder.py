@@ -545,8 +545,11 @@ def test_heic_falls_back_to_original_when_display_path_is_absent_or_unsafe(tmp_p
         session.refresh(moment)
 
         outside_secret = tmp_path / "secret_display.webp"
-        outside_secret.write_bytes(b"SECRET-OUTSIDE")
-        other_user_display = _write_media_bytes(f"{other_user.id}/images/theirs_display.webp", b"OTHER-USER-WEBP")
+        outside_secret.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 SECRET-OUTSIDE")
+        other_user_display = _write_media_bytes(
+            f"{other_user.id}/images/theirs_display.webp",
+            b"RIFF\x10\x00\x00\x00WEBPVP8 OTHER-USER",
+        )
         assert other_user_display.is_file()
 
         cases = [
@@ -670,7 +673,7 @@ def test_non_image_media_ignores_display_path():
         session.commit()
 
         _write_media_bytes(clip.file_path, b"MP4-BYTES")
-        _write_media_bytes(clip.display_path, b"WEBP-PREVIEW-BYTES")
+        _write_media_bytes(clip.display_path, b"RIFF\x10\x00\x00\x00WEBPVP8 PREVIEW")
 
         service = ExportService(session)
         builder = MarkdownVaultBuilder(service, user.id, export_type=ExportType.FULL, include_media=True)
