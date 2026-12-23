@@ -97,9 +97,10 @@ text kept.
    taken, the full media id is used instead. Names are cut to fit 255 bytes,
    and Windows reserved names get a leading `_`.
 3. Normally the original file, and never a thumbnail. For HEIC/HEIF images
-   that have an on-disk WebP display copy, the vault exports that display copy
-   with its `.webp` extension (falling back to the original if no display copy
-   is available).
+   that have a validated display copy on disk, the vault exports that display
+   copy with the extension matching its actual image header (`.webp`, `.jpg`,
+   or `.png`), falling back to the original if no valid display copy is
+   available.
 4. An embed whose media no longer exists is left out and reported as a job
    warning, rather than written as a broken link.
 

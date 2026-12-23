@@ -1310,7 +1310,7 @@ def test_heic_display_copy_upgrade_rewrites_note_copies_webp_and_removes_stale_h
 
         # Display copy is generated and recorded on the media row.
         disp_src = Path(settings.media_root) / disp_rel
-        disp_src.write_bytes(b"RIFF-WEBP-DISPLAY")
+        disp_src.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY")
         media.display_path = disp_rel
         session.add(media)
         session.commit()
@@ -1319,7 +1319,7 @@ def test_heic_display_copy_upgrade_rewrites_note_copies_webp_and_removes_stale_h
         run = _run_sync(session, target, sync_root)
         assert run.notes_written == 1
         assert upgraded_webp.exists()
-        assert upgraded_webp.read_bytes() == b"RIFF-WEBP-DISPLAY"
+        assert upgraded_webp.read_bytes() == b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY"
         assert not stale_heic.exists()
         note_text = note_path.read_text()
         assert f"![[Media/{moment.id}/IMG_9999.webp]]" in note_text
@@ -1329,3 +1329,73 @@ def test_heic_display_copy_upgrade_rewrites_note_copies_webp_and_removes_stale_h
         settled = _run_sync(session, target, sync_root)
         assert settled.notes_written == 0
         assert settled.notes_skipped == 3
+
+
+def test_heic_upgrade_keeps_tracked_heic_when_webp_destination_is_occupied(tmp_path: Path):
+    from app.core.config import settings
+    from app.models.enums import MediaType, UploadStatus
+    from app.models.moment import MomentMedia
+
+    engine_db = _make_engine()
+    BaseModel.metadata.create_all(engine_db)
+    with Session(engine_db) as session:
+        fixture = _build_fixture(session)
+        user_id = fixture["user"].id
+        moment = fixture["moment_b"]
+
+        heic_rel = f"{user_id}/images/occupied.heic"
+        disp_rel = f"{user_id}/images/occupied_display.webp"
+        heic_src = Path(settings.media_root) / heic_rel
+        heic_src.parent.mkdir(parents=True, exist_ok=True)
+        heic_src.write_bytes(b"RAW-HEIC-BYTES")
+
+        media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=heic_rel,
+            display_path=None,
+            file_size=14,
+            original_filename="IMG_8888.HEIC",
+            mime_type="image/heic",
+            checksum="heic-checksum-8888",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add(media)
+        session.commit()
+
+        target = _make_target(fixture)
+        sync_root = tmp_path / "sync"
+        sync_root.mkdir()
+
+        # First sync writes the tracked .heic copy.
+        _run_sync(session, target, sync_root)
+        vault = sync_root / "vault"
+        tracked_heic = vault / "Media" / str(moment.id) / "IMG_8888.HEIC"
+        occupied_webp = vault / "Media" / str(moment.id) / "IMG_8888.webp"
+        assert tracked_heic.exists()
+
+        # An unrelated untracked file occupies the destination .webp path.
+        occupied_webp.write_bytes(b"USER-UNTRACKED-FILE")
+
+        # Display copy appears with valid WebP header.
+        disp_src = Path(settings.media_root) / disp_rel
+        disp_src.write_bytes(b"RIFF\x10\x00\x00\x00WEBPVP8 DISPLAY")
+        media.display_path = disp_rel
+        session.add(media)
+        session.commit()
+
+        run = _run_sync(session, target, sync_root)
+        assert any("not tracked by Journiv" in w for w in (run.warnings or []))
+        assert occupied_webp.read_bytes() == b"USER-UNTRACKED-FILE"
+        # Existing tracked .heic must NOT be retired when the replacement failed.
+        assert tracked_heic.exists()
+        assert tracked_heic.read_bytes() == b"RAW-HEIC-BYTES"
+        # Note fingerprint is cleared so the next run retries.
+        note_row = session.execute(
+            select(SyncTargetFile).where(
+                col(SyncTargetFile.sync_target_id) == target.id,
+                col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
+                col(SyncTargetFile.entity_id) == moment.id,
+            )
+        ).scalars().one()
+        assert note_row.input_fingerprint is None

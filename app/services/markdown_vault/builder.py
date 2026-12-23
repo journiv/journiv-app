@@ -335,20 +335,45 @@ class MarkdownVaultBuilder:
             return None, "missing"
         return resolved, None
 
-    def _usable_display_path(self, media: Any) -> Optional[Path]:
+    @staticmethod
+    def _detect_display_extension(path: Path) -> Optional[str]:
         """
-        Return the validated on-disk display copy path (e.g. `*_display.webp`
-        for HEIC/HEIF photos) when safe and present, else None so callers fall
-        back to the original `file_path`.
+        Inspect the leading bytes of a stored display copy and return the
+        extension matching its actual image format, or None when unrecognized.
+        Immich defaults to JPEG previews stored at `*_display.webp`, so trusting
+        the path suffix alone would mislabel JPEG bytes as `.webp`.
+        """
+        try:
+            with path.open("rb") as fh:
+                header = fh.read(12)
+        except OSError:
+            return None
+        if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+            return ".webp"
+        if len(header) >= 3 and header[:3] == b"\xff\xd8\xff":
+            return ".jpg"
+        if len(header) >= 8 and header[:8] == b"\x89PNG\r\n\x1a\n":
+            return ".png"
+        return None
+
+    def _usable_display_path(self, media: Any) -> Optional[Tuple[Path, str]]:
+        """
+        Return `(resolved_path, extension)` for a validated on-disk display copy
+        (e.g. `*_display.webp` for HEIC/HEIF photos) when safe, present, and of
+        a recognized image format, else None so callers fall back to the
+        original `file_path`.
         """
         if media.media_type != MediaType.IMAGE:
             return None
         if not media.file_path or not media.display_path:
             return None
         resolved, error_kind = self._validate_media_relpath(media.display_path)
-        if error_kind is not None:
+        if error_kind is not None or resolved is None:
             return None
-        return resolved
+        ext = self._detect_display_extension(resolved)
+        if ext is None:
+            return None
+        return resolved, ext
 
     def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
         """
@@ -472,7 +497,8 @@ class MarkdownVaultBuilder:
 
         media_inputs_list: List[MediaFingerprintInput] = []
         for media in media_rows:
-            display_file = self._usable_display_path(media)
+            display = self._usable_display_path(media)
+            display_file = display[0] if display is not None else None
             display_available = display_file is not None
             if display_file is not None:
                 source_available = True
@@ -683,10 +709,10 @@ class MarkdownVaultBuilder:
             display_by_id: Dict[UUID, Path] = {}
             naming_inputs: List[MediaNamingInput] = []
             for m in resolvable:
-                display_file = self._usable_display_path(m)
-                if display_file is not None:
+                display = self._usable_display_path(m)
+                if display is not None:
+                    display_file, override_ext = display
                     display_by_id[m.id] = display_file
-                    override_ext: Optional[str] = display_file.suffix.lower() or ".webp"
                 else:
                     override_ext = None
                 naming_inputs.append(

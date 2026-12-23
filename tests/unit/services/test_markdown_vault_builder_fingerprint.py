@@ -176,13 +176,13 @@ def test_heic_display_copy_appearance_modification_and_removal_change_fingerprin
 
         # 2. Display copy appears on disk -> fingerprint must change.
         disp_path = Path(settings.media_root) / disp_rel
-        disp_path.write_bytes(b"WEBP-V1")
+        disp_path.write_bytes(b"RIFF\x0c\x00\x00\x00WEBPVP8 V1")
         fp_with_display_v1 = _fingerprint_for(session, fixture, "moment_b")
         assert fp_with_display_v1 != fp_without_display
 
         # 3. Display copy is modified in place (same media.checksum) -> fingerprint must change.
         st = disp_path.stat()
-        disp_path.write_bytes(b"WEBP-V2-LONGER")
+        disp_path.write_bytes(b"RIFF\x12\x00\x00\x00WEBPVP8 V2-LONGER")
         os.utime(disp_path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
         fp_with_display_v2 = _fingerprint_for(session, fixture, "moment_b")
         assert fp_with_display_v2 != fp_with_display_v1

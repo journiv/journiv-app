@@ -976,7 +976,10 @@ class SyncEngine:
         for media_entry in media_entries:
             if not self._write_media_entry(moment_id=moment.id, media_entry=media_entry):
                 all_media_written = False
-        if not self._remove_stale_media(moment.id, keep={m.path for m in media_entries}):
+        # Only retire old media once every replacement is safely in place;
+        # otherwise a failed upgrade copy (e.g. occupied path) would remove a
+        # working tracked file before its replacement exists.
+        if all_media_written and not self._remove_stale_media(moment.id, keep={m.path for m in media_entries}):
             all_media_written = False
         if not all_media_written:
             # Leave the note due, so the next run tries the media again

@@ -490,9 +490,9 @@ def test_heic_image_with_display_copy_exports_webp_inline_and_trailing():
         session.refresh(heic_trailing)
 
         _write_media_bytes(heic_inline.file_path, b"HEIC-INLINE-RAW")
-        _write_media_bytes(heic_inline.display_path, b"RIFF-WEBP-INLINE")
+        _write_media_bytes(heic_inline.display_path, b"RIFF\x10\x00\x00\x00WEBPVP8 INLINE")
         _write_media_bytes(heic_trailing.file_path, b"HEIC-TRAILING-RAW")
-        _write_media_bytes(heic_trailing.display_path, b"RIFF-WEBP-TRAILING")
+        _write_media_bytes(heic_trailing.display_path, b"RIFF\x12\x00\x00\x00WEBPVP8 TRAILING")
 
         entry = Entry(
             moment_id=moment.id,
@@ -525,8 +525,8 @@ def test_heic_image_with_display_copy_exports_webp_inline_and_trailing():
     assert ".HEIC" not in note
     assert inline_vault_path in by_path
     assert trailing_vault_path in by_path
-    assert by_path[inline_vault_path].source_path.read_bytes() == b"RIFF-WEBP-INLINE"
-    assert by_path[trailing_vault_path].source_path.read_bytes() == b"RIFF-WEBP-TRAILING"
+    assert by_path[inline_vault_path].source_path.read_bytes() == b"RIFF\x10\x00\x00\x00WEBPVP8 INLINE"
+    assert by_path[trailing_vault_path].source_path.read_bytes() == b"RIFF\x12\x00\x00\x00WEBPVP8 TRAILING"
 
 
 def test_heic_falls_back_to_original_when_display_path_is_absent_or_unsafe(tmp_path):
@@ -622,7 +622,7 @@ def test_heic_display_webp_colliding_with_existing_webp_emits_two_distinct_files
         session.refresh(webp)
 
         _write_media_bytes(heic.file_path, b"HEIC-BYTES")
-        _write_media_bytes(heic.display_path, b"FROM-HEIC-DISPLAY")
+        _write_media_bytes(heic.display_path, b"RIFF\x11\x00\x00\x00WEBPVP8 DISPLAY")
         _write_media_bytes(webp.file_path, b"ORIGINAL-WEBP")
 
         service = ExportService(session)
@@ -633,7 +633,7 @@ def test_heic_display_webp_colliding_with_existing_webp_emits_two_distinct_files
     webp_vault_path = f"Media/{moment.id}/IMG_1234--{webp.id.hex[:6]}.webp"
     assert heic_vault_path in by_path
     assert webp_vault_path in by_path
-    assert by_path[heic_vault_path].source_path.read_bytes() == b"FROM-HEIC-DISPLAY"
+    assert by_path[heic_vault_path].source_path.read_bytes() == b"RIFF\x11\x00\x00\x00WEBPVP8 DISPLAY"
     assert by_path[webp_vault_path].source_path.read_bytes() == b"ORIGINAL-WEBP"
 
     note_path = next(p for p in by_path if p.startswith("Moments/2026/09/2026-09-14"))
@@ -680,3 +680,78 @@ def test_non_image_media_ignores_display_path():
     assert vault_path in by_path
     assert by_path[vault_path].source_path.read_bytes() == b"MP4-BYTES"
     assert f"Media/{moment.id}/clip.webp" not in by_path
+
+
+def test_heic_display_copy_extension_matches_actual_header_and_unknown_falls_back():
+    engine = _make_engine()
+    BaseModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        user = _create_user(session)
+        moment = Moment(
+            user_id=user.id,
+            logged_at_utc=datetime(2026, 9, 16, 10, 0, tzinfo=timezone.utc),
+            logged_timezone="UTC",
+        )
+        session.add(moment)
+        session.commit()
+        session.refresh(moment)
+
+        jpeg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF-IMMICH-PREVIEW"
+        png_bytes = b"\x89PNG\r\n\x1a\nPNG-PREVIEW"
+        bad_bytes = b"<html>not an image</html>"
+
+        jpeg_media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=f"{user.id}/images/immich.heic",
+            display_path=f"{user.id}/images/immich_display.webp",
+            file_size=50,
+            original_filename="IMG_IMMICH.HEIC",
+            mime_type="image/heic",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        png_media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=f"{user.id}/images/pngdisp.heic",
+            display_path=f"{user.id}/images/pngdisp_display.webp",
+            file_size=50,
+            original_filename="IMG_PNG.HEIC",
+            mime_type="image/heic",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        bad_media = MomentMedia(
+            moment_id=moment.id,
+            media_type=MediaType.IMAGE,
+            file_path=f"{user.id}/images/corrupt.heic",
+            display_path=f"{user.id}/images/corrupt_display.webp",
+            file_size=50,
+            original_filename="IMG_BAD.HEIC",
+            mime_type="image/heic",
+            upload_status=UploadStatus.COMPLETED,
+        )
+        session.add_all([jpeg_media, png_media, bad_media])
+        session.commit()
+
+        _write_media_bytes(jpeg_media.file_path, b"RAW-HEIC-IMMICH")
+        _write_media_bytes(jpeg_media.display_path, jpeg_bytes)
+        _write_media_bytes(png_media.file_path, b"RAW-HEIC-PNG")
+        _write_media_bytes(png_media.display_path, png_bytes)
+        _write_media_bytes(bad_media.file_path, b"RAW-HEIC-BAD")
+        _write_media_bytes(bad_media.display_path, bad_bytes)
+
+        service = ExportService(session)
+        builder = MarkdownVaultBuilder(service, user.id, export_type=ExportType.FULL, include_media=True)
+        by_path = _entries_by_path(builder.build())
+
+    jpg_path = f"Media/{moment.id}/IMG_IMMICH.jpg"
+    png_path = f"Media/{moment.id}/IMG_PNG.png"
+    bad_path = f"Media/{moment.id}/IMG_BAD.HEIC"
+    assert jpg_path in by_path
+    assert by_path[jpg_path].source_path.read_bytes() == jpeg_bytes
+    assert f"Media/{moment.id}/IMG_IMMICH.webp" not in by_path
+    assert png_path in by_path
+    assert by_path[png_path].source_path.read_bytes() == png_bytes
+    assert bad_path in by_path
+    assert by_path[bad_path].source_path.read_bytes() == b"RAW-HEIC-BAD"
+    assert f"Media/{moment.id}/IMG_BAD.webp" not in by_path
