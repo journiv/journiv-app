@@ -1,24 +1,17 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Compass,
-  MapPinned,
-  Menu,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowLeft, Compass, MapPinned, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { ApiError } from "../../api/client/errors";
 import { atlasPlaceDetailInfiniteQuery } from "../../api/query/options";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { formatDayMedium, formatTimeOfDay } from "../../lib/datetime";
 import { usePlusCapability } from "../plus/usePlusCapability";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { AtlasLocked } from "./AtlasLocked";
 import { AtlasThumb } from "./AtlasThumb";
 import { isFilterTooBroad, isPlusLocked } from "./atlasErrors";
@@ -48,7 +41,6 @@ export function AtlasPlaceDetailPage() {
   const { t } = useLingui();
   const { placeKey } = useParams({ strict: false }) as { placeKey: string };
   const search = useSearch({ strict: false }) as AtlasScopeSearch;
-  const shell = useShell();
   const plus = usePlusCapability();
   const thumbs = useSignedThumbnails();
   const sentinel = useRef<HTMLDivElement | null>(null);
@@ -105,11 +97,7 @@ export function AtlasPlaceDetailPage() {
     <main className="jv-atlas jv-atlas-detail" aria-label={t`Place`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             {place ? placeTitle(place) : t`Place`}

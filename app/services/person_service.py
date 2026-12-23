@@ -676,12 +676,13 @@ class PersonService:
         if moment.user_id == user_id:
             return responses
         # Another member's people: who is in the moment, not the author's notes
-        # about them
+        # about them or their photos
         return [
             response.model_copy(
                 update={
                     "is_mine": False,
                     "note": None,
+                    "profile_image_url": None,
                     "groups": [],
                     "memory_count": 0,
                     "last_seen_at_utc": None,

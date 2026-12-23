@@ -525,12 +525,14 @@ class JournalPDFBuilder:
                 media_items=media_items,
                 user_id=self.user_id,
                 sources=self._media_sources,
+                author_id=moment.user_id,
             )
             thumbnail_resolver = self.entry_pdf._build_media_url_resolver(
                 media_items=media_items,
                 user_id=self.user_id,
                 variant="thumbnail",
                 sources=self._media_sources,
+                author_id=moment.user_id,
             )
             media_preview_resolver = thumbnail_resolver
             attachment_items = self.entry_pdf._collect_attachment_items(

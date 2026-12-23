@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   History,
-  Menu,
   Pencil,
   Plus,
   Sparkles,
@@ -55,7 +54,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "../../components/ui/field";
-import { IconButton } from "../../components/ui/icon-button";
 import { Input } from "../../components/ui/input";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -67,7 +65,7 @@ import {
 import { cx } from "../../lib/cx";
 import { JOURNAL_ICONS } from "../../lib/journalIcons";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { GoalHistoryDialog } from "./GoalHistoryDialog";
 import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { viewMomentsAction } from "./viewMomentsAction";
@@ -234,7 +232,6 @@ function GoalListItem({
 
 export function GoalsPage() {
   const { t } = useLingui();
-  const shell = useShell();
   const qc = useQueryClient();
   const goalsResult = useQuery(goalsQuery());
   const categoriesResult = useQuery(goalCategoriesQuery());
@@ -354,11 +351,7 @@ export function GoalsPage() {
     <main className="jv-library" aria-label={t`Goals`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Goals</Trans>

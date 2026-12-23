@@ -7,7 +7,6 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
-  Menu,
   Pencil,
   Plus,
   Sparkles,
@@ -45,7 +44,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "../../components/ui/field";
-import { IconButton } from "../../components/ui/icon-button";
 import { Input } from "../../components/ui/input";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -53,7 +51,7 @@ import { colorFromArgb, ENTITY_COLOR_PRESETS } from "../../lib/color";
 import { cx } from "../../lib/cx";
 import { JOURNAL_ICONS } from "../../lib/journalIcons";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { viewMomentsAction } from "./viewMomentsAction";
 import "./library.css";
@@ -247,7 +245,6 @@ function ActivityListItem({
 
 export function ActivitiesPage() {
   const { t } = useLingui();
-  const shell = useShell();
   const qc = useQueryClient();
   const activitiesResult = useQuery(activitiesQuery());
   const groupsResult = useQuery(activityGroupsQuery());
@@ -397,11 +394,7 @@ export function ActivitiesPage() {
     <main className="jv-library" aria-label={t`Activities`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Activities</Trans>

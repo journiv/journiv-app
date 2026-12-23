@@ -6,7 +6,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router";
-import { Menu, NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
+import { NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { momentsQuery } from "../../api/query/options";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
@@ -18,6 +18,7 @@ import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
 import { groupMomentsByDay } from "./dateGroups";
 import { MomentListItem } from "./MomentListItem";
@@ -84,11 +85,7 @@ export function TimelinePage() {
     <section className="jv-shell__list" aria-label={t`Timeline`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={<span className="jv-label jv-truncate">{scope.title}</span>}
         actions={
           QUICK_LOG_ENABLED ? (

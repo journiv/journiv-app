@@ -291,6 +291,17 @@
   line-height: 0;
 }
 
+/* An open invitation, on the button that opens the drawer. */
+.jv-nav-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--foreground);
+}
+
 /* ---- collapsed icon rail ------------------------------------------------ */
 
 .jv-nav.is-collapsed {

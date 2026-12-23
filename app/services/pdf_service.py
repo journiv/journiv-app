@@ -542,7 +542,10 @@ class EntryPDFService:
         return None
 
     def _resolve_local_media_uri(
-        self, media: MomentMedia, sources: PDFMediaSources
+        self,
+        media: MomentMedia,
+        sources: PDFMediaSources,
+        author_id: Optional[UUID] = None,
     ) -> Optional[str]:
         if not media.file_path:
             return None
@@ -553,7 +556,7 @@ class EntryPDFService:
                 display_full_path = (root / media.display_path).resolve()
                 display_full_path.relative_to(root)
                 if display_full_path.exists():
-                    return sources.add_file(display_full_path)
+                    return sources.add_file(display_full_path, owner_id=author_id)
         except Exception:
             logger.warning(
                 "Failed to resolve display media path for PDF export",
@@ -561,7 +564,9 @@ class EntryPDFService:
             )
 
         try:
-            return sources.add_file(self.media_service.get_media_file_path(media))
+            return sources.add_file(
+                self.media_service.get_media_file_path(media), owner_id=author_id
+            )
         except Exception:
             logger.warning(
                 "Failed to resolve local media path for PDF export",
@@ -571,13 +576,18 @@ class EntryPDFService:
             return None
 
     def _resolve_local_thumbnail_uri(
-        self, media: MomentMedia, sources: PDFMediaSources
+        self,
+        media: MomentMedia,
+        sources: PDFMediaSources,
+        author_id: Optional[UUID] = None,
     ) -> Optional[str]:
         if not media.thumbnail_path:
             return None
 
         try:
-            return sources.add_file(self.media_service.get_media_thumbnail_path(media))
+            return sources.add_file(
+                self.media_service.get_media_thumbnail_path(media), owner_id=author_id
+            )
         except Exception:
             logger.warning(
                 "Failed to resolve local thumbnail path for PDF export",
@@ -594,7 +604,12 @@ class EntryPDFService:
         public_fallback: bool = False,
         variant: str = "original",
         sources: Optional[PDFMediaSources] = None,
+        author_id: Optional[UUID] = None,
     ) -> Callable[[str, str], str]:
+        """
+        `user_id` is who the PDF is for. `author_id` is whose media this is,
+        when that isn't the owner of `sources`.
+        """
         if sources is None:
             sources = PDFMediaSources(self.media_service.media_root, user_id)
         media_by_id = {str(item.id): item for item in media_items if item.id}
@@ -615,9 +630,11 @@ class EntryPDFService:
                 if media:
                     local_uri: Optional[str] = None
                     if variant == "thumbnail":
-                        local_uri = self._resolve_local_thumbnail_uri(media, sources)
+                        local_uri = self._resolve_local_thumbnail_uri(
+                            media, sources, author_id
+                        )
                     elif media_type == "image":
-                        local_uri = self._resolve_local_media_uri(media, sources)
+                        local_uri = self._resolve_local_media_uri(media, sources, author_id)
                     if local_uri:
                         return local_uri
 
@@ -625,7 +642,9 @@ class EntryPDFService:
                         if media.external_provider == "immich" and media.external_asset_id:
                             asset_id = str(media.external_asset_id)
                             url = f"{base_url}{signed_url_for_immich(asset_id, str(user_id), variant, signed_url_expires_at)}"
-                            sources.add_immich_asset(url, asset_id, variant)
+                            sources.add_immich_asset(
+                                url, asset_id, variant, owner_id=author_id
+                            )
                             return url
                         if variant == "thumbnail":
                             return ""

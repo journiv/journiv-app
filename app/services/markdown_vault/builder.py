@@ -227,6 +227,9 @@ class MarkdownVaultBuilder:
         # are skipped, with a warning, instead of failing the run.
         self.skip_unavailable_journals = False
         self.skipped_journal_ids: List[UUID] = []
+        # Journal notes a sync leaves in the folder though the journal is out
+        # of scope: another journal must not be given the same name.
+        self.reserved_journal_names: List[naming.StubNamingInput] = []
         self._scope: Optional[ExportScope] = None
         self._author_names: Dict[UUID, str] = {}
 
@@ -259,7 +262,9 @@ class MarkdownVaultBuilder:
             [naming.StubNamingInput(t.id, t.name) for t in self.tags], folder="Tags"
         )
         self.journal_paths = naming.resolve_stub_paths(
-            [naming.StubNamingInput(j.id, j.title) for j in self.journals], folder="Journals"
+            [naming.StubNamingInput(j.id, j.title) for j in self.journals]
+            + [r for r in self.reserved_journal_names if r.entity_id not in self.journal_by_id],
+            folder="Journals",
         )
         self.moment_paths = self._resolve_moment_paths()
         self._prepared = True
@@ -351,10 +356,11 @@ class MarkdownVaultBuilder:
             )
         return naming.resolve_moment_paths(naming_inputs)
 
-    def _validate_media_relpath(self, rel_path: str) -> Tuple[Optional[Path], Optional[str]]:
+    def _validate_media_relpath(self, rel_path: str, author_id: UUID) -> Tuple[Optional[Path], Optional[str]]:
         """
-        Resolve `rel_path` under `settings.media_root`, rejecting escapes,
-        another user's top-level UUID folder, and non-existent/non-file paths.
+        Resolve `rel_path` under `settings.media_root`, rejecting escapes, the
+        top-level UUID folder of anyone but the Moment's author, and
+        non-existent/non-file paths.
         """
         media_root = Path(settings.media_root).resolve()
         resolved = (media_root / rel_path).resolve()
@@ -366,7 +372,7 @@ class MarkdownVaultBuilder:
             folder_user_id = UUID(top_folder[0]) if top_folder else None
         except ValueError:
             folder_user_id = None
-        if folder_user_id is not None and folder_user_id != self.user_id:
+        if folder_user_id is not None and folder_user_id != author_id:
             return None, "other_user"
         if not resolved.is_file():
             return None, "missing"
@@ -393,7 +399,7 @@ class MarkdownVaultBuilder:
             return ".png"
         return None
 
-    def _usable_display_path(self, media: Any) -> Optional[Tuple[Path, str]]:
+    def _usable_display_path(self, moment: Moment, media: Any) -> Optional[Tuple[Path, str]]:
         """
         Return `(resolved_path, extension)` for a validated on-disk display copy
         (e.g. `*_display.webp` for HEIC/HEIF photos) when safe, present, and of
@@ -404,7 +410,7 @@ class MarkdownVaultBuilder:
             return None
         if not media.file_path or not media.display_path:
             return None
-        resolved, error_kind = self._validate_media_relpath(media.display_path)
+        resolved, error_kind = self._validate_media_relpath(media.display_path, moment.user_id)
         if error_kind is not None or resolved is None:
             return None
         ext = self._detect_display_extension(resolved)
@@ -412,16 +418,18 @@ class MarkdownVaultBuilder:
             return None
         return resolved, ext
 
-    def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
+    def _local_media_path(self, moment: Moment, media: Any) -> Optional[Path]:
         """
         The media file to copy into the vault, or None with a warning when the
-        stored path is missing, leaves the media folder, or sits in another
-        user's folder. Stored paths come from imports too, so they are checked.
+        stored path is missing, leaves the media folder, or sits in the folder
+        of anyone but the Moment's author (another member, in a shared
+        journal). Stored paths come from imports too, so they are checked.
         """
+        moment_id = moment.id
         if not media.file_path:
             self.warnings.append(f"Moment {moment_id}: media {media.id} has no file and was left out.")
             return None
-        resolved, error_kind = self._validate_media_relpath(media.file_path)
+        resolved, error_kind = self._validate_media_relpath(media.file_path, moment.user_id)
         if error_kind == "outside":
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} is outside the media folder and was left out."
@@ -535,7 +543,7 @@ class MarkdownVaultBuilder:
 
         media_inputs_list: List[MediaFingerprintInput] = []
         for media in media_rows:
-            display = self._usable_display_path(media)
+            display = self._usable_display_path(moment, media)
             display_file = display[0] if display is not None else None
             display_available = display_file is not None
             if display_file is not None:
@@ -747,7 +755,7 @@ class MarkdownVaultBuilder:
             display_by_id: Dict[UUID, Path] = {}
             naming_inputs: List[MediaNamingInput] = []
             for m in resolvable:
-                display = self._usable_display_path(m)
+                display = self._usable_display_path(moment, m)
                 if display is not None:
                     display_file, override_ext = display
                     display_by_id[m.id] = display_file
@@ -780,7 +788,7 @@ class MarkdownVaultBuilder:
                 filename = resolved_names.get(media.id)
                 if filename is None:
                     continue
-                source_path = display_by_id.get(media.id) or self._local_media_path(moment.id, media)
+                source_path = display_by_id.get(media.id) or self._local_media_path(moment, media)
                 if source_path is None:
                     continue
                 filenames_by_id[str(media.id)] = filename

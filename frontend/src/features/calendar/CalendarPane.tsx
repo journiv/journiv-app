@@ -11,7 +11,6 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
-  Menu,
   Plus,
   TriangleAlert,
 } from "lucide-react";
@@ -31,7 +30,7 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { MomentListItem } from "../timeline/MomentListItem";
 import {
   isEntityScope,
@@ -72,7 +71,6 @@ export function CalendarPane() {
     month?: string;
     date?: string;
   } & Parameters<typeof scopeSearchFrom>[0];
-  const shell = useShell();
   const navigate = useNavigate();
   const journals = useJournalLookup();
   const moods = useMoodLookup();
@@ -126,11 +124,7 @@ export function CalendarPane() {
     <section className="jv-shell__list" aria-label={t`Calendar`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={<span className="jv-label jv-truncate">{scope.title}</span>}
       />
 

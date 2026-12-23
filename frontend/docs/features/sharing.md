@@ -20,7 +20,8 @@ A Moment's `can_edit: false` means the user is not its author. An Entry's
 
 `GET /invitations` returns journal invitations and ownership offers in one list,
 shown above the journal panel. The sidebar's All journals item carries the
-count, and Settings → Profile links to the list. Before joining, the dialog
+count, and Settings → Profile links to the list. When the sidebar is a drawer,
+`NavigationButton`, which opens it, shows a dot. Before joining, the dialog
 states the role, that owners and co-owners can delete and export contributions,
 that members see tags, people and moods, and that leaving keeps your entries in
 the journal. A 404 or 410 means the invitation was cancelled: say so and refresh.
@@ -52,6 +53,8 @@ hides media, dictation, prompt, journal and details controls and says why. A
 `Byline` shows the author and last editor in the Reader and Editor. Timeline
 cards name the author only for other people's Moments. A deleted account reads
 "Former member"; pass names through `personName()` so it is translated.
+Other people's Moments show their tagged people by name and initials: the API
+leaves out `profile_image_url` when `is_mine` is false.
 
 Insights and the media library cover only the user's own Moments, and say so
 when the user has shared journals.
@@ -75,7 +78,5 @@ requires an explicit choice to delete them with the account.
 ## Known gaps
 
 - Favourites belong to the author, so other people's entries cannot be starred.
-- When the sidebar is collapsed into a drawer, the invitation count is only
-  visible after opening it.
 - A removed member keeps seeing cached content until the app next fetches the
   journal list. A device that stays offline keeps it for up to seven days.

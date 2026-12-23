@@ -1,10 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageBar } from "../../components/journiv/PageBar";
-import { IconButton } from "../../components/ui/icon-button";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import "./library.css";
 
 /**
@@ -30,7 +28,6 @@ export function LibraryWorkspace({
   children: ReactNode;
 }) {
   const { t } = useLingui();
-  const shell = useShell();
   // Distinct Library sections mount `LibraryWorkspace` from sibling routes
   // (Tags, Insights, Prompts), so the title already gives each an
   // independent scroll-restoration identity without a new prop.
@@ -42,11 +39,7 @@ export function LibraryWorkspace({
     <main className="jv-library" aria-label={title}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={<span className="jv-label jv-truncate">{title}</span>}
       />
       <header className="jv-library__header">

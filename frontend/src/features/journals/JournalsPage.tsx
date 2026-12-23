@@ -1,12 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { Menu, NotebookText, Plus, TriangleAlert } from "lucide-react";
+import { NotebookText, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { JournalResponse } from "../../api/generated/types.gen";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { groupJournals, reorderWithinGroup } from "../../lib/journalOrder";
@@ -15,7 +14,7 @@ import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { InvitationsSection } from "../sharing/InvitationsSection";
 import { isMemberJournal } from "../sharing/permissions";
 import { SharingDialog } from "../sharing/SharingDialog";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { DeleteJournalDialog } from "./DeleteJournalDialog";
 import { JournalFormDialog, type JournalFormValues } from "./JournalFormDialog";
 import { JournalRow } from "./JournalRow";
@@ -24,7 +23,6 @@ import "./journals.css";
 
 export function JournalsPage() {
   const { t } = useLingui();
-  const shell = useShell();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
   const { journals, isLoading, isError, refetch } = useJournalLookup();
   const {
@@ -119,11 +117,7 @@ export function JournalsPage() {
     <section className="jv-shell__list" aria-label={t`Journals`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Journals</Trans>

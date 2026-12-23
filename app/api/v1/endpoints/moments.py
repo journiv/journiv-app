@@ -88,14 +88,15 @@ def _moment_tags(moment: Moment, current_user: User) -> List[TagResponse]:
 
 
 def _moment_people(moment: Moment, current_user: User) -> List[PersonSummaryResponse]:
-    """The author's people, as _moment_tags."""
+    """The author's people, as _moment_tags, without their photos on another
+    member's moment: sharing a journal doesn't share pictures of faces."""
     is_mine = moment.user_id == current_user.id
     return [
         PersonSummaryResponse(
             id=person.id,
             name=person.name,
             nickname=person.nickname,
-            profile_image_url=PersonService.build_profile_image_url(person),
+            profile_image_url=PersonService.build_profile_image_url(person) if is_mine else None,
             is_mine=is_mine,
         )
         for person in (moment.people or [])

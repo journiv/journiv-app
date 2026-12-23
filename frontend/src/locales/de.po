@@ -599,6 +599,10 @@ msgstr "{invitations, plural, one {{count} Einladung} other {{count} Einladungen
 msgid "{invitations, plural, one {All journals, {count} invitation} other {All journals, {count} invitations}}"
 msgstr "{invitations, plural, one {Alle Journale, {count} Einladung} other {Alle Journale, {count} Einladungen}}"
 
+#: src/features/shell/NavigationButton.tsx
+msgid "{invitations, plural, one {Open navigation, {count} invitation} other {Open navigation, {count} invitations}}"
+msgstr "{invitations, plural, one {Navigation öffnen, {count} Einladung} other {Navigation öffnen, {count} Einladungen}}"
+
 #: src/features/sharing/InvitationsSection.tsx
 msgid "{inviterName} invited you to {ownerName}’s journal"
 msgstr "{inviterName} hat dich in das Journal von {ownerName} eingeladen"
@@ -5533,18 +5537,7 @@ msgstr "Öffne ihn in der Zeitleiste, um einen Eintrag hinzuzufügen."
 msgid "Open journals"
 msgstr "Journale öffnen"
 
-#: src/features/atlas/AtlasLocked.tsx
-#: src/features/atlas/AtlasPage.tsx
-#: src/features/atlas/AtlasPlaceDetailPage.tsx
-#: src/features/calendar/CalendarPane.tsx
-#: src/features/journals/JournalsPage.tsx
-#: src/features/library/ActivitiesPage.tsx
-#: src/features/library/GoalsPage.tsx
-#: src/features/library/LibraryWorkspace.tsx
-#: src/features/library/MoodsPage.tsx
-#: src/features/library/PeoplePage.tsx
-#: src/features/media/MediaPane.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/shell/NavigationButton.tsx
 msgid "Open navigation"
 msgstr "Navigation öffnen"
 

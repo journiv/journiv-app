@@ -35,7 +35,10 @@ from app.models.enums import (
     SyncMediaMode,
     SyncRunMode,
 )
+from app.models.journal import Journal
 from app.models.moment import Moment, MomentMedia
+from app.models.moment_person_link import MomentPersonLink
+from app.models.moment_tag_link import MomentTagLink
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
@@ -252,6 +255,10 @@ class SyncEngine:
             self._cleanup_stale_temp_files()
             self._check()
 
+            self.builder.reserved_journal_names = [
+                naming.StubNamingInput(journal_id, Path(path).stem)
+                for journal_id, path in self._lost_journal_stubs().items()
+            ]
             self.builder.prepare()
             # Removals first, so a path they free can be reused in this run.
             self._reconcile_orphans()
@@ -732,7 +739,10 @@ class SyncEngine:
                 col(SyncTargetFile.kind) == SyncFileKind.STUB,
             )
         ).scalars().all()
+        kept = self._stubs_kept_after_losing_access()
         for row in tracked_stubs:
+            if (row.entity_kind, row.entity_id) in kept:
+                continue
             if row.entity_id not in seen_ids.get(row.entity_kind, set()):
                 if self._remove_tracked_file(row):
                     self.stats.notes_deleted += 1
@@ -764,6 +774,43 @@ class SyncEngine:
                 relative_path=new_path, content=data, existing=existing,
             )
             self._after_write()
+
+    def _lost_journal_stubs(self) -> Dict[UUID, str]:
+        """The paths of tracked journal notes whose journal is still in
+        Journiv, but which the user can no longer see."""
+        rows = self.db.execute(
+            select(SyncTargetFile.entity_id, SyncTargetFile.relative_path)
+            .join(Journal, col(Journal.id) == col(SyncTargetFile.entity_id))
+            .where(
+                col(SyncTargetFile.sync_target_id) == self.target.id,
+                col(SyncTargetFile.entity_kind) == SyncEntityKind.JOURNAL,
+                col(Journal.id).notin_(visible_journal_ids(self.target.user_id)),
+            )
+        ).all()
+        return {journal_id: path for journal_id, path in rows if journal_id is not None}
+
+    def _stubs_kept_after_losing_access(self) -> Set[Tuple[SyncEntityKind, UUID]]:
+        """
+        The notes kept by `_kept_after_losing_access` link to their journal,
+        people and tags, so those stay too. Runs after the orphans are gone:
+        every note still tracked is staying in the folder.
+        """
+        kept = {(SyncEntityKind.JOURNAL, journal_id) for journal_id in self._lost_journal_stubs()}
+        if not kept:
+            return kept
+        tracked_notes = select(SyncTargetFile.entity_id).where(
+            col(SyncTargetFile.sync_target_id) == self.target.id,
+            col(SyncTargetFile.entity_kind) == SyncEntityKind.MOMENT,
+        )
+        for kind, entity_id, moment_id in (
+            (SyncEntityKind.PERSON, MomentPersonLink.person_id, MomentPersonLink.moment_id),
+            (SyncEntityKind.TAG, MomentTagLink.tag_id, MomentTagLink.moment_id),
+        ):
+            linked = self.db.execute(
+                select(entity_id).where(col(moment_id).in_(tracked_notes)).distinct()
+            ).scalars()
+            kept.update((kind, linked_id) for linked_id in linked)
+        return kept
 
     def _stage_stubs_in_the_way(self, specs) -> None:
         """
@@ -977,9 +1024,17 @@ class SyncEngine:
         self.stats.notes_written += 1
 
         all_media_written = True
+        # A hard link shares the file itself: editing it in the folder would
+        # change another member's original in Journiv, so theirs are copied.
+        may_link = (
+            self.target.media_mode == SyncMediaMode.LINK_OR_COPY
+            and moment.user_id == self.target.user_id
+        )
         failed_stems: Set[str] = set()
         for media_entry in media_entries:
-            if not self._write_media_entry(moment_id=moment.id, media_entry=media_entry):
+            if not self._write_media_entry(
+                moment_id=moment.id, media_entry=media_entry, may_link=may_link
+            ):
                 all_media_written = False
                 failed_stems.add(str(Path(media_entry.path).with_suffix("")).lower())
         # Keep only the previous rendition of a failed replacement copy; other
@@ -1016,20 +1071,22 @@ class SyncEngine:
             if self._remove_tracked_file(row) and is_note:
                 self.stats.notes_deleted += 1
 
-    def _write_media_entry(self, *, moment_id: UUID, media_entry) -> bool:
+    def _write_media_entry(self, *, moment_id: UUID, media_entry, may_link: bool) -> bool:
         """One media file; a failure is a warning, never the whole run. True when it is in place."""
         try:
-            return self._copy_media(moment_id=moment_id, media_entry=media_entry)
+            return self._copy_media(moment_id=moment_id, media_entry=media_entry, may_link=may_link)
         except (OSError, SyncPathError) as exc:
             self.stats.warnings.append(f"Could not copy {media_entry.path}: {_reason(exc)}")
             return False
 
-    def _tracked_media_is_current(self, row: SyncTargetFile, source: Path, dest: Path) -> bool:
+    def _tracked_media_is_current(
+        self, row: SyncTargetFile, source: Path, dest: Path, *, may_link: bool
+    ) -> bool:
         """
         The tracked copy still holds the source's bytes, nobody edited it,
-        and in Copy mode it is not a hard link to Journiv's own file.
+        and unless it may be one, it is not a hard link to Journiv's own file.
         """
-        if self.target.media_mode == SyncMediaMode.COPY:
+        if not may_link:
             try:
                 if os.path.samefile(source, dest):
                     return False
@@ -1051,7 +1108,7 @@ class SyncEngine:
         # name is not kept. Only reached when the note is being rendered.
         return _hash_file(source)[0] == row.content_hash
 
-    def _copy_media(self, *, moment_id: UUID, media_entry) -> bool:
+    def _copy_media(self, *, moment_id: UUID, media_entry, may_link: bool) -> bool:
         assert self.target_dir is not None
         source = media_entry.source_path
         if source is None or not source.exists():
@@ -1072,11 +1129,11 @@ class SyncEngine:
                 if row.entity_id != moment_id:
                     row.entity_id = moment_id
                     self.db.add(row)
-                if self._tracked_media_is_current(row, source, dest):
+                if self._tracked_media_is_current(row, source, dest, may_link=may_link):
                     return True  # never re-copy unchanged media
                 # Journiv's own file, out of date: replace it below.
             elif dest.is_file() and _hash_file(dest)[0] == _hash_file(source)[0]:
-                if self.target.media_mode == SyncMediaMode.COPY and os.path.samefile(source, dest):
+                if not may_link and os.path.samefile(source, dest):
                     # Journiv's own link from Link mode: same bytes, so
                     # replace it below with an independent copy.
                     pass
@@ -1098,7 +1155,7 @@ class SyncEngine:
         ensure_directory_tree(self.target_dir, dest.parent)
         linked = False
         hashed: Optional[Tuple[str, int]] = None
-        if self.target.media_mode == SyncMediaMode.LINK_OR_COPY:
+        if may_link:
             try:
                 if source.stat().st_dev == dest.parent.stat().st_dev:
                     # os.link fails rather than follow anything at `dest`, so
