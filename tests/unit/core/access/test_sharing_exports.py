@@ -164,6 +164,25 @@ def test_a_markdown_export_never_copies_from_someone_elses_folder(world, media_r
     assert any("belongs to another user" in warning for warning in builder.warnings)
 
 
+@pytest.mark.parametrize(("folder_owner", "copied"), [("walt", ".webp"), ("sam", ".jpg")])
+def test_a_members_display_copy_is_used_only_from_their_own_folder(
+    world, media_root, folder_owner, copied  # noqa: F811
+):
+    """HEIC photos export their display copy, also those of other members."""
+    media = _store_photo(world, media_root, world.items.walt_pub.media, world.u.walt, b"original")
+    media.media_type = MediaType.IMAGE
+    media.display_path = f"{getattr(world.u, folder_owner)}/images/{media.id}_display.webp"
+    display = media_root / media.display_path
+    display.parent.mkdir(parents=True, exist_ok=True)
+    display.write_bytes(b"RIFF\x00\x00\x00\x00WEBPVP8 ")
+    world.session.add(media)
+    world.session.commit()
+
+    _, sources = _vault(world, world.u.olive, world.family)
+
+    assert [path.suffix for path in sources] == [copied]
+
+
 # --- Markdown Sync --------------------------------------------------------------
 
 
