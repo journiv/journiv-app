@@ -207,6 +207,12 @@ export async function purgeOfflineCache(
   await persisterFor(userId).removeClient();
 }
 
+/** Undoes a purge for someone who stays signed in after all. */
+export async function resumeOfflineCache(): Promise<void> {
+  if (isOfflineReadingEnabled()) startPersisting();
+  await saveNow();
+}
+
 const PURGE_TIMEOUT_MS = 5000;
 
 /** Purges the cache for someone who stays signed in if that fails. Rejects
