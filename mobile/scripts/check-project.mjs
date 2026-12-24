@@ -1,0 +1,38 @@
+// Checks what must agree between this folder, ../frontend and the server, and
+// that nobody's own signing details got into the project.
+import { readFileSync } from "node:fs";
+
+const read = (file) =>
+  readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const problems = [];
+
+const mobile = JSON.parse(read("package.json")).dependencies;
+const frontend = JSON.parse(read("../frontend/package.json")).dependencies;
+// The page talks to the native half of each plugin, so both must be the same.
+for (const [name, version] of Object.entries(frontend))
+  if (name.startsWith("@capacitor/") && mobile[name] !== version)
+    problems.push(
+      `${name} is ${version} in frontend/package.json but ${mobile[name] ?? "missing"} here`,
+    );
+
+const server = read("../pyproject.toml").match(/^version = "(\d+\.\d+\.\d+)/m);
+const settings = read("ios/App/Journiv.xcconfig");
+const app = settings.match(/^MARKETING_VERSION = (.+)$/m)?.[1];
+if (app !== server?.[1])
+  problems.push(
+    `MARKETING_VERSION in Journiv.xcconfig is ${app}, but the server is ${server?.[1]}`,
+  );
+
+for (const [file, text] of [
+  ["Journiv.xcconfig", settings],
+  ["project.pbxproj", read("ios/App/App.xcodeproj/project.pbxproj")],
+])
+  if (/DEVELOPMENT_TEAM|DevelopmentTeam|PROVISIONING_PROFILE/.test(text))
+    problems.push(
+      `${file} names an Apple team or profile. Put it in Local.xcconfig (README.md)`,
+    );
+
+if (problems.length > 0) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}

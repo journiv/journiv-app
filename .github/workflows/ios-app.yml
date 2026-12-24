@@ -1,0 +1,60 @@
+name: iOS app
+
+# Builds the iPhone app without signing it, and runs its Swift tests.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "frontend/**", "pyproject.toml", ".github/workflows/ios-app.yml"]
+  pull_request:
+    paths: ["mobile/**", "frontend/package*.json", "pyproject.toml", ".github/workflows/ios-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+
+      - name: Build the page
+        working-directory: frontend
+        run: npm ci && npm run build:native
+
+      - name: Copy it into the app
+        working-directory: mobile
+        run: npm ci && npm run sync:ios
+
+      # `cap sync` writes the plugin list. A difference means it was not run
+      # after a plugin changed.
+      - name: Check that the project is up to date
+        run: git diff --exit-code -- mobile
+
+      - name: Run the Swift tests
+        working-directory: mobile/plugins/journiv-shell
+        run: |
+          set -eo pipefail
+          device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone.*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -quiet -scheme JournivShell -destination "platform=iOS Simulator,id=$device"
+
+      - name: Build the app
+        working-directory: mobile/ios/App
+        run: >
+          xcodebuild build -quiet -project App.xcodeproj -scheme App
+          -configuration Release -destination 'generic/platform=iOS'
+          CODE_SIGNING_ALLOWED=NO

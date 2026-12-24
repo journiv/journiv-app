@@ -1,0 +1,95 @@
+import AuthenticationServices
+import CryptoKit
+import Foundation
+
+/// One single sign-on attempt: what is sent to the server, and what may come
+/// back. Only this app knows the verifier, so a ticket that another app caught
+/// is of no use to it.
+struct SingleSignOnRequest {
+    static let callbackScheme = "journiv"
+
+    let verifier: String
+    let state: String
+
+    init() {
+        verifier = Self.random(32)
+        state = Self.random(24)
+    }
+
+    func loginURL(origin: ServerAddress) -> URL {
+        let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
+        return origin.url(
+            "/api/v1/auth/oidc/login?client=mobile&app_challenge=\(challenge)&app_state=\(state)")
+    }
+
+    enum Outcome: Equatable {
+        case ticket(String)
+        case refused(String)
+        /// Not an answer to this attempt.
+        case invalid
+    }
+
+    func outcome(of callback: URL) -> Outcome {
+        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let value = { (name: String) in items.first { $0.name == name }?.value }
+        guard callback.scheme == Self.callbackScheme, callback.host() == "oidc-finish",
+              value("app_state") == state
+        else { return .invalid }
+        if let ticket = value("ticket"), !ticket.isEmpty { return .ticket(ticket) }
+        return .refused(value("error") ?? "server_error")
+    }
+
+    private static func random(_ count: Int) -> String {
+        var generator = SystemRandomNumberGenerator()
+        return Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }).base64URL
+    }
+}
+
+private extension Data {
+    var base64URL: String {
+        base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/// Shows the identity provider in the system's sign-in window.
+@MainActor
+final class SignInWindow: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private let anchor: ASPresentationAnchor
+    private var session: ASWebAuthenticationSession?
+
+    init(anchor: ASPresentationAnchor) {
+        self.anchor = anchor
+    }
+
+    /// The address the sign-in ended on. Throws `ErrorKind.cancelled` when the
+    /// window was closed.
+    func open(_ url: URL) async throws -> URL {
+        defer { session = nil }
+        return try await withCheckedThrowingContinuation { continuation in
+            let session = ASWebAuthenticationSession(
+                url: url, callbackURLScheme: SingleSignOnRequest.callbackScheme
+            ) { callback, error in
+                if let callback {
+                    continuation.resume(returning: callback)
+                } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+                    continuation.resume(throwing: ErrorKind.cancelled)
+                } else {
+                    continuation.resume(throwing: ErrorKind.other)
+                }
+            }
+            session.presentationContextProvider = self
+            // Someone already signed in at the provider needn't do it again.
+            session.prefersEphemeralWebBrowserSession = false
+            self.session = session
+            // When it can't start, it also calls the handler above.
+            session.start()
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        anchor
+    }
+}

@@ -6,8 +6,8 @@ credentials, `dist-native/`, or the app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
-to a Journiv server the user chooses. The shell itself is not in this repository
-yet.
+to a Journiv server the user chooses. The iOS shell is in
+[`../../../mobile`](../../../mobile/README.md); there is no Android shell yet.
 
 ## Telling the app from a browser
 
@@ -95,6 +95,17 @@ client. The app never uses cookies, because servers answer its origins without
 allowing credentials. It adds `X-Journiv-App-Version`, which browsers must not
 send: a server's `CORS_ORIGINS` policy does not list it. A new header needs to be
 allowed by every supported server first (`app/core/cors.py`).
+
+## The edges of the screen
+
+The iOS app places the page below the clock and, in landscape, beside the notch.
+It colours the strips around it with the background of the first element in
+`#root`, or of `body` if that has none, and picks a light or dark clock to match.
+So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
+The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
+
+Opening the app again retries the server if the page is showing offline content
+(`offlineMode.ts`): the phone may have joined a VPN without going offline.
 
 ## Saving files
 

@@ -72,6 +72,24 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
 
+  # Mobile app. Capacitor's versions must match the frontend's
+  # (`npm run check` in mobile/), so update both in one pull request.
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+    groups:
+      mobile:
+        update-types: [minor, patch]
+        patterns: ["*"]
+
   # Base images in the Dockerfile. Their tags (3.12, 24) already follow patch
   # releases, which the weekly image rebuild picks up, so this only reports new
   # Node versions. Update Node in frontend/package.json, mise.toml and the

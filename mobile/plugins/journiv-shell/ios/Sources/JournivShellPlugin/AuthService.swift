@@ -1,0 +1,130 @@
+import Foundation
+
+/// What the page gets back: the types in frontend/src/platform/nativePlugins.ts.
+typealias Answer = [String: Any]
+
+/// Signs in to Journiv servers and keeps each one's refresh token. The token
+/// never leaves this class except to the server it belongs to; the contract is
+/// docs/features/mobile-app.md in frontend/.
+final class AuthService {
+    private let client: ServerClient
+    private let tokens: SecretStore
+
+    init(client: ServerClient = ServerClient(), tokens: SecretStore = SecureStore(namespace: "refresh")) {
+        self.client = client
+        self.tokens = tokens
+    }
+
+    /// `patience` is how long to wait for someone to answer iOS's question
+    /// about the local network. Until then requests fail as if it was refused.
+    func probe(_ server: ServerAddress, path: String, patience: Duration = .seconds(8)) async -> Answer {
+        let deadline = ContinuousClock.now + patience
+        while true {
+            do {
+                let answer = try await client.get(server.url(path))
+                var result: Answer = ["status": answer.status, "body": answer.text]
+                result["location"] = answer.location
+                return result
+            } catch ErrorKind.localNetwork where ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(500))
+            } catch {
+                return failure(error)
+            }
+        }
+    }
+
+    func login(_ server: ServerAddress, email: String, password: String) async throws -> Answer {
+        try await signIn(server, "login", ["email": email, "password": password])
+    }
+
+    func changePassword(
+        _ server: ServerAddress, accessToken: String, current: String, new: String
+    ) async throws -> Answer {
+        try await signIn(
+            server, "change-password",
+            ["current_password": current, "new_password": new],
+            accessToken: accessToken)
+    }
+
+    func exchange(_ server: ServerAddress, ticket: String, verifier: String) async throws -> Answer {
+        try await signIn(server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
+    }
+
+    func refresh(_ server: ServerAddress) async -> Answer {
+        do {
+            guard let token = try await tokens.read(server.key) else {
+                return ["status": "unauthenticated"]
+            }
+            let answer = try await client.post(
+                server.url("/api/v1/auth/refresh"), ["refresh_token": token])
+            if answer.status == 401 {
+                // Unless a sign-in replaced it while this request was under way.
+                if try await tokens.read(server.key) != token { return ["status": "offline"] }
+                try await tokens.delete(server.key)
+                return ["status": "unauthenticated"]
+            }
+            guard answer.isSuccess, let accessToken = json(answer)?["access_token"] as? String else {
+                return ["status": "offline"]
+            }
+            return ["status": "restored", "accessToken": accessToken]
+        } catch {
+            return ["status": "offline"]
+        }
+    }
+
+    func clearSession(_ server: ServerAddress) async throws {
+        try await tokens.delete(server.key)
+    }
+
+    /// Throws only when the token can't be stored.
+    private func signIn(
+        _ server: ServerAddress, _ endpoint: String, _ body: [String: String], accessToken: String? = nil
+    ) async throws -> Answer {
+        let answer: ServerAnswer
+        do {
+            answer = try await client.post(
+                server.url("/api/v1/auth/\(endpoint)"), body, accessToken: accessToken)
+        } catch {
+            return failure(error)
+        }
+        guard answer.isSuccess else { return ["status": answer.status, "body": answer.text] }
+        guard let login = json(answer),
+              let access = login["access_token"] as? String,
+              let refresh = login["refresh_token"] as? String,
+              let user = login["user"] as? [String: Any]
+        else {
+            // Without the body: it may hold a refresh token.
+            return failure(ErrorKind.other)
+        }
+        try await tokens.write(refresh, for: server.key)
+        return ["accessToken": access, "user": user]
+    }
+
+    private func json(_ answer: ServerAnswer) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any]
+    }
+
+    private func failure(_ error: Error) -> Answer {
+        ["errorKind": (error as? ErrorKind ?? .other).rawValue]
+    }
+}
+
+/// A server as the page names it: scheme, host, port and any sub-path.
+struct ServerAddress {
+    /// What its refresh token is stored under.
+    let key: String
+
+    init?(_ text: String?) {
+        guard let text, let url = URL(string: text), let host = url.host(), !host.isEmpty,
+              ["https", "http"].contains(url.scheme?.lowercased()),
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              !text.hasSuffix("/")
+        else { return nil }
+        key = text
+    }
+
+    /// `path` starts with a slash and needs no escaping.
+    func url(_ path: String) -> URL {
+        URL(string: key + path)!
+    }
+}
