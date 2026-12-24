@@ -70,7 +70,8 @@ refresh cannot overwrite a newer one.
 **Credentialed API origins must be safe.** The shipped topology is same-origin:
 FastAPI serves both the frontend and API. An explicit cross-origin
 `VITE_API_BASE_URL` is allowed only over HTTPS or on a loopback address because
-session restore sends the refresh cookie with `credentials: "include"`.
+session restore sends the refresh cookie with `credentials: "include"`. The
+mobile app sends no cookies and has its own rules ([`mobile-app.md`](mobile-app.md)).
 Same-origin LAN HTTP remains available only when the backend is started with
 the explicit `ALLOW_INSECURE_COOKIE_AUTH_OVER_HTTP=true` opt-in.
 

@@ -99,6 +99,22 @@ such as service-worker.spec.ts's `/legacy/` scope-isolation check — guard
 themselves with the same `test.skip(!SKIP_WEB_SERVER, ...)` pattern
 `e2e/smoke/cutover.spec.ts` uses, and are skipped under `test:e2e:pwa`.
 
+## Mobile app suite
+
+`e2e/native/` runs the mobile app's files as the Android app does: at
+`https://localhost`, with its script rules, a stand-in for the app shell, and a
+real server at another address. Playwright serves the files itself, so build
+first:
+
+```bash
+npm run build:native
+npm run test:e2e:native
+```
+
+Import `test` from `e2e/native/support`. The app has no refresh cookie, so specs
+sign in through the page, and a reload signs them out. `traffic.stray` lists API
+and media requests that went to the app's own files instead of the server.
+
 ## Completion checklist
 
 Run the focused spec, state whether the backend and browser were available,

@@ -36,3 +36,6 @@ jobs:
       - run: npm run test
       - run: npm run api:check
       - run: npm run build
+      # Fails if the mobile app's page would allow scripts from anywhere but its
+      # own files, or if the app's code got into the web app's bundle.
+      - run: npm run native:package

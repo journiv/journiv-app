@@ -1,3 +1,4 @@
+import { appVersionHeaders, requestCredentials } from "../../platform/request";
 import { apiBaseUrl } from "../client/baseUrl";
 
 /**
@@ -157,8 +158,8 @@ function sendLogout(headers: Record<string, string> = {}): Promise<void> {
     try {
       const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
         method: "POST",
-        credentials: "include",
-        headers,
+        credentials: requestCredentials(),
+        headers: { ...appVersionHeaders(), ...headers },
         signal: logoutAbort.signal,
       });
       if (response.ok) clearTombstone();
@@ -237,7 +238,8 @@ async function performRefresh(): Promise<RestoreResult> {
   try {
     response = await fetch(`${apiBaseUrl()}/api/v1/auth/refresh`, {
       method: "POST",
-      credentials: "include",
+      credentials: requestCredentials(),
+      headers: appVersionHeaders(),
       signal: AbortSignal.timeout(RESTORE_TIMEOUT_MS),
     });
   } catch {

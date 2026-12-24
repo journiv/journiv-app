@@ -7,7 +7,9 @@ export default defineConfig({
   // e2e/pwa/* needs a real build and vite preview (the service worker is
   // disabled in dev) -- it has its own playwright.pwa.config.ts and
   // `npm run test:e2e:pwa`, not this project.
-  testIgnore: ["pwa/**"],
+  // e2e/native/* runs the mobile app's files: playwright.native.config.ts and
+  // `npm run test:e2e:native`.
+  testIgnore: ["pwa/**", "native/**"],
   fullyParallel: true,
   // A stray `test.only` locally is a debugging aid; in CI it silently drops
   // coverage, so it fails the run instead.

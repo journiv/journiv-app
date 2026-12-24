@@ -105,6 +105,7 @@ flutter_web_build/
 web_build/
 frontend_build/
 frontend/dist/
+frontend/dist-native/
 frontend/build/
 flutter_web_release/
 build/web/
@@ -247,6 +248,7 @@ frontend/docs/design/reference
 # deliberately NOT ignored.
 frontend/test-results/
 frontend/test-results-pwa/
+frontend/test-results-native/
 frontend/playwright-report/
 frontend/blob-report/
 frontend/.playwright/

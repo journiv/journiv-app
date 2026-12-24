@@ -78,7 +78,7 @@ Only media from this Journiv server is rendered; unsafe or unsupported embeds
 fall back visibly to plain text.
 
 The page can have a different address than the server (`VITE_API_BASE_URL`, and
-the planned mobile app). Queries, documents and drafts always hold the
+the mobile app). Queries, documents and drafts always hold the
 root-relative address the API sent. Complete it only where it reaches the DOM,
 with `resolveMediaUrl` or `mediaBackgroundImage` from
 [`mediaUrl.ts`](../../src/lib/mediaUrl.ts); `npm run lint:design` rejects a raw

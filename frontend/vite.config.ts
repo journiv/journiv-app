@@ -116,6 +116,8 @@ export default defineConfig(({ mode }) => {
             "**/atlas-*",
             "**/Atlas*",
             "**/maplibre-gl-worker-*",
+            // Loaded only inside the mobile app (src/platform/nativePlugins.ts).
+            "**/nativePlugins-*",
           ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           inlineWorkboxRuntime: true,

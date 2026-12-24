@@ -4,6 +4,9 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import "./styles/index.css";
+import { isNativeApp } from "./platform/env";
+import { initPlatform, markNativeDocument } from "./platform/initPlatform";
+import { hasServer } from "./platform/serverUrl";
 import { router } from "./app/router";
 import { createAppQueryClient } from "./app/queryClient";
 import { applyTheme, readTheme } from "./app/theme";
@@ -39,6 +42,8 @@ import {
   i18n,
 } from "./app/i18n/i18n";
 
+markNativeDocument();
+
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing application root");
 const root = createRoot(rootElement);
@@ -70,17 +75,23 @@ registerOfflineCacheSubscribe((userId) => {
 });
 
 async function boot() {
+  // The app's server address, which every request below needs.
+  await initPlatform();
+  // The app has no service workers: its files are already on the device.
   // Must finish before the service worker registers and before the session
   // restore request goes out, so a stale root-scoped Flutter worker can
   // never intercept either.
-  await retireRootFlutterWorker();
+  if (!isNativeApp()) await retireRootFlutterWorker();
 
-  const hint = sessionStore.readHint();
+  // Until a server is chosen there is no session to restore, and an earlier
+  // user's cached content must not show.
+  const connected = hasServer();
+  const hint = connected ? sessionStore.readHint() : null;
   // Concurrent, not sequential: an offline cold launch must paint cached
   // content in well under a second, not stare at the splash for the full
   // restore timeout before hydration even starts (docs/features/pwa.md).
   const [restoreResult] = await Promise.all([
-    sessionStore.restore(),
+    connected ? sessionStore.restore() : ("unauthenticated" as const),
     hydrateOfflineCache(queryClient, hint?.userId),
     // Load the chosen language before first render, so the first frame is
     // already in it. A catalog that fails or is slow (offline, or a deploy
@@ -119,7 +130,7 @@ async function boot() {
 
   // After first render, not before: a registration competing with the boot
   // restore request above would slow down the launch the user sees.
-  registerServiceWorker();
+  if (!isNativeApp()) registerServiceWorker();
 }
 
 void boot();

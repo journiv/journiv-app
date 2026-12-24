@@ -4,10 +4,12 @@
     "includes": [
       "**",
       "!dist",
+      "!dist-native",
       "!src/api/generated",
       "!openapi/openapi.json",
       "!test-results",
       "!test-results-pwa",
+      "!test-results-native",
       "!playwright-report",
       "!blob-report"
     ]
