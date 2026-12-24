@@ -13,11 +13,9 @@ import type {
   UserResponse,
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
-import {
-  initBootMode,
-  resetBootModeForTests,
-} from "../../app/offline/offlineMode";
+import { resetBootModeForTests } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
+import { bootOffline } from "../../test/bootOffline";
 import { createAppRouter } from "../../app/router";
 
 /**
@@ -424,7 +422,7 @@ describe("reader video actions", () => {
       "journiv.session-hint.v1",
       JSON.stringify({ version: 1, userId: user.id, signedInAt: now }),
     );
-    initBootMode("offline");
+    await bootOffline();
     await openReader();
     await expandButton();
 

@@ -218,6 +218,7 @@ import type {
   VersionCheckEnabledUpdate,
   WeatherFetchRequest,
 } from "../generated/types.gen";
+import { settleLogouts } from "../auth/session";
 import { configureApiClient } from "./config";
 
 const options = () => ({
@@ -254,22 +255,26 @@ export type DownloadedPdf = {
 export const api = {
   register: (body: UserCreate) =>
     data(registerApiV1AuthRegisterPost({ ...options(), body })),
-  login: (email: string, password: string) =>
-    data(
+  login: async (email: string, password: string) => {
+    await settleLogouts();
+    return data(
       loginApiV1AuthLoginPost({
         ...options(),
         body: { email, password },
         headers: pwaAuthHeaders,
       }),
-    ),
-  oidcExchange: (ticket: string) =>
-    data(
+    );
+  },
+  oidcExchange: async (ticket: string) => {
+    await settleLogouts();
+    return data(
       oidcExchangeApiV1AuthOidcExchangePost({
         ...options(),
         body: { ticket },
         headers: pwaAuthHeaders,
       }),
-    ),
+    );
+  },
   me: () => data(getCurrentUserInfoApiV1UsersMeGet(options())),
   /** Permanently deletes the signed-in account and all data it owns. */
   /** Deleting an account that owns shared journals answers 409

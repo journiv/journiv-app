@@ -147,24 +147,40 @@ function writeLastAccount(userId: string) {
   }
 }
 
+let logoutsInFlight: Promise<unknown> = Promise.resolve();
+
 /** The endpoint tolerates no credentials at all (1-B6), so this costs nothing
  *  to attempt and nothing to lose if it fails. */
-async function retryPendingLogout() {
-  try {
-    const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
-      method: "POST",
-      credentials: "include",
-    });
-    if (response.ok) clearTombstone();
-  } catch {
-    // Leave the tombstone for the next launch or `online` event to retry.
-  }
+function sendLogout(headers: Record<string, string> = {}): Promise<void> {
+  const send = async () => {
+    try {
+      const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        // Bounded, because signing in waits for it
+        signal: AbortSignal.timeout(RESTORE_TIMEOUT_MS),
+      });
+      if (response.ok) clearTombstone();
+    } catch {
+      // Leave the tombstone for the next launch or `online` event to retry.
+    }
+  };
+  const request = send();
+  logoutsInFlight = Promise.all([logoutsInFlight, request]);
+  return request;
+}
+
+/** Wait for this before signing in: the answer to a logout deletes the shared
+ *  cookie, so one that arrives late would delete the new session's. */
+export async function settleLogouts(): Promise<void> {
+  await logoutsInFlight;
 }
 
 /** Finishes a sign-out that could not reach the server. False if it is still
  *  pending: the cookie still works then, so it must not be used to refresh. */
 export async function finishPendingLogout(): Promise<boolean> {
-  if (hasTombstone()) await retryPendingLogout();
+  if (hasTombstone()) await sendLogout();
   return !hasTombstone();
 }
 
@@ -256,7 +272,7 @@ async function performRefresh(): Promise<RestoreResult> {
 
 async function restore(): Promise<RestoreResult> {
   if (hasTombstone()) {
-    void retryPendingLogout();
+    void sendLogout();
     return "unauthenticated";
   }
   // The app shows this user's cached content before the refresh answers.
@@ -314,7 +330,7 @@ function beginReplacement() {
       return true;
     }
     writeTombstone();
-    void retryPendingLogout();
+    void sendLogout();
     return false;
   };
 }
@@ -338,6 +354,7 @@ export function resetSessionForTests() {
   tabUserId = undefined;
   localLastAccount = undefined;
   refreshInFlight = undefined;
+  logoutsInFlight = Promise.resolve();
   offlineCachePurge = undefined;
   offlineCacheSubscribe = undefined;
   listeners.clear();
@@ -385,14 +402,5 @@ export async function signOut(): Promise<void> {
   clear();
   // Signing out deletes the shared cookie, so no one stays signed in
   clearHint();
-  try {
-    const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
-      method: "POST",
-      credentials: "include",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (response.ok) clearTombstone();
-  } catch {
-    // Leave the tombstone; a later boot or `online` event retries it.
-  }
+  await sendLogout(token ? { Authorization: `Bearer ${token}` } : {});
 }

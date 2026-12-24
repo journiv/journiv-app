@@ -16,8 +16,8 @@ import {
  * | --- | --- |
  * | "restored" | normal |
  * | "unauthenticated" | unauthenticated |
- * | "offline" + a hint | offline-restricted |
- * | "offline", no hint | unauthenticated (LoginPage already fails closed
+ * | "offline" + a user | offline-restricted |
+ * | "offline", no user | unauthenticated (LoginPage already fails closed
  * |                      honestly when instanceConfig can't load offline) |
  */
 export type BootMode = "normal" | "unauthenticated" | "offline-restricted";
@@ -44,11 +44,11 @@ export function subscribeBootMode(listener: (mode: BootMode) => void) {
 
 function deriveInitialBootMode(
   restoreResult: RestoreResult,
-  hasHint: boolean,
+  hasUser: boolean,
 ): BootMode {
   if (restoreResult === "restored") return "normal";
   if (restoreResult === "unauthenticated") return "unauthenticated";
-  return hasHint ? "offline-restricted" : "unauthenticated";
+  return hasUser ? "offline-restricted" : "unauthenticated";
 }
 
 let syncStarted = false;
@@ -72,7 +72,12 @@ export function initBootMode(restoreResult: RestoreResult) {
   setBootMode(
     sessionStore.getAccessToken()
       ? "normal"
-      : deriveInitialBootMode(restoreResult, sessionStore.readHint() !== null),
+      : // The tab's own user, not the hint: a refresh that landed meanwhile may
+        // have signed this tab out, and the hint can be another tab's.
+        deriveInitialBootMode(
+          restoreResult,
+          sessionStore.getUserId() !== undefined,
+        ),
   );
   if (syncStarted) return;
   syncStarted = true;

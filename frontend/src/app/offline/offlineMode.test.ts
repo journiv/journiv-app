@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accessTokenFor } from "../../test/accessToken";
+import { bootOffline } from "../../test/bootOffline";
 import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import {
   getBootMode,
@@ -44,11 +46,10 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("unauthenticated");
   });
 
-  it("offline with a hint -> offline-restricted", () => {
+  it("offline with a hint -> offline-restricted", async () => {
     // A prior sign-in wrote the hint; a network failure while offline never
     // clears it (docs/features/pwa.md).
-    hintFromAPreviousSession();
-    initBootMode("offline");
+    await bootOffline();
     expect(getBootMode()).toBe("offline-restricted");
   });
 
@@ -57,9 +58,8 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("unauthenticated");
   });
 
-  it("a later restore success upgrades offline-restricted to normal in place", () => {
-    hintFromAPreviousSession();
-    initBootMode("offline");
+  it("a later restore success upgrades offline-restricted to normal in place", async () => {
+    await bootOffline();
     expect(getBootMode()).toBe("offline-restricted");
 
     sessionStore.adopt({ accessToken: "b", userId: "user-1" });
@@ -78,9 +78,29 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("normal");
   });
 
-  it("a later definite 401 moves offline-restricted to unauthenticated", () => {
-    hintFromAPreviousSession();
-    initBootMode("offline");
+  it("another tab's sign-in never opens this tab's offline content", async () => {
+    // As above, but the server answers with the other tab's account. That
+    // signs this tab out before anything subscribed, and leaves their hint.
+    hintFromAPreviousSession("user-a");
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        Response.json({ access_token: accessTokenFor("user-b") }),
+      ),
+    );
+    const restoreResult = await sessionStore.restore();
+    expect(restoreResult).toBe("offline");
+    hintFromAPreviousSession("user-b");
+    await vi.waitFor(() => expect(sessionStore.getUserId()).toBeUndefined());
+
+    initBootMode(restoreResult);
+
+    expect(sessionStore.readHint()?.userId).toBe("user-b");
+    expect(getBootMode()).toBe("unauthenticated");
+  });
+
+  it("a later definite 401 moves offline-restricted to unauthenticated", async () => {
+    await bootOffline();
     expect(getBootMode()).toBe("offline-restricted");
 
     sessionStore.clear();
@@ -97,8 +117,7 @@ describe("offlineMode", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     resetBootModeForTests();
-    hintFromAPreviousSession();
-    initBootMode("offline");
+    await bootOffline();
     window.dispatchEvent(new Event("online"));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
@@ -131,8 +150,7 @@ describe("offlineMode", () => {
     });
 
     it("finishes it before a tab showing offline content refreshes", async () => {
-      hintFromAPreviousSession();
-      initBootMode("offline");
+      await bootOffline();
       localStorage.setItem(PENDING, "1");
       const paths = stubServer(() => Response.json({ message: "ok" }));
 
@@ -143,8 +161,7 @@ describe("offlineMode", () => {
     });
 
     it("never refreshes while the sign-out keeps failing", async () => {
-      hintFromAPreviousSession();
-      initBootMode("offline");
+      await bootOffline();
       localStorage.setItem(PENDING, "1");
       const paths = stubServer(() => new Response(null, { status: 503 }));
 
