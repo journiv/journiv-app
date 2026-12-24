@@ -66,10 +66,14 @@ it("stays signed in when offline entries can't be deleted", async () => {
     .spyOn(offlineKv, "removeItem")
     .mockRejectedValue(new Error("storage"));
   await openDialog();
+  await userEvent.click(screen.getByRole("checkbox"));
   await confirm();
   expect((await screen.findByRole("alert")).textContent).toContain(
-    "Not everything could be deleted",
+    "Entries kept for offline reading",
   );
+  // The drafts are gone, so the dialog no longer offers to delete them.
+  expect(screen.queryByText(/unsaved draft/)).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
   expect(sessionStore.getUserId()).toBe("user-1");
   expect(openPageAfresh).not.toHaveBeenCalled();
   remove.mockRestore();

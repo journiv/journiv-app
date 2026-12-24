@@ -3062,6 +3062,10 @@ msgstr "Gib deinen Namen ein."
 msgid "Entries"
 msgstr "Einträge"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Entries kept for offline reading couldn’t be deleted. Try again."
+msgstr "Einträge zum Offline-Lesen konnten nicht gelöscht werden. Versuche es erneut."
+
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Entries skipped"
 msgstr "Übersprungene Einträge"
@@ -5494,10 +5498,6 @@ msgstr "Nicht genug Daten"
 msgid "Not enough history to chart yet."
 msgstr "Noch nicht genug Verlauf für ein Diagramm."
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "Not everything could be deleted from this device. Try again."
-msgstr "Nicht alles konnte von diesem Gerät gelöscht werden. Versuche es erneut."
-
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -7717,6 +7717,10 @@ msgstr "Die Tags konnten nicht aufgeräumt werden. Versuch es noch einmal."
 #: src/features/library/TagsPage.tsx
 msgid "The tags could not be merged. Try again."
 msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "The unsaved writing couldn’t be deleted. Try again."
+msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
 
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."

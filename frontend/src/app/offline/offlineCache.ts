@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   persistQueryClientRestore,
+  persistQueryClientSave,
   persistQueryClientSubscribe,
 } from "@tanstack/react-query-persist-client";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
@@ -71,12 +72,11 @@ let activeUserId: string | undefined;
 let activeUnsubscribe: (() => void) | undefined;
 let cacheLifecycle = 0;
 
-function startPersisting() {
-  if (activeUnsubscribe || !activeClient || !activeUserId) return;
+/** What to save for the current session, and where. */
+function persistOptions(queryClient: QueryClient, userId: string) {
   const lifecycle = cacheLifecycle;
-  const userId = activeUserId;
-  activeUnsubscribe = persistQueryClientSubscribe({
-    queryClient: activeClient,
+  return {
+    queryClient,
     persister: persisterFor(
       userId,
       () =>
@@ -89,7 +89,19 @@ function startPersisting() {
       shouldDehydrateQuery: shouldPersistQuery,
       shouldDehydrateMutation: () => false,
     },
-  });
+  };
+}
+
+function startPersisting() {
+  if (activeUnsubscribe || !activeClient || !activeUserId) return;
+  activeUnsubscribe = persistQueryClientSubscribe(
+    persistOptions(activeClient, activeUserId),
+  );
+}
+
+async function saveNow() {
+  if (!activeClient || !activeUserId || !isOfflineReadingEnabled()) return;
+  await persistQueryClientSave(persistOptions(activeClient, activeUserId));
 }
 
 function stopPersisting() {
@@ -203,9 +215,10 @@ export async function purgeOfflineCacheOrKeep(
   userId: string | undefined,
 ): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const purge = purgeOfflineCache(userId);
   try {
     await Promise.race([
-      purgeOfflineCache(userId),
+      purge,
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("The offline cache didn't answer")),
@@ -215,6 +228,13 @@ export async function purgeOfflineCacheOrKeep(
     ]);
   } catch (cause) {
     if (isOfflineReadingEnabled()) startPersisting();
+    // A purge that finishes late deletes what is still wanted.
+    const lifecycle = cacheLifecycle;
+    void purge
+      .then(() => {
+        if (lifecycle === cacheLifecycle) return saveNow();
+      })
+      .catch(() => {});
     throw cause;
   } finally {
     clearTimeout(timer);

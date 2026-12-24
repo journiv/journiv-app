@@ -132,6 +132,19 @@ describe("staying signed in", () => {
     expect(sessionStore.wasEndedByServer()).toBe(true);
   });
 
+  it("deletes another account's session that an abandoned sign-in stored", async () => {
+    signedIn();
+    JournivAuth.refresh.mockResolvedValue({
+      status: "restored",
+      accessToken: accessTokenFor("user-2"),
+    });
+    await expect(attemptRefresh()).resolves.toBe("unauthenticated");
+    expect(sessionStore.getUserId()).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(JournivAuth.clearSession).toHaveBeenCalledWith({ serverUrl }),
+    );
+  });
+
   it("says nothing on a first launch, when there was no session", async () => {
     JournivAuth.refresh.mockResolvedValue({ status: "unauthenticated" });
     await sessionStore.restore();
