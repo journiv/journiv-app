@@ -85,8 +85,6 @@ jobs:
           APP_PORT=8000
           ENVIRONMENT=production
           DEBUG=false
-          CELERY_BROKER_URL=redis://redis:6379/0
-          CELERY_RESULT_BACKEND=redis://redis:6379/0
           # Off on purpose: the app must work without any CORS setting.
           ENABLE_CORS=false
           DATABASE_URL=sqlite:////data/journiv.db

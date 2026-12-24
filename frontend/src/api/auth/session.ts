@@ -212,12 +212,15 @@ export async function finishPendingLogout(): Promise<boolean> {
   return !hasTombstone();
 }
 
-let offlineCachePurge: ((userId: string | undefined) => void) | undefined;
+type OfflineCachePurge = (userId: string | undefined) => void | Promise<void>;
+let offlineCachePurge: OfflineCachePurge | undefined;
+let purgeInFlight: void | Promise<void>;
+/** Long enough for any phone; a storage that never answers must not keep
+ *  someone from signing out. */
+const PURGE_TIMEOUT_MS = 2000;
 /** main.tsx registers the offline query-cache purge here so session.ts does
  *  not need to depend on the offline cache module (src/app/offline/). */
-export function registerOfflineCachePurge(
-  purge: (userId: string | undefined) => void,
-) {
+export function registerOfflineCachePurge(purge: OfflineCachePurge) {
   offlineCachePurge = purge;
 }
 
@@ -376,7 +379,7 @@ function clear() {
   accessToken = null;
   // A hint for someone else belongs to the tab that signed them in
   if (readHint()?.userId === userId) clearHint();
-  offlineCachePurge?.(userId);
+  purgeInFlight = offlineCachePurge?.(userId);
   tabUserId = undefined;
   notify();
 }
@@ -392,6 +395,7 @@ export function resetSessionForTests() {
   refreshInFlight = undefined;
   logoutsInFlight = Promise.resolve();
   offlineCachePurge = undefined;
+  purgeInFlight = undefined;
   offlineCacheSubscribe = undefined;
   listeners.clear();
 }
@@ -432,6 +436,9 @@ export const sessionStore = {
  * "Logging out when the cookie cannot be deleted"). Every sign-out path in
  * the app must go through this so the tombstone and cache purge can never be
  * forgotten by a call site that just did `sessionStore.clear()`.
+ *
+ * Resolves once the offline cache is deleted: callers load another page next,
+ * and a page that goes away drops the deletes it had not finished.
  */
 export async function signOut(): Promise<void> {
   const token = accessToken;
@@ -441,7 +448,13 @@ export async function signOut(): Promise<void> {
   clear();
   // Signing out deletes the shared cookie, so no one stays signed in
   clearHint();
-  await sendLogout(token ? { Authorization: `Bearer ${token}` } : {});
+  await Promise.all([
+    sendLogout(token ? { Authorization: `Bearer ${token}` } : {}),
+    Promise.race([
+      purgeInFlight,
+      new Promise((resolve) => setTimeout(resolve, PURGE_TIMEOUT_MS)),
+    ]),
+  ]);
 }
 
 /**
@@ -458,7 +471,9 @@ export async function forgetAccounts(): Promise<void> {
   }
   clear();
   clearHint();
-  clearTombstone();
+  // The next start deletes any session left on this phone for the server it
+  // then uses: one whose sign-out failed earlier must not be restored.
+  writeTombstone();
   localLastAccount = undefined;
   try {
     localStorage.removeItem(LAST_ACCOUNT_KEY);

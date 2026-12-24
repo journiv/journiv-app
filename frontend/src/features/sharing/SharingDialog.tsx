@@ -432,6 +432,7 @@ export function SharingDialog({
             {myRole === "owner" &&
               !extras.canOffer &&
               !extras.usable &&
+              !extras.problem &&
               hasCoOwners && (
                 <p className="jv-share__notice" role="note">
                   <TriangleAlert aria-hidden="true" size={16} />

@@ -139,6 +139,15 @@ async function checkAddress(
 const isJourniv = (check: ServerCheck) =>
   check.kind === "ok" || check.kind === "tooOld" || check.kind === "wrongName";
 
+/** How much a failure says about the server; lower is more. One that answered
+ *  says more than one that didn't, except that a certificate problem hides the
+ *  real server while plain HTTP may reach something else on the same host. */
+function failureRank(check: ServerCheck): number {
+  if (check.kind === "blocked" || check.kind === "serverError") return 0;
+  if (check.kind === "unreachable") return check.reason === "tls" ? 1 : 3;
+  return 2;
+}
+
 /**
  * Finds the Journiv server behind what someone typed: an address copied from
  * the browser, with or without `https://`, or with a page's path at the end.
@@ -152,17 +161,22 @@ export async function checkServer(input: string): Promise<ServerCheck> {
   if (!typed) return { kind: "invalidAddress" };
 
   const candidates = [typed];
-  const { origin, host } = new URL(typed);
+  const { origin } = new URL(typed);
   if (origin !== typed) candidates.push(origin);
   // Without a scheme we guessed https; many home servers have only http.
-  if (!address.includes("://")) candidates.push(`http://${host}`);
+  if (!address.includes("://"))
+    candidates.push(
+      ...candidates.map((url) => url.replace(/^https:/, "http:")),
+    );
 
   // All at once, so a port that never answers is waited for only once. The
   // order still decides: https wins over http.
   const checks = candidates.map((candidate) => checkAddress(candidate));
+  let failure: ServerCheck | undefined;
   for (const pending of checks) {
     const check = await pending;
     if (isJourniv(check)) return check;
+    if (!failure || failureRank(check) < failureRank(failure)) failure = check;
   }
-  return checks[0];
+  return failure ?? { kind: "invalidAddress" };
 }

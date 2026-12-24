@@ -22,6 +22,21 @@ describe("the mobile app's index.html", () => {
     expect(html).not.toContain('rel="manifest"');
   });
 
+  it("drops the manifest link the build adds to the page's own", () => {
+    const built = page.replace(
+      "</head>",
+      '<link rel="manifest" href="/manifest.json"></head>',
+    );
+    expect(nativeIndexHtml(built)).not.toContain('rel="manifest"');
+    const late = nativeIndexHtml(page).replace(
+      "</head>",
+      '<link rel="manifest" href="/manifest.json"></head>',
+    );
+    expect(nativeIndexProblems(late)).toEqual([
+      "The page links to a web manifest, which the app has not",
+    ]);
+  });
+
   it("is refused without a policy, or with one that comes too late", () => {
     expect(nativeIndexProblems(page)).toEqual([
       "The page has no Content-Security-Policy",

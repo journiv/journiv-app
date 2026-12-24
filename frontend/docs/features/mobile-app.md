@@ -84,7 +84,9 @@ describes the session itself. The plugin must:
   `oidcOrigin`, the address the provider returns to.
 
 Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps the
-session from being restored until it succeeds. Single sign-out at the provider
+session from being restored until it succeeds. Switching servers writes the
+tombstone too, so a session left behind by a failed sign-out is deleted if
+someone returns to that server. Single sign-out at the provider
 is not done in the app, because its page would replace the app.
 
 ## Requests
@@ -102,7 +104,8 @@ A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app'
 cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
-  carry its own permission, because no headers are sent.
+  carry its own permission, because no headers are sent. The plugin's 60-second
+  timeout is for silence, not for the whole download.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.
 
