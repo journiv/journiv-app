@@ -12,6 +12,16 @@ vi.mock("../../../platform/authBridge", async (original) => ({
   ...(await original<typeof import("../../../platform/authBridge")>()),
   clearSessionInApp: vi.fn().mockResolvedValue(undefined),
 }));
+// Each draft also has a copy in the phone's own storage.
+vi.mock("../../../platform/nativePlugins", () => ({
+  Directory: {},
+  Encoding: {},
+  Filesystem: {
+    mkdir: vi.fn().mockResolvedValue(undefined),
+    readdir: vi.fn().mockResolvedValue({ files: [] }),
+    writeFile: vi.fn().mockResolvedValue(undefined),
+  },
+}));
 
 beforeEach(async () => {
   vi.clearAllMocks();

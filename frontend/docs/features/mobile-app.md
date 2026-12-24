@@ -63,9 +63,20 @@ offline content before the new address is saved (`connectToServer()`). Unsaved
 drafts and recordings stay on the device, filed under their account. Settings →
 Server & offline says how many there are and can delete them.
 
-iOS refuses `navigator.storage.persist()` to apps, so it may clear drafts and
-recordings when the phone is almost full. Never describe them as safe there
-until they reach the server.
+### The second copy of drafts
+
+iOS may clear the page's storage when the phone is almost full, and refuses
+`navigator.storage.persist()` to apps. So the app also keeps each unsent draft as
+a file in `Library/NoCloud/drafts`, which iOS neither clears nor backs up
+(`draftCopies.ts`).
+
+- `draftRepository` is the source of truth and the only caller that saves or
+  deletes copies. Every new way to delete drafts must delete their copies too:
+  they are private, and can hold another member's text.
+- `restoreDrafts()` runs at every start, before the first screen. It restores
+  copies only if the drafts database is new. Otherwise a copy without a draft
+  means the draft was finished, and it is deleted.
+- Unfinished voice recordings have no second copy. Never describe them as safe.
 
 ## Signing in and staying signed in
 

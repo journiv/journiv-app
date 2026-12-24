@@ -16,6 +16,7 @@ import {
   applyUiExperiment,
   readUiExperiment,
 } from "./features/theme/uiExperiment";
+import { restoreDrafts } from "./features/editor/restoreDrafts";
 import { retireRootFlutterWorker } from "./app/retireRootFlutterWorker";
 import {
   hydrateOfflineCache,
@@ -74,6 +75,9 @@ registerOfflineCacheSubscribe((userId) => {
   subscribeOfflineCache(queryClient, userId);
 });
 
+/** Restoring goes on after this; the app only stops waiting for it. */
+const RESTORE_DRAFTS_TIMEOUT_MS = 2000;
+
 async function boot() {
   // The app's server address, which every request below needs.
   await initPlatform();
@@ -97,6 +101,11 @@ async function boot() {
     // already in it. A catalog that fails or is slow (offline, or a deploy
     // changed its chunk) never holds the app back: it starts in English.
     activateStartupLanguage(),
+    // Before any screen lists or opens drafts.
+    Promise.race([
+      restoreDrafts(),
+      new Promise((resolve) => setTimeout(resolve, RESTORE_DRAFTS_TIMEOUT_MS)),
+    ]),
   ]);
   initBootMode(restoreResult);
   // An authenticated boot must use IndexedDB as stale-while-revalidate, not

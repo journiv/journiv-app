@@ -5,6 +5,12 @@ import {
   openDB,
 } from "idb";
 import type { DurableDraftDelta } from "./draftCanonical";
+import {
+  deleteDraftCopies,
+  deleteDraftCopiesOfUser,
+  saveDraftCopy,
+  setDraftCopiesInStep,
+} from "./draftCopies";
 
 /**
  * Local persistence for unsaved writing. Nothing more.
@@ -151,7 +157,11 @@ function open(): Promise<IDBPDatabase<JournivDraftDb>> {
     );
   }
   connection = openDB<JournivDraftDb>(DB_NAME, DRAFT_DB_VERSION, {
-    upgrade: (db, oldVersion) => upgradeDraftDb(db, oldVersion),
+    upgrade: (db, oldVersion) => {
+      // A new database, so what it held before may only be in the copies.
+      if (oldVersion < 1) setDraftCopiesInStep(false);
+      upgradeDraftDb(db, oldVersion);
+    },
     // Another tab is upgrading. Let go of the connection rather than wedging
     // it; the next call reopens.
     blocking: () => void closeDraftDb(),
@@ -206,11 +216,26 @@ export const draftRepository = {
       // browser then drops the write. Asking now lets it land regardless.
       tx.commit();
       await Promise.all([put, tx.done]);
+      saveDraftCopy(record);
     }),
 
   delete: (key: string) =>
     withDb("Local draft could not be removed", async (db) => {
       await db.delete(DRAFT_STORE, key);
+      deleteDraftCopies([key]);
+    }),
+
+  /** Every account's drafts. Only for keeping the app's second copies. */
+  listAll: () =>
+    withDb("Local drafts could not be listed", (db) => db.getAll(DRAFT_STORE)),
+
+  /** Stores the records whose key has no draft yet. */
+  addMissing: (records: readonly EditorDraftV1[]) =>
+    withDb("Local drafts could not be restored", async (db) => {
+      const tx = db.transaction(DRAFT_STORE, "readwrite");
+      for (const record of records)
+        if (!(await tx.store.getKey(record.key))) await tx.store.put(record);
+      await tx.done;
     }),
 
   /**
@@ -238,15 +263,16 @@ export const draftRepository = {
     withDb("Local drafts could not be removed", async (db) => {
       const tx = db.transaction(DRAFT_STORE, "readwrite");
       const index = tx.store.index(DRAFT_USER_INDEX);
-      let removed = 0;
+      const removed: string[] = [];
       for await (const cursor of index.iterate(userId)) {
-        const { othersEntry, journalId } = cursor.value;
+        const { key, othersEntry, journalId } = cursor.value;
         if (!othersEntry || !journalId || journalIds.has(journalId)) continue;
         await cursor.delete();
-        removed += 1;
+        removed.push(key);
       }
       await tx.done;
-      return removed;
+      deleteDraftCopies(removed);
+      return removed.length;
     }),
 
   /** Removes every draft belonging to one user. Not used by Phase D. */
@@ -257,6 +283,7 @@ export const draftRepository = {
       const index = tx.store.index(DRAFT_USER_INDEX);
       for await (const cursor of index.iterate(userId)) await cursor.delete();
       await tx.done;
+      await deleteDraftCopiesOfUser(userId);
     }),
 };
 

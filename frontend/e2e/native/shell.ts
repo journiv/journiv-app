@@ -10,7 +10,7 @@ export class TestShell {
 
   /** Addresses opened in the phone's browser. */
   readonly openedPages: string[] = [];
-  /** The app's cache: path to content. */
+  /** The app's cache and its folder for draft copies: path to content. */
   readonly files = new Map<string, Buffer>();
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
@@ -92,8 +92,21 @@ export class TestShell {
         return {};
       case "Filesystem.getUri":
         return { uri: `file:///cache/${path}` };
-      case "Filesystem.writeFile":
-        this.files.set(path, Buffer.from(String(options.data), "base64"));
+      case "Filesystem.writeFile": {
+        const encoding = options.encoding === "utf8" ? "utf8" : "base64";
+        this.files.set(path, Buffer.from(String(options.data), encoding));
+        return {};
+      }
+      case "Filesystem.readFile":
+        return { data: this.files.get(path)?.toString("utf8") };
+      case "Filesystem.readdir":
+        return {
+          files: [...this.files.keys()]
+            .filter((file) => file.startsWith(`${path}/`))
+            .map((file) => ({ name: file.slice(path.length + 1) })),
+        };
+      case "Filesystem.deleteFile":
+        this.files.delete(path);
         return {};
       case "Filesystem.rmdir":
         for (const file of this.files.keys())
@@ -166,7 +179,15 @@ export const SHELL_PLUGINS = {
   Preferences: ["get", "set"],
   Browser: ["open"],
   FileTransfer: ["downloadFile"],
-  Filesystem: ["mkdir", "getUri", "writeFile", "rmdir"],
+  Filesystem: [
+    "mkdir",
+    "getUri",
+    "writeFile",
+    "readFile",
+    "readdir",
+    "deleteFile",
+    "rmdir",
+  ],
   Share: ["share"],
   JournivShell: ["getDistributionChannel"],
   JournivAuth: [
