@@ -3,8 +3,11 @@ import { resetSessionForTests } from "../api/auth/session";
 import { apiBaseUrl } from "../api/client/baseUrl";
 import { configureApiClient } from "../api/client/config";
 import { resolveMediaUrl } from "../lib/mediaUrl";
+import { canOfferPlus, resetDistributionForTests } from "./distribution";
 import { isNativeApp, nativePlatform } from "./env";
+import { openExternalLinksInBrowser } from "./externalLinks";
 import { initPlatform, markNativeDocument } from "./initPlatform";
+import { saveBlobInApp, saveUrlInApp } from "./saveFile";
 import {
   APP_VERSION_HEADER,
   appVersionHeaders,
@@ -23,6 +26,17 @@ import {
 const plugins = vi.hoisted(() => ({
   App: { getInfo: vi.fn() },
   Preferences: { get: vi.fn(), set: vi.fn() },
+  Browser: { open: vi.fn() },
+  Directory: { Cache: "CACHE" },
+  FileTransfer: { downloadFile: vi.fn() },
+  Filesystem: {
+    mkdir: vi.fn(),
+    getUri: vi.fn(),
+    writeFile: vi.fn(),
+    rmdir: vi.fn(),
+  },
+  Share: { share: vi.fn() },
+  JournivShell: { getDistributionChannel: vi.fn() },
 }));
 vi.mock("./nativePlugins", () => plugins);
 
@@ -41,6 +55,18 @@ beforeEach(() => {
     value: "https://journal.example.com",
   });
   plugins.Preferences.set.mockResolvedValue(undefined);
+  plugins.Browser.open.mockResolvedValue(undefined);
+  plugins.JournivShell.getDistributionChannel.mockResolvedValue({
+    channel: "play",
+  });
+  plugins.Filesystem.mkdir.mockResolvedValue(undefined);
+  plugins.Filesystem.rmdir.mockResolvedValue(undefined);
+  plugins.Filesystem.writeFile.mockResolvedValue(undefined);
+  plugins.Filesystem.getUri.mockImplementation(async ({ path }) => ({
+    uri: `file:///cache/${path}`,
+  }));
+  plugins.FileTransfer.downloadFile.mockResolvedValue({});
+  plugins.Share.share.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -50,6 +76,7 @@ afterEach(() => {
   vi.clearAllMocks();
   resetServerUrlForTests();
   resetAppVersionForTests();
+  resetDistributionForTests();
   resetSessionForTests();
   localStorage.clear();
   delete document.documentElement.dataset.native;
@@ -206,5 +233,120 @@ describe("normalizeServerUrl", () => {
     "https://example.com/#a",
   ])("refuses %j", (input) => {
     expect(normalizeServerUrl(input)).toBeNull();
+  });
+});
+
+describe("where the build came from", () => {
+  it("allows Plus offers in a browser and a sideloaded app only", async () => {
+    expect(canOfferPlus()).toBe(true);
+    openInApp();
+    for (const [channel, allowed] of [
+      ["sideload", true],
+      ["appstore", false],
+      ["play", false],
+    ] as const) {
+      plugins.JournivShell.getDistributionChannel.mockResolvedValue({
+        channel,
+      });
+      await initPlatform();
+      expect(canOfferPlus()).toBe(allowed);
+    }
+  });
+
+  it("allows none when the shell doesn't say", async () => {
+    openInApp();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    plugins.JournivShell.getDistributionChannel.mockRejectedValue(new Error());
+    await initPlatform();
+    expect(canOfferPlus()).toBe(false);
+  });
+});
+
+describe("saving a file", () => {
+  const url =
+    "https://journal.example.com/api/v1/export/1/download/signed?sig=a";
+  const sharedName = () =>
+    String(plugins.Share.share.mock.calls.at(-1)?.[0].files[0])
+      .split("/")
+      .at(-1);
+
+  it("downloads straight to a file, then shares it", async () => {
+    await saveUrlInApp(url, "Trip: Kraków/2026.pdf");
+    const { path } = plugins.FileTransfer.downloadFile.mock.calls[0][0];
+    expect(plugins.FileTransfer.downloadFile).toHaveBeenCalledWith({
+      url,
+      path,
+    });
+    expect(plugins.Share.share).toHaveBeenCalledWith({ files: [path] });
+    expect(sharedName()).toBe("Trip- Kraków-2026.pdf");
+    expect(plugins.Filesystem.rmdir).not.toHaveBeenCalled();
+  });
+
+  it("writes a file that is already in memory", async () => {
+    await saveBlobInApp(new Blob(["%PDF"]), "entry.pdf");
+    expect(plugins.Filesystem.writeFile).toHaveBeenCalledWith(
+      expect.objectContaining({ directory: "CACHE", data: btoa("%PDF") }),
+    );
+  });
+
+  it.each([
+    ["../../etc/passwd", "-..-etc-passwd"],
+    ["", "journiv"],
+    [".pdf", "pdf"],
+    [`${"あ".repeat(200)}.pdf`, `${"あ".repeat(60)}.pdf`],
+  ])("makes %j a safe name", async (given, expected) => {
+    await saveUrlInApp(url, given);
+    expect(sharedName()).toBe(expected);
+  });
+
+  it("removes the file and reports a failed download", async () => {
+    plugins.FileTransfer.downloadFile.mockRejectedValue(new Error("HTTP 403"));
+    await expect(saveUrlInApp(url, "a.zip")).rejects.toThrow("HTTP 403");
+    expect(plugins.Share.share).not.toHaveBeenCalled();
+    expect(plugins.Filesystem.rmdir).toHaveBeenCalled();
+  });
+
+  it("treats closing the share sheet as done", async () => {
+    plugins.Share.share.mockRejectedValue(new Error("Share canceled"));
+    await expect(saveUrlInApp(url, "a.zip")).resolves.toBeUndefined();
+  });
+});
+
+describe("links to other sites", () => {
+  // The listener stays on the document, as it does in the app.
+  openExternalLinksInBrowser();
+
+  function click(html: string) {
+    document.body.innerHTML = html;
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    // jsdom can't navigate; this runs after the listener under test.
+    document.addEventListener("click", (e) => e.preventDefault(), {
+      once: true,
+    });
+    const prevented = vi.spyOn(event, "preventDefault");
+    document.querySelector("#target")?.dispatchEvent(event);
+    return prevented.mock.calls.length > 1;
+  }
+
+  it("opens them over the app, from anywhere inside the link", async () => {
+    expect(
+      click('<a href="https://example.com/a"><b id="target">a</b></a>'),
+    ).toBe(true);
+    await vi.waitFor(() =>
+      expect(plugins.Browser.open).toHaveBeenCalledWith({
+        url: "https://example.com/a",
+      }),
+    );
+  });
+
+  it.each([
+    '<a id="target" href="/timeline">in the app</a>',
+    '<a id="target" href="mailto:a@example.com">mail</a>',
+    '<a id="target" href="https://">not an address</a>',
+    '<button id="target">no link</button>',
+  ])("leaves %s alone", async (html) => {
+    expect(click(html)).toBe(false);
+    await Promise.resolve();
+    expect(plugins.Browser.open).not.toHaveBeenCalled();
   });
 });

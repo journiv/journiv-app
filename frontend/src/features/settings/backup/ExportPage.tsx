@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { api } from "../../../api/client/api";
 import { ApiError } from "../../../api/client/errors";
 import type {
+  ExportJobStatusResponse,
   ExportFormat,
   ExportType,
 } from "../../../api/generated/types.gen";
@@ -36,9 +37,11 @@ import { Spinner } from "../../../components/ui/spinner";
 import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
 import { groupJournals } from "../../../lib/journalOrder";
+import { isNativeApp } from "../../../platform/env";
 import { canExportFrom } from "../../sharing/permissions";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { ExportDetailsDialog } from "./ExportDetailsDialog";
+import { downloadExport, exportDownloadUrl } from "./downloadExport";
 import { exportDownloadLabel } from "./exportLabels";
 import { JobProgress } from "./JobProgress";
 import { RecentJobsTable } from "./RecentJobsTable";
@@ -67,6 +70,28 @@ function exportErrorDetail(error: unknown): string | null {
     }
   }
   return null;
+}
+
+/** The mobile app has no download link to follow: it saves the file itself. */
+function SaveExportButton({ job }: { job: ExportJobStatusResponse }) {
+  const save = useMutation({ mutationFn: downloadExport });
+  return (
+    <>
+      <Button
+        variant="default"
+        disabled={save.isPending}
+        onClick={() => save.mutate(job)}
+      >
+        {save.isPending && <Spinner data-icon="inline-start" aria-hidden />}
+        {exportDownloadLabel(job)}
+      </Button>
+      {save.isError && (
+        <p className="jv-settings__alert" role="alert">
+          <Trans>The export couldn’t be downloaded. Try again.</Trans>
+        </p>
+      )}
+    </>
+  );
 }
 
 export function ExportPage() {
@@ -171,7 +196,7 @@ export function ExportPage() {
   // completed exports are re-downloaded from the history table.
   const link = useQuery({
     ...exportDownloadQuery(jobId),
-    enabled: Boolean(jobId) && ready,
+    enabled: Boolean(jobId) && ready && !isNativeApp(),
   });
 
   const stats = tracked.data?.result_data ?? undefined;
@@ -576,11 +601,13 @@ export function ExportPage() {
               ))}
             </ul>
           ) : null}
-          {link.data?.signed_url ? (
+          {isNativeApp() && tracked.data ? (
+            <SaveExportButton job={tracked.data} />
+          ) : link.data?.signed_url ? (
             <Button
               variant="default"
               nativeButton={false}
-              render={<a href={link.data.signed_url} />}
+              render={<a href={exportDownloadUrl(link.data.signed_url)} />}
             >
               {tracked.data
                 ? exportDownloadLabel(tracked.data)

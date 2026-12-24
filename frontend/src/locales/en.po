@@ -2036,6 +2036,10 @@ msgid "Co-owners act as writers here, because managing a journal together needs 
 msgstr "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
 
 #: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers on this server."
+msgstr "Co-owners act as writers on this server."
+
+#: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
 msgstr "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
 
@@ -4621,6 +4625,10 @@ msgstr "Manage people"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Manage release checks for this Journiv installation."
 msgstr "Manage release checks for this Journiv installation."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Manage this installation’s license from Journiv in a web browser."
+msgstr "Manage this installation’s license from Journiv in a web browser."
 
 #: src/features/sharing/roleCopy.ts
 msgid "Manages the journal and everyone in it."
@@ -7213,6 +7221,10 @@ msgstr "Tag analytics is part of Journiv Plus"
 msgid "Tag analytics is unavailable"
 msgstr "Tag analytics is unavailable"
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics isn’t available on this server"
+msgstr "Tag analytics isn’t available on this server"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Tag couldn't be added. Try again."
 msgstr "Tag couldn't be added. Try again."
@@ -7424,10 +7436,6 @@ msgstr "The contents and settings recorded for this export."
 msgid "The download link couldn’t be prepared."
 msgstr "The download link couldn’t be prepared."
 
-#: src/features/settings/backup/RecentJobsTable.tsx
-msgid "The download link couldn’t be prepared. Try again."
-msgstr "The download link couldn’t be prepared. Try again."
-
 #: src/features/drafts/DraftsPage.tsx
 msgid "The draft couldn’t be deleted. Check your connection and try again."
 msgstr "The draft couldn’t be deleted. Check your connection and try again."
@@ -7451,6 +7459,11 @@ msgstr "The entry couldn’t be deleted. Check your connection and try again."
 #: src/features/settings/backup/ExportPage.tsx
 msgid "The export couldn’t be completed."
 msgstr "The export couldn’t be completed."
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The export couldn’t be downloaded. Try again."
+msgstr "The export couldn’t be downloaded. Try again."
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "The export couldn’t be started. Use Create export to try again."
@@ -7556,6 +7569,10 @@ msgstr "The map background couldn’t be loaded. Your moments are still shown."
 #: src/features/atlas/AtlasMap.tsx
 msgid "The map could not be loaded"
 msgstr "The map could not be loaded"
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "The map isn’t available on this server"
+msgstr "The map isn’t available on this server"
 
 #: src/features/atlas/AtlasMap.tsx
 msgid "The map needs WebGL, which is turned off or not supported here. Places still works."
@@ -8821,6 +8838,10 @@ msgstr "You’ve started an entry from today’s prompt. A new one arrives tomor
 #: src/features/auth/SignUpPage.tsx
 msgid "Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
 msgstr "Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Your account wasn’t deleted. {reason}"
+msgstr "Your account wasn’t deleted. {reason}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."

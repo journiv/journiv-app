@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { resetServerUrlForTests } from "../../platform/serverUrl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
@@ -230,6 +231,22 @@ describe("AtlasPage — Plus gating", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Learn about Plus" })).toBeNull();
   });
+
+  it.each([MEMBER, UNBUILT])(
+    "says nothing about Plus in a store build (%j)",
+    async (plus) => {
+      vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+      resetServerUrlForTests("https://journal.example.com");
+      vi.mocked(api.instanceConfig).mockResolvedValue(config(plus));
+      await view();
+      expect(
+        await screen.findByText("The map isn’t available on this server"),
+      ).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/Plus/);
+      vi.unstubAllGlobals();
+      resetServerUrlForTests();
+    },
+  );
 
   it("a failed capability check is an error with a retry, not a missing feature", async () => {
     vi.mocked(api.instanceConfig).mockRejectedValue(

@@ -6,7 +6,11 @@ import { registerPlugin } from "@capacitor/core";
  * (checked by scripts/build-native.mjs). Types may be imported normally.
  */
 export { App } from "@capacitor/app";
+export { Browser } from "@capacitor/browser";
+export { FileTransfer } from "@capacitor/file-transfer";
+export { Directory, Filesystem } from "@capacitor/filesystem";
 export { Preferences } from "@capacitor/preferences";
+export { Share } from "@capacitor/share";
 
 /** Why a request got no answer. "cancelled" is the user closing single
  *  sign-on; "localNetwork" is iOS refusing access to the home network. */
@@ -64,4 +68,13 @@ export interface JournivAuthPlugin {
   clearSession(options: { serverUrl: string }): Promise<void>;
 }
 
+/** Where the installed build came from. */
+export type DistributionChannel = "sideload" | "appstore" | "play";
+
+/** What only the shell knows about itself. */
+export interface JournivShellPlugin {
+  getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
+}
+
+export const JournivShell = registerPlugin<JournivShellPlugin>("JournivShell");
 export const JournivAuth = registerPlugin<JournivAuthPlugin>("JournivAuth");

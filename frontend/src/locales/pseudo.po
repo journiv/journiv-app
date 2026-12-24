@@ -2036,6 +2036,10 @@ msgid "Co-owners act as writers here, because managing a journal together needs 
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers on this server."
+msgstr ""
+
+#: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
 msgstr ""
 
@@ -4620,6 +4624,10 @@ msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Manage release checks for this Journiv installation."
+msgstr ""
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Manage this installation’s license from Journiv in a web browser."
 msgstr ""
 
 #: src/features/sharing/roleCopy.ts
@@ -7213,6 +7221,10 @@ msgstr ""
 msgid "Tag analytics is unavailable"
 msgstr ""
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics isn’t available on this server"
+msgstr ""
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Tag couldn't be added. Try again."
 msgstr ""
@@ -7424,10 +7436,6 @@ msgstr ""
 msgid "The download link couldn’t be prepared."
 msgstr ""
 
-#: src/features/settings/backup/RecentJobsTable.tsx
-msgid "The download link couldn’t be prepared. Try again."
-msgstr ""
-
 #: src/features/drafts/DraftsPage.tsx
 msgid "The draft couldn’t be deleted. Check your connection and try again."
 msgstr ""
@@ -7450,6 +7458,11 @@ msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "The export couldn’t be completed."
+msgstr ""
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The export couldn’t be downloaded. Try again."
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
@@ -7555,6 +7568,10 @@ msgstr ""
 #: src/features/atlas/AtlasLocked.tsx
 #: src/features/atlas/AtlasMap.tsx
 msgid "The map could not be loaded"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "The map isn’t available on this server"
 msgstr ""
 
 #: src/features/atlas/AtlasMap.tsx
@@ -8820,6 +8837,10 @@ msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
+msgstr ""
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Your account wasn’t deleted. {reason}"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx

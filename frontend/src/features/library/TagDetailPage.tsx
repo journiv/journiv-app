@@ -259,17 +259,21 @@ export function TagDetailPage() {
             <StatusView
               icon={<Sparkles size={20} />}
               title={
-                plus.available
-                  ? t`Tag analytics is part of Journiv Plus`
-                  : t`Tag analytics is not included in this build`
+                !plus.canOffer
+                  ? t`Tag analytics isn’t available on this server`
+                  : plus.available
+                    ? t`Tag analytics is part of Journiv Plus`
+                    : t`Tag analytics is not included in this build`
               }
               description={
-                plus.available
-                  ? t`Supporter licences unlock usage trends, peak months and growth for every tag.`
-                  : t`This Journiv instance was built without the Plus features module.`
+                !plus.canOffer
+                  ? undefined
+                  : plus.available
+                    ? t`Supporter licences unlock usage trends, peak months and growth for every tag.`
+                    : t`This Journiv instance was built without the Plus features module.`
               }
               action={
-                plus.available ? (
+                plus.available && plus.canOffer ? (
                   <a
                     className={cn(buttonVariants({ variant: "secondary" }))}
                     href={plus.upgradeUrl}

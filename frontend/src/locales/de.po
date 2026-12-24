@@ -2036,6 +2036,10 @@ msgid "Co-owners act as writers here, because managing a journal together needs 
 msgstr "Mitinhaber:innen können hier nur schreiben, denn für die gemeinsame Verwaltung eines Journals braucht es Journiv Plus."
 
 #: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers on this server."
+msgstr "Mitinhaber:innen haben auf diesem Server nur Schreibrechte."
+
+#: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
 msgstr "Mitinhaber:innen und das Aktivitätsprotokoll sind Funktionen von Journiv Plus, die in der Version dieses Servers nicht enthalten sind."
 
@@ -4621,6 +4625,10 @@ msgstr "Personen verwalten"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Manage release checks for this Journiv installation."
 msgstr "Verwalte die Versionsprüfungen für diese Journiv-Installation."
+
+#: src/features/settings/admin/UpdatesLicensePage.tsx
+msgid "Manage this installation’s license from Journiv in a web browser."
+msgstr "Verwalte die Lizenz dieser Installation über Journiv in einem Webbrowser."
 
 #: src/features/sharing/roleCopy.ts
 msgid "Manages the journal and everyone in it."
@@ -7213,6 +7221,10 @@ msgstr "Die Tag-Auswertung gehört zu Journiv Plus"
 msgid "Tag analytics is unavailable"
 msgstr "Die Tag-Auswertung ist nicht verfügbar"
 
+#: src/features/library/TagDetailPage.tsx
+msgid "Tag analytics isn’t available on this server"
+msgstr "Tag-Analysen sind auf diesem Server nicht verfügbar"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Tag couldn't be added. Try again."
 msgstr "Der Tag konnte nicht hinzugefügt werden. Versuch es noch einmal."
@@ -7424,10 +7436,6 @@ msgstr "Die für diesen Export erfassten Inhalte und Einstellungen."
 msgid "The download link couldn’t be prepared."
 msgstr "Der Download-Link konnte nicht vorbereitet werden."
 
-#: src/features/settings/backup/RecentJobsTable.tsx
-msgid "The download link couldn’t be prepared. Try again."
-msgstr "Der Download-Link konnte nicht vorbereitet werden. Versuche es erneut."
-
 #: src/features/drafts/DraftsPage.tsx
 msgid "The draft couldn’t be deleted. Check your connection and try again."
 msgstr "Der Entwurf konnte nicht gelöscht werden. Prüfe deine Verbindung und versuch es noch einmal."
@@ -7451,6 +7459,11 @@ msgstr "Der Eintrag konnte nicht gelöscht werden. Prüfe deine Verbindung und v
 #: src/features/settings/backup/ExportPage.tsx
 msgid "The export couldn’t be completed."
 msgstr "Der Export konnte nicht abgeschlossen werden."
+
+#: src/features/settings/backup/ExportPage.tsx
+#: src/features/settings/backup/RecentJobsTable.tsx
+msgid "The export couldn’t be downloaded. Try again."
+msgstr "Der Export konnte nicht heruntergeladen werden. Versuche es erneut."
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "The export couldn’t be started. Use Create export to try again."
@@ -7556,6 +7569,10 @@ msgstr "Der Kartenhintergrund konnte nicht geladen werden. Deine Momente werden 
 #: src/features/atlas/AtlasMap.tsx
 msgid "The map could not be loaded"
 msgstr "Die Karte konnte nicht geladen werden"
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "The map isn’t available on this server"
+msgstr "Die Karte ist auf diesem Server nicht verfügbar"
 
 #: src/features/atlas/AtlasMap.tsx
 msgid "The map needs WebGL, which is turned off or not supported here. Places still works."
@@ -8821,6 +8838,10 @@ msgstr "Du hast einen Eintrag zum heutigen Schreibimpuls begonnen. Morgen gibt e
 #: src/features/auth/SignUpPage.tsx
 msgid "Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal."
 msgstr "Dein Konto ist bereit, aber die automatische Anmeldung hat nicht geklappt. Melde dich an, um zu deinem Journal zu gelangen."
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Your account wasn’t deleted. {reason}"
+msgstr "Dein Konto wurde nicht gelöscht. {reason}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."

@@ -1,0 +1,139 @@
+name: Mobile app E2E
+
+# Runs the mobile app's files in Chromium against real servers: this commit's,
+# and the oldest release the app supports. People update the app and their
+# server at different times, so both have to work.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "app/**"
+      - "alembic/**"
+      - "Dockerfile"
+      - "docker-compose.sqlite.yml"
+      - "docker-compose.override.ci.yml"
+      - ".github/workflows/mobile-app-e2e.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "app/**"
+      - "alembic/**"
+      - "Dockerfile"
+      - "docker-compose.sqlite.yml"
+      - "docker-compose.override.ci.yml"
+      - ".github/workflows/mobile-app-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-app-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE: docker compose -f docker-compose.sqlite.yml -f docker-compose.override.ci.yml
+
+jobs:
+  e2e:
+    name: Against the ${{ matrix.server }} server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [current, oldest supported]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        if: matrix.server == 'current'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build this commit's image
+        if: matrix.server == 'current'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: swalabtech/journiv-app:ci-current
+          cache-from: type=gha
+          load: true
+
+      # The app itself names the oldest version, so the two can't disagree.
+      - name: Choose the server version
+        run: |
+          if [ "${{ matrix.server }}" = current ]; then
+            version=ci-current
+          else
+            version=$(sed -n 's/^export const MIN_SERVER_VERSION = "\(.*\)";$/\1/p' \
+              frontend/src/features/connect/checkServer.ts)
+          fi
+          test -n "$version"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Start the server
+        run: |
+          cat > .env <<EOF
+          SECRET_KEY=test-secret-key-for-ci-only-not-for-production
+          DOMAIN_NAME=localhost
+          DOMAIN_SCHEME=http
+          APP_PORT=8000
+          ENVIRONMENT=production
+          DEBUG=false
+          CELERY_BROKER_URL=redis://redis:6379/0
+          CELERY_RESULT_BACKEND=redis://redis:6379/0
+          # Off on purpose: the app must work without any CORS setting.
+          ENABLE_CORS=false
+          DATABASE_URL=sqlite:////data/journiv.db
+          RATE_LIMITING_ENABLED=false
+          DISABLE_SIGNUP=false
+          EOF
+          $COMPOSE up -d
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8000/api/v1/health && exit 0
+            sleep 2
+          done
+          echo "The server did not become healthy."
+          exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the app's files
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build:native
+          npx playwright install --with-deps chromium
+
+      - name: Run the mobile app suite
+        working-directory: frontend
+        env:
+          JOURNIV_E2E_API_URL: http://127.0.0.1:8000
+        run: npm run test:e2e:native
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-app-e2e-${{ strategy.job-index }}
+          path: |
+            frontend/playwright-report/
+            frontend/test-results-native/
+          retention-days: 7
+
+      - name: Server logs on failure
+        if: failure()
+        run: $COMPOSE logs app celery-worker
+
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down -v || true

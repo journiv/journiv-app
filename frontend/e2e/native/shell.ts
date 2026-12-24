@@ -8,10 +8,22 @@ export class TestShell {
   /** The phone's secure storage: server address to refresh token. */
   readonly secureStorage = new Map<string, string>();
 
-  constructor(private readonly version: string) {}
+  /** Addresses opened in the phone's browser. */
+  readonly openedPages: string[] = [];
+  /** The app's cache: path to content. */
+  readonly files = new Map<string, Buffer>();
+  /** Files handed to the share sheet, by name. */
+  readonly shared = new Map<string, Buffer>();
+
+  constructor(
+    private readonly version: string,
+    private readonly channel: string,
+  ) {}
 
   /** Answers one plugin call, as the bridge does. */
   async call(name: string, options: Record<string, string>): Promise<unknown> {
+    if (/^(Filesystem|FileTransfer|Share)\./.test(name))
+      return this.fileCall(name, options);
     const { serverUrl } = options;
     switch (name) {
       case "App.getInfo":
@@ -20,6 +32,11 @@ export class TestShell {
         return { value: this.preferences.get(options.key) ?? null };
       case "Preferences.set":
         this.preferences.set(options.key, options.value);
+        return {};
+      case "JournivShell.getDistributionChannel":
+        return { channel: this.channel };
+      case "Browser.open":
+        this.openedPages.push(options.url);
         return {};
       case "JournivAuth.probeServer": {
         const response = await this.send(`${serverUrl}${options.path}`);
@@ -68,6 +85,43 @@ export class TestShell {
     }
   }
 
+  private async fileCall(name: string, options: Record<string, unknown>) {
+    const path = String(options.path);
+    switch (name) {
+      case "Filesystem.mkdir":
+        return {};
+      case "Filesystem.getUri":
+        return { uri: `file:///cache/${path}` };
+      case "Filesystem.writeFile":
+        this.files.set(path, Buffer.from(String(options.data), "base64"));
+        return {};
+      case "Filesystem.rmdir":
+        for (const file of this.files.keys())
+          if (file.startsWith(`${path}/`)) this.files.delete(file);
+        return {};
+      case "FileTransfer.downloadFile": {
+        // No headers and no cookies: the address has to be enough.
+        const response = await fetch(String(options.url));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        this.files.set(
+          path.replace("file:///cache/", ""),
+          Buffer.from(await response.arrayBuffer()),
+        );
+        return { path };
+      }
+      case "Share.share":
+        for (const uri of options.files as string[]) {
+          const file = uri.replace("file:///cache/", "");
+          const content = this.files.get(file);
+          if (!content) throw new Error(`No such file: ${file}`);
+          this.shared.set(file.split("/").at(-1) ?? "", content);
+        }
+        return {};
+      default:
+        throw new Error(`The test shell has no ${name}`);
+    }
+  }
+
   private async signIn(
     serverUrl: string,
     endpoint: string,
@@ -110,6 +164,11 @@ export class TestShell {
 export const SHELL_PLUGINS = {
   App: ["getInfo"],
   Preferences: ["get", "set"],
+  Browser: ["open"],
+  FileTransfer: ["downloadFile"],
+  Filesystem: ["mkdir", "getUri", "writeFile", "rmdir"],
+  Share: ["share"],
+  JournivShell: ["getDistributionChannel"],
   JournivAuth: [
     "probeServer",
     "login",

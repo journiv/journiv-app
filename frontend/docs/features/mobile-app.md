@@ -93,6 +93,46 @@ allowing credentials. It adds `X-Journiv-App-Version`, which browsers must not
 send: a server's `CORS_ORIGINS` policy does not list it. A new header needs to be
 allowed by every supported server first (`app/core/cors.py`).
 
+## Saving files
+
+A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app's
+cache and opens the share sheet; closing that sheet is not an error.
+
+- `saveUrlInApp()` streams to a file, for exports of any size. The address must
+  carry its own permission, because no headers are sent.
+- `saveBlobInApp()` is for small files already in memory, such as one entry's
+  PDF.
+
+Saved files hold journal content, so each launch deletes what earlier ones left.
+They can't be deleted right after sharing: on Android the other app may still be
+reading them.
+
+Always pass an export's signed link through `exportDownloadUrl()`. The server
+builds it from what it sees, which behind a reverse proxy can be `http://` or an
+internal name.
+
+## Links to other sites
+
+One listener (`externalLinks.ts`) opens every `http(s)` link to another site in
+the phone's browser view, over the app. New links need nothing, including links
+people wrote in entries. Other schemes, such as `mailto:`, are left to the
+system. Don't use `window.open`, which it can't see.
+
+## App Store and Google Play builds
+
+The stores don't allow an app to point to buying Journiv Plus elsewhere, or to
+take a license key. The shell's `JournivShell` plugin says where the build came
+from: `sideload`, `appstore` or `play`. `canOfferPlus()` is true in a browser and
+for `sideload`. If the shell doesn't say, it is false.
+
+Anything that mentions getting Plus must check `usePlusCapability().canOffer`.
+Without it, say only that the feature isn't available on this server, or show
+nothing. A feature the server has works in every build, and an active license is
+shown in every build.
+
+The old Flutter interface is not offered in the app: it is on the web server, not
+among the app's files.
+
 ## Script rules
 
 `npm run build:native` builds the web app and copies it to `dist-native/` with a
@@ -105,4 +145,6 @@ policy is loosened. Put anything that must run before the bundle in a file in
 
 `npm run test:e2e:native` runs `dist-native/` in Chromium at the Android app's
 own address, against a real server, with a stand-in for the shell
-([`../../e2e/README.md`](../../e2e/README.md)).
+([`../../e2e/README.md`](../../e2e/README.md)). CI runs it against this commit's
+server and against the oldest supported release, `MIN_SERVER_VERSION` in
+`checkServer.ts`. Raise that version only when support for a release ends.

@@ -96,6 +96,8 @@ export function policyViolations(page: Page): Promise<string[]> {
 export const test = base.extend<{
   /** The server the app remembers, or "" for a first launch. */
   serverUrl: string;
+  /** Where the build says it was installed from. */
+  installedFrom: "sideload" | "appstore" | "play";
   shell: TestShell;
   /** Requests that reached the server, and requests for API or media paths
    *  that went to the app's own files by mistake. */
@@ -103,8 +105,9 @@ export const test = base.extend<{
 }>({
   session: "none",
   serverUrl: [API_URL, { option: true }],
-  shell: async ({ serverUrl }, use) => {
-    const shell = new TestShell(APP_VERSION);
+  installedFrom: ["sideload", { option: true }],
+  shell: async ({ serverUrl, installedFrom }, use) => {
+    const shell = new TestShell(APP_VERSION, installedFrom);
     if (serverUrl) shell.preferences.set("journiv.server-url.v1", serverUrl);
     await use(shell);
   },

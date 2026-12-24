@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { signOut } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
-import { errorCode } from "../../../api/client/errors";
+import { ApiError, errorCode, refusalReason } from "../../../api/client/errors";
 import type { OwnedSharedJournal } from "../../../api/generated/types.gen";
 import { accountDeletionImpactQuery } from "../../../api/query/options";
 import { formatNumber } from "../../../app/i18n/i18n";
@@ -80,6 +80,16 @@ export function AccountDeletionSection() {
         setFailure(
           t`You now own a journal other people write in. Review it below before deleting.`,
         );
+        return;
+      }
+      // Except 401 and 404: the account may be gone because an earlier try
+      // worked.
+      const refused =
+        caught instanceof ApiError && ![401, 404].includes(caught.status ?? 0);
+      const reason = refused ? refusalReason(caught) : undefined;
+      if (reason) {
+        // The server refused, so nothing was deleted.
+        setFailure(t`Your account wasn’t deleted. ${reason}`);
         return;
       }
       // A failed response is not proof the account survived; the backend may

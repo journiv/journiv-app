@@ -7,6 +7,7 @@ import { sessionStore } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
 import type { UserResponse } from "../../../api/generated/types.gen";
 import { createAppQueryClient } from "../../../app/queryClient";
+import { ApiError } from "../../../api/client/errors";
 import { createAppRouter } from "../../../app/router";
 import { openPageAfresh } from "../../../platform/openPage";
 
@@ -228,6 +229,30 @@ describe("Settings · Security", () => {
     await userEvent.clear(confirmation);
     await userEvent.type(confirmation, "DELETE");
     expect((remove as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it.each([
+    [409, "Transfer your journals first.", /wasn’t deleted. Transfer your/],
+    // The account may be gone: an earlier try could have worked.
+    [401, "Could not validate credentials", /couldn’t confirm/],
+    [500, "Failed to delete user account", /couldn’t confirm/],
+  ])("explains a deletion answered with %s", async (status, detail, text) => {
+    vi.mocked(api.deleteMe).mockRejectedValueOnce(
+      new ApiError(detail, { status, body: { detail } }),
+    );
+    const view = await renderSecurity();
+    await userEvent.click(view.getByRole("button", { name: "Delete account" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Delete your account?",
+    });
+    await userEvent.type(
+      within(dialog).getByLabelText(/Type DELETE to confirm/),
+      "DELETE",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Delete account" }),
+    );
+    expect(await within(dialog).findByText(text)).toBeTruthy();
   });
 
   it("keeps the confirmation open when deletion cannot be confirmed", async () => {

@@ -9,6 +9,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "../../../components/ui/item";
+import { isNativeApp } from "../../../platform/env";
 import { SettingsSection } from "../SettingsSection";
 
 export function HelpPage() {
@@ -63,24 +64,30 @@ export function HelpPage() {
               </ItemActions>
             </Item>
           </li>
-          <ItemSeparator />
-          <li className="list-none">
-            <Item size="sm" render={<a href="/legacy/" />}>
-              <ItemContent>
-                <ItemTitle>
-                  <Trans>Use legacy interface</Trans>
-                </ItemTitle>
-                <ItemDescription>
-                  <Trans>
-                    Temporarily switch back to the previous Journiv interface.
-                  </Trans>
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <History aria-hidden="true" />
-              </ItemActions>
-            </Item>
-          </li>
+          {/* Served by the web server, not bundled in the mobile app. */}
+          {!isNativeApp() && (
+            <>
+              <ItemSeparator />
+              <li className="list-none">
+                <Item size="sm" render={<a href="/legacy/" />}>
+                  <ItemContent>
+                    <ItemTitle>
+                      <Trans>Use legacy interface</Trans>
+                    </ItemTitle>
+                    <ItemDescription>
+                      <Trans>
+                        Temporarily switch back to the previous Journiv
+                        interface.
+                      </Trans>
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
+                    <History aria-hidden="true" />
+                  </ItemActions>
+                </Item>
+              </li>
+            </>
+          )}
         </ItemGroup>
       </SettingsSection>
     </div>

@@ -47,6 +47,8 @@ import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
 import { isUploadBusy } from "../../lib/uploadStatus";
+import { isNativeApp } from "../../platform/env";
+import { saveBlobInApp } from "../../platform/saveFile";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
@@ -380,6 +382,10 @@ export function ReaderPage() {
   const download = useMutation({
     mutationFn: async (entryId: string) => {
       const { blob, filename } = await api.downloadEntryPdf(entryId);
+      if (isNativeApp()) {
+        await saveBlobInApp(blob, filename ?? "entry.pdf");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;

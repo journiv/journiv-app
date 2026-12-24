@@ -37,8 +37,12 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@capacitor/app": "9.0.3",
+    "@capacitor/browser": "9.0.3",
     "@capacitor/core": "9.2.1",
+    "@capacitor/file-transfer": "3.0.2",
+    "@capacitor/filesystem": "9.0.0",
     "@capacitor/preferences": "9.0.3",
+    "@capacitor/share": "9.0.3",
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource-variable/lora": "5.3.1",
     "@lingui/core": "6.13.0",

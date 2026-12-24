@@ -61,6 +61,9 @@ component state; only a single-Moment peek (`sel`) is deep-linkable.
   - `plus.available && !isSupporter` → upsell over a static sample map, with a
     "Learn about Plus" link to `plus.upgradeUrl`.
   - `!plus.available` → "Map is not included in this build", no call to action.
+  - Without `plus.canOffer` (App Store and Google Play builds) → "The map isn’t
+    available on this server", without mentioning Plus
+    ([`mobile-app.md`](mobile-app.md)).
 - Supporter / Believer → the real surface.
 
 The gate is defence-in-depth only. Authorisation is enforced server-side by the

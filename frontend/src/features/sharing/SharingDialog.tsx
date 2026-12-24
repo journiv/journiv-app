@@ -317,7 +317,7 @@ export function SharingDialog({
                 </p>
               )}
 
-            {extras.paused && myRole === "owner" && (
+            {extras.paused && extras.canOffer && myRole === "owner" && (
               <p className="jv-share__notice" role="note">
                 <Sparkles aria-hidden="true" size={16} />
                 <span>
@@ -428,6 +428,18 @@ export function SharingDialog({
                 </span>
               </p>
             )}
+
+            {myRole === "owner" &&
+              !extras.canOffer &&
+              !extras.usable &&
+              hasCoOwners && (
+                <p className="jv-share__notice" role="note">
+                  <TriangleAlert aria-hidden="true" size={16} />
+                  <span>
+                    <Trans>Co-owners act as writers on this server.</Trans>
+                  </span>
+                </p>
+              )}
 
             {myRole === "owner" && extras.offerPlus && hasCoOwners && (
               <p className="jv-share__notice" role="note">
