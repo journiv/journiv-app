@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "journiv"
-version = "0.1.0b32"
+version = "0.1.0b33"
 source = { virtual = "." }
 dependencies = [
     { name = "aiofiles" },
