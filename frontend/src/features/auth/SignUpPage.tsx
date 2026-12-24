@@ -105,7 +105,7 @@ export function SignUpPage() {
         password,
       });
       registered = true;
-      await completeSignIn(await api.login(trimmedEmail, password));
+      await completeSignIn(() => api.login(trimmedEmail, password));
     } catch (caught) {
       if (registered) {
         setPassword("");
