@@ -3326,6 +3326,10 @@ msgstr "From {dateLabel}"
 msgid "From Immich"
 msgstr "From Immich"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "From your photo"
+msgstr "From your photo"
+
 #: src/lib/journalColors.ts
 msgid "Fuchsia"
 msgstr "Fuchsia"
@@ -5813,6 +5817,10 @@ msgstr "Personalize"
 msgid "Photo"
 msgstr "Photo"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Photo metadata suggestions"
+msgstr "Photo metadata suggestions"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Photo unavailable"
 msgstr "Photo unavailable"
@@ -6049,6 +6057,10 @@ msgstr "Re-enter an Immich API key to restore the connection."
 #: src/features/editor/DictationBar.tsx
 msgid "Reached this server’s upload limit."
 msgstr "Reached this server’s upload limit."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+msgstr "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Reader and editor prose only."
@@ -6969,6 +6981,10 @@ msgstr "Stub notes so wikilinks in a Moment note resolve to something."
 msgid "Subscription"
 msgstr "Subscription"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Suggest photo date and location"
+msgstr "Suggest photo date and location"
+
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Suggest these people when their photos are added to an entry"
 msgstr "Suggest these people when their photos are added to an entry"
@@ -7209,6 +7225,10 @@ msgstr "That person is no longer available here."
 #: src/features/sharing/sharingErrors.tsx
 msgid "That person is no longer in this journal."
 msgstr "That person is no longer in this journal."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "That photo location couldn’t be saved. Try again."
+msgstr "That photo location couldn’t be saved. Try again."
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "That place isn’t here"
@@ -7776,6 +7796,10 @@ msgstr "This place could not be loaded"
 msgid "This place is unavailable"
 msgstr "This place is unavailable"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "This preference couldn’t be saved in this browser."
+msgstr "This preference couldn’t be saved in this browser."
+
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
 msgstr "This quick log won't be saved."
@@ -8173,6 +8197,14 @@ msgstr "Use detected: {detected}"
 #: src/features/settings/support/HelpPage.tsx
 msgid "Use legacy interface"
 msgstr "Use legacy interface"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Use photo date:"
+msgstr "Use photo date:"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Use photo location:"
+msgstr "Use photo location:"
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Used for new moments unless your device reports a different one."
@@ -8602,6 +8634,10 @@ msgstr "Your changes couldn’t be discarded, because this browser’s storage c
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Your changes couldn’t be saved. Check your connection and try again."
 msgstr "Your changes couldn’t be saved. Check your connection and try again."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your current entry details stay as they are unless you choose a suggestion."
+msgstr "Your current entry details stay as they are unless you choose a suggestion."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your draft is safe, but its attachments need a connection"
