@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 import { cx } from "../../lib/cx";
+import { mediaBackgroundImage } from "../../lib/mediaUrl";
 
 /**
  * A representative-media tile for a peek row, a place row or a place-detail row.
@@ -26,7 +27,7 @@ export function AtlasThumb({
         !url && "jv-atlas-thumb--empty",
         className,
       )}
-      style={url ? { backgroundImage: `url("${url}")` } : undefined}
+      style={url ? { backgroundImage: mediaBackgroundImage(url) } : undefined}
       aria-hidden="true"
     >
       {!url && (initial || <MapPin size={size === "sm" ? 12 : 14} />)}

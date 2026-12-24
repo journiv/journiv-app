@@ -11,7 +11,7 @@ import {
 import { type ReactNode, useState } from "react";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { cx } from "../../lib/cx";
-import { mediaPath } from "../../lib/mediaUrl";
+import { mediaPath, resolveMediaUrl } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
@@ -198,8 +198,8 @@ function MediaItem({
             subtitle field on media, so there is nothing to attach a <track> to. */}
         <video
           className={cx("jv-media__element", "jv-media__element--contain")}
-          src={item.signed_url}
-          poster={item.signed_thumbnail_url ?? undefined}
+          src={resolveMediaUrl(item.signed_url)}
+          poster={resolveMediaUrl(item.signed_thumbnail_url)}
           controls
           preload="metadata"
           onError={() => onLoadError(item.id)}
@@ -249,7 +249,7 @@ function MediaItem({
   const picture = (
     <img
       className={cx("jv-media__element", "jv-media__element--contain")}
-      src={item.signed_url}
+      src={resolveMediaUrl(item.signed_url)}
       alt={item.alt_text ?? ""}
       width={item.width ?? undefined}
       height={item.height ?? undefined}
@@ -469,7 +469,7 @@ function TrayTile({
   } else if (item.media_type === "image") {
     body = (
       <img
-        src={item.signed_url ?? ""}
+        src={resolveMediaUrl(item.signed_url ?? "")}
         alt={item.alt_text ?? ""}
         loading="lazy"
         decoding="async"
@@ -479,8 +479,8 @@ function TrayTile({
   } else if (item.media_type === "video") {
     body = (
       <video
-        src={item.signed_url ?? ""}
-        poster={item.signed_thumbnail_url ?? undefined}
+        src={resolveMediaUrl(item.signed_url ?? "")}
+        poster={resolveMediaUrl(item.signed_thumbnail_url)}
         muted
         preload="metadata"
         onError={() => onLoadError(item.id)}

@@ -11,6 +11,7 @@ import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
 import { useAtlasBasemap } from "./mapStyle";
+import { mediaBackgroundImage } from "../../lib/mediaUrl";
 
 type GetThumb = (id: string | null | undefined) => string | undefined;
 
@@ -56,7 +57,7 @@ function paint(
   const photo = fuzzy ? undefined : thumbUrl;
   el.classList.toggle("jv-place-marker--fuzzy", fuzzy);
   el.classList.toggle("has-photo", Boolean(photo));
-  el.style.backgroundImage = photo ? `url("${photo}")` : "";
+  el.style.backgroundImage = photo ? mediaBackgroundImage(photo) : "";
   el.textContent = photo ? "" : count > 99 ? "99+" : String(count);
   el.setAttribute(
     "aria-label",

@@ -6,6 +6,7 @@ import {
   CLIENT_FEATURES_HEADER,
 } from "../../api/client/config";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 
 /**
  * Multipart media upload, deliberately isolated from the generated Fetch client.
@@ -143,7 +144,7 @@ export function uploadMedia({
     body.append("moment_id", momentId);
     if (altText) body.append("alt_text", altText);
 
-    request.open("POST", "/api/v1/media/upload");
+    request.open("POST", resolveMediaUrl("/api/v1/media/upload"));
     request.timeout = UPLOAD_TIMEOUT_MS;
     const accessToken = sessionStore.getAccessToken();
     if (accessToken) {

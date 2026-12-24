@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Spinner } from "../../components/ui/spinner";
 import { cx } from "../../lib/cx";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import type { AssetGridItem, AssetGridSource } from "./assetGrid.types";
 import { useVirtualGrid, type VirtualGridOptions } from "./useVirtualGrid";
 import "./assetGrid.css";
@@ -267,7 +268,7 @@ function AssetTile({
         </span>
       ) : (
         <img
-          src={item.thumbUrl}
+          src={resolveMediaUrl(item.thumbUrl)}
           alt=""
           loading="lazy"
           decoding="async"

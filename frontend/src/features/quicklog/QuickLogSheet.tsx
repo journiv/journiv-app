@@ -15,6 +15,7 @@ import { Textarea } from "../../components/ui/textarea";
 import { cx } from "../../lib/cx";
 import { browserTimeZone } from "../../lib/datetime";
 import { useCompactViewport } from "../../lib/useCompactViewport";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { acceptAttribute } from "../editor/mediaUpload";
 import { useQuickLogMedia } from "./useQuickLogMedia";
 import { useQuickLogMoment } from "./useQuickLogMoment";
@@ -349,7 +350,7 @@ export function QuickLogSheet({
                       item.kind === "video" ? (
                         <video
                           className="jv-quicklog__media-thumb"
-                          src={item.objectUrl}
+                          src={resolveMediaUrl(item.objectUrl)}
                           width={72}
                           height={72}
                           muted
@@ -358,7 +359,7 @@ export function QuickLogSheet({
                       ) : (
                         <img
                           className="jv-quicklog__media-thumb"
-                          src={item.objectUrl}
+                          src={resolveMediaUrl(item.objectUrl)}
                           width={72}
                           height={72}
                           alt={item.file.name}

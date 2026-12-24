@@ -21,6 +21,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "../../components/ui/avatar";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 
 /**
  * "All moments associated with X" — the one surface behind every entity's
@@ -211,7 +212,11 @@ export function useMomentScope(): MomentScope {
       glyph: (
         <Avatar className="jv-person__avatar" aria-hidden="true">
           {person?.profile_image_url && (
-            <AvatarImage src={person.profile_image_url} alt="" loading="lazy" />
+            <AvatarImage
+              src={resolveMediaUrl(person.profile_image_url)}
+              alt=""
+              loading="lazy"
+            />
           )}
           <AvatarFallback>{initial}</AvatarFallback>
         </Avatar>

@@ -64,6 +64,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { colorFromArgb } from "../../lib/color";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { NavigationButton } from "../shell/NavigationButton";
 import { GroupsManagerDialog } from "./GroupsManagerDialog";
 import { ImmichPeopleImportDialog } from "./immich/ImmichPeopleImportDialog";
@@ -118,7 +119,7 @@ function PersonAvatar({ person }: { person: PersonResponse }) {
   return person.profile_image_url ? (
     <img
       className="jv-library-person__avatar"
-      src={person.profile_image_url}
+      src={resolveMediaUrl(person.profile_image_url)}
       alt=""
       loading="lazy"
     />
@@ -1040,7 +1041,7 @@ function PersonFormDialog({
           {shownImage ? (
             <img
               className="jv-library-form__photo-preview"
-              src={shownImage}
+              src={resolveMediaUrl(shownImage)}
               alt=""
             />
           ) : (

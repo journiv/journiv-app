@@ -21,6 +21,7 @@ import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { TimezoneField } from "./TimezoneField";
 import { useProfileForm } from "./useProfileForm";
+import { resolveMediaUrl } from "../../../lib/mediaUrl";
 
 function initials(name: string, email: string): string {
   const source = name.trim() || email.trim();
@@ -97,7 +98,10 @@ export function ProfilePage() {
         <div className="jv-settings__identity">
           <Avatar className="jv-settings__avatar" aria-hidden="true">
             {form.user?.profile_picture_url && (
-              <AvatarImage src={form.user.profile_picture_url} alt="" />
+              <AvatarImage
+                src={resolveMediaUrl(form.user.profile_picture_url)}
+                alt=""
+              />
             )}
             <AvatarFallback>
               {initials(form.name, form.email) || (

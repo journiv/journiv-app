@@ -1,6 +1,7 @@
 import { select, t } from "@lingui/core/macro";
 import Quill from "quill";
 import type { InlineMediaKind } from "./deltaProfile";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 
 /**
  * Temporary in-editor representation of a file that is still uploading.
@@ -64,7 +65,7 @@ function build(node: HTMLElement, uploadId: string) {
   if (preview?.objectUrl) {
     const image = document.createElement("img");
     image.className = "jv-upload__preview";
-    image.src = preview.objectUrl;
+    image.src = resolveMediaUrl(preview.objectUrl);
     image.alt = "";
     node.appendChild(image);
   }

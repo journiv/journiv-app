@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cx } from "../../lib/cx";
 import { zonedDayRangeUtc } from "../../lib/datetime";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { stashPendingImmichAssets } from "../editor/immich/pendingImmichAssets";
 import { isPickableImmichAsset } from "../editor/immich/useImmichAttachments";
 
@@ -270,7 +271,7 @@ function ImmichDayTile({
         </span>
       ) : (
         <img
-          src={asset.thumb_url}
+          src={resolveMediaUrl(asset.thumb_url)}
           alt=""
           loading="lazy"
           decoding="async"

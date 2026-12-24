@@ -13,7 +13,7 @@ import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { usePrefersReducedMotion } from "../../../features/insights/usePrefersReducedMotion";
-import { mediaPath } from "../../../lib/mediaUrl";
+import { mediaPath, resolveMediaUrl } from "../../../lib/mediaUrl";
 import { Button } from "../../ui/button";
 import { resolveFailedMediaUrl } from "./mediaViewerError";
 import type { MediaViewerItem } from "./mediaViewerItem";
@@ -60,19 +60,21 @@ function buildSlide(item: MediaViewerItem, broken: boolean): JvSlide {
     return {
       ...shared,
       type: "video",
-      poster: item.thumbnailSrc,
+      poster: resolveMediaUrl(item.thumbnailSrc),
       width: item.width,
       height: item.height,
       controls: true,
       preload: "metadata",
       playsInline: true,
-      sources: [{ src: item.src, type: item.mimeType ?? "video/mp4" }],
+      sources: [
+        { src: resolveMediaUrl(item.src), type: item.mimeType ?? "video/mp4" },
+      ],
     } as JvSlide;
   }
   return {
     ...shared,
     type: "image",
-    src: item.src,
+    src: resolveMediaUrl(item.src),
     alt: item.alt,
     width: item.width,
     height: item.height,

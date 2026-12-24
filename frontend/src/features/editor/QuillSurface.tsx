@@ -11,7 +11,11 @@ import {
   useRef,
 } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
-import { mediaPath } from "../../lib/mediaUrl";
+import {
+  canonicalMediaUrl,
+  mediaPath,
+  serverMediaUrl,
+} from "../../lib/mediaUrl";
 import {
   cloneDelta,
   INLINE_MEDIA_KINDS,
@@ -480,7 +484,10 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
           // off-screen and feel like it did nothing.
           const placed = [
             ...quill.root.querySelectorAll("img, video, audio"),
-          ].find((element) => element.getAttribute("src") === source);
+          ].find(
+            (element) =>
+              canonicalMediaUrl(element.getAttribute("src") ?? "") === source,
+          );
           if (placed instanceof HTMLElement) {
             placed.scrollIntoView({ block: "center" });
             placed.classList.add(MEDIA_FLASH_CLASS);
@@ -990,19 +997,10 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
        */
       quill.clipboard.addMatcher("IMG", (node, _delta) => {
         const source = (node as HTMLImageElement).getAttribute("src") ?? "";
-        try {
-          const url = new URL(source, window.location.origin);
-          const isOwnMedia =
-            url.origin === window.location.origin &&
-            url.pathname.startsWith("/api/v1/media/");
-          if (isOwnMedia) {
-            // Store it relative, matching what the API hydrates.
-            return new Delta().insert({
-              image: `${url.pathname}${url.search}`,
-            });
-          }
-        } catch {
-          /* not a usable URL */
+        const url = serverMediaUrl(source);
+        if (url?.pathname.startsWith("/api/v1/media/")) {
+          // Store it relative, matching what the API hydrates.
+          return new Delta().insert({ image: `${url.pathname}${url.search}` });
         }
         return new Delta();
       });

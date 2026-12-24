@@ -7,6 +7,7 @@ import {
 } from "../../../components/ui/avatar";
 import { Button } from "../../../components/ui/button";
 import { useImmichPeopleSuggestions } from "./useImmichPeopleSuggestions";
+import { resolveMediaUrl } from "../../../lib/mediaUrl";
 
 /**
  * "Suggested from Immich" — a quiet strip at the top of the editor's People
@@ -69,7 +70,7 @@ export function ImmichSuggestedPeople({
             <Avatar className="jv-person__avatar" aria-hidden="true">
               {person.profile_image_url && (
                 <AvatarImage
-                  src={person.profile_image_url}
+                  src={resolveMediaUrl(person.profile_image_url)}
                   alt=""
                   loading="lazy"
                 />
