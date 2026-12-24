@@ -10,6 +10,7 @@ import {
   persistQueryClientSave,
   persistQueryClientSubscribe,
 } from "@tanstack/react-query-persist-client";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../../lib/withTimeout";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
 import { offlineKv } from "./db";
 import {
@@ -203,6 +204,8 @@ export async function purgeOfflineCache(
   // the in-memory query cache straight back into the slot we just deleted,
   // silently undoing the purge a sign-out or a definite 401 just performed.
   stopPersisting();
+  // Also drops a write that is still queued, which could land later.
+  cacheLifecycle += 1;
   if (!userId) return;
   await persisterFor(userId).removeClient();
 }
@@ -213,25 +216,14 @@ export async function resumeOfflineCache(): Promise<void> {
   await saveNow();
 }
 
-const PURGE_TIMEOUT_MS = 5000;
-
 /** Purges the cache for someone who stays signed in if that fails. Rejects
  *  when it did, or when storage doesn't answer, and then keeps saving. */
 export async function purgeOfflineCacheOrKeep(
   userId: string | undefined,
 ): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const purge = purgeOfflineCache(userId);
   try {
-    await Promise.race([
-      purge,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("The offline cache didn't answer")),
-          PURGE_TIMEOUT_MS,
-        );
-      }),
-    ]);
+    await withTimeout(purge, STORAGE_TIMEOUT_MS);
   } catch (cause) {
     if (isOfflineReadingEnabled()) startPersisting();
     // A purge that finishes late deletes what is still wanted.
@@ -242,8 +234,6 @@ export async function purgeOfflineCacheOrKeep(
       })
       .catch(() => {});
     throw cause;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

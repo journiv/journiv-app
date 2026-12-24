@@ -1,17 +1,18 @@
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
 
-/** How many drafts and recordings one account has only on this device. Zero
- *  when the browser won't say. */
-export async function countUnsavedWriting(userId: string): Promise<number> {
+/** How many drafts and recordings one account has only on this device, or
+ *  undefined when the browser won't say. */
+export async function countUnsavedWriting(
+  userId: string,
+): Promise<number | undefined> {
   const [drafts, recordings] = await Promise.allSettled([
     draftRepository.listForUser(userId),
     recordingRepository.listUnfinished(userId),
   ]);
-  return (
-    (drafts.status === "fulfilled" ? drafts.value.length : 0) +
-    (recordings.status === "fulfilled" ? recordings.value.length : 0)
-  );
+  if (drafts.status === "rejected" || recordings.status === "rejected")
+    return undefined;
+  return drafts.value.length + recordings.value.length;
 }
 
 /** Permanently removes them. Rejects if anything may be left. */

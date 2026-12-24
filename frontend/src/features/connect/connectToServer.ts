@@ -1,6 +1,7 @@
 import { forgetAccounts } from "../../api/auth/session";
 import { closeOfflineDb, offlineKv } from "../../app/offline/db";
 import { teardownOfflineCache } from "../../app/offline/offlineCache";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../../lib/withTimeout";
 import { openPageAfresh } from "../../platform/openPage";
 import { getServerUrl, saveServerUrl } from "../../platform/serverUrl";
 import { oidcReturnToStore } from "../auth/oidc";
@@ -16,7 +17,7 @@ export async function connectToServer(url: string): Promise<void> {
   if (getServerUrl() !== url) {
     await forgetAccounts();
     teardownOfflineCache();
-    await offlineKv.clear();
+    await withTimeout(offlineKv.clear(), STORAGE_TIMEOUT_MS);
     await closeOfflineDb();
     oidcReturnToStore.clear();
   }

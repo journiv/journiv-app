@@ -317,6 +317,23 @@ describe("offlineCache", () => {
     });
   });
 
+  it("drops a write that was queued before the purge", async () => {
+    const queryClient = new QueryClient();
+    subscribeOfflineCache(queryClient, USER_ID);
+    queryClient.setQueryData(queryKeys.journals, [{ id: "first" }]);
+    await vi.waitFor(
+      async () => {
+        expect(await offlineKv.getItem(STORAGE_KEY)).toContain("first");
+      },
+      { timeout: 3000, interval: 50 },
+    );
+    // Waits for the throttle.
+    queryClient.setQueryData(queryKeys.journals, [{ id: "queued" }]);
+    await purgeOfflineCache(USER_ID);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(await offlineKv.getItem(STORAGE_KEY)).toBeNull();
+  }, 8000);
+
   it("saves again after a purge that finishes too late", async () => {
     const queryClient = new QueryClient();
     subscribeOfflineCache(queryClient, USER_ID);

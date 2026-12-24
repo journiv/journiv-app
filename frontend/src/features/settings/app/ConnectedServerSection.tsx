@@ -12,6 +12,7 @@ import {
   purgeOfflineCacheOrKeep,
   resumeOfflineCache,
 } from "../../../app/offline/offlineCache";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../../../lib/withTimeout";
 import { openPageAfresh } from "../../../platform/openPage";
 import { getServerUrl } from "../../../platform/serverUrl";
 import { connectionSecurity } from "../../connect/checkServer";
@@ -36,7 +37,7 @@ export function ConnectedServerSection() {
     const userId = sessionStore.getUserId();
     setDeleteUnsaved(false);
     setFailed(undefined);
-    setUnsaved(userId ? await countUnsavedWriting(userId) : 0);
+    setUnsaved((userId && (await countUnsavedWriting(userId))) || 0);
     setOpen(true);
   }
 
@@ -50,16 +51,19 @@ export function ConnectedServerSection() {
       await purgeOfflineCacheOrKeep(userId);
       step = "unsaved";
       // Last, because it can't be undone: nothing after it can fail.
-      if (deleteUnsaved && userId) await deleteUnsavedWriting(userId);
+      if (deleteUnsaved && userId)
+        await withTimeout(deleteUnsavedWriting(userId), STORAGE_TIMEOUT_MS);
     } catch {
-      if (step === "unsaved" && userId) {
-        await resumeOfflineCache().catch(() => {});
-        // Some of it may be gone. Zero can also mean that counting failed.
-        const remaining = await countUnsavedWriting(userId);
-        if (remaining > 0) setUnsaved(remaining);
-      }
+      // First, so storage that never answers can't lock the dialog.
       setFailed(step);
       setPending(false);
+      if (step === "unsaved" && userId) {
+        void resumeOfflineCache();
+        // Some of it may be gone.
+        const remaining = await countUnsavedWriting(userId);
+        if (remaining !== undefined) setUnsaved(remaining);
+        if (remaining === 0) setDeleteUnsaved(false);
+      }
       return;
     }
     await signOut();
