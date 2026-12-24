@@ -306,6 +306,11 @@ describe("saving a file", () => {
     expect(plugins.Filesystem.rmdir).toHaveBeenCalled();
   });
 
+  it("doesn't take a cancelled download for a closed share sheet", async () => {
+    plugins.FileTransfer.downloadFile.mockRejectedValue(new Error("Canceled"));
+    await expect(saveUrlInApp(url, "a.zip")).rejects.toThrow("Canceled");
+  });
+
   it("treats closing the share sheet as done", async () => {
     plugins.Share.share.mockRejectedValue(new Error("Share canceled"));
     await expect(saveUrlInApp(url, "a.zip")).resolves.toBeUndefined();

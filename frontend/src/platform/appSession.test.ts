@@ -89,6 +89,12 @@ describe("signing in", () => {
     const error = await api.login("a@example.com", "x").catch((e) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBeUndefined();
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    JournivAuth.login.mockRejectedValueOnce(new Error("shell"));
+    const broken = await api.login("a@example.com", "x").catch((e) => e);
+    expect(broken).toBeInstanceOf(ApiError);
+    expect(broken.status).toBeUndefined();
   });
 
   it("starts single sign-on at the address the provider returns to", async () => {

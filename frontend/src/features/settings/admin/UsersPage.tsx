@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "../../../components/ui/table";
 import { useSettingsDirty } from "../SettingsModal";
+import { openPageAfresh } from "../../../platform/openPage";
 import { SettingsSection } from "../SettingsSection";
 import { DeleteUserDialog } from "./DeleteUserDialog";
 import { UserForm, type UserFormValues } from "./UserForm";
@@ -86,7 +87,7 @@ function writeReason(error: unknown, fallback: string) {
 }
 
 function signOutAndReload() {
-  void signOut().then(() => window.location.assign("/login"));
+  void signOut().then(() => openPageAfresh("/login"));
 }
 
 type Editor =

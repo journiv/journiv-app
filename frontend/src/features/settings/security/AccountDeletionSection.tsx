@@ -20,6 +20,7 @@ import { Checkbox } from "../../../components/ui/checkbox";
 import { Field, FieldLabel } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
 import { Spinner } from "../../../components/ui/spinner";
+import { openPageAfresh } from "../../../platform/openPage";
 import { SettingsSection } from "../SettingsSection";
 
 const DELETE_CONFIRMATION = "DELETE";
@@ -71,7 +72,7 @@ export function AccountDeletionSection() {
     try {
       await api.deleteMe(owned.length > 0 && deleteShared);
       await signOut();
-      window.location.assign("/login");
+      openPageAfresh("/login");
     } catch (caught) {
       if (errorCode(caught) === "owns_shared_journals") {
         // Someone joined a journal of yours since the dialog opened.

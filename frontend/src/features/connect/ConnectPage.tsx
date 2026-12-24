@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button, buttonVariants } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
@@ -143,6 +143,15 @@ export function ConnectPage() {
   const busy = useRef(false);
   const problemText = useProblemText();
 
+  // Cancel leaves the page while a check may still be running.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
+
   async function run(action: () => Promise<void>) {
     if (busy.current) return;
     busy.current = true;
@@ -161,6 +170,7 @@ export function ConnectPage() {
   const submit = () =>
     run(async () => {
       const check = await checkServer(address);
+      if (left.current) return;
       if (check.kind !== "ok") setProblem(check);
       else if (check.security === "encrypted" || check.url === current)
         await connectToServer(check.url);

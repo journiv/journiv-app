@@ -28,13 +28,13 @@ const probed = () =>
 
 describe("checkServer", () => {
   it("accepts a current server, preferring https", async () => {
+    network["http://journal.example.com"] = { status: 200, body: current };
     network["https://journal.example.com"] = { status: 200, body: current };
     expect(await checkServer("journal.example.com")).toEqual({
       kind: "ok",
       url: "https://journal.example.com",
       security: "encrypted",
     });
-    expect(probed()).toEqual(["https://journal.example.com"]);
   });
 
   it("finds a home server that has only http when no scheme was typed", async () => {
@@ -103,6 +103,10 @@ describe("checkServer", () => {
     expect(
       await checkServer("https://journal.example.com/timeline"),
     ).toMatchObject({ url: "https://journal.example.com" });
+    // Every Journiv page has a query in its address.
+    expect(
+      await checkServer("journal.example.com/timeline?q=#a"),
+    ).toMatchObject({ url: "https://journal.example.com" });
 
     network["https://example.com/journiv"] = { status: 200, body: current };
     expect(await checkServer("example.com/journiv/")).toMatchObject({
@@ -153,13 +157,29 @@ describe("checkServer", () => {
     expect((await checkServer("https://x.example.com")).kind).toBe(kind);
   });
 
-  it("asks once when no other address could work", async () => {
-    network["https://nowhere.example.com"] = { errorKind: "dns" };
-    expect(await checkServer("nowhere.example.com")).toEqual({
+  it("reports the https problem when neither address works", async () => {
+    network["https://nas.example.com"] = { errorKind: "tls" };
+    expect(await checkServer("nas.example.com")).toEqual({
       kind: "unreachable",
-      reason: "dns",
+      reason: "tls",
     });
-    expect(probed()).toHaveLength(1);
+  });
+
+  it("tries http when only the query mentions a scheme", async () => {
+    network["http://nas.example.com"] = { status: 200, body: current };
+    expect(
+      await checkServer("nas.example.com/login?next=https://a.example.com"),
+    ).toMatchObject({ url: "http://nas.example.com" });
+  });
+
+  it("waits only once for an address that never answers", async () => {
+    vi.mocked(probeServer).mockReturnValue(new Promise(() => {}));
+    void checkServer("192.168.1.10/timeline");
+    expect(probed()).toEqual([
+      "https://192.168.1.10/timeline",
+      "https://192.168.1.10",
+      "http://192.168.1.10",
+    ]);
   });
 
   it("asks nobody about something that isn't an address", async () => {

@@ -35,13 +35,14 @@ async function shareFile(
     await Filesystem.mkdir({ path: folder, directory, recursive: true });
     const { uri } = await Filesystem.getUri({ path, directory });
     await write({ path, uri });
-    await Share.share({ files: [uri] });
+    await Share.share({ files: [uri] }).catch((error) => {
+      // Closing the share sheet is a choice, not a failure.
+      if (!/cancell?ed/i.test(String(error?.message))) throw error;
+    });
   } catch (caught) {
     await Filesystem.rmdir({ path: folder, directory, recursive: true }).catch(
       () => {},
     );
-    // Closing the share sheet is a choice, not a failure.
-    if (caught instanceof Error && /cancell?ed/i.test(caught.message)) return;
     throw caught;
   }
   // Not removed here: on Android the other app may still be reading it.

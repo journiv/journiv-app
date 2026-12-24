@@ -1,8 +1,8 @@
 # Mobile app contract
 
 Read this for anything that behaves differently inside the Journiv mobile app:
-`src/platform/`, `src/features/connect/`, signing in, the server address, request credentials, `dist-native/`, or the
-app's Content Security Policy.
+`src/platform/`, `src/features/connect/`, signing in, the server address, request
+credentials, `dist-native/`, or the app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
@@ -47,9 +47,10 @@ redirect there until a server is chosen; it redirects away while signed in.
 `checkServer()` asks `GET /api/v1/instance/config` through the shell, which can
 read answers a page may not. It sends nothing private.
 
-- Without a scheme it tries `https://`, then `http://`. It never replaces an
-  `https://` someone typed.
-- It retries without the path when an address was copied from a page.
+- Without a scheme it tries both `https://` and `http://`, and prefers `https://`.
+  It never replaces an `https://` someone typed.
+- It also tries without the path, and ignores a query, for an address copied from
+  a page.
 - It follows up to three redirects, only to the same API path and never from
   HTTPS to HTTP, and saves the final address.
 - A server needs `mobile_auth_v1` and `mobile_cors_v1` in `capabilities`. The
@@ -76,6 +77,8 @@ describes the session itself. The plugin must:
   when there was no answer; reject only when the shell itself fails;
 - report `refresh` as `unauthenticated` only when there is no stored token or
   the server answered 401, and delete it then. Everything else is `offline`;
+- give up on a request that gets no answer within 30 seconds, as `timeout`. The
+  page has its own, shorter limit only for `refresh` and `probeServer`;
 - report redirects from `probeServer` without following them;
 - run single sign-on in the phone's browser with its own PKCE verifier, opening
   `oidcOrigin`, the address the provider returns to.

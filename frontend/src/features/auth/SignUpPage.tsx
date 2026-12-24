@@ -1,10 +1,9 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
-import { sessionStore, userIdFromAuthResponse } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
@@ -20,8 +19,10 @@ import {
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Spinner } from "../../components/ui/spinner";
+import { ServerLine } from "../connect/ServerLine";
 import { AuthCard } from "./AuthCard";
 import { OidcAction } from "./oidc";
+import { useCompleteSignIn } from "./useCompleteSignIn";
 import "./auth.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,9 +62,8 @@ export function SignUpPage() {
   const [error, setError] = useState("");
   const [accountCreated, setAccountCreated] = useState(false);
   const submittingRef = useRef(false);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { returnTo } = useSearch({ from: "/signup" });
+  const completeSignIn = useCompleteSignIn(returnTo);
   const instanceConfig = useQuery({
     ...instanceConfigQuery(),
     staleTime: 0,
@@ -105,13 +105,7 @@ export function SignUpPage() {
         password,
       });
       registered = true;
-      const tokens = await api.login(trimmedEmail, password);
-      queryClient.clear();
-      sessionStore.adopt({
-        accessToken: tokens.access_token,
-        userId: userIdFromAuthResponse(tokens.user),
-      });
-      await navigate({ href: returnTo });
+      await completeSignIn(await api.login(trimmedEmail, password));
     } catch (caught) {
       if (registered) {
         setPassword("");
@@ -363,6 +357,7 @@ export function SignUpPage() {
           </Link>
         </Trans>
       </p>
+      <ServerLine />
     </AuthCard>
   );
 }

@@ -6860,6 +6860,10 @@ msgid "Sign in failed because the server couldn’t be reached. Check your conne
 msgstr ""
 
 #: src/features/auth/LoginPage.tsx
+msgid "Sign in failed because the server had a problem. Try again in a moment."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
 msgstr ""
 

@@ -146,26 +146,23 @@ const isJourniv = (check: ServerCheck) =>
  * before using it.
  */
 export async function checkServer(input: string): Promise<ServerCheck> {
-  const typed = normalizeServerUrl(input);
+  // Journiv's own pages have `?q=` in their address.
+  const address = input.replace(/[?#].*$/s, "");
+  const typed = normalizeServerUrl(address);
   if (!typed) return { kind: "invalidAddress" };
 
   const candidates = [typed];
   const { origin, host } = new URL(typed);
   if (origin !== typed) candidates.push(origin);
   // Without a scheme we guessed https; many home servers have only http.
-  if (!input.includes("://")) candidates.push(`http://${host}`);
+  if (!address.includes("://")) candidates.push(`http://${host}`);
 
-  let first: ServerCheck | undefined;
-  for (const candidate of candidates) {
-    const check = await checkAddress(candidate);
+  // All at once, so a port that never answers is waited for only once. The
+  // order still decides: https wins over http.
+  const checks = candidates.map((candidate) => checkAddress(candidate));
+  for (const pending of checks) {
+    const check = await pending;
     if (isJourniv(check)) return check;
-    first ??= check;
-    // No other address can work either.
-    if (
-      check.kind === "unreachable" &&
-      ["offline", "dns", "localNetwork"].includes(check.reason)
-    )
-      break;
   }
-  return first ?? { kind: "invalidAddress" };
+  return checks[0];
 }

@@ -11,8 +11,9 @@ import { oidcReturnToStore } from "../auth/oidc";
  * to the new server.
  */
 export async function connectToServer(url: string): Promise<void> {
-  const current = getServerUrl();
-  if (current && current !== url) {
+  // Also when the saved address couldn't be read: what is stored here may
+  // belong to another server.
+  if (getServerUrl() !== url) {
     await forgetAccounts();
     teardownOfflineCache();
     await offlineKv.clear();

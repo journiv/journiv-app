@@ -175,6 +175,30 @@ describe("ConnectPage", () => {
     );
   });
 
+  it("doesn't switch after Cancel, even if the check then succeeds", async () => {
+    resetServerUrlForTests(home);
+    let finish: (check: ServerCheck) => void = () => {};
+    vi.mocked(checkServer).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await open("/connect");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Connect" }),
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    await screen.findByLabelText("Email");
+    finish({
+      kind: "ok",
+      url: "https://other.example.com",
+      security: "encrypted",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(saveServerUrl).not.toHaveBeenCalled();
+    expect(openPageAfresh).not.toHaveBeenCalled();
+  });
+
   it("says so when the server can't be saved", async () => {
     vi.mocked(saveServerUrl).mockRejectedValue(new Error("full"));
     await open("/connect");
@@ -191,7 +215,8 @@ describe("the app's sign-in page", () => {
 
   it("names the server and lets you change it", async () => {
     const router = await open("/login");
-    await userEvent.click(await screen.findByRole("link", { name: "Change" }));
+    await screen.findByLabelText("Email");
+    await userEvent.click(screen.getByRole("link", { name: "Change" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/connect"),
     );

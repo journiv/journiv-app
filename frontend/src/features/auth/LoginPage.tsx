@@ -60,11 +60,13 @@ export function LoginPage() {
     } catch (caught) {
       const status = caught instanceof ApiError ? caught.status : null;
       setError(
-        status === undefined
-          ? t`Sign in failed because the server couldn’t be reached. Check your connection and try again.`
-          : status === 429
-            ? t`Too many sign-in attempts. Wait a minute, then try again.`
-            : t`Sign in failed. Check your email and password.`,
+        status && status >= 500
+          ? t`Sign in failed because the server had a problem. Try again in a moment.`
+          : status === undefined
+            ? t`Sign in failed because the server couldn’t be reached. Check your connection and try again.`
+            : status === 429
+              ? t`Too many sign-in attempts. Wait a minute, then try again.`
+              : t`Sign in failed. Check your email and password.`,
       );
     } finally {
       submitting.current = false;
@@ -83,7 +85,10 @@ export function LoginPage() {
             <Trans>Checking how this Journiv instance accepts sign-ins…</Trans>
           </p>
         }
-      />
+      >
+        {/* An unreachable server can take minutes to fail. */}
+        <ServerLine />
+      </AuthCard>
     );
   }
 

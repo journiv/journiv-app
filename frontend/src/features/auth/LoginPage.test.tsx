@@ -203,6 +203,7 @@ describe("LoginPage", () => {
 
   it.each([
     [undefined, /server couldn’t be reached/],
+    [503, /server had a problem/],
     [429, /Too many sign-in attempts/],
     [401, /Check your email and password/],
   ])("explains a sign-in refused with status %s", async (status, text) => {

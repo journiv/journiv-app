@@ -6860,6 +6860,10 @@ msgid "Sign in failed because the server couldn’t be reached. Check your conne
 msgstr "Anmeldung fehlgeschlagen, weil der Server nicht erreichbar war. Prüfe deine Verbindung und versuche es erneut."
 
 #: src/features/auth/LoginPage.tsx
+msgid "Sign in failed because the server had a problem. Try again in a moment."
+msgstr "Anmeldung fehlgeschlagen, weil beim Server ein Problem aufgetreten ist. Versuche es gleich noch einmal."
+
+#: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
 msgstr "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort."
 

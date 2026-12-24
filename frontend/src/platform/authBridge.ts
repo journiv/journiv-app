@@ -1,6 +1,10 @@
 import type { LoginResponse } from "../api/generated/types.gen";
 import { ApiError } from "../api/client/errors";
-import type { NativeAnswer, NativeErrorKind } from "./nativePlugins";
+import type {
+  JournivAuthPlugin,
+  NativeAnswer,
+  NativeErrorKind,
+} from "./nativePlugins";
 import { getServerUrl, ServerNotChosenError } from "./serverUrl";
 
 /**
@@ -51,7 +55,19 @@ function toError(answer: NativeAnswer): Error {
   });
 }
 
-function toLogin(answer: NativeAnswer): LoginResponse {
+/** The page's session from one sign-in call. If the shell itself fails, no
+ *  server gave an answer, and callers are told exactly that. */
+async function signIn(
+  call: (plugin: JournivAuthPlugin, serverUrl: string) => Promise<NativeAnswer>,
+): Promise<LoginResponse> {
+  const serverUrl = chosenServer();
+  const { JournivAuth } = await plugins();
+  const answer = await call(JournivAuth, serverUrl).catch(
+    (cause): NativeAnswer => {
+      console.error("The app's sign-in plugin failed", cause);
+      return { errorKind: "other" };
+    },
+  );
   if (!answer.accessToken || !answer.user) throw toError(answer);
   return {
     access_token: answer.accessToken,
@@ -60,33 +76,30 @@ function toLogin(answer: NativeAnswer): LoginResponse {
   };
 }
 
-export async function signInInApp(email: string, password: string) {
-  const serverUrl = chosenServer();
-  return toLogin(
-    await (await plugins()).JournivAuth.login({ serverUrl, email, password }),
+export function signInInApp(email: string, password: string) {
+  return signIn((plugin, serverUrl) =>
+    plugin.login({ serverUrl, email, password }),
   );
 }
 
 /** Opens the identity provider in the phone's browser and finishes sign-in.
  *  `oidcOrigin` is the address the provider sends the browser back to. */
-export async function signInWithSsoInApp(oidcOrigin?: string | null) {
-  const serverUrl = chosenServer();
-  return toLogin(
-    await (await plugins()).JournivAuth.startOidc({
+export function signInWithSsoInApp(oidcOrigin?: string | null) {
+  return signIn((plugin, serverUrl) =>
+    plugin.startOidc({
       serverUrl,
       oidcOrigin: oidcOrigin || new URL(serverUrl).origin,
     }),
   );
 }
 
-export async function changePasswordInApp(
+export function changePasswordInApp(
   accessToken: string,
   currentPassword: string,
   newPassword: string,
 ) {
-  const serverUrl = chosenServer();
-  return toLogin(
-    await (await plugins()).JournivAuth.changePassword({
+  return signIn((plugin, serverUrl) =>
+    plugin.changePassword({
       serverUrl,
       accessToken,
       currentPassword,
