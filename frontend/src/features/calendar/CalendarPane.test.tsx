@@ -5,10 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
-import {
-  initBootMode,
-  resetBootModeForTests,
-} from "../../app/offline/offlineMode";
+import { resetBootModeForTests } from "../../app/offline/offlineMode";
 import type {
   ActivityResponse,
   IntegrationAssetResponse,
@@ -22,6 +19,7 @@ import type {
 } from "../../api/generated/types.gen";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { bootOffline } from "../../test/bootOffline";
 import {
   clearPendingImmichAssets,
   consumePendingImmichAssets,
@@ -532,7 +530,7 @@ describe("CalendarPane", () => {
       .mockReturnValue({ userId: "u1", email: "cal@example.com" } as never);
     sessionStore.clear();
     resetBootModeForTests();
-    initBootMode("offline");
+    await bootOffline();
     vi.mocked(api.instanceConfig).mockResolvedValue({
       import_export_max_file_size_mb: 100,
       max_file_size_mb: 50,

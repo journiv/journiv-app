@@ -1,3 +1,4 @@
+import { REFRESH_COOKIE_NAME } from "../fixtures/auth";
 import { expect, test } from "../fixtures/test";
 import { waitForActiveServiceWorker } from "./support";
 
@@ -95,5 +96,26 @@ test.describe("offline", () => {
     await expect(
       page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
+  });
+
+  test("an offline logout finishes when the network returns, no reload", async ({
+    page,
+  }) => {
+    const hasRefreshCookie = async () =>
+      (await page.context().cookies()).some(
+        (cookie) => cookie.name === REFRESH_COOKIE_NAME && cookie.value,
+      );
+    await page.goto("/timeline");
+    await expect(page.getByRole("button", { name: "New entry" })).toBeVisible();
+
+    await page.context().setOffline(true);
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    expect(await hasRefreshCookie()).toBe(true);
+
+    await page.context().setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+
+    await expect.poll(hasRefreshCookie).toBe(false);
   });
 });

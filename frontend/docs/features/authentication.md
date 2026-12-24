@@ -49,13 +49,22 @@ matters for a self-hosted app: the server is often LAN-reachable even when
 by boot restore, the runtime 401 retry in `src/api/client/config.ts`, and any
 future `online`-event retry, so they can never race each other.
 
+**One tab, one account.** All tabs share the refresh cookie, so a sign-in in
+one tab replaces it for the others. Each tab remembers whose session it shows
+(`sessionStore.getUserId()`) and compares that with the `sub` claim of every
+refreshed access token. If they differ, the tab signs itself out and leaves the
+cookie and the other user's hint alone. `authenticatedFetch` resends a request
+after a 401 only if the same user is still signed in to the tab, so a request
+made by one user is never sent as another.
+
 **Changing the password** returns a new access token and refresh cookie.
 `sessionStore.beginReplacement()` is called before the request and adopts them
 only if the same user is still signed in. If the user signed out or switched
 accounts meanwhile, in any tab, the late cookie is deleted through the
 tombstone flow below instead. A refresh rejected meanwhile does not count as a
 sign-out, because the change itself revoked the old cookie: only a sign-in or
-sign-out changes `journiv.last-account.v1`. `/auth/refresh` never sets the cookie, so a slow
+sign-out changes `journiv.last-account.v1`. If that record disappears during
+the change, another tab found storage full, and the session is not adopted. `/auth/refresh` never sets the cookie, so a slow
 refresh cannot overwrite a newer one.
 
 **Credentialed API origins must be safe.** The shipped topology is same-origin:
@@ -72,7 +81,9 @@ itself. `signOut()` therefore writes a local tombstone
 in-memory state first, attempt `POST /api/v1/auth/logout`, and only remove the
 tombstone on success. `restore()` checks the tombstone first and returns
 `"unauthenticated"` immediately with no network request while it exists,
-additionally firing one best-effort retry of the logout call. This is what
+additionally firing one best-effort retry of the logout call. An `online`
+event retries it too, before any refresh. Signing in waits for a logout this tab
+is still sending, whose late answer would delete the new cookie. This is what
 stops a logout that happened while offline from being silently undone by a
 later `restore()` that still finds a valid cookie. `POST /auth/logout` is
 deliberately callable without a valid access token (backend

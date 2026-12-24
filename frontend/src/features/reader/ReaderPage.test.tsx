@@ -20,6 +20,7 @@ import {
 } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { bootOffline } from "../../test/bootOffline";
 import { Toaster } from "../../components/ui/toast";
 
 vi.mock("../../api/client/api", () => ({
@@ -181,7 +182,7 @@ describe("ReaderPage entry deletion", () => {
     const person = userEvent.setup();
     resetSessionForTests();
     resetBootModeForTests();
-    initBootMode("offline");
+    await bootOffline();
 
     await renderReader(true);
 
@@ -237,7 +238,7 @@ describe("ReaderPage entry deletion", () => {
         signedInAt: now,
       }),
     );
-    initBootMode("offline");
+    await bootOffline();
 
     await renderReader(true);
 
@@ -368,7 +369,7 @@ describe("ReaderPage entry favorite toggle", () => {
   it("disables the favorite toggle in offline-restricted mode", async () => {
     resetSessionForTests();
     resetBootModeForTests();
-    initBootMode("offline");
+    await bootOffline();
 
     await renderReader(true);
 

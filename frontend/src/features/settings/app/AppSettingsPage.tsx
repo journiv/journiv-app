@@ -120,7 +120,7 @@ export function AppSettingsPage() {
     setClearing(true);
     setStorageError(null);
     try {
-      await purgeOfflineCache(sessionStore.readHint()?.userId);
+      await purgeOfflineCache(sessionStore.getUserId());
       setClearOpen(false);
     } catch {
       setStorageError(

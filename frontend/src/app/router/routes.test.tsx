@@ -19,6 +19,7 @@ import type {
   UserResponse,
 } from "../../api/generated/types.gen";
 import { createAppQueryClient } from "../queryClient";
+import { bootOffline } from "../../test/bootOffline";
 import { initBootMode, resetBootModeForTests } from "../offline/offlineMode";
 
 vi.mock("../../api/client/api", () => ({
@@ -314,7 +315,7 @@ describe("Phase B routes", () => {
       // provisional offline restore result (offlineMode.ts).
       resetSessionForTests();
       resetBootModeForTests();
-      initBootMode("offline");
+      await bootOffline();
 
       const view = await renderRoute(path);
 

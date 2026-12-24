@@ -8,6 +8,7 @@ export async function authenticatedFetch(
   init?: RequestInit,
 ) {
   const baseFetch = globalThis.fetch;
+  const userId = sessionStore.getUserId();
   const retryRequest = request instanceof Request ? request.clone() : request;
   const response = await baseFetch(request, init);
   const url =
@@ -22,9 +23,12 @@ export async function authenticatedFetch(
     url.includes("/auth/refresh")
   )
     return response;
+  // Resend only as the user who made the request: this tab may have signed
+  // out or switched accounts while waiting.
+  if (!userId || sessionStore.getUserId() !== userId) return response;
   const result = await attemptRefresh();
   const token = result === "restored" ? sessionStore.getAccessToken() : null;
-  if (!token) return response;
+  if (!token || sessionStore.getUserId() !== userId) return response;
   const inheritedHeaders =
     init?.headers ?? (request instanceof Request ? request.headers : undefined);
   const headers = new Headers(inheritedHeaders);

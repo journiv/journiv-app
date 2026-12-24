@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import type { RestoreResult } from "../../api/auth/session";
-import { attemptRefresh, sessionStore } from "../../api/auth/session";
+import {
+  attemptRefresh,
+  finishPendingLogout,
+  sessionStore,
+} from "../../api/auth/session";
 
 /**
  * The app's boot-resolved mode (docs/features/pwa.md). Derived once from
@@ -12,8 +16,8 @@ import { attemptRefresh, sessionStore } from "../../api/auth/session";
  * | --- | --- |
  * | "restored" | normal |
  * | "unauthenticated" | unauthenticated |
- * | "offline" + a hint | offline-restricted |
- * | "offline", no hint | unauthenticated (LoginPage already fails closed
+ * | "offline" + a user | offline-restricted |
+ * | "offline", no user | unauthenticated (LoginPage already fails closed
  * |                      honestly when instanceConfig can't load offline) |
  */
 export type BootMode = "normal" | "unauthenticated" | "offline-restricted";
@@ -40,14 +44,15 @@ export function subscribeBootMode(listener: (mode: BootMode) => void) {
 
 function deriveInitialBootMode(
   restoreResult: RestoreResult,
-  hasHint: boolean,
+  hasUser: boolean,
 ): BootMode {
   if (restoreResult === "restored") return "normal";
   if (restoreResult === "unauthenticated") return "unauthenticated";
-  return hasHint ? "offline-restricted" : "unauthenticated";
+  return hasUser ? "offline-restricted" : "unauthenticated";
 }
 
 let syncStarted = false;
+let stopOnlineRetry: (() => void) | undefined;
 
 /**
  * Call once from main.tsx after the first `restore()` settles. Sets the
@@ -67,7 +72,12 @@ export function initBootMode(restoreResult: RestoreResult) {
   setBootMode(
     sessionStore.getAccessToken()
       ? "normal"
-      : deriveInitialBootMode(restoreResult, sessionStore.readHint() !== null),
+      : // The tab's own user, not the hint: a refresh that landed meanwhile may
+        // have signed this tab out, and the hint can be another tab's.
+        deriveInitialBootMode(
+          restoreResult,
+          sessionStore.getUserId() !== undefined,
+        ),
   );
   if (syncStarted) return;
   syncStarted = true;
@@ -77,11 +87,16 @@ export function initBootMode(restoreResult: RestoreResult) {
   // The retry an `online` event triggers (docs/features/pwa.md,
   // useOnlineStatus.ts) -- opportunistic only. attemptRefresh() is
   // single-flight, so this can never race the boot attempt or a runtime 401
-  // retry already in progress.
+  // retry already in progress. A signed-out tab never retries: the shared
+  // cookie could belong to an account that another tab signed in. A sign-out
+  // made offline is finished first, so a refresh can never undo it.
   if (typeof window !== "undefined") {
-    window.addEventListener("online", () => {
-      if (currentMode !== "normal") void attemptRefresh();
-    });
+    const onOnline = async () => {
+      if (!(await finishPendingLogout())) return;
+      if (currentMode === "offline-restricted") void attemptRefresh();
+    };
+    window.addEventListener("online", onOnline);
+    stopOnlineRetry = () => window.removeEventListener("online", onOnline);
   }
 }
 
@@ -94,5 +109,7 @@ export function useBootMode(): BootMode {
 export function resetBootModeForTests() {
   currentMode = "unauthenticated";
   syncStarted = false;
+  stopOnlineRetry?.();
+  stopOnlineRetry = undefined;
   listeners.clear();
 }

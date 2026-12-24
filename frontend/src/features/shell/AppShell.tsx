@@ -66,6 +66,17 @@ export function AppShell() {
   const offline = useBootMode() === "offline-restricted";
   const sidebar = useSidebarLayout();
 
+  // Signed out after the route was allowed, but before the effect below
+  // listens. Checked once: signing out changes the location.
+  useEffect(() => {
+    if (sessionStore.getUserId() !== undefined) return;
+    queryClient.clear();
+    void router.navigate({
+      to: "/login",
+      search: { returnTo: router.state.location.href },
+    });
+  }, [queryClient, router]);
+
   useEffect(() => {
     const signOut = () => {
       queryClient.clear();

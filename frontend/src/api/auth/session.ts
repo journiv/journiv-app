@@ -34,7 +34,9 @@ const LEGACY_SESSION_KEY = "journiv.session.v1";
 const RESTORE_TIMEOUT_MS = 5000;
 
 let accessToken: string | null = null;
-let adoptedUserId: string | undefined;
+/** Whose session this tab shows. The refresh cookie and the hint are shared by
+ *  every tab, so another tab's sign-in can change them; this never follows. */
+let tabUserId: string | undefined;
 let sessionGeneration = 0;
 const listeners = new Set<SessionListener>();
 
@@ -104,15 +106,33 @@ function clearTombstone() {
   }
 }
 
+/** Whose token this is, or undefined if it can't be read. Only the server
+ *  verifies tokens; this just tells accounts apart. */
+function readTokenUserId(token: string): string | undefined {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(payload)) as { sub?: unknown } | null;
+    return typeof claims?.sub === "string" && claims.sub
+      ? claims.sub
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Without storage, only this tab's own sign-ins and sign-outs are seen. */
 let localLastAccount: string | undefined;
 
-function readLastAccount(): string | undefined {
+function readStoredLastAccount(): string | undefined {
   try {
-    return localStorage.getItem(LAST_ACCOUNT_KEY) ?? localLastAccount;
+    return localStorage.getItem(LAST_ACCOUNT_KEY) ?? undefined;
   } catch {
-    return localLastAccount;
+    return undefined;
   }
+}
+
+function readLastAccount(): string | undefined {
+  return readStoredLastAccount() ?? localLastAccount;
 }
 
 function writeLastAccount(userId: string) {
@@ -127,19 +147,51 @@ function writeLastAccount(userId: string) {
   }
 }
 
-/** Fire-and-forget: the endpoint tolerates no credentials at all (1-B6), so
- *  this costs nothing to attempt and nothing to lose if it fails. */
-function retryPendingLogout() {
-  void fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  })
-    .then((response) => {
+let logoutsInFlight: Promise<unknown> = Promise.resolve();
+let logoutAbort = new AbortController();
+
+/** The endpoint tolerates no credentials at all (1-B6), so this costs nothing
+ *  to attempt and nothing to lose if it fails. */
+function sendLogout(headers: Record<string, string> = {}): Promise<void> {
+  const send = async () => {
+    try {
+      const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        signal: logoutAbort.signal,
+      });
       if (response.ok) clearTombstone();
-    })
-    .catch(() => {
-      // Leave the tombstone for the next launch to retry.
-    });
+    } catch {
+      // Leave the tombstone for the next launch or `online` event to retry.
+    }
+  };
+  const request = send();
+  logoutsInFlight = Promise.all([logoutsInFlight, request]);
+  return request;
+}
+
+/** Wait for this before signing in: the answer to a logout deletes the shared
+ *  cookie, so one that arrives late would delete the new session's. A logout
+ *  that takes too long is dropped, as signing in replaces the cookie anyway. */
+export async function settleLogouts(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    logoutsInFlight,
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, RESTORE_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  logoutAbort.abort();
+  logoutAbort = new AbortController();
+}
+
+/** Finishes a sign-out that could not reach the server. False if it is still
+ *  pending: the cookie still works then, so it must not be used to refresh. */
+export async function finishPendingLogout(): Promise<boolean> {
+  if (hasTombstone()) await sendLogout();
+  return !hasTombstone();
 }
 
 let offlineCachePurge: ((userId: string | undefined) => void) | undefined;
@@ -212,17 +264,29 @@ async function performRefresh(): Promise<RestoreResult> {
   }
   if (superseded()) return "superseded";
   if (!body.access_token) return "offline";
+  const userId = readTokenUserId(body.access_token);
+  if (!userId) return "offline";
+
+  // Another tab signed in as someone else, which replaced the shared cookie.
+  // This tab still shows its own user's content, so it is signed out.
+  if (tabUserId !== undefined && tabUserId !== userId) {
+    clear();
+    return "unauthenticated";
+  }
 
   accessToken = body.access_token;
+  tabUserId = userId;
   notify();
   return "restored";
 }
 
 async function restore(): Promise<RestoreResult> {
   if (hasTombstone()) {
-    retryPendingLogout();
+    void sendLogout();
     return "unauthenticated";
   }
+  // The app shows this user's cached content before the refresh answers.
+  tabUserId ??= readHint()?.userId;
   if (navigator.onLine) return attemptRefresh();
   // Kick off the request but do not block first render on it; a later
   // resolution still runs (single-flight) and upgrades the session in
@@ -240,7 +304,7 @@ function adopt({
 }) {
   sessionGeneration += 1;
   accessToken = token;
-  adoptedUserId = userId;
+  tabUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
   clearTombstone();
   writeLastAccount(userId);
@@ -260,11 +324,15 @@ function adopt({
  * revoked the old cookie, and the new session replaces it.
  */
 function beginReplacement() {
-  const startedBy = adoptedUserId ?? readHint()?.userId ?? readLastAccount();
+  const startedBy = tabUserId ?? readHint()?.userId ?? readLastAccount();
+  const wasRecorded = readStoredLastAccount() !== undefined;
   return (next: { accessToken: string; userId: string }): boolean => {
     // Unknown for a session restored from before this was recorded
     const lastAccount = readLastAccount() ?? next.userId;
+    // Another tab's sign-in or sign-out that found storage full
+    const recordLost = wasRecorded && readStoredLastAccount() === undefined;
     if (
+      !recordLost &&
       lastAccount === next.userId &&
       (startedBy ?? next.userId) === next.userId
     ) {
@@ -272,18 +340,19 @@ function beginReplacement() {
       return true;
     }
     writeTombstone();
-    retryPendingLogout();
+    void sendLogout();
     return false;
   };
 }
 
 function clear() {
-  const userId = adoptedUserId ?? readHint()?.userId;
+  const userId = tabUserId;
   sessionGeneration += 1;
   accessToken = null;
-  clearHint();
+  // A hint for someone else belongs to the tab that signed them in
+  if (readHint()?.userId === userId) clearHint();
   offlineCachePurge?.(userId);
-  adoptedUserId = undefined;
+  tabUserId = undefined;
   notify();
 }
 
@@ -292,9 +361,10 @@ function clear() {
 export function resetSessionForTests() {
   sessionGeneration += 1;
   accessToken = null;
-  adoptedUserId = undefined;
+  tabUserId = undefined;
   localLastAccount = undefined;
   refreshInFlight = undefined;
+  logoutsInFlight = Promise.resolve();
   offlineCachePurge = undefined;
   offlineCacheSubscribe = undefined;
   listeners.clear();
@@ -315,6 +385,7 @@ export function userIdFromAuthResponse(user: {
 
 export const sessionStore = {
   getAccessToken: (): string | null => accessToken,
+  getUserId: (): string | undefined => tabUserId,
   readHint,
   adopt,
   beginReplacement,
@@ -339,14 +410,7 @@ export async function signOut(): Promise<void> {
   writeTombstone();
   writeLastAccount("");
   clear();
-  try {
-    const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
-      method: "POST",
-      credentials: "include",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (response.ok) clearTombstone();
-  } catch {
-    // Leave the tombstone; a later boot or `online` event retries it.
-  }
+  // Signing out deletes the shared cookie, so no one stays signed in
+  clearHint();
+  await sendLogout(token ? { Authorization: `Bearer ${token}` } : {});
 }

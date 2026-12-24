@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { finishPendingLogout } from "../auth/session";
 import { api, filenameFromContentDisposition } from "./api";
 
 afterEach(() => {
@@ -7,10 +8,75 @@ afterEach(() => {
 });
 
 describe("browser authentication contract", () => {
-  it.each([
+  const signIns: [string, () => Promise<unknown>][] = [
     ["password login", () => api.login("person@example.com", "password")],
     ["OIDC exchange", () => api.oidcExchange("one-time-ticket")],
-  ])("identifies the PWA for %s", async (_name, authenticate) => {
+  ];
+
+  // The late answer to a sign-out would delete the new session's cookie.
+  it.each(signIns)("%s waits for a sign-out", async (_name, authenticate) => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://journiv.test");
+    localStorage.setItem("journiv.logout-pending.v1", "1");
+    const paths: string[] = [];
+    let answerLogout = (_response: Response) => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((request: RequestInfo | URL) => {
+        const url = request instanceof Request ? request.url : String(request);
+        paths.push(url.split("/").at(-1) ?? "");
+        return url.endsWith("/logout")
+          ? new Promise<Response>((resolve) => (answerLogout = resolve))
+          : Promise.resolve(Response.json({ access_token: "a", user: {} }));
+      }),
+    );
+
+    void finishPendingLogout();
+    const signedIn = authenticate();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(paths).toEqual(["logout"]);
+
+    answerLogout(Response.json({ message: "ok" }));
+    await signedIn;
+    expect(paths).toHaveLength(2);
+  });
+
+  it("signing in gives up on a sign-out that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv("VITE_API_BASE_URL", "https://journiv.test");
+      localStorage.setItem("journiv.logout-pending.v1", "1");
+      let logoutSignal: AbortSignal | null | undefined;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((request: RequestInfo | URL, init?: RequestInit) => {
+          if (request instanceof Request)
+            return Promise.resolve(
+              Response.json({ access_token: "a", user: {} }),
+            );
+          logoutSignal = init?.signal;
+          return new Promise<Response>((_resolve, reject) =>
+            logoutSignal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            ),
+          );
+        }),
+      );
+
+      void finishPendingLogout();
+      // Without a sign-in waiting, a slow sign-out is never cut short.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(logoutSignal?.aborted).toBe(false);
+
+      const signedIn = api.login("person@example.com", "password");
+      await vi.advanceTimersByTimeAsync(5_000);
+      await signedIn;
+      expect(logoutSignal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(signIns)("identifies the PWA for %s", async (_name, authenticate) => {
     vi.stubEnv("VITE_API_BASE_URL", "https://journiv.test");
     let capturedRequest: Request | undefined;
     vi.stubGlobal(

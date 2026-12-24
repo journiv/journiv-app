@@ -12,14 +12,12 @@ import type {
   JournalResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
-import {
-  initBootMode,
-  resetBootModeForTests,
-} from "../../app/offline/offlineMode";
+import { resetBootModeForTests } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "../editor/draftCanonical";
 import { draftRepository } from "../editor/draftRepository";
+import { bootOffline } from "../../test/bootOffline";
 import {
   RecordingStorageError,
   recordingRepository,
@@ -420,7 +418,7 @@ describe("Drafts", () => {
       vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
       resetSessionForTests();
       resetBootModeForTests();
-      initBootMode("offline");
+      await bootOffline();
       const queryClient = createAppQueryClient();
       queryClient.setDefaultOptions({ queries: { retry: false } });
       const { DraftsPage } = await import("./DraftsPage");
