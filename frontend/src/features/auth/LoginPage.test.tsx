@@ -3,8 +3,14 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSessionForTests, sessionStore } from "../../api/auth/session";
+import {
+  attemptRefresh,
+  resetSessionForTests,
+  sessionStore,
+  signOut,
+} from "../../api/auth/session";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import type { InstanceConfigResponse } from "../../api/generated";
 import { createAppQueryClient } from "../../app/queryClient";
@@ -193,5 +199,37 @@ describe("LoginPage", () => {
       "still-here",
     );
     expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it.each([
+    [undefined, /server couldn’t be reached/],
+    [429, /Too many sign-in attempts/],
+    [401, /Check your email and password/],
+  ])("explains a sign-in refused with status %s", async (status, text) => {
+    vi.mocked(api.login).mockRejectedValue(new ApiError("detail", { status }));
+    await renderLogin();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it("says when the server ended the session, but not after signing out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+    await attemptRefresh();
+    const { unmount } = await renderLogin();
+    expect(await screen.findByText(/Your session ended/)).toBeTruthy();
+    unmount();
+
+    sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+    await signOut();
+    await renderLogin();
+    await screen.findByLabelText("Email");
+    expect(screen.queryByText(/Your session ended/)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

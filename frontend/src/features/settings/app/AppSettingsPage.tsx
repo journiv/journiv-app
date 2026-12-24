@@ -16,8 +16,10 @@ import {
 import { AppConfirmDialog } from "../../../components/journiv/AppConfirmDialog";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
+import { isNativeApp } from "../../../platform/env";
 import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
+import { ConnectedServerSection } from "./ConnectedServerSection";
 
 function useInstallAvailability() {
   const [standalone, setStandalone] = useState(isStandalone);
@@ -70,7 +72,8 @@ function useStorageEstimate() {
 }
 
 /**
- * Settings → Install & offline (docs/features/pwa.md). Install is a one-time
+ * Settings → Install & offline (docs/features/pwa.md), or Server & offline in
+ * the mobile app, where there is nothing to install. Install is a one-time
  * setup action, never an unsolicited banner or interstitial (DESIGN.md
  * product character) -- this page is the only place it appears.
  */
@@ -145,22 +148,26 @@ export function AppSettingsPage() {
 
   return (
     <div className="jv-settings__body">
-      <SettingsSection
-        title={t`Install & offline`}
-        intro={t`Add Journiv to this device for a faster launch, its own icon, and no browser chrome.`}
-      >
-        <SettingsRow label={t`Install`} description={installDescription}>
-          {!standalone && !ios && canPrompt ? (
-            <Button
-              variant="default"
-              disabled={prompting}
-              onClick={() => void install()}
-            >
-              <Trans>Install Journiv</Trans>
-            </Button>
-          ) : null}
-        </SettingsRow>
-      </SettingsSection>
+      {isNativeApp() ? (
+        <ConnectedServerSection />
+      ) : (
+        <SettingsSection
+          title={t`Install & offline`}
+          intro={t`Add Journiv to this device for a faster launch, its own icon, and no browser chrome.`}
+        >
+          <SettingsRow label={t`Install`} description={installDescription}>
+            {!standalone && !ios && canPrompt ? (
+              <Button
+                variant="default"
+                disabled={prompting}
+                onClick={() => void install()}
+              >
+                <Trans>Install Journiv</Trans>
+              </Button>
+            ) : null}
+          </SettingsRow>
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={t`Offline reading`}

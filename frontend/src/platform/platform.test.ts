@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { accessTokenFor } from "../test/accessToken";
-import {
-  attemptRefresh,
-  resetSessionForTests,
-  sessionStore,
-  signOut,
-} from "../api/auth/session";
+import { resetSessionForTests } from "../api/auth/session";
 import { apiBaseUrl } from "../api/client/baseUrl";
 import { configureApiClient } from "../api/client/config";
 import { resolveMediaUrl } from "../lib/mediaUrl";
@@ -18,7 +12,6 @@ import {
   resetAppVersionForTests,
 } from "./request";
 import {
-  forgetServerUrl,
   getServerUrl,
   hasServer,
   normalizeServerUrl,
@@ -29,7 +22,7 @@ import {
 
 const plugins = vi.hoisted(() => ({
   App: { getInfo: vi.fn() },
-  Preferences: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
+  Preferences: { get: vi.fn(), set: vi.fn() },
 }));
 vi.mock("./nativePlugins", () => plugins);
 
@@ -48,7 +41,6 @@ beforeEach(() => {
     value: "https://journal.example.com",
   });
   plugins.Preferences.set.mockResolvedValue(undefined);
-  plugins.Preferences.remove.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -162,18 +154,12 @@ describe("in the app", () => {
           credentials: request.credentials,
           version: request.headers.get(APP_VERSION_HEADER),
         });
-        return Response.json({ access_token: accessTokenFor("user-1") });
+        return Response.json({});
       }),
     );
 
     await configureApiClient().get({ url: "/api/v1/users/me" });
-    await attemptRefresh();
-    sessionStore.adopt({ accessToken: "a", userId: "user-1" });
-    await signOut();
-
-    expect(sent).toEqual(
-      Array(3).fill({ credentials: "omit", version: "1.2.3" }),
-    );
+    expect(sent).toEqual([{ credentials: "omit", version: "1.2.3" }]);
   });
 
   it("keeps the running page on its server until it reloads", async () => {
@@ -184,10 +170,6 @@ describe("in the app", () => {
       key: KEY,
       value: "https://other.example.com",
     });
-    expect(getServerUrl()).toBe("https://journal.example.com");
-
-    await forgetServerUrl();
-    expect(plugins.Preferences.remove).toHaveBeenCalledWith({ key: KEY });
     expect(getServerUrl()).toBe("https://journal.example.com");
   });
 

@@ -1,3 +1,9 @@
+import {
+  clearSessionInApp,
+  type RefreshAnswer,
+  refreshInApp,
+} from "../../platform/authBridge";
+import { isNativeApp } from "../../platform/env";
 import { appVersionHeaders, requestCredentials } from "../../platform/request";
 import { apiBaseUrl } from "../client/baseUrl";
 
@@ -11,6 +17,10 @@ import { apiBaseUrl } from "../client/baseUrl";
  * - `hint` is a non-credential breadcrumb in localStorage that lets the app
  *   boot into the shell (or offline-restricted mode) without flashing
  *   /login while the cookie-based restore is in flight.
+ *
+ * In the mobile app the refresh token (90 days) is in the phone's secure
+ * storage instead of a cookie, equally out of this page's reach
+ * (docs/features/mobile-app.md). The rest is the same.
  */
 export type SessionHint = { version: 1; userId: string; signedInAt: string };
 
@@ -39,6 +49,8 @@ let accessToken: string | null = null;
  *  every tab, so another tab's sign-in can change them; this never follows. */
 let tabUserId: string | undefined;
 let sessionGeneration = 0;
+/** The server ended this session; the user didn't sign out. */
+let endedByServer = false;
 const listeners = new Set<SessionListener>();
 
 function notify() {
@@ -156,6 +168,11 @@ let logoutAbort = new AbortController();
 function sendLogout(headers: Record<string, string> = {}): Promise<void> {
   const send = async () => {
     try {
+      if (isNativeApp()) {
+        await clearSessionInApp();
+        clearTombstone();
+        return;
+      }
       const response = await fetch(`${apiBaseUrl()}/api/v1/auth/logout`, {
         method: "POST",
         credentials: requestCredentials(),
@@ -231,9 +248,7 @@ export function attemptRefresh(): Promise<RestoreResult> {
   return refreshInFlight;
 }
 
-async function performRefresh(): Promise<RestoreResult> {
-  const generation = sessionGeneration;
-  const superseded = () => generation !== sessionGeneration;
+async function refreshWithCookie(): Promise<RefreshAnswer> {
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl()}/api/v1/auth/refresh`, {
@@ -243,30 +258,37 @@ async function performRefresh(): Promise<RestoreResult> {
       signal: AbortSignal.timeout(RESTORE_TIMEOUT_MS),
     });
   } catch {
-    if (superseded()) return "superseded";
     // Network error or timeout: the server's reachability is unknown, not
     // "no" — never clear the hint here (docs/architecture/frontend.md,
     // src/api/client/errors.ts).
     return "offline";
   }
 
-  if (superseded()) return "superseded";
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401 || response.status === 403)
+    return "unauthenticated";
+  if (!response.ok) return "offline";
+
+  try {
+    const body = (await response.json()) as { access_token?: string };
+    return body.access_token ? { accessToken: body.access_token } : "offline";
+  } catch {
+    return "offline";
+  }
+}
+
+async function performRefresh(): Promise<RestoreResult> {
+  const generation = sessionGeneration;
+  const answer = isNativeApp()
+    ? await refreshInApp(RESTORE_TIMEOUT_MS)
+    : await refreshWithCookie();
+  if (generation !== sessionGeneration) return "superseded";
+  if (answer === "unauthenticated") {
+    endedByServer = tabUserId !== undefined;
     clear();
     return "unauthenticated";
   }
-  if (!response.ok) return "offline";
-
-  let body: { access_token?: string };
-  try {
-    body = (await response.json()) as { access_token?: string };
-  } catch {
-    if (superseded()) return "superseded";
-    return "offline";
-  }
-  if (superseded()) return "superseded";
-  if (!body.access_token) return "offline";
-  const userId = readTokenUserId(body.access_token);
+  if (answer === "offline") return "offline";
+  const userId = readTokenUserId(answer.accessToken);
   if (!userId) return "offline";
 
   // Another tab signed in as someone else, which replaced the shared cookie.
@@ -276,7 +298,7 @@ async function performRefresh(): Promise<RestoreResult> {
     return "unauthenticated";
   }
 
-  accessToken = body.access_token;
+  accessToken = answer.accessToken;
   tabUserId = userId;
   notify();
   return "restored";
@@ -305,6 +327,7 @@ function adopt({
   userId: string;
 }) {
   sessionGeneration += 1;
+  endedByServer = false;
   accessToken = token;
   tabUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
@@ -364,6 +387,7 @@ export function resetSessionForTests() {
   sessionGeneration += 1;
   accessToken = null;
   tabUserId = undefined;
+  endedByServer = false;
   localLastAccount = undefined;
   refreshInFlight = undefined;
   logoutsInFlight = Promise.resolve();
@@ -388,6 +412,8 @@ export function userIdFromAuthResponse(user: {
 export const sessionStore = {
   getAccessToken: (): string | null => accessToken,
   getUserId: (): string | undefined => tabUserId,
+  /** True on the sign-in page when the session expired or was revoked. */
+  wasEndedByServer: (): boolean => endedByServer,
   readHint,
   adopt,
   beginReplacement,
@@ -409,10 +435,34 @@ export const sessionStore = {
  */
 export async function signOut(): Promise<void> {
   const token = accessToken;
+  endedByServer = false;
   writeTombstone();
   writeLastAccount("");
   clear();
   // Signing out deletes the shared cookie, so no one stays signed in
   clearHint();
   await sendLogout(token ? { Authorization: `Bearer ${token}` } : {});
+}
+
+/**
+ * Removes what this device remembers about who was signed in, before the app
+ * connects to another server: account ids from one server mean nothing on
+ * another. Unsaved drafts stay, stored under the account they belong to.
+ */
+export async function forgetAccounts(): Promise<void> {
+  try {
+    // Out of reach once the app talks to the other server.
+    await clearSessionInApp();
+  } catch {
+    // Stored under its own server's address, so never sent to another one.
+  }
+  clear();
+  clearHint();
+  clearTombstone();
+  localLastAccount = undefined;
+  try {
+    localStorage.removeItem(LAST_ACCOUNT_KEY);
+  } catch {
+    // Best-effort.
+  }
 }

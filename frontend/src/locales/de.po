@@ -766,11 +766,23 @@ msgstr "{title} konnte nicht geladen werden"
 msgid "{unresolvedMediaCount, plural, one {One attachment is no longer available and will not come back.} other {# attachments are no longer available and will not come back.}}"
 msgstr "{unresolvedMediaCount, plural, one {Ein Anhang ist nicht mehr verfügbar und kommt nicht zurück.} other {# Anhänge sind nicht mehr verfügbar und kommen nicht zurück.}}"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "{unsaved, plural, one {# unsaved draft or recording stays on this device for this account.} other {# unsaved drafts and recordings stay on this device for this account.}}"
+msgstr "{unsaved, plural, one {# ungespeicherter Entwurf oder # Aufnahme bleibt für dieses Konto auf diesem Gerät.} other {# ungespeicherte Entwürfe und Aufnahmen bleiben für dieses Konto auf diesem Gerät.}}"
+
 #. placeholder {0}: formatNumber(unusedCount)
 #. placeholder {1}: formatNumber(unusedCount)
 #: src/features/library/TagsPage.tsx
 msgid "{unusedCount, plural, one {This permanently deletes {0} tag that is on no moments.} other {This permanently deletes {1} tags that are on no moments.}}"
 msgstr "{unusedCount, plural, one {Dadurch wird {0} Tag endgültig gelöscht, der an keinem Moment hängt.} other {Dadurch werden {1} Tags endgültig gelöscht, die an keinem Moment hängen.}}"
+
+#: src/features/connect/ConnectPage.tsx
+msgid "{url} doesn’t use HTTPS. Others on the same network could read your password and your entries."
+msgstr "{url} verwendet kein HTTPS. Andere im selben Netzwerk könnten dein Passwort und deine Einträge lesen."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "{url} is on the public internet and doesn’t use HTTPS. Anyone along the way can read your password and your entries."
+msgstr "{url} ist im öffentlichen Internet und verwendet kein HTTPS. Unterwegs kann jeder dein Passwort und deine Einträge lesen."
 
 #. placeholder {0}: formatNumber(usageCount)
 #. placeholder {1}: formatNumber(usageCount)
@@ -918,6 +930,10 @@ msgstr "Ein Schreibimpuls zum Ausprobieren"
 #: src/features/settings/backup/ExportPage.tsx
 msgid "A readable, printable document with a cover and every entry, one PDF per journal. Several journals download as a .zip. Very large journals may be skipped, and the export will tell you which."
 msgstr "Ein lesbares, druckbares Dokument mit Deckblatt und allen Einträgen, ein PDF pro Journal. Mehrere Journale werden als .zip heruntergeladen. Sehr große Journale werden eventuell übersprungen; der Export sagt dir, welche."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "A secure connection couldn’t be made. The server’s certificate may be expired, or not trusted by this device."
+msgstr "Es konnte keine sichere Verbindung hergestellt werden. Das Zertifikat des Servers ist vielleicht abgelaufen, oder dieses Gerät vertraut ihm nicht."
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
 msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
@@ -1666,6 +1682,7 @@ msgid "Can’t reach Immich"
 msgstr "Immich ist nicht erreichbar"
 
 #: src/components/journiv/AppConfirmDialog.tsx
+#: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
@@ -1682,6 +1699,7 @@ msgstr "Immich ist nicht erreichbar"
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/admin/UserForm.tsx
+#: src/features/settings/app/ConnectedServerSection.tsx
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/ImportPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
@@ -2116,9 +2134,14 @@ msgstr "Bestätige dein neues Passwort."
 msgid "Confirm your password."
 msgstr "Bestätige dein Passwort."
 
+#: src/features/connect/ConnectPage.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Connect"
 msgstr "Verbinden"
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Connect anyway"
+msgstr "Trotzdem verbinden"
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "Connect it in Settings → Integrations, then reopen this picker."
@@ -2132,6 +2155,10 @@ msgstr "Verbinde Journiv mit Diensten, die du bereits betreibst. Fotos und Video
 msgid "Connect Journiv to the Immich server this instance provides. Once connected you can attach photos and videos from your Immich library while writing."
 msgstr "Verbinde Journiv mit dem Immich-Server dieser Instanz. Danach kannst du beim Schreiben Fotos und Videos aus deiner Immich-Bibliothek hinzufügen."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "Connect to your server"
+msgstr "Mit deinem Server verbinden"
+
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 #: src/features/settings/integrations/IntegrationStatusPill.tsx
 msgid "Connected"
@@ -2141,6 +2168,11 @@ msgstr "Verbunden"
 msgid "Connected (paused)"
 msgstr "Verbunden (pausiert)"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Connected server"
+msgstr "Verbundener Server"
+
+#: src/features/connect/ConnectPage.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Connecting…"
 msgstr "Wird verbunden…"
@@ -2157,6 +2189,7 @@ msgstr "Inhalt"
 msgid "Continue as full entry"
 msgstr "Als vollständigen Eintrag fortsetzen"
 
+#: src/features/auth/AppOidcAction.tsx
 #: src/features/auth/oidc.tsx
 msgid "Continue with single sign-on"
 msgstr "Mit Single Sign-on fortfahren"
@@ -2617,6 +2650,10 @@ msgstr "Tag löschen …"
 msgid "Delete the Markdown copy"
 msgstr "Die Markdown-Kopie löschen"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Delete them from this device"
+msgstr "Von diesem Gerät löschen"
+
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Delete these journals anyway"
@@ -2970,6 +3007,10 @@ msgstr "Gefühle"
 #: src/features/settings/support/AboutPage.tsx
 msgid "Enabled"
 msgstr "Aktiviert"
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Encrypted connection"
+msgstr "Verschlüsselte Verbindung"
 
 #: src/features/settings/admin/UserForm.tsx
 #: src/features/settings/profile/ProfilePage.tsx
@@ -3514,6 +3555,10 @@ msgstr "Wie es mit deinem Journal läuft – Schreibrhythmus, Serien und Stimmun
 msgid "How your journaling is going — writing rhythm, streaks and mood over time. Only your own entries count, not other people’s in shared journals."
 msgstr "Wie es mit deinem Journal läuft – Schreibrhythmus, Serien und Stimmung im Zeitverlauf. Es zählen nur deine eigenen Einträge, nicht die anderer in geteilten Journalen."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "I understand that others can read everything I send."
+msgstr "Mir ist klar, dass andere alles lesen können, was ich sende."
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
@@ -3963,6 +4008,10 @@ msgstr "Journiv konnte nicht prüfen, ob diese Instanz neue Konten annimmt."
 msgid "Journiv couldn’t keep a local copy of this writing. Press Done before leaving this page."
 msgstr "Journiv konnte keine lokale Kopie dieses Textes anlegen. Tippe auf „Fertig“, bevor du diese Seite verlässt."
 
+#: src/features/auth/LoginPage.tsx
+msgid "Journiv couldn’t reach {serverUrl}. Check your connection, or that you’re on the right network or VPN."
+msgstr "Journiv konnte {serverUrl} nicht erreichen. Prüfe deine Verbindung und ob du im richtigen Netzwerk oder VPN bist."
+
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Journiv downloads a copy of each attached file into its own storage."
 msgstr "Journiv lädt von jeder angehängten Datei eine Kopie in den eigenen Speicher."
@@ -3970,6 +4019,18 @@ msgstr "Journiv lädt von jeder angehängten Datei eine Kopie in den eigenen Spe
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Journiv is installed on this device."
 msgstr "Journiv ist auf diesem Gerät installiert."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Journiv is running there, but it only accepts its own address. Use the address set as DOMAIN_NAME on the server."
+msgstr "Dort läuft Journiv, akzeptiert aber nur seine eigene Adresse. Verwende die Adresse, die auf dem Server als DOMAIN_NAME eingestellt ist."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Journiv isn’t allowed to use your local network. Allow it in iOS Settings under Privacy & Security, Local Network."
+msgstr "Journiv darf dein lokales Netzwerk nicht verwenden. Erlaube es in den iOS-Einstellungen unter „Datenschutz & Sicherheit“, „Lokales Netzwerk“."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Journiv keeps your journal on a server you or someone you trust runs."
+msgstr "Journiv speichert dein Journal auf einem Server, den du oder jemand betreibt, dem du vertraust."
 
 #: src/features/shell/AppShell.tsx
 msgid "Journiv navigation"
@@ -4506,6 +4567,10 @@ msgstr "Automatisch erfasst"
 #: src/features/library/GoalHistoryDialog.tsx
 msgid "Logged by you"
 msgstr "Von dir erfasst"
+
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "Lost a device, or signed in somewhere you shouldn’t have? End every session of this account at once."
+msgstr "Gerät verloren oder irgendwo angemeldet, wo du es nicht wolltest? Beende alle Sitzungen dieses Kontos auf einmal."
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Love"
@@ -5346,6 +5411,10 @@ msgstr "Keine Schreibimpulse passen zu diesen Filtern"
 msgid "No recognised theme variables found. Paste a shadcn / tweakcn theme with a :root { … } block."
 msgstr "Keine bekannten Designvariablen gefunden. Füge ein shadcn-/tweakcn-Design mit einem :root { … }-Block ein."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "No server was found with that name. Check the spelling, and that you’re on the right network or VPN."
+msgstr "Unter diesem Namen wurde kein Server gefunden. Prüfe die Schreibweise und ob du im richtigen Netzwerk oder VPN bist."
+
 #. placeholder {0}: search.trim()
 #: src/features/library/TagsPage.tsx
 msgid "No tag matches “{0}”."
@@ -5476,6 +5545,10 @@ msgstr "Notizen geschrieben"
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
 msgstr "Noch nichts in deiner Immich-Mediathek"
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Nothing is listening at that address. Check the port, and that Journiv is running."
+msgstr "Unter dieser Adresse antwortet nichts. Prüfe den Port und ob Journiv läuft."
 
 #: src/app/router/index.tsx
 msgid "Nothing selected"
@@ -6672,9 +6745,22 @@ msgstr "Selbstfürsorge"
 msgid "Self-discovery"
 msgstr "Selbsterkenntnis"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Server"
 msgstr "Server"
+
+#: src/features/settings/settingsNav.ts
+msgid "Server & offline"
+msgstr "Server & offline"
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Server address"
+msgstr "Serveradresse"
+
+#: src/features/connect/ServerLine.tsx
+msgid "Server: {server} <0>Change</0>"
+msgstr "Server: {server} <0>Ändern</0>"
 
 #: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -6762,6 +6848,10 @@ msgid "Sign in"
 msgstr "Anmelden"
 
 #: src/features/auth/LoginPage.tsx
+msgid "Sign in failed because the server couldn’t be reached. Check your connection and try again."
+msgstr "Anmeldung fehlgeschlagen, weil der Server nicht erreichbar war. Prüfe deine Verbindung und versuche es erneut."
+
+#: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
 msgstr "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort."
 
@@ -6777,6 +6867,18 @@ msgstr "Anmeldung nicht verfügbar"
 msgid "Sign in wasn’t completed"
 msgstr "Die Anmeldung wurde nicht abgeschlossen"
 
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "Sign out all devices"
+msgstr "Alle Geräte abmelden"
+
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "Sign out all devices?"
+msgstr "Alle Geräte abmelden?"
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Sign out and switch"
+msgstr "Abmelden und wechseln"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "Sign up is disabled"
 msgstr "Registrierung ist deaktiviert"
@@ -6789,6 +6891,10 @@ msgstr "Registrierung nicht verfügbar"
 msgid "Sign-up"
 msgstr "Registrierung"
 
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "Signed-in devices"
+msgstr "Angemeldete Geräte"
+
 #: src/features/auth/LoginPage.tsx
 msgid "Signing in…"
 msgstr "Anmeldung läuft…"
@@ -6796,6 +6902,10 @@ msgstr "Anmeldung läuft…"
 #: src/features/settings/support/AboutPage.tsx
 msgid "Single sign-on"
 msgstr "Single Sign-on"
+
+#: src/features/auth/AppOidcAction.tsx
+msgid "Single sign-on wasn’t completed. Try again."
+msgstr "Single Sign-on wurde nicht abgeschlossen. Versuche es erneut."
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Size"
@@ -6854,6 +6964,14 @@ msgstr "Einige Kartenteile wurden nicht geladen."
 #: src/features/sharing/useAuthorPhotos.tsx
 msgid "Some photos here are in {0}’s Immich, which isn’t connected, so they can’t be shown."
 msgstr "Einige Fotos liegen im Immich von {0}. Es ist nicht verbunden, deshalb können sie nicht angezeigt werden."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Something answered at that address, but it isn’t Journiv. Check the address and port."
+msgstr "Unter dieser Adresse hat etwas geantwortet, aber nicht Journiv. Prüfe Adresse und Port."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Something in front of this server asks for its own sign-in, which the app can’t pass. Let the app reach Journiv directly."
+msgstr "Vor diesem Server verlangt etwas eine eigene Anmeldung, die die App nicht durchlaufen kann. Lass die App Journiv direkt erreichen."
 
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/profile/ProfilePage.tsx
@@ -7016,6 +7134,14 @@ msgstr "Hilfe"
 #: src/features/library/TagDetailPage.tsx
 msgid "Supporter licences unlock usage trends, peak months and growth for every tag."
 msgstr "Unterstützer-Lizenzen schalten Verwendungstrends, Spitzenmonate und Wachstum für jeden Tag frei."
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Switch server"
+msgstr "Server wechseln"
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Switch to another server?"
+msgstr "Zu einem anderen Server wechseln?"
 
 #: src/features/settings/markdownSync/RootedPathField.tsx
 msgid "Sync folder /"
@@ -7186,6 +7312,10 @@ msgstr "Die Momente dieses Tages konnten nicht geladen werden"
 msgid "That didn’t work. Check your connection and try again."
 msgstr "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "That doesn’t look like a server address. Enter the one you use to open Journiv in a browser."
+msgstr "Das sieht nicht wie eine Serveradresse aus. Gib die Adresse ein, mit der du Journiv im Browser öffnest."
+
 #: src/features/editor/mediaUpload.ts
 msgid "That file couldn’t be read."
 msgstr "Diese Datei konnte nicht gelesen werden."
@@ -7257,6 +7387,10 @@ msgstr "Die Aktivität wird in aktiven Listen ausgeblendet. Bestehende Verweise 
 #: src/features/library/ActivitiesPage.tsx
 msgid "The activity order could not be saved."
 msgstr "Die Reihenfolge der Aktivitäten konnte nicht gespeichert werden."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "The address you use to open Journiv in a browser."
+msgstr "Die Adresse, mit der du Journiv im Browser öffnest."
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "The archive file and this job record are removed. Your journal data is untouched."
@@ -7405,6 +7539,10 @@ msgstr "Die angeforderte Journiv-Seite existiert nicht."
 msgid "The Journiv Plus license server couldn’t be reached. Your license is unchanged. Try again in a little while."
 msgstr "Der Journiv-Plus-Lizenzserver war nicht erreichbar. Deine Lizenz ist unverändert. Versuche es gleich noch einmal."
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "The Journiv server this app is connected to."
+msgstr "Der Journiv-Server, mit dem diese App verbunden ist."
+
 #. placeholder {0}: existingTarget.last_error
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "The last run failed: {0}"
@@ -7514,6 +7652,22 @@ msgstr "Der Wert bestimmt, ob Journiv diese Stimmung als positiv, neutral oder n
 msgid "The selected journal context is preserved."
 msgstr "Das ausgewählte Journal bleibt erhalten."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "The server answered with an error. Check that Journiv is running, then try again."
+msgstr "Der Server hat mit einem Fehler geantwortet. Prüfe, ob Journiv läuft, und versuche es dann erneut."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "The server couldn’t be reached. Check the address and your connection."
+msgstr "Der Server war nicht erreichbar. Prüfe die Adresse und deine Verbindung."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "The server couldn’t be saved on this device. Try again."
+msgstr "Der Server konnte auf diesem Gerät nicht gespeichert werden. Versuche es erneut."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "The server didn’t answer in time. Check that you’re on the right network or VPN."
+msgstr "Der Server hat nicht rechtzeitig geantwortet. Prüfe, ob du im richtigen Netzwerk oder VPN bist."
+
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "The settings and recorded totals for this import."
 msgstr "Die Einstellungen und erfassten Summen für diesen Import."
@@ -7538,6 +7692,10 @@ msgstr "Die Tags konnten nicht aufgeräumt werden. Versuch es noch einmal."
 #: src/features/library/TagsPage.tsx
 msgid "The tags could not be merged. Try again."
 msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "The unsaved writing couldn’t be deleted. Try again."
+msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
 
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
@@ -7673,6 +7831,10 @@ msgstr "Der Speicher dieses Browsers war nicht erreichbar, daher wurden einige E
 msgid "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
 msgstr "Der Speicher dieses Browsers war nicht erreichbar, daher wurde der Entwurf nicht vollständig gelöscht. Versuch es noch einmal."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "This connection isn’t encrypted"
+msgstr "Diese Verbindung ist nicht verschlüsselt"
+
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "This deletes your journals, entries, media, tags, moods, prompts, and settings. This action cannot be undone."
 msgstr "Dadurch werden deine Journale, Einträge, Medien, Tags, Stimmungen, Schreibimpulse und Einstellungen gelöscht. Das kann nicht rückgängig gemacht werden."
@@ -7680,6 +7842,10 @@ msgstr "Dadurch werden deine Journale, Einträge, Medien, Tags, Stimmungen, Schr
 #: src/features/editor/immich/ImmichPickerDialog.tsx
 msgid "This device"
 msgstr "Dieses Gerät"
+
+#: src/features/connect/ConnectPage.tsx
+msgid "This device is offline. Connect to a network, then try again."
+msgstr "Dieses Gerät ist offline. Verbinde dich mit einem Netzwerk und versuche es dann erneut."
 
 #: src/features/settings/security/usePasswordForm.ts
 msgid "This doesn’t match the new password."
@@ -7808,9 +7974,22 @@ msgstr "Diese Schnellerfassung wird nicht gespeichert."
 msgid "This removes the recording from this moment permanently."
 msgstr "Dadurch wird die Aufnahme endgültig von diesem Moment entfernt."
 
+#: src/features/connect/ConnectPage.tsx
+msgid "This server is too old for the app. Update Journiv to {MIN_SERVER_VERSION} or later, then try again."
+msgstr "Dieser Server ist zu alt für die App. Aktualisiere Journiv auf {MIN_SERVER_VERSION} oder neuer und versuche es dann erneut."
+
+#. placeholder {0}: problem.version
+#: src/features/connect/ConnectPage.tsx
+msgid "This server runs Journiv {0}, which is too old for the app. Update it to {MIN_SERVER_VERSION} or later, then try again."
+msgstr "Auf diesem Server läuft Journiv {0}, das ist zu alt für die App. Aktualisiere es auf {MIN_SERVER_VERSION} oder neuer und versuche es dann erneut."
+
 #: src/features/sharing/sharingErrors.tsx
 msgid "This server’s Journiv Plus needs an update first. Ask its administrator."
 msgstr "Journiv Plus auf diesem Server muss zuerst aktualisiert werden. Wende dich an die Administration."
+
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "This signs you out everywhere, including here. Other devices may keep access for up to 15 minutes."
+msgstr "Du wirst überall abgemeldet, auch hier. Andere Geräte können noch bis zu 15 Minuten Zugriff haben."
 
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
@@ -7900,6 +8079,10 @@ msgstr "Zu viele Momente, um diesen Ort zu öffnen"
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Too many places to list at once"
 msgstr "Zu viele Orte, um sie auf einmal aufzulisten"
+
+#: src/features/auth/LoginPage.tsx
+msgid "Too many sign-in attempts. Wait a minute, then try again."
+msgstr "Zu viele Anmeldeversuche. Warte eine Minute und versuche es dann erneut."
 
 #: src/features/library/TagsPage.tsx
 msgid "Total"
@@ -8073,6 +8256,10 @@ msgstr "Unterstrichen"
 msgid "Undo"
 msgstr "Rückgängig"
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Unencrypted connection"
+msgstr "Unverschlüsselte Verbindung"
+
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Unnamed locations"
 msgstr "Unbenannte Orte"
@@ -8165,6 +8352,10 @@ msgstr "Verwendung im Zeitverlauf"
 #: src/features/library/TagsPage.tsx
 msgid "Usage trends and distribution are part of <0>Journiv Plus</0>."
 msgstr "Verwendungstrends und Verteilung gehören zu <0>Journiv Plus</0>."
+
+#: src/features/connect/ConnectPage.tsx
+msgid "Use a different address"
+msgstr "Andere Adresse verwenden"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Use a unique password you don’t use elsewhere."
@@ -8611,6 +8802,10 @@ msgstr "Dir gehört jetzt ein Journal, in das andere schreiben. Sieh es dir unte
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
 msgstr "Du meldest dich über deinen Identitätsanbieter bei Journiv an. Verwalte dein Passwort bei diesem Anbieter."
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
+msgstr "Du wirst abgemeldet, und die zum Offline-Lesen gespeicherten Einträge werden von diesem Gerät entfernt. Auf dem Server ändert sich nichts."
+
 #: src/features/shell/OfflineBar.tsx
 msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
 msgstr "Du bist offline. Angezeigt werden zwischengespeicherte Inhalte (Stand: {lastSync}). Neue Einträge und Änderungen sind erst wieder möglich, wenn du online bist."
@@ -8638,6 +8833,10 @@ msgstr "Deine Änderungen konnten nicht gespeichert werden. Prüfe deine Verbind
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your current entry details stay as they are unless you choose a suggestion."
 msgstr "Deine aktuellen Eintragsdetails bleiben unverändert, sofern du keinen Vorschlag auswählst."
+
+#: src/features/settings/security/SignOutDevicesSection.tsx
+msgid "Your devices couldn’t be signed out. Check your connection and try again."
+msgstr "Deine Geräte konnten nicht abgemeldet werden. Prüfe deine Verbindung und versuche es erneut."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your draft is safe, but its attachments need a connection"
@@ -8699,6 +8898,10 @@ msgstr "Dein Passwort konnte nicht geändert werden. Prüfe dein aktuelles Passw
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Your password has been changed."
 msgstr "Dein Passwort wurde geändert."
+
+#: src/features/auth/LoginPage.tsx
+msgid "Your session ended. Sign in to continue."
+msgstr "Deine Sitzung wurde beendet. Melde dich an, um fortzufahren."
 
 #: src/features/editor/mediaUpload.ts
 msgid "Your session expired. Sign in and try again."

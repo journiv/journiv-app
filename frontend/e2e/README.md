@@ -111,8 +111,10 @@ npm run build:native
 npm run test:e2e:native
 ```
 
-Import `test` from `e2e/native/support`. The app has no refresh cookie, so specs
-sign in through the page, and a reload signs them out. `traffic.stray` lists API
+Import `test` from `e2e/native/support`. Specs sign in through
+the page with `signIn()`. The stand-in (`shell.ts`) runs outside the page, sends
+real sign-in requests and keeps the refresh token; `shell.secureStorage` shows
+it. `traffic.stray` lists API
 and media requests that went to the app's own files instead of the server.
 
 ## Completion checklist

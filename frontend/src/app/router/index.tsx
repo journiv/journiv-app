@@ -29,6 +29,8 @@ import { safeReturnTo } from "../../features/auth/returnTo";
 import { SignUpPage } from "../../features/auth/SignUpPage";
 import { AppShell } from "../../features/shell/AppShell";
 import { Workspace } from "../../features/shell/Workspace";
+import { isNativeApp } from "../../platform/env";
+import { hasServer } from "../../platform/serverUrl";
 import { getBootMode } from "../offline/offlineMode";
 import { crossFadePageChanges } from "./pageTransition";
 
@@ -103,6 +105,12 @@ const DraftsPage = lazyRouteComponent(
 const FavoritesPage = lazyRouteComponent(
   () => import("../../features/favorites/FavoritesPage"),
   "FavoritesPage",
+);
+
+/** The mobile app only: choosing which server to use. */
+const ConnectPage = lazyRouteComponent(
+  () => import("../../features/connect/ConnectPage"),
+  "ConnectPage",
 );
 
 function NothingSelected() {
@@ -330,10 +338,16 @@ function offlineReadOnlyDestination(pathname: string): string | null {
   return cachedReadRoute ? null : "/timeline";
 }
 
+/** The app needs a server before any page that talks to one. */
+function requireServer() {
+  if (!hasServer()) throw redirect({ to: "/connect" });
+}
+
 const protectedRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "protected",
   beforeLoad: ({ location }) => {
+    requireServer();
     // `main.tsx` awaits the boot session restore before the router ever
     // renders, so this read is synchronous and needs no async router work.
     // A live access token is the primary path; offline-restricted (cached
@@ -356,6 +370,7 @@ const protectedRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
+  beforeLoad: requireServer,
   validateSearch: (s: Record<string, unknown>) => ({
     returnTo: safeReturnTo(s.returnTo),
   }),
@@ -364,10 +379,21 @@ const loginRoute = createRoute({
 const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/signup",
+  beforeLoad: requireServer,
   validateSearch: (s: Record<string, unknown>) => ({
     returnTo: safeReturnTo(s.returnTo),
   }),
   component: SignUpPage,
+});
+const connectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/connect",
+  beforeLoad: () => {
+    // Not a page in a browser. In the app, switching signs out first.
+    if (!isNativeApp() || sessionStore.getUserId() !== undefined)
+      throw redirect({ to: "/timeline", search: { q: "" } });
+  },
+  component: ConnectPage,
 });
 const oidcFinishRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -819,6 +845,7 @@ const journalMomentRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   signupRoute,
+  connectRoute,
   oidcFinishRoute,
   protectedRoute.addChildren([
     indexRoute,

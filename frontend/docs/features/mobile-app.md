@@ -1,13 +1,13 @@
 # Mobile app contract
 
 Read this for anything that behaves differently inside the Journiv mobile app:
-`src/platform/`, the server address, request credentials, `dist-native/`, or the
+`src/platform/`, `src/features/connect/`, signing in, the server address, request credentials, `dist-native/`, or the
 app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
 to a Journiv server the user chooses. The shell itself is not in this repository
-yet, and neither are the screens for choosing a server and staying signed in.
+yet.
 
 ## Telling the app from a browser
 
@@ -21,7 +21,9 @@ app skips the service worker and the old Flutter worker clean-up.
 
 Native features live in `src/platform/nativePlugins.ts`. Import that file only
 with `import()`: the web app must not download it at startup, which
-`npm run native:package` checks.
+`npm run native:package` checks. Never return or `await` a plugin itself: it
+answers to every method name, `then` included, so the promise never settles.
+Return the module, as `authBridge.ts` does.
 
 ## Server address
 
@@ -30,12 +32,57 @@ with `import()`: the web app must not download it at startup, which
 `ServerNotChosenError` when there is none. It must never fall back to an empty
 address: the app's own files answer every path with the page.
 
-`saveServerUrl()` and `forgetServerUrl()` change only what the next launch
-reads. Reload the page after either one. Changing the address under a running
-page could send one server's access token to another.
+`saveServerUrl()` changes only what the next page load reads. Load a page afresh
+after it (`openPageAfresh()`). Changing the address under a running page could
+send one server's access token to another.
 
 Plain HTTP is allowed in the app. The HTTPS rule for `VITE_API_BASE_URL` protects
 the refresh cookie, and the app sends none.
+
+## Connecting
+
+`/connect` exists only in the app. Sign-in, sign-up and every signed-in page
+redirect there until a server is chosen; it redirects away while signed in.
+
+`checkServer()` asks `GET /api/v1/instance/config` through the shell, which can
+read answers a page may not. It sends nothing private.
+
+- Without a scheme it tries `https://`, then `http://`. It never replaces an
+  `https://` someone typed.
+- It retries without the path when an address was copied from a page.
+- It follows up to three redirects, only to the same API path and never from
+  HTTPS to HTTP, and saves the final address.
+- A server needs `mobile_auth_v1` and `mobile_cors_v1` in `capabilities`. The
+  minimum version is only shown to people, never compared.
+
+An unencrypted address needs a confirmation. A public one also needs a checkbox.
+
+Choosing a different server clears the session, every account hint and all
+offline content before the new address is saved (`connectToServer()`). Unsaved
+drafts and recordings stay on the device, filed under their account. Settings →
+Server & offline says how many there are and can delete them.
+
+## Signing in and staying signed in
+
+The refresh token never reaches the page. The shell's `JournivAuth` plugin sends
+every request whose answer contains one, keeps it in the phone's secure storage,
+and returns only the access token and user. `authBridge.ts` is the only caller,
+`nativePlugins.ts` has the types, and [`authentication.md`](authentication.md)
+describes the session itself. The plugin must:
+
+- store one refresh token per `serverUrl`, and send it only there;
+- send `X-Journiv-Client: mobile` and `X-Journiv-App-Version`, and no cookies;
+- resolve with `status` and the raw `body` for a refusal, and with `errorKind`
+  when there was no answer; reject only when the shell itself fails;
+- report `refresh` as `unauthenticated` only when there is no stored token or
+  the server answered 401, and delete it then. Everything else is `offline`;
+- report redirects from `probeServer` without following them;
+- run single sign-on in the phone's browser with its own PKCE verifier, opening
+  `oidcOrigin`, the address the provider returns to.
+
+Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps the
+session from being restored until it succeeds. Single sign-out at the provider
+is not done in the app, because its page would replace the app.
 
 ## Requests
 
@@ -59,10 +106,3 @@ policy is loosened. Put anything that must run before the bundle in a file in
 `npm run test:e2e:native` runs `dist-native/` in Chromium at the Android app's
 own address, against a real server, with a stand-in for the shell
 ([`../../e2e/README.md`](../../e2e/README.md)).
-
-## Known gaps
-
-- Signing in lasts until the page reloads. Restoring a session needs the shell's
-  own secure storage, because the app has no refresh cookie.
-- A first launch shows "Sign in unavailable" until there is a screen for
-  choosing the server.

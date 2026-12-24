@@ -8,6 +8,7 @@ import { api } from "../../../api/client/api";
 import type { UserResponse } from "../../../api/generated/types.gen";
 import { createAppQueryClient } from "../../../app/queryClient";
 import { createAppRouter } from "../../../app/router";
+import { openPageAfresh } from "../../../platform/openPage";
 
 vi.mock("../../../api/client/api", () => ({
   api: {
@@ -16,11 +17,14 @@ vi.mock("../../../api/client/api", () => ({
     instanceConfig: vi.fn(),
     updateMe: vi.fn(),
     changePassword: vi.fn(),
+    revokeAllSessions: vi.fn(),
     deleteMe: vi.fn(),
     journals: vi.fn(),
     moments: vi.fn(),
   },
 }));
+
+vi.mock("../../../platform/openPage", () => ({ openPageAfresh: vi.fn() }));
 
 const now = "2026-08-27T09:00:00Z";
 const passwordUser: UserResponse = {
@@ -246,5 +250,36 @@ describe("Settings · Security", () => {
       await within(dialog).findByText(/couldn’t confirm that your account/i),
     ).toBeTruthy();
     expect(sessionStore.getAccessToken()).not.toBeNull();
+  });
+});
+
+describe("Sign out all devices", () => {
+  async function confirmSignOut() {
+    await renderSecurity();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Sign out all devices" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sign out all devices" }),
+    );
+    return dialog;
+  }
+
+  it("ends every session, then this one", async () => {
+    vi.mocked(api.revokeAllSessions).mockResolvedValue({});
+    await confirmSignOut();
+    await waitFor(() => expect(openPageAfresh).toHaveBeenCalledWith("/login"));
+    expect(api.revokeAllSessions).toHaveBeenCalledTimes(1);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("stays signed in and says so when the server didn't confirm", async () => {
+    vi.mocked(api.revokeAllSessions).mockRejectedValue(new Error("offline"));
+    const dialog = await confirmSignOut();
+    await within(dialog).findByText(/couldn’t be signed out/);
+    expect(sessionStore.getAccessToken()).toBe("a");
+    expect(openPageAfresh).not.toHaveBeenCalled();
   });
 });

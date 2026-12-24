@@ -70,12 +70,6 @@ export async function saveServerUrl(url: string): Promise<void> {
   await Preferences.set({ key: SERVER_URL_KEY, value: normalized });
 }
 
-/** Forgets the server. As above, reload the page after this. */
-export async function forgetServerUrl(): Promise<void> {
-  const { Preferences } = await import("./nativePlugins");
-  await Preferences.remove({ key: SERVER_URL_KEY });
-}
-
 export function resetServerUrlForTests(url?: string) {
   serverUrl = url;
 }

@@ -1,7 +1,5 @@
-import type { Page } from "@playwright/test";
 import { API_URL } from "../env";
-import type { JournivWorkerUser } from "../fixtures/auth";
-import { APP_VERSION, expect, policyViolations, test } from "./support";
+import { APP_VERSION, expect, policyViolations, signIn, test } from "./support";
 
 const PHOTO = {
   name: "memory.png",
@@ -11,12 +9,6 @@ const PHOTO = {
     "base64",
   ),
 };
-
-async function signIn(page: Page, user: JournivWorkerUser) {
-  await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
 
 // Proves: the app's own files, under their strict script rules, work with a
 // server at another address: no cookies, the app version on every call, and no
@@ -86,20 +78,4 @@ test("refuses a script that was injected into the page", async ({ page }) => {
   });
   expect(ran).toBe(false);
   expect((await policyViolations(page)).join()).toContain("script-src");
-});
-
-test.describe("before a server is chosen", () => {
-  test.use({ serverUrl: "" });
-
-  // Proves: a first launch asks nobody, rather than the app's own files, which
-  // answer every path with the page.
-  test("the app opens and sends no requests", async ({ page, traffic }) => {
-    await page.goto("/timeline");
-    await expect(page).toHaveURL(/\/login/);
-    await expect(
-      page.getByRole("heading", { name: "Sign in unavailable" }),
-    ).toBeVisible();
-    expect(traffic.stray).toEqual([]);
-    expect(traffic.server).toEqual([]);
-  });
 });
