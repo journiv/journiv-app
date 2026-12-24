@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Build exactly the revision that triggered this run. This keeps the
           # frontend source and the image's immutable SHA tag in lockstep.
