@@ -1,6 +1,10 @@
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { sessionStore } from "../../api/auth/session";
+import {
+  CLIENT_FEATURES,
+  CLIENT_FEATURES_HEADER,
+} from "../../api/client/config";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 
 /**
@@ -145,6 +149,9 @@ export function uploadMedia({
     if (accessToken) {
       request.setRequestHeader("Authorization", `Bearer ${accessToken}`);
     }
+
+    // Without it the server hides journals shared with you, and answers 404.
+    request.setRequestHeader(CLIENT_FEATURES_HEADER, CLIENT_FEATURES);
 
     request.upload.addEventListener("progress", (event) => {
       // Never invent a percentage: report undefined when length is unknown.

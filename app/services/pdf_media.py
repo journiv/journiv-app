@@ -3,7 +3,7 @@ Loads the images of one PDF export.
 
 WeasyPrint's own fetcher reads any file on disk and any URL. This one loads only
 the media registered for the export: files in the media folder that belong to the
-entry's owner, and Immich assets, which are requested from Immich itself. It
+entry's author, and Immich assets, which are requested from the author's Immich. It
 never goes through Journiv's public address, which the server often can't reach.
 """
 
@@ -105,23 +105,31 @@ class PDFMediaSources:
         # Where photos converted by `_printable` are written, for documents
         # with many photos. None leaves every image as it is.
         self._printable_dir = printable_dir
-        self._files: dict[str, Path] = {}
-        self._immich_assets: dict[str, tuple[str, str]] = {}
-        self._immich_unreachable = False
+        # Each with the user it belongs to: a shared journal has several authors.
+        self._files: dict[str, tuple[Path, Optional[UUID]]] = {}
+        self._immich_assets: dict[str, tuple[str, str, Optional[UUID]]] = {}
+        self._immich_unreachable: set[Optional[UUID]] = set()
         self._portal: Optional["BlockingPortal"] = None
 
-    def add_file(self, path: Path) -> str:
-        """Allow a media file and return the URL to use for it."""
-        resolved = self._check_file(path)
+    def add_file(self, path: Path, *, owner_id: Optional[UUID] = None) -> str:
+        """
+        Allow a media file and return the URL to use for it.
+
+        `owner_id` is the media's author, when that isn't the export's owner.
+        """
+        owner_id = owner_id or self._owner_id
+        resolved = self._check_file(path, owner_id)
         url = resolved.as_uri()
-        self._files[url] = resolved
+        self._files[url] = (resolved, owner_id)
         return url
 
-    def add_immich_asset(self, url: str, asset_id: str, variant: str) -> None:
-        """Serve `url` with an asset from the owner's Immich server."""
-        self._immich_assets[url] = (asset_id, variant)
+    def add_immich_asset(
+        self, url: str, asset_id: str, variant: str, *, owner_id: Optional[UUID] = None
+    ) -> None:
+        """Serve `url` with an asset from its author's Immich server."""
+        self._immich_assets[url] = (asset_id, variant, owner_id or self._owner_id)
 
-    def _check_file(self, path: Path) -> Path:
+    def _check_file(self, path: Path, owner_id: Optional[UUID]) -> Path:
         if self._media_root is None:
             raise PDFMediaError("This export has no media files")
 
@@ -136,7 +144,7 @@ class PDFMediaSources:
             folder_user_id = UUID(folder[0]) if folder else None
         except ValueError:
             folder_user_id = None
-        if folder_user_id is not None and folder_user_id != self._owner_id:
+        if folder_user_id is not None and folder_user_id != owner_id:
             raise PDFMediaError("File belongs to another user")
 
         if not resolved.is_file():
@@ -146,7 +154,7 @@ class PDFMediaSources:
     def load(self, url: str) -> tuple[bytes, str]:
         """Return the content and content type of a registered URL."""
         if url in self._files:
-            path = self._check_file(self._files[url])
+            path = self._check_file(*self._files[url])
             content_type, _ = mimetypes.guess_type(path.name)
             body, content_type = path.read_bytes(), content_type or "application/octet-stream"
         elif url in self._immich_assets:
@@ -186,11 +194,13 @@ class PDFMediaSources:
             logger.debug("Could not close the Immich proxy client: %s", e)
             integration_service._proxy_client = None
 
-    def _load_immich_asset(self, asset_id: str, variant: str) -> tuple[bytes, str]:
-        if self._immich_unreachable:
+    def _load_immich_asset(
+        self, asset_id: str, variant: str, owner_id: Optional[UUID]
+    ) -> tuple[bytes, str]:
+        if owner_id in self._immich_unreachable:
             raise PDFMediaError("Immich did not respond earlier in this export")
 
-        fetch = partial(self._fetch_immich_asset, asset_id, variant)
+        fetch = partial(self._fetch_immich_asset, asset_id, variant, owner_id)
         try:
             if self._portal is not None:
                 return self._portal.call(fetch)
@@ -199,19 +209,19 @@ class PDFMediaSources:
             return anyio.from_thread.run(fetch)
         except (httpx.TransportError, TimeoutError):
             # Don't wait for the timeout again for every other image.
-            self._immich_unreachable = True
+            self._immich_unreachable.add(owner_id)
             raise
 
     async def _fetch_immich_asset(
-        self, asset_id: str, variant: str
+        self, asset_id: str, variant: str, owner_id: Optional[UUID]
     ) -> tuple[bytes, str]:
-        if self._owner_id is None:
+        if owner_id is None:
             raise PDFMediaError("This export has no owner")
 
         with anyio.fail_after(IMMICH_TIMEOUT_SECONDS):
             try:
                 response = await fetch_proxy_asset(
-                    user_id=self._owner_id,
+                    user_id=owner_id,
                     provider=IntegrationProvider.IMMICH,
                     asset_id=asset_id,
                     variant=variant,
@@ -224,7 +234,7 @@ class PDFMediaSources:
                     from app.integrations.router import _update_integration_error_state
 
                     await _update_integration_error_state(
-                        self._owner_id,
+                        owner_id,
                         IntegrationProvider.IMMICH,
                         "Authentication failed",
                     )

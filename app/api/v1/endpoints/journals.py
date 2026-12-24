@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 
 from app.api.dependencies import get_current_user
+from app.api.v1.builders.journals import build_journal_response
+from app.core.access import AccessDenied
 from app.core.database import get_session
 from app.core.exceptions import JournalNotFoundError
 from app.core.logging_config import log_error, log_user_action
@@ -44,7 +46,7 @@ async def create_journal(
     try:
         journal = journal_service.create_journal(current_user.id, journal_data)
         log_user_action(current_user.email, f"created journal {journal.id}", request_id=None)
-        return journal
+        return build_journal_response(journal_service.get_journal_view(journal.id, current_user.id))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
@@ -74,7 +76,7 @@ async def get_user_journals(
     journal_service = JournalService(session)
     try:
         journals = journal_service.get_user_journals(current_user.id, include_archived)
-        return journals
+        return [build_journal_response(view) for view in journals]
     except Exception as e:
         log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(status_code=500, detail="An error occurred while fetching journals") from None
@@ -97,7 +99,7 @@ async def get_favorite_journals(
     journal_service = JournalService(session)
     try:
         journals = journal_service.get_favorite_journals(current_user.id)
-        return journals
+        return [build_journal_response(view) for view in journals]
     except Exception as e:
         log_error(e, request_id=None, user_email=current_user.email)
         raise HTTPException(status_code=500, detail="An error occurred while fetching favorite journals") from None
@@ -164,7 +166,7 @@ async def get_journal(
         journal = journal_service.get_journal_by_id(journal_id, current_user.id)
         if not journal:
             raise HTTPException(status_code=404, detail="Journal not found")
-        return journal
+        return build_journal_response(journal)
     except HTTPException:
         raise
     except Exception as e:
@@ -194,7 +196,9 @@ async def update_journal(
     try:
         journal = journal_service.update_journal(journal_id, current_user.id, journal_data)
         log_user_action(current_user.email, f"updated journal {journal_id}", request_id=None)
-        return journal
+        return build_journal_response(journal)
+    except AccessDenied:
+        raise
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
     except ValueError as e:
@@ -226,6 +230,8 @@ async def delete_journal(
     try:
         journal_service.delete_journal(journal_id, current_user.id)
         log_user_action(current_user.email, f"deleted journal {journal_id}", request_id=None)
+    except AccessDenied:
+        raise
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
     except Exception as e:
@@ -253,7 +259,7 @@ async def toggle_favorite(
     try:
         journal = journal_service.toggle_favorite(journal_id, current_user.id)
         log_user_action(current_user.email, f"toggled favorite for journal {journal_id}", request_id=None)
-        return journal
+        return build_journal_response(journal)
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
     except Exception as e:
@@ -285,7 +291,7 @@ async def archive_journal(
     try:
         journal = journal_service.archive_journal(journal_id, current_user.id)
         log_user_action(current_user.email, f"archived journal {journal_id}", request_id=None)
-        return journal
+        return build_journal_response(journal)
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
     except Exception as e:
@@ -313,7 +319,7 @@ async def unarchive_journal(
     try:
         journal = journal_service.unarchive_journal(journal_id, current_user.id)
         log_user_action(current_user.email, f"unarchived journal {journal_id}", request_id=None)
-        return journal
+        return build_journal_response(journal)
     except JournalNotFoundError:
         raise HTTPException(status_code=404, detail="Journal not found") from None
     except Exception as e:

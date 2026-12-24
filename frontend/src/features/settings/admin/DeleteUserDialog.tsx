@@ -1,9 +1,15 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import type { AdminUserListResponse } from "../../../api/generated/types.gen";
+import type {
+  AdminUserListResponse,
+  OwnedSharedJournal,
+} from "../../../api/generated/types.gen";
+import { formatNumber } from "../../../app/i18n/i18n";
 import { AppAdaptiveDialog } from "../../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
+import { Checkbox } from "../../../components/ui/checkbox";
 import { Field, FieldLabel } from "../../../components/ui/field";
 import { Input } from "../../../components/ui/input";
 import { Spinner } from "../../../components/ui/spinner";
@@ -13,6 +19,7 @@ export function DeleteUserDialog({
   currentUserId,
   deleting,
   failure,
+  sharedJournals,
   onOpenChange,
   onConfirm,
 }: {
@@ -21,13 +28,20 @@ export function DeleteUserDialog({
   deleting: boolean;
   /** Server-supplied reason the delete was refused, shown verbatim. */
   failure?: string;
+  /** Journals of theirs that other people write in. The server refuses the
+   *  delete until they are confirmed too. */
+  sharedJournals: OwnedSharedJournal[];
   onOpenChange: (open: boolean) => void;
   onConfirm: () => Promise<void>;
 }) {
   const { t } = useLingui();
   const inputId = useId();
   const [confirmation, setConfirmation] = useState("");
-  const matches = confirmation.trim() === user.email;
+  const ackId = useId();
+  const [deleteShared, setDeleteShared] = useState(false);
+  const matches =
+    confirmation.trim() === user.email &&
+    (sharedJournals.length === 0 || deleteShared);
   const deletingSelf = user.id === currentUserId;
 
   return (
@@ -66,6 +80,50 @@ export function DeleteUserDialog({
         </>
       }
     >
+      {sharedJournals.length > 0 && (
+        <div className="jv-account-delete__shared" role="alert">
+          <p className="jv-label">
+            <Trans>{user.name} owns journals other people write in</Trans>
+          </p>
+          <p className="jv-caption">
+            <Trans>
+              Deleting this account deletes these journals, including other
+              members’ entries. To keep one, {user.name} can hand it to a member
+              first.
+            </Trans>
+          </p>
+          <ul>
+            {sharedJournals.map((journal) => {
+              const count = journal.other_members_entry_count;
+              return (
+                <li className="jv-account-delete__journal" key={journal.id}>
+                  <span className="jv-account-delete__journal-text">
+                    <span className="jv-label jv-truncate">
+                      {journal.title}
+                    </span>
+                    <span className="jv-caption">
+                      {plural(count, {
+                        one: `${formatNumber(count)} entry by other members will be deleted`,
+                        other: `${formatNumber(count)} entries by other members will be deleted`,
+                      })}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <label className="jv-account-delete__ack" htmlFor={ackId}>
+            <Checkbox
+              id={ackId}
+              checked={deleteShared}
+              onCheckedChange={(checked) => setDeleteShared(checked === true)}
+            />
+            <span>
+              <Trans>Delete these journals anyway</Trans>
+            </span>
+          </label>
+        </div>
+      )}
       <Field>
         <FieldLabel htmlFor={inputId}>
           <Trans>

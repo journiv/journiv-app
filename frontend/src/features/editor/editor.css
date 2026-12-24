@@ -192,6 +192,7 @@
    sentence, so the action sits on the row rather than under the text. */
 .jv-editor__conflict {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-3);
   margin-top: var(--space-6);
@@ -220,15 +221,14 @@
   margin: 0;
 }
 
-/* Narrow: the action drops below the sentence rather than squeezing it. */
-@media (width < 34rem) {
-  .jv-editor__conflict {
-    flex-wrap: wrap;
-  }
-
-  .jv-editor__conflict > button {
-    margin-inline-start: auto;
-  }
+/* The choices sit on their own row under the sentence: copy, open the saved
+   version, keep both, or overwrite. */
+.jv-editor__conflict-actions {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .jv-reader-content-warning {

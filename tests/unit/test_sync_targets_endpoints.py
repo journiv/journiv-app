@@ -308,7 +308,7 @@ async def test_another_account_cannot_see_or_change_a_target(sync_env):
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await call
-            assert exc_info.value.status_code == 403
+            assert exc_info.value.status_code == 404
         assert await list_sync_targets(stranger, session) == []
 
 

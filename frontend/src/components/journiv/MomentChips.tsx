@@ -72,6 +72,13 @@ export function MomentChips({
     const position = (a.position ?? 0) - (b.position ?? 0);
     return group || position || a.name.localeCompare(b.name);
   });
+  // Another member's tags, people and activities are theirs: shown, but your
+  // Timeline can't filter by them.
+  const linked =
+    scopeLinks &&
+    ![...people, ...tags, ...(moment?.mood_activity ?? [])].some(
+      (item) => item.is_mine === false,
+    );
   if (!people.length && !activities.length && !tags.length) return null;
 
   return (
@@ -82,7 +89,7 @@ export function MomentChips({
             <PersonChip
               key={person.id}
               person={person}
-              to={scopeLinks ? { person: person.id } : undefined}
+              to={linked ? { person: person.id } : undefined}
             />
           ))}
         </section>
@@ -93,7 +100,7 @@ export function MomentChips({
             <ActivityChip
               key={activity.id}
               activity={activity}
-              to={scopeLinks ? { activity: activity.id } : undefined}
+              to={linked ? { activity: activity.id } : undefined}
             />
           ))}
         </section>
@@ -104,7 +111,7 @@ export function MomentChips({
             <TagChip
               key={tag.id}
               name={tag.name}
-              to={scopeLinks ? { tag: tag.id } : undefined}
+              to={linked ? { tag: tag.id } : undefined}
             />
           ))}
         </section>

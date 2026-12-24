@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client/api";
 import { queryKeys } from "../../api/query/keys";
+import { invalidateSharedContent } from "../sharing/invalidateSharedContent";
 import type {
   JournalCreate,
   JournalReorderRequest,
@@ -85,14 +86,36 @@ export function useJournalMutations() {
     onSettled: invalidate,
   });
 
-  const remove = useMutation({
-    mutationFn: (id: string) => api.deleteJournal(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.journals });
-      // Entries in the journal are gone and some Moments were pruned.
+  /** A member's own choice to show a shared journal in their timeline. */
+  const setIncludeInTimeline = useMutation({
+    mutationFn: ({ id, include }: { id: string; include: boolean }) =>
+      api.setIncludeInTimeline(id, include),
+    onMutate: ({ id, include }) => ({
+      prev: patch(id, { include_in_timeline: include }),
+    }),
+    onError: (_e, _v, ctx) => restore(ctx?.prev),
+    onSettled: () => {
+      void invalidate();
       void qc.invalidateQueries({ queryKey: queryKeys.allMoments });
+      void qc.invalidateQueries({ queryKey: queryKeys.allMomentCalendars });
+      void qc.invalidateQueries({ queryKey: queryKeys.allMediaLibraries });
     },
   });
 
-  return { create, update, toggleFavorite, setArchived, reorder, remove };
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteJournal(id),
+    // Entries in the journal are gone, some Moments were pruned, and members
+    // lost the journal.
+    onSuccess: (_data, id) => invalidateSharedContent(qc, id),
+  });
+
+  return {
+    create,
+    update,
+    toggleFavorite,
+    setArchived,
+    reorder,
+    setIncludeInTimeline,
+    remove,
+  };
 }

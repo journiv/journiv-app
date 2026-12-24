@@ -156,15 +156,23 @@ class Moment(BaseModel, table=True):
         back_populates="moment",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
+    # In the order it was added. Without an order, PostgreSQL returns a row
+    # somewhere else once processing has updated it.
     media: List["MomentMedia"] = Relationship(
         back_populates="moment",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "order_by": "(MomentMedia.created_at, MomentMedia.id)",
+        }
     )
 
     # Table constraints and indexes
     __table_args__ = (
         Index('idx_moment_user_logged_at_utc', 'user_id', 'logged_at_utc', 'id'),
         Index('idx_moment_user_logged_date_tz', 'user_id', 'logged_date_tz'),
+        # Timelines that include other people's moments (shared journals)
+        Index('idx_moment_logged_at_utc', 'logged_at_utc', 'id'),
+        Index('idx_moment_logged_date_tz', 'logged_date_tz', 'logged_at_utc'),
         Index('idx_moment_user_prompt_id', 'user_id', 'prompt_id'),
         Index('idx_moment_latitude_longitude', 'latitude', 'longitude'),
         Index('idx_moment_prompt_id', 'prompt_id'),

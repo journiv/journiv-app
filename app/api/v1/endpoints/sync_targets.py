@@ -12,12 +12,13 @@ from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies import get_current_user
+from app.core.access import NotVisible, all_memberships_shown
+from app.core.access.export import resolve_export_scope
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
 from app.core.time_utils import utc_now
 from app.models.enums import JobStatus, SyncRunMode, SyncRunTrigger
-from app.models.journal import Journal
 from app.models.sync_run import SyncRun
 from app.models.sync_target import SyncTarget
 from app.models.sync_target_file import SyncTargetFile
@@ -148,16 +149,16 @@ def _to_run_response(r: SyncRun) -> SyncRunResponse:
 
 def _get_owned_target(session: Session, target_id: UUID, user: User) -> SyncTarget:
     target = session.get(SyncTarget, target_id)
-    if not target:
+    # Someone else's answers like a missing one
+    if not target or target.user_id != user.id:
         raise HTTPException(status_code=404, detail="Sync target not found")
-    if target.user_id != user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to access this sync target")
     return target
 
 
 async def _enqueue_run(session: Session, run: SyncRun) -> None:
     if settings.environment == "test" or os.getenv("PYTEST_CURRENT_TEST"):
-        process_sync_run(str(run.id))
+        with all_memberships_shown():
+            process_sync_run(str(run.id))
     elif settings.celery_broker_url:
         try:
             process_sync_run.delay(str(run.id))
@@ -167,7 +168,8 @@ async def _enqueue_run(session: Session, run: SyncRun) -> None:
             raise HTTPException(status_code=503, detail=NOT_DELIVERED_MESSAGE) from None
     else:
         # No worker: run it here, off the event loop so other requests go on.
-        await run_in_threadpool(process_sync_run, str(run.id))
+        with all_memberships_shown():
+            await run_in_threadpool(process_sync_run, str(run.id))
 
 
 def _normalized_path(relative_path: str) -> str:
@@ -178,7 +180,8 @@ def _normalized_path(relative_path: str) -> str:
 
 
 def _validated_journal_ids(session: Session, user: User, journal_ids: Optional[List[str]]) -> Optional[List[str]]:
-    """The chosen journals, each one this account's own."""
+    """The chosen journals, each one this account can export (its own, or a
+    shared one it may export entries from)."""
     if journal_ids is None:
         return None
     try:
@@ -186,11 +189,10 @@ def _validated_journal_ids(session: Session, user: User, journal_ids: Optional[L
     except ValueError:
         raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.") from None
     if ids:
-        owned = session.execute(
-            select(Journal.id).where(col(Journal.id).in_(ids), col(Journal.user_id) == user.id)
-        ).scalars().all()
-        if len(set(owned)) != len(ids):
-            raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.")
+        try:
+            resolve_export_scope(session, user.id, [UUID(str(jid)) for jid in ids])
+        except NotVisible:
+            raise HTTPException(status_code=400, detail="One of the chosen journals doesn't exist.") from None
     return [str(jid) for jid in ids]
 
 

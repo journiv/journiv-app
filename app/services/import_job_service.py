@@ -31,6 +31,7 @@ from app.models.integration import ImportMode, Integration, IntegrationProvider
 from app.models.moment import Moment, MomentMedia
 from app.models.user import User
 from app.services.media_service import MediaService
+from app.services.moment_lookup import MomentNotFoundError, get_editable_moment
 from app.utils.quill_delta import extract_plain_text
 
 # Batch size for parallel downloads (configurable in future)
@@ -773,6 +774,11 @@ class ImportJobService:
             thread_service._lock_moment_for_job_creation(
                 thread_session, moment_id, user_id
             )
+            # They may have been removed, or become a viewer, while waiting
+            try:
+                get_editable_moment(thread_session, user_id, moment_id)
+            except MomentNotFoundError as exc:
+                raise ValueError("Moment not found") from exc
 
             # Fetch integration needed for placeholders
             integration = thread_session.exec(

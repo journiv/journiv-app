@@ -54,6 +54,58 @@ export const journalsQuery = () =>
     queryFn: () => api.journals(),
     staleTime: 60_000,
   });
+/** Invitations change when someone else acts, so they refetch on focus and
+ *  every few minutes; the shell badge reads the same query. */
+export const invitationsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.invitations,
+    queryFn: () => api.invitations(),
+    staleTime: 30_000,
+    refetchInterval: 300_000,
+    retry: retryTransient,
+  });
+export const journalMembersQuery = (journalId: string) =>
+  queryOptions({
+    queryKey: queryKeys.journalMembers(journalId),
+    queryFn: () => api.journalMembers(journalId),
+    staleTime: 15_000,
+    retry: retryTransient,
+  });
+export const journalActivityQuery = (journalId: string) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.journalActivity(journalId),
+    queryFn: ({ pageParam }) =>
+      api.journalActivity(journalId, pageParam || undefined),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    staleTime: 15_000,
+    retry: retryTransient,
+  });
+export const journalDeletionImpactQuery = (journalId: string) =>
+  queryOptions({
+    queryKey: queryKeys.journalDeletionImpact(journalId),
+    queryFn: () => api.journalDeletionImpact(journalId),
+    staleTime: 0,
+    retry: retryTransient,
+  });
+export const accountDeletionImpactQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.accountDeletionImpact,
+    queryFn: () => api.accountDeletionImpact(),
+    staleTime: 0,
+    retry: retryTransient,
+  });
+/** Server search needs at least two characters; shorter terms are disabled. */
+export const peopleSearchQuery = (q: string) =>
+  queryOptions({
+    queryKey: queryKeys.peopleSearch(q.trim()),
+    queryFn: () => api.searchPeople(q.trim()),
+    enabled: q.trim().length >= 2,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+    retry: retryTransient,
+  });
+
 export const moodsQuery = () =>
   queryOptions({
     queryKey: queryKeys.moods,

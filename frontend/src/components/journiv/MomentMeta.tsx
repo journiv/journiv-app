@@ -67,7 +67,10 @@ export function MomentMeta({
     ...moodsQuery(),
     enabled: Boolean(moment.primary_mood_id),
   });
-  const mood = moods.data?.find((item) => item.id === moment.primary_mood_id);
+  // Moods belong to one account; another member's comes with their moment.
+  const mood =
+    moods.data?.find((item) => item.id === moment.primary_mood_id) ??
+    moment.primary_mood;
   const location = locationLabel(moment);
   const hasWeather = Boolean(
     moment.weather_summary?.trim() || moment.weather_json,

@@ -17,6 +17,7 @@ from app.schemas.user import (
     AdminUserUpdate,
     UserResponse,
 )
+from app.services.sharing.deletion import deletion_impact, owns_shared_journals_error
 from app.services.user_service import UserService
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -195,13 +196,23 @@ async def update_user(
         400: {"description": "Cannot delete user (e.g., last admin)"},
         403: {"description": "Admin access required"},
         404: {"description": "User not found"},
+        409: {
+            "description": (
+                "`owns_shared_journals`: the user owns journals other people write in; "
+                "repeat with `confirm_shared_journals=true` to delete them too"
+            )
+        },
         500: {"description": "Internal server error"},
     }
 )
 async def delete_user(
     user_id: uuid.UUID,
     admin: Annotated[User, Depends(get_current_admin_user)],
-    session: Annotated[Session, Depends(get_session)]
+    session: Annotated[Session, Depends(get_session)],
+    confirm_shared_journals: Annotated[
+        bool,
+        Query(description="Also delete owned journals other people write in, with their entries"),
+    ] = False,
 ):
     """
     Delete a user and all their data (admin only).
@@ -221,6 +232,14 @@ async def delete_user(
             raise HTTPException(status_code=404, detail="User not found")
 
         user_email = user.email
+
+        if not confirm_shared_journals:
+            impact = deletion_impact(session, user.id)
+            if impact.owned_shared_journals:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=owns_shared_journals_error(impact),
+                )
 
         # Delete user (includes admin protection check)
         user_service.delete_user(str(user_id), bypass_admin_check=False)

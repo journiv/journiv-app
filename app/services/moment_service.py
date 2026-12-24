@@ -12,6 +12,18 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, delete, select
 
+from app.core.access import (
+    AccessError,
+    Capability,
+    authored_moment_ids,
+    by_this_author,
+    entries_authored_by,
+    moment_record_owned_by,
+    moments_authored_by,
+    moments_visible_to_fast,
+    timeline_journal_ids,
+)
+from app.core.access.errors import SharingConflict
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import EntryNotFoundError, ValidationError
 from app.core.logging_config import log_error, log_info, log_warning
@@ -33,7 +45,12 @@ from app.schemas.moment import (
     PeopleMatch,
 )
 from app.services.goal_service import GoalService
-from app.services.moment_lookup import get_owned_moment
+from app.services.moment_lookup import (
+    MomentNotFoundError,
+    get_editable_moment,
+    get_owned_moment,
+    get_visible_moment,
+)
 
 
 class MomentService:
@@ -61,27 +78,28 @@ class MomentService:
             self.session.rollback()
             raise
 
-    def _get_owned_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
-        return get_owned_moment(self.session, user_id, moment_id)
+    def _get_editable_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
+        return get_editable_moment(self.session, user_id, moment_id)
+
+    @staticmethod
+    def _moment_relations() -> list[Any]:
+        return [
+            selectinload(Moment.entry),  # type: ignore[arg-type]
+            selectinload(Moment.tags),  # type: ignore[arg-type]
+            selectinload(Moment.people),  # type: ignore[arg-type]
+            selectinload(Moment.mood_activity_links).selectinload(  # type: ignore[arg-type]
+                MomentMoodActivity.mood  # type: ignore[arg-type]
+            ),
+            selectinload(Moment.mood_activity_links).selectinload(  # type: ignore[arg-type]
+                MomentMoodActivity.activity  # type: ignore[arg-type]
+            ),
+        ]
 
     def _get_owned_moment_with_relations(
         self, user_id: uuid.UUID, moment_id: uuid.UUID
     ) -> Moment:
         return get_owned_moment(
-            self.session,
-            user_id,
-            moment_id,
-            options=[
-                selectinload(Moment.entry),  # type: ignore[arg-type]
-                selectinload(Moment.tags),  # type: ignore[arg-type]
-                selectinload(Moment.people),  # type: ignore[arg-type]
-                selectinload(Moment.mood_activity_links).selectinload(  # type: ignore[arg-type]
-                    MomentMoodActivity.mood  # type: ignore[arg-type]
-                ),
-                selectinload(Moment.mood_activity_links).selectinload(  # type: ignore[arg-type]
-                    MomentMoodActivity.activity  # type: ignore[arg-type]
-                ),
-            ],
+            self.session, user_id, moment_id, options=self._moment_relations()
         )
 
     def get_moment(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
@@ -89,8 +107,10 @@ class MomentService:
         return self.get_moment_by_id(user_id, moment_id)
 
     def get_moment_by_id(self, user_id: uuid.UUID, moment_id: uuid.UUID) -> Moment:
-        """Get a user-owned moment by ID."""
-        return self._get_owned_moment_with_relations(user_id, moment_id)
+        """Get a moment the user can see by ID."""
+        return get_visible_moment(
+            self.session, user_id, moment_id, options=self._moment_relations()
+        )
 
     def _normalize_moment_timestamp(
         self,
@@ -289,7 +309,7 @@ class MomentService:
         """Delete user moments that no longer have meaningful content."""
         statement = (
             select(Moment)
-            .where(Moment.user_id == user_id)
+            .where(col(Moment.id).in_(authored_moment_ids(user_id)))
             .options(
                 selectinload(Moment.entry),  # type: ignore[arg-type]
                 selectinload(Moment.tags),  # type: ignore[arg-type]
@@ -390,7 +410,7 @@ class MomentService:
     ) -> Optional[Moment]:
         return self.session.exec(
             select(Moment).where(
-                Moment.user_id == user_id,
+                moment_record_owned_by(user_id),
                 Moment.idempotency_key == idempotency_key,
             )
         ).first()
@@ -411,6 +431,7 @@ class MomentService:
         """
         existing = self.find_by_idempotency_key(user_id, idempotency_key)
         if existing is not None:
+            self._require_replay_visible(user_id, existing)
             self._redo_entry_side_effects(existing)
             return existing, True
         try:
@@ -425,9 +446,22 @@ class MomentService:
             if existing is None:
                 log_error(exc)
                 raise
+            self._require_replay_visible(user_id, existing)
             log_info(f"Idempotent moment create replayed for user {user_id}")
             self._redo_entry_side_effects(existing)
             return existing, True
+
+    def _require_replay_visible(self, user_id: uuid.UUID, moment: Moment) -> None:
+        """A replay answers with the Moment as it is now, so the caller must
+        still be able to see it: someone who left a shared journal can't read
+        later edits there by sending the old key again."""
+        try:
+            get_visible_moment(self.session, user_id, moment.id)
+        except MomentNotFoundError:
+            raise SharingConflict(
+                "This was already saved, in a journal you can no longer see",
+                "idempotent_moment_not_visible",
+            ) from None
 
     def _redo_entry_side_effects(self, moment: Moment) -> None:
         """Update counts and streak for a replayed Moment. Safe to repeat.
@@ -447,9 +481,7 @@ class MomentService:
             return
         journal_id = entry.journal_id
         try:
-            JournalService(self.session).recalculate_journal_entry_count(
-                journal_id, user_id
-            )
+            JournalService(self.session).recalculate_journal_entry_count(journal_id)
         except Exception as exc:
             self.session.rollback()
             log_error(exc)
@@ -532,6 +564,9 @@ class MomentService:
             self.session.rollback()
             log_error(exc)
             raise
+        except AccessError:
+            self.session.rollback()  # refused, not a failure to log
+            raise
         except Exception as exc:
             log_error(exc, message="Error in create_moment - rolling back session")
             self.session.rollback()
@@ -551,7 +586,7 @@ class MomentService:
     ) -> Moment:
         from app.services.entry_service import EntryService
 
-        moment = self._get_owned_moment(user_id, moment_id)
+        moment = self._get_editable_moment(user_id, moment_id)
         fields_set = moment_data.model_fields_set
 
         # Track previous activities for goal recalculation if needed
@@ -669,13 +704,10 @@ class MomentService:
         commit: bool = True,
     ) -> Moment:
         """Validate and sync the moment linked from `entry.moment_id`."""
-        moment = self.session.exec(
-            select(Moment).where(
-                Moment.id == entry.moment_id, Moment.user_id == user_id
-            )
-        ).first()
-        if moment is None:
-            raise ValidationError("Moment not found for entry")
+        try:
+            moment = get_owned_moment(self.session, user_id, entry.moment_id)
+        except MomentNotFoundError:
+            raise ValidationError("Moment not found for entry") from None
 
         needs_commit = False
         if primary_mood_id is not None and moment.primary_mood_id != primary_mood_id:
@@ -701,6 +733,11 @@ class MomentService:
                 self.session.flush()
 
         return moment
+
+    def _visibility(self, user_id: uuid.UUID, journal_id: Optional[uuid.UUID]) -> Any:
+        """For timeline and calendar statements that join Entry once."""
+        journal_ids = None if journal_id else timeline_journal_ids(user_id)
+        return moments_visible_to_fast(self.session, user_id, journal_ids=journal_ids)
 
     def _apply_journal_join(
         self, statement: Any, journal_id: Optional[uuid.UUID]
@@ -841,15 +878,17 @@ class MomentService:
         )
 
     def _apply_goal_filter(
-        self, statement: Any, goal_id: Optional[uuid.UUID]
+        self, statement: Any, goal_id: Optional[uuid.UUID], user_id: uuid.UUID
     ) -> Any:
-        """Filter to moments a completed period of this goal was logged against."""
+        """Filter to moments a completed period of this goal was logged against.
+        Goals are private: another member's goal matches nothing."""
         if not goal_id:
             return statement
         return statement.where(
             col(Moment.id).in_(
                 select(GoalLog.moment_id).where(
                     col(GoalLog.goal_id) == goal_id,
+                    col(GoalLog.user_id) == user_id,
                     col(GoalLog.moment_id).is_not(None),
                 )
             )
@@ -859,6 +898,7 @@ class MomentService:
         self,
         statement: Any,
         *,
+        user_id: uuid.UUID,
         mood_ids: Optional[List[uuid.UUID]] = None,
         person_ids: Optional[List[uuid.UUID]] = None,
         people_match: PeopleMatch = PeopleMatch.any,
@@ -871,12 +911,17 @@ class MomentService:
         The single definition of "moments with this mood / person / tag /
         activity / goal", shared by the Timeline list, the calendar summary and
         the media library so the three views of one scope always agree.
+
+        People, tags, activities and moods are matched only on the caller's
+        own moments: another member's are shown, never filtered by.
         """
+        if mood_ids or person_ids or tag_ids or activity_ids:
+            statement = statement.where(by_this_author(user_id))
         statement = self._apply_mood_filter(statement, mood_ids)
         statement = self._apply_people_filter(statement, person_ids, people_match)
         statement = self._apply_tag_filter(statement, tag_ids)
         statement = self._apply_activity_filter(statement, activity_ids)
-        return self._apply_goal_filter(statement, goal_id)
+        return self._apply_goal_filter(statement, goal_id, user_id)
 
     def _apply_cursor_filter(
         self,
@@ -950,7 +995,7 @@ class MomentService:
     def _base_moment_statement(self, user_id: uuid.UUID) -> Any:
         return (
             select(Moment)
-            .where(Moment.user_id == user_id)
+            .where(moments_authored_by(user_id))
             .options(
                 selectinload(Moment.entry),  # type: ignore[arg-type]
                 selectinload(Moment.tags),  # type: ignore[arg-type]
@@ -1061,7 +1106,7 @@ class MomentService:
     def _base_memories_probe_statement(self, user_id: uuid.UUID) -> Any:
         return (
             select(Moment.id)
-            .where(Moment.user_id == user_id)
+            .where(moments_authored_by(user_id))
             .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
             .where((col(Entry.id).is_(None)) | (col(Entry.is_draft).is_(False)))
         )
@@ -1207,7 +1252,7 @@ class MomentService:
         moment_id: uuid.UUID,
         activity_ids: List[uuid.UUID],
     ) -> None:
-        self._get_owned_moment(user_id, moment_id)
+        self._get_editable_moment(user_id, moment_id)
         self._validate_activity_ids(user_id, activity_ids)
         self._sync_activity_links_for_entry(moment_id, activity_ids)
         self._commit()
@@ -1232,10 +1277,16 @@ class MomentService:
         include_empty: bool = False,
         favorites_only: bool = False,
     ) -> Tuple[List[Moment], Optional[datetime], Optional[uuid.UUID]]:
-        """Get moments for a user with filtering."""
+        """The user's timeline: moments they can see, with filtering.
+
+        Without ``journal_id``, member journals the user has hidden from their
+        timeline are left out; with it, the journal only has to be visible.
+        ``include_drafts`` means the user's own drafts; ``favorites_only`` the
+        user's own favourite entries (the flag is the author's).
+        """
         statement = (
             select(Moment)
-            .where(Moment.user_id == user_id)
+            .where(self._visibility(user_id, journal_id))
             .options(
                 selectinload(Moment.entry),  # type: ignore[arg-type]
                 selectinload(Moment.tags),  # type: ignore[arg-type]
@@ -1252,8 +1303,11 @@ class MomentService:
         statement = self._apply_journal_join(statement, journal_id)
         statement = self._apply_draft_filter(statement, include_drafts, None)
         statement = self._apply_favorites_filter(statement, favorites_only)
+        if favorites_only:
+            statement = statement.where(entries_authored_by(user_id))
         statement = self.apply_scope_filters(
             statement,
+            user_id=user_id,
             mood_ids=mood_ids,
             person_ids=person_ids,
             people_match=people_match,
@@ -1297,15 +1351,18 @@ class MomentService:
         activity_ids: Optional[List[uuid.UUID]] = None,
         goal_id: Optional[uuid.UUID] = None,
     ) -> List[Moment]:
-        statement = select(Moment).where(Moment.user_id == user_id)
+        statement = select(Moment).where(self._visibility(user_id, journal_id))
         if journal_id:
             statement = statement.join(
                 Entry, col(Entry.moment_id) == col(Moment.id)
             ).where(
                 col(Entry.journal_id) == journal_id
             )
+        else:
+            statement = statement.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
         statement = self.apply_scope_filters(
             statement,
+            user_id=user_id,
             mood_ids=mood_ids,
             person_ids=person_ids,
             people_match=people_match,
@@ -1323,6 +1380,22 @@ class MomentService:
         )
         return list(self.session.exec(statement))
 
+    def _recount_after_entry_removed(self, journal_id: uuid.UUID, author_id: uuid.UUID) -> None:
+        """The journal's counts and the author's streak, after an entry went
+        with its Moment. The deletion is already saved, so failures are logged."""
+        from app.services.analytics_service import AnalyticsService
+        from app.services.journal_service import JournalService
+
+        for recount in (
+            lambda: JournalService(self.session).recalculate_journal_entry_count(journal_id),
+            lambda: AnalyticsService(self.session).recalculate_writing_streak_stats(author_id),
+        ):
+            try:
+                recount()
+            except Exception as exc:
+                self.session.rollback()
+                log_error(exc, message="Recount after moment deletion failed")
+
     def delete_moment(self, moment_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, Any]:
         """
         Hard delete a moment and all related data (entry, media, mood/activity links).
@@ -1331,7 +1404,16 @@ class MomentService:
         Returns a result dict: {"deleted": True, "cleanup_failures": count, "errors": list}.
         Cleanup failures are logged and can be retried by a background cleanup job.
         """
-        moment = self._get_owned_moment(user_id, moment_id)
+        moment = self._get_editable_moment(user_id, moment_id)
+        entry = self.session.exec(
+            select(Entry).where(col(Entry.moment_id) == moment_id)
+        ).first()
+        if entry is not None:
+            from app.services.journal_service import JournalService
+
+            JournalService(self.session).require(
+                entry.journal_id, user_id, Capability.DELETE_OWN
+            )
 
         from app.models.moment import MomentMedia
         from app.services.media_service import MediaService
@@ -1356,9 +1438,12 @@ class MomentService:
 
         # 2. Delete the Moment record (and linked Entry/Media via DB cascade)
         # Note: We delete the moment itself; the database handles CASCADE to entry and moment_media.
+        published_in = entry.journal_id if entry is not None and not entry.is_draft else None
         self.session.delete(moment)
         self._commit()
         log_info(f"Moment DB record deleted for user {user_id}: {moment_id}")
+        if published_in is not None:
+            self._recount_after_entry_removed(published_in, user_id)
 
         # 3. Queue physical/remote media cleanup as background task.
         cleaned_assets = [asset_id for asset_id in immich_assets if asset_id]

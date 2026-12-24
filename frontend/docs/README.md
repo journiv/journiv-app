@@ -17,6 +17,7 @@ and nearby tests.
 | Quick Log: the lightweight capture sheet, `useShell().openQuickLog`, `seedNote` | [`features/quicklog.md`](features/quicklog.md) |
 | Timeline | [`features/timeline.md`](features/timeline.md) and `domain/moments.md` |
 | Journals | [`features/journals.md`](features/journals.md) |
+| Shared journals: invitations, members, roles, `permissions`, authors, co-editing, `SHARING_ENABLED`, Plus sharing extras | [`features/sharing.md`](features/sharing.md) |
 | Settings or integrations | [`features/settings.md`](features/settings.md) |
 | Library: People, Tags, Goals, Moods, Activities, or Immich people | [`features/library.md`](features/library.md) |
 | Insights: writing/mood analytics, streaks, the `/insights` workspace | [`features/insights.md`](features/insights.md) |

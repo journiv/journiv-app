@@ -159,6 +159,8 @@ class MomentFrontmatterInput:
     weather: Optional[str] = None
     temperature_c: Optional[float] = None
     pinned: bool = False
+    # Another member's Moment in a shared journal; omitted for your own
+    author: Optional[str] = None
     is_draft: Optional[bool] = None
     media_count: int = 0
     created_at: datetime = None  # type: ignore[assignment]
@@ -184,6 +186,7 @@ def build_moment_frontmatter(m: MomentFrontmatterInput) -> str:
         ("title", m.title),
         ("aliases", [m.title] if m.title else []),
         ("journal", wikilink(m.journal.stub_path) if (has_entry and m.journal) else None),
+        ("author", m.author),
         ("occurred_at", format_occurred_at(m.occurred_at)),
         ("occurred_date", m.occurred_date.isoformat()),
         ("timezone", m.timezone),

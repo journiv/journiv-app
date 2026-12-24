@@ -32,12 +32,21 @@ export async function authenticatedFetch(
   return baseFetch(retryRequest, { ...init, headers });
 }
 
+// Protocol features this client understands, sent on every API call. Without
+// `sharing_v1` the server shows only the caller's own journals, so clients
+// from before shared journals never see content they can't display.
+export const CLIENT_FEATURES_HEADER = "X-Journiv-Features";
+export const CLIENT_FEATURES = "sharing_v1";
+
 export function configureApiClient() {
   const token = sessionStore.getAccessToken();
   const client = createClient({
     baseUrl: apiBaseUrl(),
     credentials: "include",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: {
+      [CLIENT_FEATURES_HEADER]: CLIENT_FEATURES,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     fetch: authenticatedFetch,
   });
   // The generated client throws the parsed response body, which carries no

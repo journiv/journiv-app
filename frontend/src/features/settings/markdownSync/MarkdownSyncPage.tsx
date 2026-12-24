@@ -49,6 +49,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { Switch } from "../../../components/ui/switch";
 import { formatBytes } from "../../../lib/formatBytes";
 import { groupJournals } from "../../../lib/journalOrder";
+import { canExportFrom } from "../../sharing/permissions";
 import { JobProgress } from "../backup/JobProgress";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
@@ -217,12 +218,17 @@ export function MarkdownSyncPage() {
   snapshotRef.current = snapshot(form);
   const pathError = validateSyncRelativePath(form.relativePath);
   const journalGroups = useMemo(
-    () => groupJournals(journals.data ?? []),
+    () => groupJournals((journals.data ?? []).filter(canExportFrom)),
     [journals.data],
   );
+  // A saved target may name a journal you have since left or can only view.
+  // The server refuses to save those, so leave them out.
+  const chosenJournalIds = [...journalGroups.active, ...journalGroups.archived]
+    .map((journal) => journal.id)
+    .filter((id) => form.journalIds.has(id));
   const dirty = snapshot(form) !== snapshot(seedFrom(existingTarget));
   const valid =
-    !pathError && (form.scope === "full" || form.journalIds.size > 0);
+    !pathError && (form.scope === "full" || chosenJournalIds.length > 0);
 
   const invalidateTarget = () =>
     Promise.all([
@@ -246,8 +252,7 @@ export function MarkdownSyncPage() {
         enabled: form.enabled,
         schedule: form.schedule,
         scope: form.scope,
-        journal_ids:
-          form.scope === "journal" ? [...form.journalIds] : undefined,
+        journal_ids: form.scope === "journal" ? chosenJournalIds : undefined,
         include_drafts: form.includeDrafts,
         include_archived: form.includeArchived,
         include_entryless: form.includeEntryless,

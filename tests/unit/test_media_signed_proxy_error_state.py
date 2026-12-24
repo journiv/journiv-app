@@ -35,6 +35,8 @@ async def test_signed_original_401_updates_integration_error_state():
     fake_media = MagicMock(external_provider="immich", external_asset_id="asset-1", file_path=None)
     fake_media_service = MagicMock()
     fake_media_service.get_media_by_id.return_value = fake_media
+    # The requester is the media's author (Immich is proxied with the author's integration)
+    fake_media_service.media_author_id.return_value = uid
 
     with patch.object(media_module, "_get_media_service", return_value=fake_media_service), \
          patch.object(media_module, "is_signature_expired", return_value=False), \

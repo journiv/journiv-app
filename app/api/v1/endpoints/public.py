@@ -14,6 +14,7 @@ from sqlmodel import Session
 
 from app.api.dependencies import get_db
 from app.core.logging_config import LogCategory
+from app.core.plus_capability import plus_license_is_current
 from app.services.pdf_service import (
     EntryPDFService,
     PDFEntryNotFoundError,
@@ -30,7 +31,23 @@ def download_published_entry_pdf(
     identifier: str,
     db: Annotated[Session, Depends(get_db)],
 ):
-    """Download a published entry as PDF."""
+    """Download a published entry as PDF. Like the entry's public page, it
+    needs Journiv Plus and a current licence."""
+    from app.plus import PLUS_AVAILABLE
+
+    if not PLUS_AVAILABLE:
+        raise HTTPException(
+            status_code=501,
+            detail="Journiv Plus features are not enabled in this deployment.",
+        )
+    if not plus_license_is_current(db):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "license_required",
+                "message": "Journiv Plus license required for this feature",
+            },
+        )
     pdf_service = EntryPDFService(db)
     try:
         pdf_stream, filename = pdf_service.generate_published_entry_pdf(

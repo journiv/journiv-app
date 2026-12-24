@@ -43,13 +43,16 @@ export function groupJournals(journals: JournalResponse[]): JournalGroups {
 
 /**
  * The journal a brand-new entry should be filed in when the route names none:
- * the first in canonical order. Favouriting or reordering a journal on the
+ * the first in canonical order that you can write in (not one you only view).
+ * Favouriting or reordering a journal on the
  * Journals screen is therefore how you pick the default.
  */
 export function defaultJournalId(
   journals: JournalResponse[],
 ): string | undefined {
-  return groupJournals(journals).active[0]?.id;
+  return groupJournals(
+    journals.filter((j) => j.permissions?.can_create_entry !== false),
+  ).active[0]?.id;
 }
 
 /**

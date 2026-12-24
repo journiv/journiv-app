@@ -23,6 +23,12 @@ from uuid import UUID
 from sqlalchemy import or_
 from sqlmodel import col, select
 
+from app.core.access import journal_archived_for
+from app.core.access.export import (
+    ExportScope,
+    journals_in_all_data,
+    resolve_export_scope,
+)
 from app.core.config import settings
 from app.core.time_utils import to_local, utc_now
 from app.models.entry import Entry
@@ -33,6 +39,7 @@ from app.models.moment_person_link import MomentPersonLink
 from app.models.moment_tag_link import MomentTagLink
 from app.models.person import Person
 from app.models.tag import Tag
+from app.models.user import User
 from app.services.markdown_vault import naming, stubs
 from app.services.markdown_vault.bases import build_journiv_base
 from app.services.markdown_vault.delta_markdown import (
@@ -220,6 +227,15 @@ class MarkdownVaultBuilder:
 
         self.warnings: List[str] = []
         self.stats: Dict[str, Any] = {"note_count": 0, "stub_count": 0, "media_count": 0}
+        # Journals a sync target names that the user can no longer export
+        # are skipped, with a warning, instead of failing the run.
+        self.skip_unavailable_journals = False
+        self.skipped_journal_ids: List[UUID] = []
+        # Journal notes a sync leaves in the folder though the journal is out
+        # of scope: another journal must not be given the same name.
+        self.reserved_journal_names: List[naming.StubNamingInput] = []
+        self._scope: Optional[ExportScope] = None
+        self._author_names: Dict[UUID, str] = {}
 
         self._prepared = False
         self.people: List[Person] = []
@@ -250,41 +266,77 @@ class MarkdownVaultBuilder:
             [naming.StubNamingInput(t.id, t.name) for t in self.tags], folder="Tags"
         )
         self.journal_paths = naming.resolve_stub_paths(
-            [naming.StubNamingInput(j.id, j.title) for j in self.journals], folder="Journals"
+            [naming.StubNamingInput(j.id, j.title) for j in self.journals]
+            + [r for r in self.reserved_journal_names if r.entity_id not in self.journal_by_id],
+            folder="Journals",
         )
         self.moment_paths = self._resolve_moment_paths()
         self._prepared = True
 
     # -- scope and entity loading ------------------------------------------
 
+    @property
+    def scope(self) -> ExportScope:
+        """Who and what may be included. Checked again before each chunk."""
+        return self._scope if self._scope is not None else self._resolve_scope()
+
+    def _resolve_scope(self) -> ExportScope:
+        # A sync run warns about journals it skips; an export leaves them
+        # out (the request was checked when the job was created)
+        skipped: List[UUID] = []
+        self._scope = resolve_export_scope(
+            self.db,
+            self.user_id,
+            self.journal_ids if self.export_type == ExportType.JOURNAL else None,
+            skipped=skipped,
+        )
+        for journal_id in skipped if self.skip_unavailable_journals else []:
+            if journal_id in self.skipped_journal_ids:
+                continue
+            self.skipped_journal_ids.append(journal_id)
+            self.warnings.append(
+                f"Journal {journal_id} was skipped: you can no longer see or export it. "
+                "Notes already in the folder were kept."
+            )
+        return self._scope
+
+    def _other_author_name(self, author_id: UUID) -> Optional[str]:
+        """The author's name for another member's Moment, else None."""
+        if author_id == self.user_id:
+            return None
+        if author_id not in self._author_names:
+            self._author_names[author_id] = (
+                self.db.execute(select(col(User.name)).where(col(User.id) == author_id)).scalar_one_or_none()
+                or "Former member"
+            )
+        return self._author_names[author_id]
+
     def _scoped_moment_query(self):
         """The in-scope Moments' id, time and timezone, and their Entry's title."""
-        query = select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title).where(
-            col(Moment.user_id) == self.user_id
+        query = (
+            select(Moment.id, Moment.logged_at_utc, Moment.logged_timezone, Entry.title)
+            .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+            .where(self.scope.moments())
         )
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            query = query.join(Entry, col(Entry.moment_id) == col(Moment.id)).where(
-                col(Entry.journal_id).in_(self.journal_ids)
-            )
-        else:
-            query = query.outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
         if not self.include_entryless:
             query = query.where(col(Entry.id).is_not(None))
         if not self.include_drafts:
             query = query.where(or_(col(Entry.id).is_(None), col(Entry.is_draft).is_(False)))
         if not self.include_archived:
             query = query.outerjoin(Journal, col(Journal.id) == col(Entry.journal_id)).where(
-                or_(col(Journal.id).is_(None), col(Journal.is_archived).is_(False))
+                or_(col(Journal.id).is_(None), journal_archived_for(self.user_id).is_(False))
             )
         return query
 
     def moment_ids_still_in_scope(self, moment_ids: List[UUID]) -> Set[UUID]:
         """
         Of `moment_ids`, those still in scope now: a Moment can become a
-        draft, or its journal archived, after the run listed it.
+        draft, or its journal archived, after the run listed it. The user may
+        also have lost the right to export other members' entries.
         """
         if not moment_ids:
             return set()
+        self._resolve_scope()
         query = self._scoped_moment_query().where(col(Moment.id).in_(moment_ids))
         return {row[0] for row in self.db.execute(query).all()}
 
@@ -314,10 +366,11 @@ class MarkdownVaultBuilder:
             )
         return naming.resolve_moment_paths(naming_inputs)
 
-    def _validate_media_relpath(self, rel_path: str) -> Tuple[Optional[Path], Optional[str]]:
+    def _validate_media_relpath(self, rel_path: str, author_id: UUID) -> Tuple[Optional[Path], Optional[str]]:
         """
-        Resolve `rel_path` under `settings.media_root`, rejecting escapes,
-        another user's top-level UUID folder, and non-existent/non-file paths.
+        Resolve `rel_path` under `settings.media_root`, rejecting escapes, the
+        top-level UUID folder of anyone but the Moment's author, and
+        non-existent/non-file paths.
         """
         media_root = Path(settings.media_root).resolve()
         resolved = (media_root / rel_path).resolve()
@@ -329,7 +382,7 @@ class MarkdownVaultBuilder:
             folder_user_id = UUID(top_folder[0]) if top_folder else None
         except ValueError:
             folder_user_id = None
-        if folder_user_id is not None and folder_user_id != self.user_id:
+        if folder_user_id is not None and folder_user_id != author_id:
             return None, "other_user"
         if not resolved.is_file():
             return None, "missing"
@@ -356,7 +409,7 @@ class MarkdownVaultBuilder:
             return ".png"
         return None
 
-    def _usable_display_path(self, media: Any) -> Optional[Tuple[Path, str]]:
+    def _usable_display_path(self, moment: Moment, media: Any) -> Optional[Tuple[Path, str]]:
         """
         Return `(resolved_path, extension)` for a validated on-disk display copy
         (e.g. `*_display.webp` for HEIC/HEIF photos) when safe, present, and of
@@ -367,7 +420,7 @@ class MarkdownVaultBuilder:
             return None
         if not media.file_path or not media.display_path:
             return None
-        resolved, error_kind = self._validate_media_relpath(media.display_path)
+        resolved, error_kind = self._validate_media_relpath(media.display_path, moment.user_id)
         if error_kind is not None or resolved is None:
             return None
         ext = self._detect_display_extension(resolved)
@@ -375,16 +428,18 @@ class MarkdownVaultBuilder:
             return None
         return resolved, ext
 
-    def _local_media_path(self, moment_id: UUID, media: Any) -> Optional[Path]:
+    def _local_media_path(self, moment: Moment, media: Any) -> Optional[Path]:
         """
         The media file to copy into the vault, or None with a warning when the
-        stored path is missing, leaves the media folder, or sits in another
-        user's folder. Stored paths come from imports too, so they are checked.
+        stored path is missing, leaves the media folder, or sits in the folder
+        of anyone but the Moment's author (another member, in a shared
+        journal). Stored paths come from imports too, so they are checked.
         """
+        moment_id = moment.id
         if not media.file_path:
             self.warnings.append(f"Moment {moment_id}: media {media.id} has no file and was left out.")
             return None
-        resolved, error_kind = self._validate_media_relpath(media.file_path)
+        resolved, error_kind = self._validate_media_relpath(media.file_path, moment.user_id)
         if error_kind == "outside":
             self.warnings.append(
                 f"Moment {moment_id}: media {media.id} is outside the media folder and was left out."
@@ -405,13 +460,13 @@ class MarkdownVaultBuilder:
     def _load_entities(self):
         people_query = select(Person).where(col(Person.user_id) == self.user_id)
         tags_query = select(Tag).where(col(Tag.user_id) == self.user_id)
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
+        if not self.scope.all_data:
             # A journal's vault names only the people and tags its Moments
             # use, so sharing it doesn't reveal the rest of the user's list.
             scoped_ids = (
                 select(Moment.id)
-                .join(Entry, col(Entry.moment_id) == col(Moment.id))
-                .where(col(Moment.user_id) == self.user_id, col(Entry.journal_id).in_(self.journal_ids))
+                .outerjoin(Entry, col(Entry.moment_id) == col(Moment.id))
+                .where(self.scope.moments())
             )
             people_query = people_query.where(
                 col(Person.id).in_(
@@ -425,11 +480,12 @@ class MarkdownVaultBuilder:
             )
         people = list(self.db.execute(people_query).scalars().all())
         tags = list(self.db.execute(tags_query).scalars().all())
-        journals_query = select(Journal).where(col(Journal.user_id) == self.user_id)
+        if self.scope.all_data:
+            journals_query = select(Journal).where(journals_in_all_data(self.user_id))
+        else:
+            journals_query = select(Journal).where(col(Journal.id).in_(self.scope.journal_ids))
         if not self.include_archived:
-            journals_query = journals_query.where(col(Journal.is_archived).is_(False))
-        if self.export_type == ExportType.JOURNAL and self.journal_ids:
-            journals_query = journals_query.where(col(Journal.id).in_(self.journal_ids))
+            journals_query = journals_query.where(journal_archived_for(self.user_id).is_(False))
         journals = list(self.db.execute(journals_query).scalars().all())
         return people, tags, journals
 
@@ -497,7 +553,7 @@ class MarkdownVaultBuilder:
 
         media_inputs_list: List[MediaFingerprintInput] = []
         for media in media_rows:
-            display = self._usable_display_path(media)
+            display = self._usable_display_path(moment, media)
             display_file = display[0] if display is not None else None
             display_available = display_file is not None
             if display_file is not None:
@@ -581,6 +637,7 @@ class MarkdownVaultBuilder:
                 for log, goal in goal_logs_for_moment
             ),
             prompt_text=refs.prompt_text,
+            author_name=self._other_author_name(moment.user_id),
             config_generation=config_generation,
         )
         return compute_fingerprint(fingerprint_input)
@@ -646,7 +703,7 @@ class MarkdownVaultBuilder:
             self.db.execute(select(Moment).where(col(Moment.id).in_(chunk_ids))).scalars().all()
         )
         prefetch = self.export_service._build_moment_prefetch(moments, include_media=True)
-        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids)
+        extra = self.export_service._build_tags_and_goals_prefetch(chunk_ids, self.user_id)
 
         media_since_check = 0
         for moment in moments:
@@ -709,7 +766,7 @@ class MarkdownVaultBuilder:
             display_by_id: Dict[UUID, Path] = {}
             naming_inputs: List[MediaNamingInput] = []
             for m in resolvable:
-                display = self._usable_display_path(m)
+                display = self._usable_display_path(moment, m)
                 if display is not None:
                     display_file, override_ext = display
                     display_by_id[m.id] = display_file
@@ -742,7 +799,7 @@ class MarkdownVaultBuilder:
                 filename = resolved_names.get(media.id)
                 if filename is None:
                     continue
-                source_path = display_by_id.get(media.id) or self._local_media_path(moment.id, media)
+                source_path = display_by_id.get(media.id) or self._local_media_path(moment, media)
                 if source_path is None:
                     continue
                 filenames_by_id[str(media.id)] = filename
@@ -810,6 +867,7 @@ class MarkdownVaultBuilder:
             weather=refs.weather,
             temperature_c=refs.temperature_c,
             pinned=moment.is_pinned,
+            author=self._other_author_name(moment.user_id),
             is_draft=entry.is_draft if entry is not None else None,
             media_count=moment.media_count,
             created_at=moment.created_at,

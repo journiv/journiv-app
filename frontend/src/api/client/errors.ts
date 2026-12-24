@@ -60,6 +60,23 @@ export function isNotFound(caught: unknown): boolean {
   return caught instanceof ApiError && caught.status === 404;
 }
 
+/**
+ * The machine-readable reason in an error body: `detail.code` (core's sharing
+ * routes) or `detail.error` (Journiv Plus licence errors). Undefined when the
+ * body has neither.
+ */
+export function errorCode(caught: unknown): string | undefined {
+  if (!(caught instanceof ApiError)) return undefined;
+  const body = caught.body;
+  if (!body || typeof body !== "object" || !("detail" in body))
+    return undefined;
+  const detail = (body as { detail: unknown }).detail;
+  if (!detail || typeof detail !== "object") return undefined;
+  const { code, error } = detail as { code?: unknown; error?: unknown };
+  if (typeof code === "string") return code;
+  return typeof error === "string" ? error : undefined;
+}
+
 /** The entry moved underneath this edit; see docs/features/editor.md, "Concurrent edits". */
 export function isConflict(caught: unknown): boolean {
   return caught instanceof ApiError && caught.status === 409;

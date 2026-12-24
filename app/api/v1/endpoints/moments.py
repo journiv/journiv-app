@@ -9,9 +9,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlmodel import Session, col, select
 
 from app.api.dependencies import get_current_user, get_session
+from app.api.v1.builders.people import concurrent_modification_response, user_summaries
+from app.core.access import AccessError
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import (
     ConcurrentModificationError,
+    EntryNotFoundError,
+    JournalNotFoundError,
     TagNotFoundError,
     ValidationError,
 )
@@ -20,6 +24,7 @@ from app.integrations.schemas import MomentImmichPeopleSuggestionsResponse
 from app.models.enums import GoalLogStatus
 from app.models.goal import Goal, GoalLog
 from app.models.moment import Moment, MomentMoodActivity
+from app.models.mood import Mood
 from app.models.user import User
 from app.schemas.activity import ActivityResponse
 from app.schemas.entry import EntryPreviewResponse, MomentMediaResponse
@@ -45,7 +50,7 @@ from app.schemas.person import (
 from app.schemas.tag import TagResponse
 from app.services.immich_face_service import ImmichFaceService
 from app.services.media_service import MediaService
-from app.services.moment_lookup import MomentNotFoundError
+from app.services.moment_lookup import MomentNotFoundError, get_visible_moment
 from app.services.moment_service import MomentService
 from app.services.person_service import PersonService
 from app.services.tag_service import TagService
@@ -60,6 +65,8 @@ def _require_logged_date_tz(moment: Moment) -> date:
 
 def _build_mood_activity_response(
     link: MomentMoodActivity,
+    *,
+    is_mine: bool = True,
 ) -> MomentMoodActivityResponse:
     mood_response = None
     if link.mood:
@@ -70,7 +77,53 @@ def _build_mood_activity_response(
         activity=ActivityResponse.model_validate(link.activity) if link.activity else None,
         created_at=link.created_at,
         updated_at=link.updated_at,
+        is_mine=is_mine,
     )
+
+
+def _moment_tags(moment: Moment, current_user: User) -> List[TagResponse]:
+    """The author's tags. On another member's moment they're marked not mine."""
+    is_mine = moment.user_id == current_user.id
+    return [
+        TagResponse.model_validate(tag).model_copy(
+            # How often they use a tag elsewhere stays with the author
+            update={"is_mine": True} if is_mine else {"is_mine": False, "usage_count": 0}
+        )
+        for tag in (moment.tags or [])
+        if tag.user_id == moment.user_id
+    ]
+
+
+def _moment_people(moment: Moment, current_user: User) -> List[PersonSummaryResponse]:
+    """The author's people, as _moment_tags, without their photos on another
+    member's moment: sharing a journal doesn't share pictures of faces."""
+    is_mine = moment.user_id == current_user.id
+    return [
+        PersonSummaryResponse(
+            id=person.id,
+            name=person.name,
+            nickname=person.nickname,
+            profile_image_url=PersonService.build_profile_image_url(person) if is_mine else None,
+            is_mine=is_mine,
+        )
+        for person in (moment.people or [])
+        if person.user_id == moment.user_id and person.archived_at is None
+    ]
+
+
+def _foreign_primary_moods(
+    session: Session, moments: Iterable[Moment], current_user: User
+) -> dict[uuid.UUID, MoodResponse]:
+    """The primary moods of other members' moments, by mood ID."""
+    ids = {
+        moment.primary_mood_id
+        for moment in moments
+        if moment.primary_mood_id and moment.user_id != current_user.id
+    }
+    if not ids:
+        return {}
+    moods = session.exec(select(Mood).where(col(Mood.id).in_(ids))).all()
+    return {mood.id: MoodResponse.model_validate(mood) for mood in moods}
 
 
 def _build_moment_response(
@@ -84,18 +137,11 @@ def _build_moment_response(
     entry_preview = EntryPreviewResponse.model_validate(moment.entry) if moment.entry else None
     links = list(moment.mood_activity_links or [])
 
-    mood_activity = [_build_mood_activity_response(link) for link in links]
-    tags = [TagResponse.model_validate(tag) for tag in (moment.tags or []) if tag.user_id == current_user.id]
-    people = [
-        PersonSummaryResponse(
-            id=person.id,
-            name=person.name,
-            nickname=person.nickname,
-            profile_image_url=PersonService.build_profile_image_url(person),
-        )
-        for person in (moment.people or [])
-        if person.user_id == current_user.id and person.archived_at is None
-    ]
+    is_mine = moment.user_id == current_user.id
+    mood_activity = [_build_mood_activity_response(link, is_mine=is_mine) for link in links]
+    tags = _moment_tags(moment, current_user)
+    people = _moment_people(moment, current_user)
+    authors = user_summaries(session, [moment.user_id])
 
     logged_date_tz = _require_logged_date_tz(moment)
     return MomentResponse(
@@ -122,6 +168,11 @@ def _build_moment_response(
         media=media or [],
         created_at=moment.created_at,
         updated_at=moment.updated_at,
+        author=authors.get(moment.user_id),
+        can_edit=is_mine,
+        primary_mood=_foreign_primary_moods(session, [moment], current_user).get(
+            moment.primary_mood_id
+        ) if moment.primary_mood_id else None,
     )
 
 
@@ -177,6 +228,8 @@ def _build_moment_responses(
         links.extend(moment.mood_activity_links or [])
 
     responses: List[MomentResponse] = []
+    authors = user_summaries(session, [moment.user_id for moment in moments])
+    foreign_moods = _foreign_primary_moods(session, moments, current_user)
     completed_goals_map = _load_completed_goals_map(
         session,
         current_user.id,
@@ -210,29 +263,25 @@ def _build_moment_responses(
                 weather_summary=moment.weather_summary,
                 is_pinned=moment.is_pinned,
                 mood_activity=[
-                    _build_mood_activity_response(link)
+                    _build_mood_activity_response(
+                        link, is_mine=moment.user_id == current_user.id
+                    )
                     for link in (moment.mood_activity_links or [])
                 ],
-                tags=[
-                    TagResponse.model_validate(tag)
-                    for tag in (moment.tags or [])
-                    if tag.user_id == current_user.id
-                ],
-                people=[
-                    PersonSummaryResponse(
-                        id=person.id,
-                        name=person.name,
-                        nickname=person.nickname,
-                        profile_image_url=PersonService.build_profile_image_url(person),
-                    )
-                    for person in (moment.people or [])
-                    if person.user_id == current_user.id and person.archived_at is None
-                ],
+                tags=_moment_tags(moment, current_user),
+                people=_moment_people(moment, current_user),
                 completed_goals=completed_goals_map.get(moment.id, []),
                 media_count=moment.media_count,
                 media=(media_map or {}).get(moment.id, []),
                 created_at=moment.created_at,
                 updated_at=moment.updated_at,
+                author=authors.get(moment.user_id),
+                can_edit=moment.user_id == current_user.id,
+                primary_mood=(
+                    foreign_moods.get(moment.primary_mood_id)
+                    if moment.primary_mood_id and moment.user_id != current_user.id
+                    else None
+                ),
             )
         )
     return responses
@@ -244,7 +293,14 @@ def _build_moment_responses(
     responses={
         400: {"description": "Invalid moment data"},
         401: {"description": "Not authenticated"},
-        403: {"description": "Account inactive"},
+        403: {"description": "Account inactive, or you can't write in the entry's journal"},
+        404: {"description": "The entry's journal was not found"},
+        409: {
+            "description": (
+                "`idempotent_moment_not_visible`: this key already created a "
+                "Moment, in a journal you can no longer see"
+            )
+        },
         500: {"description": "Internal server error"},
     },
 )
@@ -287,6 +343,10 @@ async def create_moment(
             current_user,
             completed_goals=_load_completed_goals_map(session, current_user.id, [moment.id]).get(moment.id, []),
         )
+    except AccessError:
+        raise
+    except JournalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
     except (ValueError, ValidationError) as exc:
         log_error(exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -333,6 +393,8 @@ async def get_moment_calendar(
             activity_ids=activity_ids or None,
             goal_id=goal_id,
         )
+    except AccessError:
+        raise
     except Exception as exc:
         log_error(exc, message="Error fetching moment calendar summary", user_id=str(current_user.id))
         raise HTTPException(status_code=500, detail="Internal server error") from exc
@@ -366,17 +428,19 @@ async def get_moment_calendar(
             (thumb.signed_thumbnail_url for thumb in thumbnails if thumb.signed_thumbnail_url),
             None,
         )
+        # Only your own mood colours the day: another member's isn't in your list
+        mood_id = moment.primary_mood_id if moment.user_id == current_user.id else None
         item = summary.get(logged_date_tz)
         if item:
             item.moment_count += 1
-            if item.primary_mood_id is None and moment.primary_mood_id is not None:
-                item.primary_mood_id = moment.primary_mood_id
+            if item.primary_mood_id is None and mood_id is not None:
+                item.primary_mood_id = mood_id
             if item.thumbnail_url is None and thumbnail_url is not None:
                 item.thumbnail_url = thumbnail_url
         else:
             summary[logged_date_tz] = MomentCalendarItem(
                 logged_date_tz=logged_date_tz,
-                primary_mood_id=moment.primary_mood_id,
+                primary_mood_id=mood_id,
                 moment_count=1,
                 thumbnail_url=thumbnail_url,
             )
@@ -400,11 +464,10 @@ async def get_moment_media(
 ):
     """Get all media attached to a moment."""
     try:
-        moment = session.exec(
-            select(Moment).where(Moment.id == moment_id, Moment.user_id == current_user.id)
-        ).first()
-        if not moment:
-            raise HTTPException(status_code=404, detail="Moment not found")
+        try:
+            get_visible_moment(session, current_user.id, moment_id)
+        except MomentNotFoundError:
+            raise HTTPException(status_code=404, detail="Moment not found") from None
 
         media_service = MediaService(session)
         return media_service.get_signed_moment_media(
@@ -436,7 +499,17 @@ async def get_moment_tags(
 ):
     tag_service = TagService(session)
     try:
-        return tag_service.get_moment_tags(moment_id, current_user.id)
+        tags = tag_service.get_moment_tags(moment_id, current_user.id)
+        return [
+            TagResponse.model_validate(tag).model_copy(
+                update={"is_mine": False, "usage_count": 0}
+                if tag.user_id != current_user.id
+                else {}
+            )
+            for tag in tags
+        ]
+    except AccessError:
+        raise
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except Exception as exc:
@@ -467,6 +540,8 @@ async def bulk_add_tags_to_moment(
     tag_service = TagService(session)
     try:
         return tag_service.bulk_add_tags_to_moment(moment_id, tag_names, current_user.id)
+    except AccessError:
+        raise
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except Exception as exc:
@@ -493,6 +568,8 @@ async def remove_tag_from_moment(
     tag_service = TagService(session)
     try:
         tag_service.remove_tag_from_moment(moment_id, tag_id, current_user.id)
+    except AccessError:
+        raise
     except TagNotFoundError:
         raise HTTPException(status_code=404, detail="Tag not found") from None
     except ValueError as exc:
@@ -520,6 +597,8 @@ async def get_moment_people(
     person_service = PersonService(session)
     try:
         return person_service.get_moment_people(moment_id, current_user.id)
+    except AccessError:
+        raise
     except MomentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except ValueError as exc:
@@ -553,6 +632,8 @@ async def replace_moment_people(
             person_ids=payload.person_ids,
             user_id=current_user.id,
         )
+    except AccessError:
+        raise
     except MomentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except ValueError as exc:
@@ -585,6 +666,8 @@ async def remove_person_from_moment(
             person_id=person_id,
             user_id=current_user.id,
         )
+    except AccessError:
+        raise
     except MomentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except ValueError as exc:
@@ -613,6 +696,8 @@ async def get_immich_people_suggestions(
     service = ImmichFaceService(session)
     try:
         return await service.get_moment_suggestions(current_user.id, moment_id)
+    except AccessError:
+        raise
     except ValueError as exc:
         message = str(exc)
         if message == "Moment not found":
@@ -649,6 +734,8 @@ async def get_memories(
             limit=limit,
             memories_filter=requested_filter,
         )
+    except AccessError:
+        raise
     except Exception as exc:
         log_error(exc, message="Error fetching memories", user_id=str(current_user.id))
         raise HTTPException(status_code=500, detail="Internal server error") from exc
@@ -708,6 +795,8 @@ async def get_moment(
             media=media_map.get(moment.id, []),
             completed_goals=_load_completed_goals_map(session, current_user.id, [moment.id]).get(moment.id, []),
         )
+    except AccessError:
+        raise
     except MomentNotFoundError:
         raise HTTPException(status_code=404, detail="Moment not found") from None
     except (ValueError, ValidationError) as exc:
@@ -729,7 +818,8 @@ async def get_moment(
         409: {
             "description": (
                 "The entry changed since `entry_update.expected_updated_at`; "
-                "saving would discard that other edit"
+                "saving would discard that other edit. The body adds "
+                "`current_updated_at` and `last_edited_by`"
             )
         },
         500: {"description": "Internal server error"},
@@ -750,10 +840,14 @@ async def update_moment(
             current_user,
             completed_goals=_load_completed_goals_map(session, current_user.id, [moment.id]).get(moment.id, []),
         )
+    except AccessError:
+        raise
     except MomentNotFoundError:
         raise HTTPException(status_code=404, detail="Moment not found") from None
+    except (EntryNotFoundError, JournalNotFoundError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
     except ConcurrentModificationError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
+        return concurrent_modification_response(session, exc)
     except (ValueError, ValidationError) as exc:
         log_error(exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -780,7 +874,9 @@ async def delete_moment(
     moment_service = MomentService(session)
     try:
         moment_service.delete_moment(moment_id, current_user.id)
-    except MomentNotFoundError:
+    except AccessError:
+        raise
+    except (MomentNotFoundError, JournalNotFoundError):
         raise HTTPException(status_code=404, detail="Moment not found") from None
     except Exception as exc:
         log_error(exc)

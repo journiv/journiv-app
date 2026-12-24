@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     event,
     inspect,
 )
@@ -112,6 +113,12 @@ class Entry(BaseModel, table=True):
             index=True
         )
     )
+    # Who last changed the content (the author, or a co-editor in a shared
+    # journal). No foreign key, so adding it doesn't rebuild the table on
+    # SQLite; a user who no longer exists shows as "Former member".
+    last_edited_by_user_id: Optional[uuid.UUID] = Field(
+        default=None, sa_column=Column(Uuid, nullable=True)
+    )
 
     # Relations
     journal: "Journal" = Relationship(back_populates="entries")
@@ -122,6 +129,7 @@ class Entry(BaseModel, table=True):
     __table_args__ = (
         Index('idx_entries_created_at', 'created_at'),
         Index('idx_entry_moment_id', 'moment_id'),
+        Index('idx_entry_journal_id', 'journal_id'),
         UniqueConstraint('moment_id', name='uq_entry_moment_id'),
 
         # Constraints

@@ -18,6 +18,10 @@ or deleted prompt is quiet supplementary context; it never blocks the Moment.
 Malformed stored content falls back visibly to plain text. An untitled Moment
 uses its date as h1. Reader does not edit metadata.
 
+In a shared journal the header names the author and the last editor. Edit,
+Delete entry, media deletion and the favourite star appear only when the viewer
+may use them; a viewer gets a read-only page. See [sharing.md](sharing.md).
+
 ## Moment actions
 
 Reader PageBar actions are `Edit` (or `Write`) and a `Moment actions` overflow

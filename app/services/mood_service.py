@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, col, func, select
 
+from app.core.access import authored_moment_ids
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import (
     MoodAlreadyExistsError,
@@ -381,7 +382,7 @@ class MoodService:
                 .select_from(Moment)
                 .join(Mood, Mood.id == Moment.primary_mood_id)
                 .where(
-                    col(Moment.user_id) == user_id,
+                    col(Moment.id).in_(authored_moment_ids(user_id)),
                     col(Moment.primary_mood_id).is_not(None),
                     col(Mood.is_active).is_(True),
                     col(Moment.logged_date_tz) >= start_date,
@@ -402,7 +403,7 @@ class MoodService:
                 .select_from(Moment)
                 .join(Mood, Mood.id == Moment.primary_mood_id)
                 .where(
-                    col(Moment.user_id) == user_id,
+                    col(Moment.id).in_(authored_moment_ids(user_id)),
                     col(Moment.primary_mood_id).is_not(None),
                     col(Mood.is_active).is_(True),
                     col(Moment.logged_date_tz) >= start_date,
@@ -464,7 +465,7 @@ class MoodService:
             self.session.exec(
                 select(col(Moment.logged_date_tz))
                 .where(
-                    Moment.user_id == user_id,
+                    col(Moment.id).in_(authored_moment_ids(user_id)),
                     col(Moment.primary_mood_id).is_not(None),
                 )
                 .group_by(col(Moment.logged_date_tz))

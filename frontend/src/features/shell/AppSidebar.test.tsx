@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { activateEnglish, activateLanguage } from "../../app/i18n/i18n";
+import type { InvitationResponse } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
 import { AppSidebar } from "./AppSidebar";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -40,9 +43,22 @@ vi.mock("./shellContext", () => ({
   useShell: () => ({ openQuickLog: vi.fn(), openSettings: vi.fn() }),
 }));
 
-function view() {
+function view({
+  collapsed = true,
+  invitations = [] as InvitationResponse[],
+} = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(queryKeys.invitations, invitations);
   return render(
-    <AppSidebar loadingUser={false} collapsed onToggleCollapsed={vi.fn()} />,
+    <QueryClientProvider client={client}>
+      <AppSidebar
+        loadingUser={false}
+        collapsed={collapsed}
+        onToggleCollapsed={vi.fn()}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -79,5 +95,30 @@ describe("AppSidebar collapsed rail", () => {
     expect(
       screen.getByRole("link", { name: "Favoriten" }).getAttribute("title"),
     ).toBe("Favoriten");
+  });
+});
+
+describe("AppSidebar invitations badge", () => {
+  const invitation: InvitationResponse = {
+    kind: "member",
+    membership_id: "m1",
+    journal_id: "j1",
+    journal_title: "Family",
+    owner: { id: "u1", name: "Olive" },
+    invited_by: { id: "u1", name: "Olive" },
+    role: "writer",
+    invited_at: "2026-12-01T10:00:00Z",
+  };
+
+  it("counts open invitations on All journals", () => {
+    view({ collapsed: false, invitations: [invitation] });
+    const link = screen.getByRole("link", { name: /All journals/ });
+    expect(link.textContent).toContain("1 invitation");
+    expect(link.getAttribute("title")).toBe("All journals, 1 invitation");
+  });
+
+  it("shows no badge without invitations", () => {
+    view({ collapsed: false });
+    expect(document.querySelector(".jv-nav__badge")).toBeNull();
   });
 });

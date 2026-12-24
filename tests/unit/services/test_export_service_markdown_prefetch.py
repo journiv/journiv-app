@@ -89,7 +89,7 @@ def test_prefetch_groups_tags_and_goal_logs_by_moment():
         session.commit()
 
         service = ExportService(session)
-        prefetch = service._build_tags_and_goals_prefetch([moment_a.id, moment_b.id])
+        prefetch = service._build_tags_and_goals_prefetch([moment_a.id, moment_b.id], user.id)
 
         tag_names_a = sorted(t.name for t in prefetch["tags_by_moment"][moment_a.id])
         assert tag_names_a == ["family", "travel"]
@@ -107,7 +107,7 @@ def test_prefetch_empty_moment_list_returns_empty_maps():
     BaseModel.metadata.create_all(engine)
     with Session(engine) as session:
         service = ExportService(session)
-        prefetch = service._build_tags_and_goals_prefetch([])
+        prefetch = service._build_tags_and_goals_prefetch([], uuid.uuid4())
         assert prefetch == {"tags_by_moment": {}, "goal_logs_by_moment": {}}
 
 
@@ -128,6 +128,7 @@ def test_prefetch_query_count_is_constant_not_per_moment():
 
         service = ExportService(session)
         moment_ids = [m.id for m in moments]  # materialize before counting queries
+        user_id = user.id
 
         queries = []
 
@@ -136,7 +137,7 @@ def test_prefetch_query_count_is_constant_not_per_moment():
 
         event.listen(engine, "before_cursor_execute", _count)
         try:
-            service._build_tags_and_goals_prefetch(moment_ids)
+            service._build_tags_and_goals_prefetch(moment_ids, user_id)
         finally:
             event.remove(engine, "before_cursor_execute", _count)
 

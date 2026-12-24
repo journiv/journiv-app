@@ -165,6 +165,53 @@ export type ActivityGroupWithActivitiesResponse = {
 };
 
 /**
+ * ActivityItem
+ *
+ * One event. ``actor`` and ``target_user`` are null when the account
+ * is gone. Never includes titles, text or filenames.
+ */
+export type ActivityItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Action
+     */
+    action: string;
+    actor?: ActivityUser | null;
+    target_user?: ActivityUser | null;
+    /**
+     * Target Entry Id
+     */
+    target_entry_id?: string | null;
+    /**
+     * Extra
+     */
+    extra?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * ActivityPage
+ */
+export type ActivityPage = {
+    /**
+     * Items
+     */
+    items?: Array<ActivityItem>;
+    /**
+     * Next Cursor
+     */
+    next_cursor?: string | null;
+};
+
+/**
  * ActivityPositionUpdate
  */
 export type ActivityPositionUpdate = {
@@ -258,6 +305,20 @@ export type ActivityUpdate = {
      * Group Id
      */
     group_id?: string | null;
+};
+
+/**
+ * ActivityUser
+ */
+export type ActivityUser = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -829,6 +890,18 @@ export type CspViolationReport = {
 };
 
 /**
+ * CoOwnerInviteRequest
+ *
+ * Invite someone to a journal as a co-owner.
+ */
+export type CoOwnerInviteRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
+};
+
+/**
  * DashboardSummary
  *
  * The ``summary`` block of :class:`AnalyticsDashboard`.
@@ -862,6 +935,26 @@ export type DeleteResponse = {
      * Message
      */
     message: string;
+};
+
+/**
+ * DeletionImpactResponse
+ *
+ * What deleting the account would remove beyond the user's own data.
+ */
+export type DeletionImpactResponse = {
+    /**
+     * Entries In Others Journals
+     */
+    entries_in_others_journals: number;
+    /**
+     * Others Journal Count
+     */
+    others_journal_count: number;
+    /**
+     * Owned Shared Journals
+     */
+    owned_shared_journals: Array<OwnedSharedJournal>;
 };
 
 /**
@@ -1081,6 +1174,16 @@ export type EntryResponse = {
      * Content Plain Text
      */
     content_plain_text?: string | null;
+    author?: UserSummary | null;
+    last_edited_by?: UserSummary | null;
+    /**
+     * Can Edit
+     */
+    can_edit?: boolean;
+    /**
+     * Can Delete
+     */
+    can_delete?: boolean;
 };
 
 /**
@@ -2339,6 +2442,7 @@ export type InstanceConfigResponse = {
      */
     oidc_only: boolean;
     plus: PlusCapability;
+    sharing?: SharingConfig | null;
     /**
      * Map Style Url
      */
@@ -2687,6 +2791,63 @@ export type IntegrationStatusResponse = {
 };
 
 /**
+ * InvitationResponse
+ *
+ * An invitation addressed to you: to join a journal (kind "member") or
+ * to become its owner (kind "ownership").
+ */
+export type InvitationResponse = {
+    /**
+     * Kind
+     */
+    kind: 'member' | 'ownership';
+    /**
+     * Membership Id
+     */
+    membership_id?: string | null;
+    /**
+     * Journal Id
+     */
+    journal_id: string;
+    /**
+     * Journal Title
+     */
+    journal_title: string;
+    /**
+     * Journal Color
+     */
+    journal_color?: string | null;
+    /**
+     * Journal Icon
+     */
+    journal_icon?: string | null;
+    owner: UserSummary;
+    invited_by?: UserSummary | null;
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
+    /**
+     * Invited At
+     */
+    invited_at: string;
+};
+
+/**
+ * InviteRequest
+ */
+export type InviteRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
+};
+
+/**
  * JobStatus
  *
  * Status for import/export jobs.
@@ -2762,6 +2923,99 @@ export type JournalCreate = {
 };
 
 /**
+ * JournalDeletionImpactResponse
+ *
+ * What deleting one journal removes, for its confirmation (§5.7.6).
+ */
+export type JournalDeletionImpactResponse = {
+    /**
+     * Entries By You
+     */
+    entries_by_you: number;
+    /**
+     * Entries By Others
+     */
+    entries_by_others: number;
+    /**
+     * Member Count
+     */
+    member_count: number;
+};
+
+/**
+ * JournalPermissions
+ *
+ * What the caller may do in this journal. Clients must treat a missing
+ * object (an older server) as "you own this journal".
+ */
+export type JournalPermissions = {
+    /**
+     * Can Create Entry
+     */
+    can_create_entry: boolean;
+    /**
+     * Can Edit Others
+     */
+    can_edit_others: boolean;
+    /**
+     * Can Delete Others
+     */
+    can_delete_others: boolean;
+    /**
+     * Can Manage Journal
+     */
+    can_manage_journal: boolean;
+    /**
+     * Can Invite
+     */
+    can_invite: boolean;
+    /**
+     * Can Change Roles
+     */
+    can_change_roles: boolean;
+    /**
+     * Can Remove Members
+     */
+    can_remove_members: boolean;
+    /**
+     * Can Manage Co Owners
+     */
+    can_manage_co_owners: boolean;
+    /**
+     * Can Transfer
+     */
+    can_transfer: boolean;
+    /**
+     * Can Stop Sharing
+     */
+    can_stop_sharing: boolean;
+    /**
+     * Can Delete Journal
+     */
+    can_delete_journal: boolean;
+    /**
+     * Can Leave
+     */
+    can_leave: boolean;
+    /**
+     * Can Export All
+     */
+    can_export_all: boolean;
+    /**
+     * Can Export Own
+     */
+    can_export_own: boolean;
+    /**
+     * Can Publish
+     */
+    can_publish: boolean;
+    /**
+     * Can View Activity
+     */
+    can_view_activity: boolean;
+};
+
+/**
  * JournalReorderItem
  *
  * Single journal reorder item.
@@ -2797,6 +3051,9 @@ export type JournalReorderRequest = {
  * JournalResponse
  *
  * Journal response schema.
+ *
+ * ``user_id`` is the owner. ``is_favorite``, ``is_archived`` and
+ * ``position`` are the caller's own preferences.
  */
 export type JournalResponse = {
     /**
@@ -2852,12 +3109,42 @@ export type JournalResponse = {
      * Last Entry At
      */
     last_entry_at?: string | null;
+    /**
+     * Is Shared
+     */
+    is_shared?: boolean;
+    /**
+     * Co Editing
+     */
+    co_editing?: boolean;
+    /**
+     * Access Role
+     */
+    access_role?: 'owner' | 'co_owner' | 'writer' | 'viewer';
+    owner?: UserSummary | null;
+    /**
+     * Member Count
+     */
+    member_count?: number;
+    /**
+     * Pending Invitation Count
+     */
+    pending_invitation_count?: number | null;
+    pending_transfer?: PendingTransfer | null;
+    /**
+     * Include In Timeline
+     */
+    include_in_timeline?: boolean;
+    permissions?: JournalPermissions | null;
 };
 
 /**
  * JournalUpdate
  *
  * Journal update schema.
+ *
+ * is_favorite and is_archived are the caller's own preferences: any member
+ * may set them. The other fields need the right to manage the journal.
  */
 export type JournalUpdate = {
     /**
@@ -2881,6 +3168,10 @@ export type JournalUpdate = {
      * Is Archived
      */
     is_archived?: boolean | null;
+    /**
+     * Co Editing
+     */
+    co_editing?: boolean | null;
 };
 
 /**
@@ -3363,6 +3654,42 @@ export type MediaSignedUrlResponse = {
 export type MediaType = 'image' | 'video' | 'audio' | 'unknown';
 
 /**
+ * MemberResponse
+ *
+ * A person in a journal. The owner comes first, with role "owner".
+ */
+export type MemberResponse = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Role
+     */
+    role: 'owner' | 'co_owner' | 'writer' | 'viewer';
+    /**
+     * Status
+     */
+    status: 'active' | 'invited';
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    /**
+     * Joined At
+     */
+    joined_at?: string | null;
+};
+
+/**
  * MemoriesAppliedFilter
  */
 export type MemoriesAppliedFilter = 'last_years' | 'last_year' | 'last_month' | 'last_week';
@@ -3663,6 +3990,10 @@ export type MomentMoodActivityResponse = {
     id: string;
     mood?: MoodResponse | null;
     activity?: ActivityResponse | null;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -3790,6 +4121,12 @@ export type MomentResponse = {
      * Media
      */
     media?: Array<MomentMediaThumbnail>;
+    author?: UserSummary | null;
+    /**
+     * Can Edit
+     */
+    can_edit?: boolean;
+    primary_mood?: MoodResponse | null;
 };
 
 /**
@@ -4264,6 +4601,16 @@ export type MostFrequentMood = {
 };
 
 /**
+ * MyMembershipUpdate
+ */
+export type MyMembershipUpdate = {
+    /**
+     * Include In Timeline
+     */
+    include_in_timeline: boolean;
+};
+
+/**
  * OidcTicketExchangeRequest
  *
  * One-time ticket returned to the SPA after an OIDC callback.
@@ -4277,6 +4624,30 @@ export type OidcTicketExchangeRequest = {
      * App Verifier
      */
     app_verifier?: string | null;
+};
+
+/**
+ * OwnedSharedJournal
+ *
+ * A journal the user owns that has other active members.
+ */
+export type OwnedSharedJournal = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Member Count
+     */
+    member_count: number;
+    /**
+     * Other Members Entry Count
+     */
+    other_members_entry_count: number;
 };
 
 /**
@@ -4325,6 +4696,17 @@ export type PeakMonthResult = {
      * Count
      */
     count: number;
+};
+
+/**
+ * PendingTransfer
+ */
+export type PendingTransfer = {
+    to_user: UserSummary;
+    /**
+     * Since
+     */
+    since: string;
 };
 
 /**
@@ -4553,6 +4935,10 @@ export type PersonResponse = {
      */
     profile_image_url?: string | null;
     /**
+     * Is Mine
+     */
+    is_mine?: boolean;
+    /**
      * User Id
      */
     user_id: string;
@@ -4598,6 +4984,10 @@ export type PersonSummaryResponse = {
      * Profile Image Url
      */
     profile_image_url?: string | null;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -4623,6 +5013,28 @@ export type PersonUpdate = {
 };
 
 /**
+ * PlusCapabilities
+ *
+ * What this Plus build supports and the installed licence covers, for
+ * core in proxy mode.
+ */
+export type PlusCapabilities = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Features
+     */
+    features: Array<string>;
+    /**
+     * License Valid
+     */
+    license_valid: boolean;
+    sharing: SharingExtrasState;
+};
+
+/**
  * PlusCapability
  *
  * Public, non-sensitive summary of this instance's Journiv Plus capability.
@@ -4645,6 +5057,55 @@ export type PlusCapability = {
      * Upgrade Url
      */
     upgrade_url: string;
+};
+
+/**
+ * PlusMemberResponse
+ *
+ * Same shape as core's MemberResponse; the caller is always the owner,
+ * so the email is included.
+ */
+export type PlusMemberResponse = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
+    /**
+     * Status
+     */
+    status: 'active' | 'invited';
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    /**
+     * Joined At
+     */
+    joined_at?: string | null;
+};
+
+/**
+ * PlusRoleChangeRequest
+ *
+ * A role change to or from co-owner.
+ */
+export type PlusRoleChangeRequest = {
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
 };
 
 /**
@@ -5032,6 +5493,60 @@ export type ReverseGeocodeRequest = {
      * Longitude
      */
     longitude: number;
+};
+
+/**
+ * RoleChangeRequest
+ */
+export type RoleChangeRequest = {
+    /**
+     * Role
+     */
+    role: 'co_owner' | 'writer' | 'viewer';
+};
+
+/**
+ * SharingConfig
+ *
+ * Shared journals on this instance.
+ */
+export type SharingConfig = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Plus Extras
+     */
+    plus_extras: string;
+    /**
+     * Grace Until
+     */
+    grace_until?: string | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * SharingExtrasState
+ *
+ * Whether the installed licence covers the sharing extras.
+ */
+export type SharingExtrasState = {
+    /**
+     * State
+     */
+    state: 'active' | 'grace' | 'expired' | 'unavailable';
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Grace Until
+     */
+    grace_until?: string | null;
 };
 
 /**
@@ -5513,6 +6028,10 @@ export type TagResponse = {
      * Usage Count
      */
     usage_count: number;
+    /**
+     * Is Mine
+     */
+    is_mine?: boolean;
 };
 
 /**
@@ -5640,6 +6159,16 @@ export type TopTagCount = {
 };
 
 /**
+ * TransferRequest
+ */
+export type TransferRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
+};
+
+/**
  * UnusedTagsCleanupResponse
  *
  * Result of deleting every tag not attached to any moment.
@@ -5751,6 +6280,26 @@ export type UserResponse = {
 export type UserRole = 'admin' | 'user';
 
 /**
+ * UserSearchResult
+ *
+ * Someone you can invite (any active user, D12).
+ */
+export type UserSearchResult = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
  * UserSettingsResponse
  *
  * User settings response schema.
@@ -5848,6 +6397,23 @@ export type UserSettingsUpdate = {
      * Theme
      */
     theme?: string | null;
+};
+
+/**
+ * UserSummary
+ *
+ * Who someone is, for attribution. ``name`` is "Former member" once the
+ * user no longer exists.
+ */
+export type UserSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -6662,7 +7228,14 @@ export type OidcLogoutApiV1AuthOidcLogoutGetResponses = {
 export type DeleteCurrentUserApiV1UsersMeDeleteData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Confirm Shared Journals
+         *
+         * Also delete owned journals other people write in, with their entries
+         */
+        confirm_shared_journals?: boolean;
+    };
     url: '/api/v1/users/me';
 };
 
@@ -6675,6 +7248,10 @@ export type DeleteCurrentUserApiV1UsersMeDeleteErrors = {
      * Account inactive
      */
     403: unknown;
+    /**
+     * `owns_shared_journals`: the account owns journals other people write in; repeat with `confirm_shared_journals=true` to delete them too
+     */
+    409: unknown;
     /**
      * Validation Error
      */
@@ -6769,6 +7346,39 @@ export type UpdateCurrentUserApiV1UsersMePutResponses = {
 };
 
 export type UpdateCurrentUserApiV1UsersMePutResponse = UpdateCurrentUserApiV1UsersMePutResponses[keyof UpdateCurrentUserApiV1UsersMePutResponses];
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/deletion-impact';
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetError = GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors[keyof GetDeletionImpactApiV1UsersMeDeletionImpactGetErrors];
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletionImpactResponse;
+};
+
+export type GetDeletionImpactApiV1UsersMeDeletionImpactGetResponse = GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses[keyof GetDeletionImpactApiV1UsersMeDeletionImpactGetResponses];
 
 export type GetCurrentUserSettingsApiV1UsersMeSettingsGetData = {
     body?: never;
@@ -7289,6 +7899,693 @@ export type UnarchiveJournalApiV1JournalsJournalIdUnarchivePostResponses = {
 
 export type UnarchiveJournalApiV1JournalsJournalIdUnarchivePostResponse = UnarchiveJournalApiV1JournalsJournalIdUnarchivePostResponses[keyof UnarchiveJournalApiV1JournalsJournalIdUnarchivePostResponses];
 
+export type SearchPeopleApiV1UsersSearchGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Q
+         */
+        q: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/users/search';
+};
+
+export type SearchPeopleApiV1UsersSearchGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * `sharing_disabled`
+     */
+    403: unknown;
+    /**
+     * `q` must be 2 to 100 characters
+     */
+    422: unknown;
+    /**
+     * Too many requests (60 a minute)
+     */
+    429: unknown;
+};
+
+export type SearchPeopleApiV1UsersSearchGetResponses = {
+    /**
+     * Response Search People Api V1 Users Search Get
+     *
+     * Successful Response
+     */
+    200: Array<UserSearchResult>;
+};
+
+export type SearchPeopleApiV1UsersSearchGetResponse = SearchPeopleApiV1UsersSearchGetResponses[keyof SearchPeopleApiV1UsersSearchGetResponses];
+
+export type ListMembersApiV1JournalsJournalIdMembersGetData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members';
+};
+
+export type ListMembersApiV1JournalsJournalIdMembersGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMembersApiV1JournalsJournalIdMembersGetError = ListMembersApiV1JournalsJournalIdMembersGetErrors[keyof ListMembersApiV1JournalsJournalIdMembersGetErrors];
+
+export type ListMembersApiV1JournalsJournalIdMembersGetResponses = {
+    /**
+     * Response List Members Api V1 Journals  Journal Id  Members Get
+     *
+     * Successful Response
+     */
+    200: Array<MemberResponse>;
+};
+
+export type ListMembersApiV1JournalsJournalIdMembersGetResponse = ListMembersApiV1JournalsJournalIdMembersGetResponses[keyof ListMembersApiV1JournalsJournalIdMembersGetResponses];
+
+export type InviteMemberApiV1JournalsJournalIdMembersPostData = {
+    body: InviteRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members';
+};
+
+export type InviteMemberApiV1JournalsJournalIdMembersPostErrors = {
+    /**
+     * `cannot_invite_self` or `cannot_invite_owner`
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * No right to invite, `sharing_disabled`, or `plus_required` (co_owner)
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * `already_member` or `already_invited`
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too many requests (30 an hour)
+     */
+    429: unknown;
+};
+
+export type InviteMemberApiV1JournalsJournalIdMembersPostError = InviteMemberApiV1JournalsJournalIdMembersPostErrors[keyof InviteMemberApiV1JournalsJournalIdMembersPostErrors];
+
+export type InviteMemberApiV1JournalsJournalIdMembersPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: MemberResponse;
+};
+
+export type InviteMemberApiV1JournalsJournalIdMembersPostResponse = InviteMemberApiV1JournalsJournalIdMembersPostResponses[keyof InviteMemberApiV1JournalsJournalIdMembersPostResponses];
+
+export type LeaveJournalApiV1JournalsJournalIdMembersMeDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members/me';
+};
+
+export type LeaveJournalApiV1JournalsJournalIdMembersMeDeleteErrors = {
+    /**
+     * `owner_cannot_leave`
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LeaveJournalApiV1JournalsJournalIdMembersMeDeleteError = LeaveJournalApiV1JournalsJournalIdMembersMeDeleteErrors[keyof LeaveJournalApiV1JournalsJournalIdMembersMeDeleteErrors];
+
+export type LeaveJournalApiV1JournalsJournalIdMembersMeDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LeaveJournalApiV1JournalsJournalIdMembersMeDeleteResponse = LeaveJournalApiV1JournalsJournalIdMembersMeDeleteResponses[keyof LeaveJournalApiV1JournalsJournalIdMembersMeDeleteResponses];
+
+export type UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchData = {
+    body: MyMembershipUpdate;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members/me';
+};
+
+export type UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchErrors = {
+    /**
+     * `owner_always_in_timeline`
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchError = UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchErrors[keyof UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchErrors];
+
+export type UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchResponse = UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchResponses[keyof UpdateMyMembershipApiV1JournalsJournalIdMembersMePatchResponses];
+
+export type RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members/{user_id}';
+};
+
+export type RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteErrors = {
+    /**
+     * `owner_cannot_leave`
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * No right
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteError = RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteErrors[keyof RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteErrors];
+
+export type RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteResponse = RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteResponses[keyof RemoveMemberApiV1JournalsJournalIdMembersUserIdDeleteResponses];
+
+export type ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchData = {
+    body: RoleChangeRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/members/{user_id}';
+};
+
+export type ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * No right to change roles, or `plus_required` (co_owner)
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchError = ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchErrors[keyof ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchErrors];
+
+export type ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: MemberResponse;
+};
+
+export type ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchResponse = ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchResponses[keyof ChangeMemberRoleApiV1JournalsJournalIdMembersUserIdPatchResponses];
+
+export type StopSharingApiV1JournalsJournalIdUnsharePostData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/unshare';
+};
+
+export type StopSharingApiV1JournalsJournalIdUnsharePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Only the owner can stop sharing
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StopSharingApiV1JournalsJournalIdUnsharePostError = StopSharingApiV1JournalsJournalIdUnsharePostErrors[keyof StopSharingApiV1JournalsJournalIdUnsharePostErrors];
+
+export type StopSharingApiV1JournalsJournalIdUnsharePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type StopSharingApiV1JournalsJournalIdUnsharePostResponse = StopSharingApiV1JournalsJournalIdUnsharePostResponses[keyof StopSharingApiV1JournalsJournalIdUnsharePostResponses];
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/deletion-impact';
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Only the owner can delete the journal
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetError = GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors[keyof GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetErrors];
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalDeletionImpactResponse;
+};
+
+export type GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponse = GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses[keyof GetJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGetResponses];
+
+export type CancelTransferApiV1JournalsJournalIdTransferDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/transfer';
+};
+
+export type CancelTransferApiV1JournalsJournalIdTransferDeleteErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Only the owner
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelTransferApiV1JournalsJournalIdTransferDeleteError = CancelTransferApiV1JournalsJournalIdTransferDeleteErrors[keyof CancelTransferApiV1JournalsJournalIdTransferDeleteErrors];
+
+export type CancelTransferApiV1JournalsJournalIdTransferDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type CancelTransferApiV1JournalsJournalIdTransferDeleteResponse = CancelTransferApiV1JournalsJournalIdTransferDeleteResponses[keyof CancelTransferApiV1JournalsJournalIdTransferDeleteResponses];
+
+export type ProposeTransferApiV1JournalsJournalIdTransferPostData = {
+    body: TransferRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/transfer';
+};
+
+export type ProposeTransferApiV1JournalsJournalIdTransferPostErrors = {
+    /**
+     * `transfer_target_not_member`
+     */
+    400: unknown;
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Only the owner can transfer ownership
+     */
+    403: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ProposeTransferApiV1JournalsJournalIdTransferPostError = ProposeTransferApiV1JournalsJournalIdTransferPostErrors[keyof ProposeTransferApiV1JournalsJournalIdTransferPostErrors];
+
+export type ProposeTransferApiV1JournalsJournalIdTransferPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type ProposeTransferApiV1JournalsJournalIdTransferPostResponse = ProposeTransferApiV1JournalsJournalIdTransferPostResponses[keyof ProposeTransferApiV1JournalsJournalIdTransferPostResponses];
+
+export type AcceptTransferApiV1JournalsJournalIdTransferAcceptPostData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/transfer/accept';
+};
+
+export type AcceptTransferApiV1JournalsJournalIdTransferAcceptPostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * The offer is no longer open
+     */
+    410: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AcceptTransferApiV1JournalsJournalIdTransferAcceptPostError = AcceptTransferApiV1JournalsJournalIdTransferAcceptPostErrors[keyof AcceptTransferApiV1JournalsJournalIdTransferAcceptPostErrors];
+
+export type AcceptTransferApiV1JournalsJournalIdTransferAcceptPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type AcceptTransferApiV1JournalsJournalIdTransferAcceptPostResponse = AcceptTransferApiV1JournalsJournalIdTransferAcceptPostResponses[keyof AcceptTransferApiV1JournalsJournalIdTransferAcceptPostResponses];
+
+export type DeclineTransferApiV1JournalsJournalIdTransferDeclinePostData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/journals/{journal_id}/transfer/decline';
+};
+
+export type DeclineTransferApiV1JournalsJournalIdTransferDeclinePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Journal not found, or not visible to you
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeclineTransferApiV1JournalsJournalIdTransferDeclinePostError = DeclineTransferApiV1JournalsJournalIdTransferDeclinePostErrors[keyof DeclineTransferApiV1JournalsJournalIdTransferDeclinePostErrors];
+
+export type DeclineTransferApiV1JournalsJournalIdTransferDeclinePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type DeclineTransferApiV1JournalsJournalIdTransferDeclinePostResponse = DeclineTransferApiV1JournalsJournalIdTransferDeclinePostResponses[keyof DeclineTransferApiV1JournalsJournalIdTransferDeclinePostResponses];
+
+export type ListMyInvitationsApiV1InvitationsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/invitations';
+};
+
+export type ListMyInvitationsApiV1InvitationsGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyInvitationsApiV1InvitationsGetError = ListMyInvitationsApiV1InvitationsGetErrors[keyof ListMyInvitationsApiV1InvitationsGetErrors];
+
+export type ListMyInvitationsApiV1InvitationsGetResponses = {
+    /**
+     * Response List My Invitations Api V1 Invitations Get
+     *
+     * Successful Response
+     */
+    200: Array<InvitationResponse>;
+};
+
+export type ListMyInvitationsApiV1InvitationsGetResponse = ListMyInvitationsApiV1InvitationsGetResponses[keyof ListMyInvitationsApiV1InvitationsGetResponses];
+
+export type AcceptInvitationApiV1InvitationsMembershipIdAcceptPostData = {
+    body?: never;
+    path: {
+        /**
+         * Membership Id
+         */
+        membership_id: string;
+    };
+    query?: never;
+    url: '/api/v1/invitations/{membership_id}/accept';
+};
+
+export type AcceptInvitationApiV1InvitationsMembershipIdAcceptPostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Invitation not found
+     */
+    404: unknown;
+    /**
+     * Declined, cancelled, or the membership has ended
+     */
+    410: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AcceptInvitationApiV1InvitationsMembershipIdAcceptPostError = AcceptInvitationApiV1InvitationsMembershipIdAcceptPostErrors[keyof AcceptInvitationApiV1InvitationsMembershipIdAcceptPostErrors];
+
+export type AcceptInvitationApiV1InvitationsMembershipIdAcceptPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JournalResponse;
+};
+
+export type AcceptInvitationApiV1InvitationsMembershipIdAcceptPostResponse = AcceptInvitationApiV1InvitationsMembershipIdAcceptPostResponses[keyof AcceptInvitationApiV1InvitationsMembershipIdAcceptPostResponses];
+
+export type DeclineInvitationApiV1InvitationsMembershipIdDeclinePostData = {
+    body?: never;
+    path: {
+        /**
+         * Membership Id
+         */
+        membership_id: string;
+    };
+    query?: never;
+    url: '/api/v1/invitations/{membership_id}/decline';
+};
+
+export type DeclineInvitationApiV1InvitationsMembershipIdDeclinePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Invitation not found
+     */
+    404: unknown;
+    /**
+     * No longer open
+     */
+    410: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeclineInvitationApiV1InvitationsMembershipIdDeclinePostError = DeclineInvitationApiV1InvitationsMembershipIdDeclinePostErrors[keyof DeclineInvitationApiV1InvitationsMembershipIdDeclinePostErrors];
+
+export type DeclineInvitationApiV1InvitationsMembershipIdDeclinePostResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeclineInvitationApiV1InvitationsMembershipIdDeclinePostResponse = DeclineInvitationApiV1InvitationsMembershipIdDeclinePostResponses[keyof DeclineInvitationApiV1InvitationsMembershipIdDeclinePostResponses];
+
 export type GetUserEntriesApiV1EntriesGetData = {
     body?: never;
     path?: never;
@@ -7707,6 +9004,52 @@ export type UpdateEntryApiV1EntriesEntryIdPutResponses = {
 
 export type UpdateEntryApiV1EntriesEntryIdPutResponse = UpdateEntryApiV1EntriesEntryIdPutResponses[keyof UpdateEntryApiV1EntriesEntryIdPutResponses];
 
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/api/v1/entries/{entry_id}/favorite';
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Entry not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostError = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors];
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: EntryResponse;
+};
+
+export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponse = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses];
+
 export type DownloadEntryPdfApiV1EntriesEntryIdPdfGetData = {
     body?: never;
     path: {
@@ -7866,9 +9209,17 @@ export type CreateMomentApiV1MomentsPostErrors = {
      */
     401: unknown;
     /**
-     * Account inactive
+     * Account inactive, or you can't write in the entry's journal
      */
     403: unknown;
+    /**
+     * The entry's journal was not found
+     */
+    404: unknown;
+    /**
+     * `idempotent_moment_not_visible`: this key already created a Moment, in a journal you can no longer see
+     */
+    409: unknown;
     /**
      * Validation Error
      */
@@ -8539,7 +9890,7 @@ export type UpdateMomentApiV1MomentsMomentIdPutErrors = {
      */
     404: unknown;
     /**
-     * The entry changed since `entry_update.expected_updated_at`; saving would discard that other edit
+     * The entry changed since `entry_update.expected_updated_at`; saving would discard that other edit. The body adds `current_updated_at` and `last_edited_by`
      */
     409: unknown;
     /**
@@ -12001,7 +13352,7 @@ export type CreateExportApiV1ExportPostErrors = {
      */
     401: unknown;
     /**
-     * Not authorized
+     * `export_not_allowed`: you can see a journal named but not export it
      */
     403: unknown;
     /**
@@ -12046,10 +13397,6 @@ export type DeleteExportJobApiV1ExportJobIdDeleteErrors = {
      * Not authenticated
      */
     401: unknown;
-    /**
-     * Not authorized
-     */
-    403: unknown;
     /**
      * Export job not found
      */
@@ -12097,10 +13444,6 @@ export type GetExportStatusApiV1ExportJobIdGetErrors = {
      */
     401: unknown;
     /**
-     * Not authorized
-     */
-    403: unknown;
-    /**
      * Export job not found
      */
     404: unknown;
@@ -12143,10 +13486,6 @@ export type DownloadExportApiV1ExportJobIdDownloadGetErrors = {
      */
     401: unknown;
     /**
-     * Not authorized
-     */
-    403: unknown;
-    /**
      * Export job not found or file not ready
      */
     404: unknown;
@@ -12186,10 +13525,6 @@ export type SignExportUrlApiV1ExportJobIdSignGetErrors = {
      * Not authenticated
      */
     401: unknown;
-    /**
-     * Not authorized
-     */
-    403: unknown;
     /**
      * Export job not found
      */
@@ -12281,10 +13616,6 @@ export type CancelExportJobApiV1ExportJobIdCancelPostErrors = {
      * Not authenticated
      */
     401: unknown;
-    /**
-     * Not authorized
-     */
-    403: unknown;
     /**
      * Export job not found
      */
@@ -12904,7 +14235,14 @@ export type DeleteUserApiV1AdminUsersUserIdDeleteData = {
          */
         user_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Confirm Shared Journals
+         *
+         * Also delete owned journals other people write in, with their entries
+         */
+        confirm_shared_journals?: boolean;
+    };
     url: '/api/v1/admin/users/{user_id}';
 };
 
@@ -12921,6 +14259,10 @@ export type DeleteUserApiV1AdminUsersUserIdDeleteErrors = {
      * User not found
      */
     404: unknown;
+    /**
+     * `owns_shared_journals`: the user owns journals other people write in; repeat with `confirm_shared_journals=true` to delete them too
+     */
+    409: unknown;
     /**
      * Validation Error
      */
@@ -14729,6 +16071,125 @@ export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses = {
 
 export type GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponse = GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses[keyof GetSyncRunApiV1SyncTargetsTargetIdRunsRunIdGetResponses];
 
+export type GetCapabilitiesApiV1PlusCapabilitiesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plus/capabilities';
+};
+
+export type GetCapabilitiesApiV1PlusCapabilitiesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlusCapabilities;
+};
+
+export type GetCapabilitiesApiV1PlusCapabilitiesGetResponse = GetCapabilitiesApiV1PlusCapabilitiesGetResponses[keyof GetCapabilitiesApiV1PlusCapabilitiesGetResponses];
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostData = {
+    body: CoOwnerInviteRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plus/sharing/journals/{journal_id}/members';
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostError = InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors[keyof InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostErrors];
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: PlusMemberResponse;
+};
+
+export type InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponse = InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses[keyof InviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPostResponses];
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchData = {
+    body: PlusRoleChangeRequest;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+        /**
+         * Member User Id
+         */
+        member_user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plus/sharing/journals/{journal_id}/members/{member_user_id}';
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchError = ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors[keyof ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchErrors];
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlusMemberResponse;
+};
+
+export type ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponse = ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses[keyof ChangeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatchResponses];
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetData = {
+    body?: never;
+    path: {
+        /**
+         * Journal Id
+         */
+        journal_id: string;
+    };
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/plus/sharing/journals/{journal_id}/activity';
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetError = GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors[keyof GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetErrors];
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActivityPage;
+};
+
+export type GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponse = GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses[keyof GetJournalActivityApiV1PlusSharingJournalsJournalIdActivityGetResponses];
+
 export type GetTagAnalyticsApiV1PlusAnalyticsTagsGetData = {
     body?: never;
     path?: never;
@@ -15139,49 +16600,3 @@ export type GetOembedApiV1OembedGetResponses = {
 };
 
 export type GetOembedApiV1OembedGetResponse = GetOembedApiV1OembedGetResponses[keyof GetOembedApiV1OembedGetResponses];
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostData = {
-    body?: never;
-    path: {
-        /**
-         * Entry Id
-         */
-        entry_id: string;
-    };
-    query?: never;
-    url: '/api/v1/entries/{entry_id}/favorite';
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors = {
-    /**
-     * Not authenticated
-     */
-    401: unknown;
-    /**
-     * Account inactive
-     */
-    403: unknown;
-    /**
-     * Entry not found
-     */
-    404: unknown;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Internal server error
-     */
-    500: unknown;
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostError = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostErrors];
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: EntryResponse;
-};
-
-export type ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponse = ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses[keyof ToggleEntryFavoriteApiV1EntriesEntryIdFavoritePostResponses];

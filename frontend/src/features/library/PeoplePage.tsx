@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   ImagePlus,
-  Menu,
   Pencil,
   Plus,
   Trash2,
@@ -59,14 +58,13 @@ import {
   FieldLegend,
   FieldSet,
 } from "../../components/ui/field";
-import { IconButton } from "../../components/ui/icon-button";
 import { Input } from "../../components/ui/input";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
 import { colorFromArgb } from "../../lib/color";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { GroupsManagerDialog } from "./GroupsManagerDialog";
 import { ImmichPeopleImportDialog } from "./immich/ImmichPeopleImportDialog";
 import { viewMomentsAction } from "./viewMomentsAction";
@@ -264,7 +262,6 @@ function GroupSection({
 
 export function PeoplePage() {
   const { t } = useLingui();
-  const shell = useShell();
   const qc = useQueryClient();
   const peopleQueryResult = useQuery(peopleQuery());
   const groupsQueryResult = useQuery(personGroupsQuery());
@@ -495,11 +492,7 @@ export function PeoplePage() {
     <main className="jv-library" aria-label={t`People`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>People</Trans>

@@ -417,10 +417,13 @@ class UserService:
         # Markdown Sync vaults and list what Journiv wrote now; remove it
         # only once the deletion is committed (best effort, logged).
         from app.services.markdown_vault.cleanup import prepare_account_vault_cleanup
+        from app.services.sharing.deletion import SharedJournalCleanup
 
         vault_cleanup = prepare_account_vault_cleanup(self.session, user.id, settings.sync_root)
 
+        shared = SharedJournalCleanup(self.session, user.id)
         try:
+            shared.before_deletion()
             # Delete the user - cascade deletion handles all related data
             self.session.delete(user)
             self.session.commit()
@@ -435,6 +438,7 @@ class UserService:
 
         vault_cleanup.finish()
         self.vault_files_left_behind = vault_cleanup.left_behind
+        shared.after_deletion()
 
         log_info(f"User and all related data deleted via cascade: {user_email}")
         return True

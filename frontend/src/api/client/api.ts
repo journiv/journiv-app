@@ -1,4 +1,6 @@
 import {
+  acceptInvitationApiV1InvitationsMembershipIdAcceptPost,
+  acceptTransferApiV1JournalsJournalIdTransferAcceptPost,
   archiveJournalApiV1JournalsJournalIdArchivePost,
   archivePersonApiV1PeoplePersonIdDelete,
   batchSignMediaApiV1MediaBatchSignPost,
@@ -6,6 +8,9 @@ import {
   cancelExportJobApiV1ExportJobIdCancelPost,
   cancelImportJobApiV1ImportJobIdCancelPost,
   cancelSyncRunApiV1SyncTargetsTargetIdCancelPost,
+  cancelTransferApiV1JournalsJournalIdTransferDelete,
+  changeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatch,
+  changeMemberRoleApiV1JournalsJournalIdMembersUserIdPatch,
   changePasswordApiV1AuthChangePasswordPost,
   connectApiV1IntegrationsConnectPost,
   createActivityApiV1ActivitiesPost,
@@ -23,6 +28,8 @@ import {
   createSyncTargetApiV1SyncTargetsPost,
   createTagApiV1TagsPost,
   createUserApiV1AdminUsersPost,
+  declineInvitationApiV1InvitationsMembershipIdDeclinePost,
+  declineTransferApiV1JournalsJournalIdTransferDeclinePost,
   deleteActivityApiV1ActivitiesActivityIdDelete,
   deleteActivityGroupApiV1ActivityGroupsGroupIdDelete,
   deleteCurrentUserApiV1UsersMeDelete,
@@ -53,6 +60,8 @@ import {
   getAtlasPlacesApiV1PlusAtlasPlacesGet,
   getCurrentUserInfoApiV1UsersMeGet,
   getCurrentUserSettingsApiV1UsersMeSettingsGet,
+  getDailyPromptApiV1PromptsDailyGet,
+  getDeletionImpactApiV1UsersMeDeletionImpactGet,
   getEntryApiV1EntriesEntryIdGet,
   getExportStatusApiV1ExportJobIdGet,
   getGoalCategoriesApiV1GoalCategoriesGet,
@@ -62,7 +71,9 @@ import {
   getImportJobStatusApiV1MediaImportJobsJobIdGet,
   getImportStatusApiV1ImportJobIdGet,
   getInstanceConfigApiV1InstanceConfigGet,
+  getJournalActivityApiV1PlusSharingJournalsJournalIdActivityGet,
   getJournalAnalyticsApiV1AnalyticsJournalsGet,
+  getJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGet,
   getLicenseInfoApiV1InstanceLicenseInfoGet,
   getMediaLibraryApiV1MediaGet,
   getMomentApiV1MomentsMomentIdGet,
@@ -75,7 +86,6 @@ import {
   getMoodStreakApiV1MoodsAnalyticsStreakGet,
   getPeopleApiV1PeopleGet,
   getPersonGroupsApiV1PeopleGroupsGet,
-  getDailyPromptApiV1PromptsDailyGet,
   getProductivityMetricsApiV1AnalyticsProductivityGet,
   getPromptApiV1PromptsPromptIdGet,
   getPromptStatisticsApiV1PromptsAnalyticsStatisticsGet,
@@ -89,16 +99,21 @@ import {
   getUserDraftsApiV1EntriesDraftsGet,
   getUserJournalsApiV1JournalsGet,
   getUserTagsApiV1TagsGet,
-  getVersionInfoApiV1InstanceVersionInfoGet,
   getVersionCheckEnabledApiV1InstanceVersionCheckEnabledGet,
+  getVersionInfoApiV1InstanceVersionInfoGet,
   getWritingPatternsApiV1AnalyticsWritingPatternsGet,
   getWritingStreakApiV1AnalyticsWritingStreakGet,
   importFromImmichAsyncApiV1MediaImportFromImmichAsyncPost,
   importImmichPeopleApiV1IntegrationsImmichPeopleImportPost,
+  inviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPost,
+  inviteMemberApiV1JournalsJournalIdMembersPost,
+  leaveJournalApiV1JournalsJournalIdMembersMeDelete,
   listAssetsApiV1IntegrationsProviderAssetsGet,
   listExportsApiV1ExportGet,
   listImmichPeopleApiV1IntegrationsImmichPeopleGet,
   listImportsApiV1ImportGet,
+  listMembersApiV1JournalsJournalIdMembersGet,
+  listMyInvitationsApiV1InvitationsGet,
   listSyncRunsApiV1SyncTargetsTargetIdRunsGet,
   listSyncTargetsApiV1SyncTargetsGet,
   listUsersApiV1AdminUsersGet,
@@ -106,9 +121,11 @@ import {
   mergePeopleApiV1PeopleSourceIdMergeTargetIdPost,
   mergeTagsApiV1TagsSourceIdMergeTargetIdPost,
   oidcExchangeApiV1AuthOidcExchangePost,
+  proposeTransferApiV1JournalsJournalIdTransferPost,
   rebuildVaultApiV1SyncTargetsTargetIdRebuildPost,
   registerApiV1AuthRegisterPost,
   registerLicenseApiV1InstanceLicenseRegisterPost,
+  removeMemberApiV1JournalsJournalIdMembersUserIdDelete,
   removePersonProfileImageApiV1PeoplePersonIdProfileImageDelete,
   removeTagFromMomentApiV1MomentsMomentIdTagsTagIdDelete,
   reorderActivitiesApiV1ActivitiesReorderPut,
@@ -116,8 +133,10 @@ import {
   replaceMomentPeopleApiV1MomentsMomentIdPeoplePut,
   reverseGeocodeApiV1LocationReversePost,
   searchLocationApiV1LocationSearchPost,
+  searchPeopleApiV1UsersSearchGet,
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
+  stopSharingApiV1JournalsJournalIdUnsharePost,
   syncNowApiV1SyncTargetsTargetIdSyncPost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
@@ -127,6 +146,7 @@ import {
   updateCurrentUserApiV1UsersMePut,
   updateCurrentUserSettingsApiV1UsersMeSettingsPut,
   updateEntryApiV1EntriesEntryIdPut,
+  updateMyMembershipApiV1JournalsJournalIdMembersMePatch,
   updateGoalApiV1GoalsGoalIdPut,
   updateGoalCategoryApiV1GoalCategoriesCategoryIdPut,
   updateJournalApiV1JournalsJournalIdPut,
@@ -154,14 +174,15 @@ import type {
   AdminUserListResponse,
   AdminUserUpdate,
   EntryDraftCreate,
+  EntryUpdate,
   ExportJobCreateRequest,
   GetAtlasMapApiV1PlusAtlasMapGetData,
   GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetData,
   GetAtlasPlacesApiV1PlusAtlasPlacesGetData,
-  GetSystemPromptsApiV1PromptsGetData,
   GetMediaLibraryApiV1MediaGetData,
   GetMomentCalendarApiV1MomentsCalendarGetData,
   GetMomentsApiV1MomentsGetData,
+  GetSystemPromptsApiV1PromptsGetData,
   GoalCategoryCreate,
   GoalCategoryUpdate,
   GoalCreate,
@@ -191,8 +212,8 @@ import type {
   SyncTargetUpdateRequest,
   TagCreate,
   TagUpdate,
-  UserSettingsUpdate,
   UserCreate,
+  UserSettingsUpdate,
   UserUpdate,
   VersionCheckEnabledUpdate,
   WeatherFetchRequest,
@@ -251,7 +272,17 @@ export const api = {
     ),
   me: () => data(getCurrentUserInfoApiV1UsersMeGet(options())),
   /** Permanently deletes the signed-in account and all data it owns. */
-  deleteMe: () => data(deleteCurrentUserApiV1UsersMeDelete(options())),
+  /** Deleting an account that owns shared journals answers 409
+   *  `owns_shared_journals` unless `confirmSharedJournals` is set. */
+  deleteMe: (confirmSharedJournals = false) =>
+    data(
+      deleteCurrentUserApiV1UsersMeDelete({
+        ...options(),
+        query: confirmSharedJournals
+          ? { confirm_shared_journals: true }
+          : undefined,
+      }),
+    ),
   /**
    * Updates the signed-in user. `name` and `profile_picture_url` are profile
    * edits; `current_password` + `new_password` together are a password change
@@ -313,11 +344,15 @@ export const api = {
         body,
       }),
     ),
-  deleteAdminUser: (user_id: string) =>
+  /** Answers 409 `owns_shared_journals`, like `deleteMe`. */
+  deleteAdminUser: (user_id: string, confirmSharedJournals = false) =>
     data(
       deleteUserApiV1AdminUsersUserIdDelete({
         ...options(),
         path: { user_id },
+        query: confirmSharedJournals
+          ? { confirm_shared_journals: true }
+          : undefined,
       }),
     ),
   /**
@@ -380,6 +415,160 @@ export const api = {
       deleteJournalApiV1JournalsJournalIdDelete({
         ...options(),
         path: { journal_id },
+      }),
+    ),
+  // --- Shared journals (docs/features/sharing.md) ---------------------------
+  /** Active users by name or email, for the "Add people" picker. 2–100 chars. */
+  searchPeople: (q: string) =>
+    data(searchPeopleApiV1UsersSearchGet({ ...options(), query: { q } })),
+  /** The owner first, then members; invitations too for people who can invite. */
+  journalMembers: (journal_id: string) =>
+    data(
+      listMembersApiV1JournalsJournalIdMembersGet({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  /** Invite as writer or viewer. A co-owner goes through `inviteCoOwner`. */
+  inviteMember: (
+    journal_id: string,
+    user_id: string,
+    role: "writer" | "viewer",
+  ) =>
+    data(
+      inviteMemberApiV1JournalsJournalIdMembersPost({
+        ...options(),
+        path: { journal_id },
+        body: { user_id, role },
+      }),
+    ),
+  changeMemberRole: (
+    journal_id: string,
+    user_id: string,
+    role: "writer" | "viewer",
+  ) =>
+    data(
+      changeMemberRoleApiV1JournalsJournalIdMembersUserIdPatch({
+        ...options(),
+        path: { journal_id, user_id },
+        body: { role },
+      }),
+    ),
+  /** Cancel an invitation, or remove a member. Responds 204. */
+  removeMember: (journal_id: string, user_id: string) =>
+    data(
+      removeMemberApiV1JournalsJournalIdMembersUserIdDelete({
+        ...options(),
+        path: { journal_id, user_id },
+      }),
+    ),
+  leaveJournal: (journal_id: string) =>
+    data(
+      leaveJournalApiV1JournalsJournalIdMembersMeDelete({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  setIncludeInTimeline: (journal_id: string, include_in_timeline: boolean) =>
+    data(
+      updateMyMembershipApiV1JournalsJournalIdMembersMePatch({
+        ...options(),
+        path: { journal_id },
+        body: { include_in_timeline },
+      }),
+    ),
+  stopSharing: (journal_id: string) =>
+    data(
+      stopSharingApiV1JournalsJournalIdUnsharePost({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  proposeTransfer: (journal_id: string, user_id: string) =>
+    data(
+      proposeTransferApiV1JournalsJournalIdTransferPost({
+        ...options(),
+        path: { journal_id },
+        body: { user_id },
+      }),
+    ),
+  cancelTransfer: (journal_id: string) =>
+    data(
+      cancelTransferApiV1JournalsJournalIdTransferDelete({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  acceptTransfer: (journal_id: string) =>
+    data(
+      acceptTransferApiV1JournalsJournalIdTransferAcceptPost({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  declineTransfer: (journal_id: string) =>
+    data(
+      declineTransferApiV1JournalsJournalIdTransferDeclinePost({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  /** Member invitations and ownership offers addressed to the caller. */
+  invitations: () => data(listMyInvitationsApiV1InvitationsGet(options())),
+  acceptInvitation: (membership_id: string) =>
+    data(
+      acceptInvitationApiV1InvitationsMembershipIdAcceptPost({
+        ...options(),
+        path: { membership_id },
+      }),
+    ),
+  declineInvitation: (membership_id: string) =>
+    data(
+      declineInvitationApiV1InvitationsMembershipIdDeclinePost({
+        ...options(),
+        path: { membership_id },
+      }),
+    ),
+  journalDeletionImpact: (journal_id: string) =>
+    data(
+      getJournalDeletionImpactApiV1JournalsJournalIdDeletionImpactGet({
+        ...options(),
+        path: { journal_id },
+      }),
+    ),
+  accountDeletionImpact: () =>
+    data(getDeletionImpactApiV1UsersMeDeletionImpactGet(options())),
+  /** Journiv Plus: invite a co-owner (owner only). */
+  inviteCoOwner: (journal_id: string, user_id: string) =>
+    data(
+      inviteCoOwnerApiV1PlusSharingJournalsJournalIdMembersPost({
+        ...options(),
+        path: { journal_id },
+        body: { user_id },
+      }),
+    ),
+  /** Journiv Plus: any role change to or from co-owner (owner only). */
+  changeCoOwnerRole: (
+    journal_id: string,
+    member_user_id: string,
+    role: "co_owner" | "writer" | "viewer",
+  ) =>
+    data(
+      changeCoOwnerRoleApiV1PlusSharingJournalsJournalIdMembersMemberUserIdPatch(
+        {
+          ...options(),
+          path: { journal_id, member_user_id },
+          body: { role },
+        },
+      ),
+    ),
+  /** Journiv Plus: the journal's activity log, newest first. */
+  journalActivity: (journal_id: string, cursor?: string) =>
+    data(
+      getJournalActivityApiV1PlusSharingJournalsJournalIdActivityGet({
+        ...options(),
+        path: { journal_id },
+        query: cursor ? { cursor, limit: 50 } : { limit: 50 },
       }),
     ),
   moods: () => data(getAllMoodsApiV1MoodsGet(options())),
@@ -1130,6 +1319,17 @@ export const api = {
       getMomentMediaApiV1MomentsMomentIdMediaGet({
         ...options(),
         path: { moment_id },
+      }),
+    ),
+  /** Title and text of an entry. A member editing someone else's entry
+   *  (co-editing) must use this, with `expected_updated_at`; the moment route
+   *  is the author's. */
+  updateEntry: (entry_id: string, body: EntryUpdate) =>
+    data(
+      updateEntryApiV1EntriesEntryIdPut({
+        ...options(),
+        path: { entry_id },
+        body,
       }),
     ),
   entry: (entry_id: string) =>

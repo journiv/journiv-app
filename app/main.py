@@ -17,6 +17,7 @@ from starlette.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.api.v1.endpoints import public
+from app.core.access.client_features import ClientFeaturesMiddleware
 from app.core.cache import create_cache
 from app.core.config import settings
 from app.core.cors import add_cors_middleware
@@ -68,7 +69,12 @@ async def lifespan(app: FastAPI):
 
         # Log Plus features availability
         try:
-            from app.plus import PLUS_AVAILABLE, PLUS_MODE
+            from app.plus import PLUS_AVAILABLE, PLUS_MODE, PLUS_SERVICE_URL
+
+            if PLUS_MODE == "proxy":
+                from app.core import plus_sidecar
+
+                plus_sidecar.refresh_in_background(PLUS_SERVICE_URL)
 
             if PLUS_AVAILABLE:
                 log_info(f"Journiv Plus features available (mode: {PLUS_MODE})")
@@ -264,6 +270,8 @@ app.add_middleware(
 # General Middleware
 # -----------------------------------------------------------------------------
 app.add_middleware(cast(Any, ProcessTimeMiddleware))
+# Whether the caller's journal memberships count (X-Journiv-Features)
+app.add_middleware(cast(Any, ClientFeaturesMiddleware))
 
 
 # -----------------------------------------------------------------------------

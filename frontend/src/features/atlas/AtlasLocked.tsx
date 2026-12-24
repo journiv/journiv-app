@@ -1,12 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { MapPinned, Menu, TriangleAlert } from "lucide-react";
+import { MapPinned, TriangleAlert } from "lucide-react";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button, buttonVariants } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
 import { cn } from "../../lib/utils";
 import type { PlusCapabilityState } from "../plus/usePlusCapability";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 
 /**
  * The non-Plus state for `/atlas`. The nav item is always shown, so the route
@@ -18,16 +17,11 @@ import { useShell } from "../shell/AppShell";
  */
 export function AtlasLocked({ plus }: { plus: PlusCapabilityState }) {
   const { t } = useLingui();
-  const shell = useShell();
   return (
     <main className="jv-atlas" aria-label={t`Map`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Map</Trans>

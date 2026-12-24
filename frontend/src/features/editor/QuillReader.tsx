@@ -51,9 +51,10 @@ export function QuillReader({
   /**
    * Called when an inline image fails to load. Inline sources are signed URLs
    * hydrated into the document by the backend, so re-signing them means
-   * refetching the entry — the media endpoint cannot help here.
+   * refetching the entry — the media endpoint cannot help here. Gets the `src`
+   * that failed.
    */
-  onMediaError?: () => void;
+  onMediaError?: (src: string) => void;
   /**
    * Called with the `src` of an inline image the reader activates (click, or
    * Enter / Space while it is focused), to open it in the full-screen viewer.
@@ -81,7 +82,7 @@ export function QuillReader({
       if (!(event.target instanceof HTMLImageElement) || reported.current)
         return;
       reported.current = true;
-      onMediaError();
+      onMediaError(event.target.src);
     };
     host.addEventListener("error", handle, true);
     return () => host.removeEventListener("error", handle, true);

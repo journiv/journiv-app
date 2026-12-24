@@ -72,6 +72,8 @@ export type UseLocalDraftOptions = {
   key: string | null;
   identity: LocalDraftIdentity | null;
   journalId: string;
+  /** Someone else wrote the entry (co-editing); see `EditorDraftV1`. */
+  othersEntry?: boolean;
   title: string;
   /** The selected prompt link, including an explicit cleared (`null`) state. */
   promptId: string | null;
@@ -120,6 +122,7 @@ export function useLocalDraft({
   key,
   identity,
   journalId,
+  othersEntry,
   title,
   promptId,
   loggedAtUtc,
@@ -178,6 +181,7 @@ export function useLocalDraft({
     key,
     identity,
     journalId,
+    othersEntry,
     title,
     promptId,
     loggedAtUtc,
@@ -193,6 +197,7 @@ export function useLocalDraft({
     key,
     identity,
     journalId,
+    othersEntry,
     title,
     promptId,
     loggedAtUtc,
@@ -263,6 +268,7 @@ export function useLocalDraft({
         ? { localDraftId: current.identity.localDraftId }
         : {}),
       ...(current.journalId ? { journalId: current.journalId } : {}),
+      ...(current.othersEntry ? { othersEntry: true } : {}),
       title: current.title,
       // Always write this field: `null` means the writer deliberately removed
       // a prompt, whereas absence means an older draft had no such metadata.

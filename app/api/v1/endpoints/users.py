@@ -3,7 +3,7 @@ User endpoints.
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -16,12 +16,14 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
 from app.models.user import User
+from app.schemas.sharing import DeletionImpactResponse
 from app.schemas.user import (
     UserResponse,
     UserSettingsResponse,
     UserSettingsUpdate,
     UserUpdate,
 )
+from app.services.sharing.deletion import deletion_impact, owns_shared_journals_error
 from app.services.user_service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -136,6 +138,23 @@ async def update_current_user(
     return UserResponse.model_validate(user_dict)
 
 
+@router.get(
+    "/me/deletion-impact",
+    response_model=DeletionImpactResponse,
+    tags=["sharing"],
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+    },
+)
+async def get_deletion_impact(
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    """What deleting this account would remove from shared journals."""
+    return deletion_impact(session, current_user.id)
+
+
 @router.delete(
     "/me",
     response_model=DeleteResponse,
@@ -143,13 +162,23 @@ async def update_current_user(
     responses={
         401: {"description": "Not authenticated"},
         403: {"description": "Account inactive"},
+        409: {
+            "description": (
+                "`owns_shared_journals`: the account owns journals other people write in; "
+                "repeat with `confirm_shared_journals=true` to delete them too"
+            )
+        },
         500: {"description": "Deletion failed"},
     }
 )
 async def delete_current_user(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
-    request: Request
+    request: Request,
+    confirm_shared_journals: Annotated[
+        bool,
+        Query(description="Also delete owned journals other people write in, with their entries"),
+    ] = False,
 ):
     """
     Delete current user account and all associated data.
@@ -158,6 +187,14 @@ async def delete_current_user(
     This bypasses admin protection (users can delete themselves even if they're the last admin).
     """
     user_service = UserService(session)
+
+    if not confirm_shared_journals:
+        impact = deletion_impact(session, current_user.id)
+        if impact.owned_shared_journals:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=owns_shared_journals_error(impact),
+            )
 
     try:
         # Bypass admin check for self-deletion

@@ -78,6 +78,9 @@ class PersonSummaryResponse(BaseModel):
     name: str
     nickname: Optional[str] = None
     profile_image_url: Optional[str] = None
+    # False on another member's moment in a shared journal: shown, but not
+    # the caller's to filter by or edit
+    is_mine: bool = True
 
 
 class PersonGroupWithPeopleResponse(PersonGroupResponse):
