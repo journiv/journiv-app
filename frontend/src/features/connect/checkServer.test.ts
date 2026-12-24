@@ -191,6 +191,14 @@ describe("checkServer", () => {
     });
   });
 
+  it("finds a server under a path from the address of one of its pages", async () => {
+    network["https://example.com/journiv"] = { status: 200, body: current };
+    network["https://example.com"] = { status: 200, body: "<html>" };
+    expect(
+      await checkServer("https://example.com/journiv/moments/1/edit?from=x"),
+    ).toMatchObject({ kind: "ok", url: "https://example.com/journiv" });
+  });
+
   it("reports what a server answered over an address that didn't", async () => {
     network["http://192.168.1.10:8000"] = { status: 502 };
     expect(await checkServer("192.168.1.10:8000")).toEqual({

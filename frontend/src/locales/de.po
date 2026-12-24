@@ -2033,11 +2033,11 @@ msgstr "Mitinhaber:in"
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
-msgstr "Mitinhaber:innen können hier nur schreiben, denn für die gemeinsame Verwaltung eines Journals braucht es Journiv Plus."
+msgstr "Mitinhaber:innen haben hier nur die Rechte von Schreibenden, denn für die gemeinsame Verwaltung eines Journals braucht es Journiv Plus."
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners act as writers on this server."
-msgstr "Mitinhaber:innen haben auf diesem Server nur Schreibrechte."
+msgstr "Mitinhaber:innen haben auf diesem Server nur die Rechte von Schreibenden."
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
@@ -5494,6 +5494,10 @@ msgstr "Nicht genug Daten"
 msgid "Not enough history to chart yet."
 msgstr "Noch nicht genug Verlauf für ein Diagramm."
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Not everything could be deleted from this device. Try again."
+msgstr "Nicht alles konnte von diesem Gerät gelöscht werden. Versuche es erneut."
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -7714,10 +7718,6 @@ msgstr "Die Tags konnten nicht aufgeräumt werden. Versuch es noch einmal."
 msgid "The tags could not be merged. Try again."
 msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "The unsaved writing couldn’t be deleted. Try again."
-msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
-
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
 msgstr "Der Benutzer kann es später unter Sicherheit ändern."
@@ -8009,8 +8009,8 @@ msgid "This server’s Journiv Plus needs an update first. Ask its administrator
 msgstr "Journiv Plus auf diesem Server muss zuerst aktualisiert werden. Wende dich an die Administration."
 
 #: src/features/settings/security/SignOutDevicesSection.tsx
-msgid "This signs you out everywhere, including here. Other devices may keep access for up to 15 minutes."
-msgstr "Du wirst überall abgemeldet, auch hier. Andere Geräte können noch bis zu 15 Minuten Zugriff haben."
+msgid "This signs you out everywhere, including here. Other devices may keep access for a short while."
+msgstr "Damit wirst du überall abgemeldet, auch hier. Andere Geräte haben eventuell noch kurze Zeit Zugriff."
 
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx

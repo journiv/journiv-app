@@ -67,13 +67,23 @@ test("refuses a script that was injected into the page", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByLabel("Email")).toBeVisible();
   const ran = await page.evaluate(async () => {
+    const refused = (directive: string) =>
+      new Promise<void>((resolve) => {
+        document.addEventListener("securitypolicyviolation", (event) => {
+          if (event.effectiveDirective === directive) resolve();
+        });
+      });
+    const both = Promise.all([
+      refused("script-src-elem"),
+      refused("script-src-attr"),
+    ]);
     const script = document.createElement("script");
     script.textContent = "window.injected = true";
     document.head.append(script);
     const image = document.createElement("div");
     image.innerHTML = '<img src="/missing.png" onerror="window.injected = 1">';
     document.body.append(image);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await both;
     return "injected" in window;
   });
   expect(ran).toBe(false);

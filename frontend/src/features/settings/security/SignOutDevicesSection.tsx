@@ -49,7 +49,7 @@ export function SignOutDevicesSection() {
         open={open}
         onOpenChange={setOpen}
         title={t`Sign out all devices?`}
-        description={t`This signs you out everywhere, including here. Other devices may keep access for up to 15 minutes.`}
+        description={t`This signs you out everywhere, including here. Other devices may keep access for a short while.`}
         confirmLabel={t`Sign out all devices`}
         pending={pending}
         onConfirm={signOutEverywhere}

@@ -8,6 +8,7 @@ import { Button } from "../../../components/ui/button";
 import { Checkbox } from "../../../components/ui/checkbox";
 import { Field, FieldLabel } from "../../../components/ui/field";
 import { Spinner } from "../../../components/ui/spinner";
+import { purgeOfflineCache } from "../../../app/offline/offlineCache";
 import { openPageAfresh } from "../../../platform/openPage";
 import { getServerUrl } from "../../../platform/serverUrl";
 import { connectionSecurity } from "../../connect/checkServer";
@@ -42,6 +43,8 @@ export function ConnectedServerSection() {
     setFailed(false);
     try {
       if (deleteUnsaved && userId) await deleteUnsavedWriting(userId);
+      // signOut() does this too, but can't say when it failed.
+      await purgeOfflineCache(userId);
     } catch {
       setFailed(true);
       setPending(false);
@@ -124,7 +127,9 @@ export function ConnectedServerSection() {
         )}
         {failed && (
           <p className="jv-settings__alert" role="alert">
-            <Trans>The unsaved writing couldn’t be deleted. Try again.</Trans>
+            <Trans>
+              Not everything could be deleted from this device. Try again.
+            </Trans>
           </p>
         )}
       </AppAdaptiveDialog>

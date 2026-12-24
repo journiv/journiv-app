@@ -137,6 +137,8 @@ export function ConnectPage() {
   const current = getServerUrl();
   const [address, setAddress] = useState(current ?? "");
   const [pending, setPending] = useState(false);
+  // From here on the change can't be taken back.
+  const [switching, setSwitching] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [unencrypted, setUnencrypted] =
     useState<Extract<ServerCheck, { kind: "ok" }>>();
@@ -164,6 +166,7 @@ export function ConnectPage() {
     } finally {
       busy.current = false;
       setPending(false);
+      setSwitching(false);
     }
   }
 
@@ -172,9 +175,10 @@ export function ConnectPage() {
       const check = await checkServer(address);
       if (left.current) return;
       if (check.kind !== "ok") setProblem(check);
-      else if (check.security === "encrypted" || check.url === current)
+      else if (check.security === "encrypted" || check.url === current) {
+        setSwitching(true);
         await connectToServer(check.url);
-      else setUnencrypted(check);
+      } else setUnencrypted(check);
     });
 
   const problemMessage = problem ? problemText(problem) : "";
@@ -242,7 +246,7 @@ export function ConnectPage() {
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
           {pending ? t`Connecting…` : t`Connect`}
         </Button>
-        {current && (
+        {current && !switching && (
           <Link
             to="/login"
             search={{ returnTo: "/timeline" }}

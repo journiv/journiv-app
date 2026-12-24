@@ -93,6 +93,13 @@ describe.each([
   });
 });
 
+it("reads an address the way the page will load it", () => {
+  // jsdom's page is http, so the browser would load tracker.example.com.
+  vi.stubEnv("VITE_API_BASE_URL", "https://journiv.example.com");
+  expect(serverMediaUrl("https:tracker.example.com/a.png")).toBeNull();
+  expect(serverMediaUrl("https:/tracker.example.com/a.png")).toBeNull();
+});
+
 it("refuses other apps on the host when the server is under a path", () => {
   vi.stubEnv("VITE_API_BASE_URL", "https://example.com/diary");
   for (const source of [

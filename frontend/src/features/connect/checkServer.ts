@@ -161,8 +161,12 @@ export async function checkServer(input: string): Promise<ServerCheck> {
   if (!typed) return { kind: "invalidAddress" };
 
   const candidates = [typed];
+  // A page's address: the server may be at any level above it.
   const { origin } = new URL(typed);
-  if (origin !== typed) candidates.push(origin);
+  for (let url = typed; url !== origin; ) {
+    url = url.slice(0, url.lastIndexOf("/"));
+    candidates.push(url);
+  }
   // Without a scheme we guessed https; many home servers have only http.
   if (!address.includes("://"))
     candidates.push(

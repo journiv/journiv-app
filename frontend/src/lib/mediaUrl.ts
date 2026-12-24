@@ -54,10 +54,12 @@ export function serverMediaUrl(source: string): URL | null {
   const base = new URL(serverBase() || window.location.origin);
   const folder = base.pathname.replace(/\/$/, "");
   try {
-    // `//host/…` names another server, so it is not root-relative.
+    // Read as the browser will read it, from the page: `https:host/…` is a
+    // path on an https page and another host everywhere else. `//host/…` names
+    // another server, so it is not root-relative.
     const url = new URL(
       source.startsWith("//") ? source : resolveMediaUrl(source),
-      base.origin,
+      window.location.href,
     );
     if (url.origin !== base.origin) return null;
     if (!folder) return url;

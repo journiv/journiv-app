@@ -9,7 +9,10 @@ import { ApiError } from "../../api/client/errors";
 import { closeOfflineDb, offlineKv } from "../../app/offline/db";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
-import { signInWithSsoInApp } from "../../platform/authBridge";
+import {
+  clearSessionInApp,
+  signInWithSsoInApp,
+} from "../../platform/authBridge";
 import { openPageAfresh } from "../../platform/openPage";
 import {
   resetServerUrlForTests,
@@ -199,6 +202,30 @@ describe("ConnectPage", () => {
     expect(openPageAfresh).not.toHaveBeenCalled();
   });
 
+  it("can't be cancelled once the server is being changed", async () => {
+    resetServerUrlForTests(home);
+    let fail: (error: Error) => void = () => {};
+    vi.mocked(saveServerUrl).mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    await open("/connect");
+    const cancel = () => screen.queryByRole("link", { name: "Cancel" });
+    await screen.findByLabelText("Server address");
+    expect(cancel()).toBeTruthy();
+    await connectTo({
+      kind: "ok",
+      url: "https://other.example.com",
+      security: "encrypted",
+    });
+    await waitFor(() => expect(saveServerUrl).toHaveBeenCalled());
+    expect(cancel()).toBeNull();
+    fail(new Error("full"));
+    await screen.findByRole("alert");
+    expect(cancel()).toBeTruthy();
+  });
+
   it("says so when the server can't be saved", async () => {
     vi.mocked(saveServerUrl).mockRejectedValue(new Error("full"));
     await open("/connect");
@@ -227,6 +254,29 @@ describe("the app's sign-in page", () => {
     await open("/login");
     expect(await screen.findByText(new RegExp(`reach ${home}`))).toBeTruthy();
     expect(screen.getByRole("link", { name: "Change" })).toBeTruthy();
+  });
+
+  it("drops a sign-in that finishes after leaving to change servers", async () => {
+    let finish: (session: unknown) => void = () => {};
+    vi.mocked(api.login).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve as never;
+      }),
+    );
+    const router = await open("/login");
+    await userEvent.type(
+      await screen.findByLabelText("Email"),
+      "a@example.com",
+    );
+    await userEvent.type(screen.getByLabelText("Password"), "pass{Enter}");
+    await waitFor(() => expect(api.login).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await screen.findByLabelText("Server address");
+    finish({ access_token: "access", user: { id: "user-1" } });
+    // The phone already stored that session.
+    await waitFor(() => expect(clearSessionInApp).toHaveBeenCalled());
+    expect(sessionStore.getUserId()).toBeUndefined();
+    expect(router.state.location.pathname).toBe("/connect");
   });
 
   it("finishes single sign-on without leaving the page", async () => {

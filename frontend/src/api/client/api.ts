@@ -266,6 +266,8 @@ async function changePasswordWithRetryInApp(current: string, next: string) {
     return await send();
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    // Signed out meanwhile: refreshing could bring that session back.
+    if (!userId || sessionStore.getUserId() !== userId) throw error;
     const result = await attemptRefresh();
     if (result !== "restored" || sessionStore.getUserId() !== userId)
       throw error;
@@ -333,7 +335,7 @@ export const api = {
           }),
         ),
   /** Ends every session of the signed-in account, this one included. Access
-   *  tokens already out keep working until they expire (15 minutes). */
+   *  tokens already out keep working until they expire (15 minutes by default). */
   revokeAllSessions: () =>
     data(revokeAllSessionsApiV1AuthRevokeAllPost(options())),
   /** Preferences (timezone, theme, …) — separate table from the user row. */
