@@ -156,9 +156,14 @@ class Moment(BaseModel, table=True):
         back_populates="moment",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
+    # In the order it was added. Without an order, PostgreSQL returns a row
+    # somewhere else once processing has updated it.
     media: List["MomentMedia"] = Relationship(
         back_populates="moment",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "order_by": "(MomentMedia.created_at, MomentMedia.id)",
+        }
     )
 
     # Table constraints and indexes

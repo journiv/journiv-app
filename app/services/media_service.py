@@ -307,10 +307,12 @@ class MediaService:
         include_incomplete: bool = False,
     ) -> list[MomentMediaResponse]:
         media_items = session.exec(
-            select(MomentMedia).where(
+            select(MomentMedia)
+            .where(
                 col(MomentMedia.moment_id) == moment_id,
                 media_visible_to(user_id),
             )
+            .order_by(col(MomentMedia.created_at), col(MomentMedia.id))
         ).all()
         moment = session.get(Moment, moment_id) if media_items else None
         # The "open in Immich" link is only for the author: the address of

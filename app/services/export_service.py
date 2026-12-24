@@ -830,7 +830,9 @@ class ExportService:
         if include_media:
             media_rows = (
                 self.db.execute(
-                    select(MomentMedia).where(col(MomentMedia.moment_id).in_(moment_ids))
+                    select(MomentMedia)
+                    .where(col(MomentMedia.moment_id).in_(moment_ids))
+                    .order_by(col(MomentMedia.created_at), col(MomentMedia.id))
                 )
                 .scalars()
                 .all()
@@ -1011,7 +1013,9 @@ class ExportService:
             if moment_media is None:
                 moment_media = (
                     self.db.execute(
-                        select(MomentMedia).where(col(MomentMedia.moment_id) == moment.id)
+                        select(MomentMedia)
+                        .where(col(MomentMedia.moment_id) == moment.id)
+                        .order_by(col(MomentMedia.created_at), col(MomentMedia.id))
                     )
                     .scalars()
                     .all()
