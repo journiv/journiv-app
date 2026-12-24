@@ -226,6 +226,21 @@ describe("ConnectPage", () => {
     expect(cancel()).toBeTruthy();
   });
 
+  it("gives up when stored entries can't be cleared", async () => {
+    const clear = vi
+      .spyOn(offlineKv, "clear")
+      .mockReturnValue(new Promise(() => {}));
+    await open("/connect");
+    await connectTo({ kind: "ok", url: home, security: "encrypted" });
+    await screen.findByRole("alert", undefined, { timeout: 7000 });
+    expect(saveServerUrl).not.toHaveBeenCalled();
+    expect(
+      (screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    clear.mockRestore();
+  }, 10_000);
+
   it("says so when the server can't be saved", async () => {
     vi.mocked(saveServerUrl).mockRejectedValue(new Error("full"));
     await open("/connect");

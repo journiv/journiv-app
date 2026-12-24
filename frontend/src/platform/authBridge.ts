@@ -1,5 +1,6 @@
 import type { LoginResponse } from "../api/generated/types.gen";
 import { ApiError } from "../api/client/errors";
+import { TimeoutError, withTimeout } from "../lib/withTimeout";
 import type {
   JournivAuthPlugin,
   NativeAnswer,
@@ -160,21 +161,5 @@ export async function probeServer(
     );
   } catch (error) {
     return { errorKind: error instanceof TimeoutError ? "timeout" : "other" };
-  }
-}
-
-class TimeoutError extends Error {}
-
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new TimeoutError()), ms);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
   }
 }

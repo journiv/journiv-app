@@ -119,15 +119,51 @@ it("goes on saving and counts again when only some writing was deleted", async (
   expect((await screen.findByRole("alert")).textContent).toContain(
     "unsaved writing couldn’t be deleted",
   );
-  expect(screen.getByText(/1 unsaved draft/)).toBeTruthy();
+  await screen.findByText(/1 unsaved draft/);
   expect(sessionStore.getUserId()).toBe("user-1");
-  await waitFor(
-    async () =>
-      expect(await offlineKv.getItem("journiv.query-cache.user-1")).toContain(
-        "kept",
-      ),
-    { timeout: 3000 },
-  );
+  const saved = (text: string) =>
+    waitFor(
+      async () =>
+        expect(await offlineKv.getItem("journiv.query-cache.user-1")).toContain(
+          text,
+        ),
+      { timeout: 3000 },
+    );
+  await saved("kept");
+  queryClient.setQueryData(queryKeys.journals, [{ id: "after-failure" }]);
+  await saved("after-failure");
   remove.mockRestore();
   resetOfflineCacheForTests();
 });
+
+it("offers nothing to delete when all of it went before the failure", async () => {
+  const remove = vi
+    .spyOn(draftRepository, "deleteForUser")
+    .mockImplementation(async () => {
+      await draftRepository.delete("user-1:new:1");
+      throw new Error("storage");
+    });
+  await openDialog();
+  await userEvent.click(screen.getByRole("checkbox"));
+  await confirm();
+  await screen.findByRole("alert");
+  await waitFor(() => expect(screen.queryByRole("checkbox")).toBeNull());
+  remove.mockRestore();
+});
+
+it("can be used again when storage never answers", async () => {
+  await openDialog();
+  await userEvent.click(screen.getByRole("checkbox"));
+  const stalled = () => new Promise<never>(() => {});
+  const mocks = [
+    vi.spyOn(draftRepository, "deleteForUser").mockImplementation(stalled),
+    vi.spyOn(draftRepository, "listForUser").mockImplementation(stalled),
+  ];
+  await confirm();
+  await screen.findByRole("alert", undefined, { timeout: 7000 });
+  expect(
+    (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
+  for (const mock of mocks) mock.mockRestore();
+}, 10_000);
