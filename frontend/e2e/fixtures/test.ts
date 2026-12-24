@@ -1,4 +1,9 @@
-import { test as base, expect } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import type { Client } from "@/api/generated/client";
 import { BASE_URL, workerEmail, workerPassword } from "../env";
 import { createJournivClient, deleteAccount, registerAndLogin } from "./api";
@@ -25,12 +30,36 @@ interface Fixtures {
   api: Client;
   /** Creates prerequisite journals, moments and tags over the API. */
   data: DataFactory;
+  /** A second person, signed in to a browser of their own: for journeys two
+   *  accounts take together, such as sharing a journal. */
+  guest: { page: Page; user: JournivWorkerUser };
 }
 
 interface WorkerFixtures {
   /** One throwaway account per worker, registered before the worker's first
    *  test and deleted after its last. */
   journivUser: JournivWorkerUser;
+}
+
+/** Signs a browser context in as `user`; see the `context` fixture. */
+async function addRefreshCookie(
+  context: BrowserContext,
+  user: JournivWorkerUser,
+) {
+  // Playwright rejects `url` combined with `path` on the same cookie (it
+  // treats them as alternatives) -- a scoped path narrower than the
+  // origin's root needs `domain` + `path` instead.
+  await context.addCookies([
+    {
+      domain: new URL(BASE_URL).hostname,
+      name: REFRESH_COOKIE_NAME,
+      value: user.refreshToken,
+      path: REFRESH_COOKIE_PATH,
+      httpOnly: true,
+      secure: false,
+      sameSite: "Lax",
+    },
+  ]);
 }
 
 /** The single entry point for every Playwright spec in this repo.
@@ -95,23 +124,31 @@ export const test = base.extend<Options & Fixtures, WorkerFixtures>({
           session === "user" ? { userId: journivUser.userId } : undefined,
       }),
     );
-    if (session === "user") {
-      // Playwright rejects `url` combined with `path` on the same cookie (it
-      // treats them as alternatives) -- a scoped path narrower than the
-      // origin's root needs `domain` + `path` instead.
-      await context.addCookies([
-        {
-          domain: new URL(BASE_URL).hostname,
-          name: REFRESH_COOKIE_NAME,
-          value: journivUser.refreshToken,
-          path: REFRESH_COOKIE_PATH,
-          httpOnly: true,
-          secure: false,
-          sameSite: "Lax",
-        },
-      ]);
-    }
+    if (session === "user") await addRefreshCookie(context, journivUser);
     await use(context);
+  },
+
+  guest: async ({ browser, contextOptions, theme }, use, testInfo) => {
+    const id = `${testInfo.workerIndex}-${testInfo.testId}-${testInfo.retry}-${testInfo.repeatEachIndex}`;
+    const credentials = {
+      name: `Guest ${id}`,
+      email: workerEmail(testInfo.workerIndex).replace("@", `-${id}@`),
+      password: workerPassword(testInfo.workerIndex),
+    };
+    const user = { ...credentials, ...(await registerAndLogin(credentials)) };
+    const context = await browser.newContext({
+      ...contextOptions,
+      baseURL: BASE_URL,
+    });
+    await context.addInitScript(
+      buildInitScript({ theme, sessionHint: { userId: user.userId } }),
+    );
+    await addRefreshCookie(context, user);
+
+    await use({ page: await context.newPage(), user });
+
+    await context.close();
+    await deleteAccount(user.accessToken);
   },
 
   api: async ({ journivUser }, use) => {
