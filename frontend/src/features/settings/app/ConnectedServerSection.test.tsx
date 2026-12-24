@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../../../api/auth/session";
+import { offlineKv } from "../../../app/offline/db";
 import { openPageAfresh } from "../../../platform/openPage";
 import { resetServerUrlForTests } from "../../../platform/serverUrl";
 import { draftRepository } from "../../editor/draftRepository";
@@ -58,4 +59,18 @@ it("deletes unsaved writing only when asked", async () => {
   await confirm();
   await waitFor(() => expect(openPageAfresh).toHaveBeenCalled());
   expect(await draftRepository.listForUser("user-1")).toHaveLength(0);
+});
+
+it("stays signed in when offline entries can't be deleted", async () => {
+  const remove = vi
+    .spyOn(offlineKv, "removeItem")
+    .mockRejectedValue(new Error("storage"));
+  await openDialog();
+  await confirm();
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Not everything could be deleted",
+  );
+  expect(sessionStore.getUserId()).toBe("user-1");
+  expect(openPageAfresh).not.toHaveBeenCalled();
+  remove.mockRestore();
 });

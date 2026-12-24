@@ -5494,6 +5494,10 @@ msgstr ""
 msgid "Not enough history to chart yet."
 msgstr ""
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Not everything could be deleted from this device. Try again."
+msgstr ""
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -7714,10 +7718,6 @@ msgstr ""
 msgid "The tags could not be merged. Try again."
 msgstr ""
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "The unsaved writing couldn’t be deleted. Try again."
-msgstr ""
-
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
 msgstr ""
@@ -8009,7 +8009,7 @@ msgid "This server’s Journiv Plus needs an update first. Ask its administrator
 msgstr ""
 
 #: src/features/settings/security/SignOutDevicesSection.tsx
-msgid "This signs you out everywhere, including here. Other devices may keep access for up to 15 minutes."
+msgid "This signs you out everywhere, including here. Other devices may keep access for a short while."
 msgstr ""
 
 #: src/features/library/TagDetailPage.tsx

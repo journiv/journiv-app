@@ -72,7 +72,8 @@ refused refresh ended a session this page had. The sign-in page then says so. It
 stays false after signing out and on a first visit.
 
 **Signing out all devices** calls `POST /auth/revoke-all`, then signs out here.
-Access tokens already issued elsewhere last up to 15 more minutes.
+Access tokens already issued elsewhere last until they expire: up to 15 more
+minutes, or whatever `ACCESS_TOKEN_EXPIRE_MINUTES` is set to.
 
 **In the mobile app** the refresh token is in the phone's secure storage instead
 of a cookie, and refresh, sign-out and password changes go through the shell.

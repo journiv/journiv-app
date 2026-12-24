@@ -235,4 +235,24 @@ describe("changing the password", () => {
     expect(JournivAuth.changePassword).toHaveBeenCalledTimes(1);
     expect(JournivAuth.refresh).not.toHaveBeenCalled();
   });
+
+  it("does not bring back a session that was signed out meanwhile", async () => {
+    signedIn();
+    let answer: (value: unknown) => void = () => {};
+    JournivAuth.changePassword.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const change = api.changePassword("old", "new");
+    await vi.waitFor(() =>
+      expect(JournivAuth.changePassword).toHaveBeenCalled(),
+    );
+    JournivAuth.clearSession.mockRejectedValue(new Error("locked"));
+    await signOut();
+    answer({ status: 401 });
+    await expect(change).rejects.toMatchObject({ status: 401 });
+    expect(JournivAuth.refresh).not.toHaveBeenCalled();
+    JournivAuth.clearSession.mockReset().mockResolvedValue(undefined);
+  });
 });

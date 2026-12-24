@@ -118,7 +118,8 @@ test("signing out all devices ends the app's session", async ({
       .last()
       .click();
     await expect(page).toHaveURL(/\/login/);
-    expect(shell.secureStorage.size).toBe(0);
+    // The sign-in page shows before the phone has deleted the session.
+    await expect.poll(() => shell.secureStorage.size).toBe(0);
   } finally {
     await deleteAccount(other.accessToken);
   }
