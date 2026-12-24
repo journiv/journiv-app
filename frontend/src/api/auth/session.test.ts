@@ -233,6 +233,171 @@ describe("sessionStore", () => {
     expect(sessionStore.readHint()?.userId).toBe("new-user");
   });
 
+  it("beginReplacement() adopts the new session when nothing changed", () => {
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() does not undo a sign-out, and deletes the late cookie", async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) =>
+      Response.json({ message: "ok" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    await signOut();
+    fetchMock.mockClear();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+
+    expect(sessionStore.getAccessToken()).toBeNull();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://journiv.test/api/v1/auth/logout",
+    );
+    await vi.waitFor(() =>
+      expect(localStorage.getItem("journiv.logout-pending.v1")).toBeNull(),
+    );
+  });
+
+  it("beginReplacement() keeps an account that signed in meanwhile", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+    const replace = sessionStore.beginReplacement();
+    sessionStore.adopt({ accessToken: "b", userId: "user-b" });
+
+    expect(replace({ accessToken: "a2", userId: "user-a" })).toBe(false);
+
+    expect(sessionStore.getAccessToken()).toBe("b");
+    expect(sessionStore.readHint()?.userId).toBe("user-b");
+    // Until the cookie is deleted, the next launch must not restore user-a.
+    expect(localStorage.getItem("journiv.logout-pending.v1")).not.toBeNull();
+  });
+
+  it("beginReplacement() adopts after a refresh was rejected meanwhile", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // The password change revoked the old cookie before its response arrived.
+    expect(await attemptRefresh()).toBe("unauthenticated");
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() respects a sign-out that follows a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    await attemptRefresh();
+    await signOut();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("beginReplacement() respects another tab's sign-out before a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // What the other tab's signOut() leaves in the shared storage.
+    localStorage.removeItem("journiv.session-hint.v1");
+    localStorage.setItem("journiv.last-account.v1", "");
+    await attemptRefresh();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it("beginReplacement() adopts after another tab's same-user sign-in and a rejected refresh", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    // The other tab signed out, then in again as the same user.
+    localStorage.setItem("journiv.last-account.v1", "");
+    localStorage.setItem("journiv.last-account.v1", "user-1");
+    await attemptRefresh();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() works for a session restored from before accounts were recorded", () => {
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const hint = localStorage.getItem("journiv.session-hint.v1") ?? "";
+    resetSessionForTests();
+    localStorage.clear();
+    localStorage.setItem("journiv.session-hint.v1", hint);
+
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+  });
+
+  it("beginReplacement() ignores an old sign-out when storage was full at sign-in", () => {
+    localStorage.setItem("journiv.last-account.v1", "");
+    const storage = localStorage;
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.getItem(key),
+      removeItem: (key: string) => storage.removeItem(key),
+      setItem: () => {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    });
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    expect(sessionStore.readHint()).toBeNull();
+
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(true);
+    expect(sessionStore.getAccessToken()).toBe("new");
+  });
+
+  it("beginReplacement() never adopts another account's session", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "ok" })),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-a" });
+    const replace = sessionStore.beginReplacement();
+
+    expect(replace({ accessToken: "b", userId: "user-b" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBe("a");
+  });
+
+  it("beginReplacement() notices a sign-out in another tab", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ message: "ok" })),
+    );
+    sessionStore.adopt({ accessToken: "old", userId: "user-1" });
+    const replace = sessionStore.beginReplacement();
+    localStorage.removeItem("journiv.session-hint.v1");
+    localStorage.setItem("journiv.last-account.v1", "");
+
+    expect(replace({ accessToken: "new", userId: "user-1" })).toBe(false);
+    expect(sessionStore.getAccessToken()).toBe("old");
+  });
+
   it("signOut() writes the tombstone before the network call and removes it on success", async () => {
     sessionStore.adopt({ accessToken: "access-1", userId: "user-1" });
     let tombstonePresentDuringCall = false;

@@ -6,7 +6,9 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session, SQLModel, create_engine
 from starlette.requests import Request
 
 from app.api.v1.endpoints import oidc as oidc_endpoints
@@ -21,7 +23,9 @@ from app.core.cache import InMemoryCache
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.oidc import oauth
+from app.core.security import verify_token
 from app.main import app
+from app.models.user import User
 
 
 class _TicketCache:
@@ -39,6 +43,42 @@ class _TicketCache:
 
     def delete(self, key: str) -> None:
         self.values.pop(key, None)
+
+
+@pytest.fixture
+def db_user(tmp_path):
+    """A real user in a file database, for /exchange, which now mints tokens."""
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'oidc.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        user = User(email="person@example.com", name="Person", password="unused")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        user_id = user.id
+
+    def _override_session():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _override_session
+    try:
+        yield SimpleNamespace(id=user_id, engine=engine)
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+        engine.dispose()
+
+
+def _ticket(user_id, frontend: str = REACT_FRONTEND, app_challenge=None) -> dict:
+    return {
+        "user_id": str(user_id),
+        "user": {"id": str(user_id), "email": "person@example.com"},
+        "frontend": frontend,
+        "app_challenge": app_challenge,
+    }
 
 
 def _openapi_operation(path: str, method: str) -> dict:
@@ -125,39 +165,27 @@ def test_oidc_frontend_urls_use_only_fixed_react_or_legacy_paths(monkeypatch):
     )
 
 
-def test_oidc_exchange_preserves_single_use_ticket_behavior(monkeypatch):
+def test_oidc_exchange_preserves_single_use_ticket_behavior(monkeypatch, db_user):
     cache = _TicketCache()
-    cache.set(
-        "ticket:one-time",
-        {
-            "access_token": "access-token",
-            "refresh_token": "refresh-token",
-            "user": {"id": "user-id", "email": "person@example.com"},
-        },
-    )
+    cache.set("ticket:one-time", _ticket(db_user.id))
     monkeypatch.setattr(settings, "oidc_enabled", True)
     app.state.cache = cache
     client = TestClient(app)
 
     response = client.post("/api/v1/auth/oidc/exchange", json={"ticket": "one-time"})
     assert response.status_code == 200
-    assert response.json()["access_token"] == "access-token"
+    assert verify_token(response.json()["access_token"], "access")["sub"] == str(
+        db_user.id
+    )
 
     replay = client.post("/api/v1/auth/oidc/exchange", json={"ticket": "one-time"})
     assert replay.status_code == 400
     assert replay.json()["detail"] == "Invalid or expired ticket"
 
 
-def test_oidc_exchange_sets_refresh_cookie(monkeypatch):
+def test_oidc_exchange_sets_refresh_cookie(monkeypatch, db_user):
     cache = _TicketCache()
-    cache.set(
-        "ticket:cookie-ticket",
-        {
-            "access_token": "access-token",
-            "refresh_token": "refresh-token-value",
-            "user": {"id": "user-id", "email": "person@example.com"},
-        },
-    )
+    cache.set("ticket:cookie-ticket", _ticket(db_user.id))
     monkeypatch.setattr(settings, "oidc_enabled", True)
     monkeypatch.setattr(settings, "domain_scheme", "http")
     app.state.cache = cache
@@ -170,22 +198,17 @@ def test_oidc_exchange_sets_refresh_cookie(monkeypatch):
     )
     assert response.status_code == 200
     assert "refresh_token" not in response.json()
-    assert response.cookies[REFRESH_COOKIE_NAME] == "refresh-token-value"
+    claims = verify_token(response.cookies[REFRESH_COOKIE_NAME], "refresh")
+    assert claims["tv"] == 0
+    assert claims["cid"] == "pwa"
     set_cookie = response.headers["set-cookie"]
     assert "HttpOnly" in set_cookie
     assert "access_token" not in set_cookie.split("=")[0]
 
 
-def test_oidc_exchange_preserves_legacy_refresh_token_contract(monkeypatch):
+def test_oidc_exchange_preserves_legacy_refresh_token_contract(monkeypatch, db_user):
     cache = _TicketCache()
-    cache.set(
-        "ticket:legacy-ticket",
-        {
-            "access_token": "access-token",
-            "refresh_token": "refresh-token-value",
-            "user": {"id": "user-id", "email": "person@example.com"},
-        },
-    )
+    cache.set("ticket:legacy-ticket", _ticket(db_user.id))
     monkeypatch.setattr(settings, "oidc_enabled", True)
     app.state.cache = cache
 
@@ -194,11 +217,11 @@ def test_oidc_exchange_preserves_legacy_refresh_token_contract(monkeypatch):
     )
 
     assert response.status_code == 200
-    assert response.json()["refresh_token"] == "refresh-token-value"
+    assert verify_token(response.json()["refresh_token"], "refresh")["cid"] == "legacy"
     assert response.cookies.get(REFRESH_COOKIE_NAME) is None
 
 
-def test_oidc_exchange_rejects_invalid_body_with_422(monkeypatch):
+def test_oidc_exchange_rejects_invalid_body_with_422(monkeypatch, db_user):
     monkeypatch.setattr(settings, "oidc_enabled", True)
     app.state.cache = _TicketCache()
     client = TestClient(app)
@@ -217,17 +240,9 @@ def test_oidc_exchange_rejects_invalid_body_with_422(monkeypatch):
     assert malformed.json()["error"] == "validation_error"
 
 
-def test_oidc_exchange_single_use_under_concurrency(monkeypatch):
+def test_oidc_exchange_single_use_under_concurrency(monkeypatch, db_user):
     cache = InMemoryCache()
-    cache.set(
-        "ticket:concurrent-ticket",
-        {
-            "access_token": "access-token",
-            "refresh_token": "refresh-token-value",
-            "user": {"id": "user-id", "email": "person@example.com"},
-        },
-        ex=60,
-    )
+    cache.set("ticket:concurrent-ticket", _ticket(db_user.id), ex=60)
     monkeypatch.setattr(settings, "oidc_enabled", True)
     app.state.cache = cache
 
@@ -249,7 +264,7 @@ def test_oidc_exchange_single_use_under_concurrency(monkeypatch):
     assert statuses.count(400) == workers - 1
 
 
-def test_oidc_exchange_invalid_ticket_logs_without_ticket_value(monkeypatch):
+def test_oidc_exchange_invalid_ticket_logs_without_ticket_value(monkeypatch, db_user):
     monkeypatch.setattr(settings, "oidc_enabled", True)
     app.state.cache = InMemoryCache()
     logged_errors: list[str] = []
@@ -305,6 +320,7 @@ def test_oidc_callback_redacts_ticket_from_logs_and_consumes_state(monkeypatch):
         email="person@example.com",
         name="Test Person",
         is_active=True,
+        token_version=0,
         created_at=now,
         updated_at=now,
     )
@@ -373,7 +389,10 @@ def test_oidc_callback_redacts_ticket_from_logs_and_consumes_state(monkeypatch):
         assert state_value not in msg
         assert nonce_value not in msg
 
-    # State was consumed atomically on first callback, so replay fails with 400
+    # State was consumed atomically on first callback, so replay fails with
+    # 400: a page a person can read in the login window, not raw JSON
     assert replay.status_code == 400
-    assert replay.json()["detail"] == "Invalid or expired state parameter"
+    assert replay.headers["content-type"].startswith("text/html")
+    assert "Sign-in expired" in replay.text
+    assert "journiv://" not in replay.text
     assert logged_errors == ["Invalid or expired OIDC state"]

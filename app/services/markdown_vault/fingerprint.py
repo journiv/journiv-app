@@ -31,7 +31,7 @@ from app.core.time_utils import ensure_utc
 # fingerprint definition change must force one even though the renderer's
 # output for unchanged inputs did not change.
 FINGERPRINT_VERSION = 1
-RENDERER_VERSION = 1
+RENDERER_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,9 @@ class MediaFingerprintInput:
     # Whether the local file is there to copy: a restored file must make the
     # note (and its media) sync again, though its checksum is unchanged.
     source_available: bool = True
+    # Whether an on-disk display copy (e.g. WebP for HEIC/HEIF) is available
+    # and will be exported in place of the original file.
+    display_available: bool = False
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,8 @@ class MomentFingerprintInput:
     primary_mood: Optional[EntityFingerprintRef] = None
     goal_logs: Tuple[GoalLogFingerprintInput, ...] = ()
     prompt_text: Optional[str] = None
+    # Only for another member's Moment, whose note names them
+    author_name: Optional[str] = None
 
     config_generation: int = 0
 
@@ -168,6 +173,7 @@ def _media_dict(m: MediaFingerprintInput) -> Dict[str, Any]:
         "external_asset_id": m.external_asset_id,
         "content_identity": m.content_identity,
         "source_available": m.source_available,
+        "display_available": m.display_available,
     }
 
 
@@ -224,6 +230,8 @@ def build_fingerprint_document(m: MomentFingerprintInput) -> Dict[str, Any]:
             for g in sorted(m.goal_logs, key=lambda g: str(g.goal_log_id))
         ],
         "prompt_text": m.prompt_text,
+        # Left out for the user's own Moments, so existing vaults don't resync
+        **({"author_name": m.author_name} if m.author_name is not None else {}),
     }
 
 

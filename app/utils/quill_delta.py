@@ -3,7 +3,9 @@ Utilities for working with Quill Delta payloads.
 """
 from __future__ import annotations
 
+import json
 import re
+from collections import Counter
 from typing import Any, Callable, Dict, Optional
 
 
@@ -136,6 +138,28 @@ def extract_media_sources(delta: Optional[Dict[str, Any]]) -> list[str]:
                 sources.append(source)
 
     return sources
+
+
+def media_embeds(delta: Optional[Dict[str, Any]]) -> Counter[tuple[str, str]]:
+    """
+    Every image, video and audio embed as (type, source), with how many times
+    each appears. Unlike extract_media_sources, it also counts embeds whose
+    source isn't a string, so two deltas compare equal only when their media
+    is really the same.
+    """
+    ops = delta.get("ops") if isinstance(delta, dict) else None
+    embeds: Counter[tuple[str, str]] = Counter()
+    for op in ops if isinstance(ops, list) else []:
+        insert = op.get("insert") if isinstance(op, dict) else None
+        if not isinstance(insert, dict):
+            continue
+        for key in ("image", "video", "audio"):
+            if key in insert:
+                source = insert[key]
+                if not isinstance(source, str):
+                    source = json.dumps(source, sort_keys=True, default=str)
+                embeds[(key, source)] += 1
+    return embeds
 
 
 def wrap_plain_text(text: Optional[str]) -> Dict[str, Any]:

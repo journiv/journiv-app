@@ -68,6 +68,14 @@ def test_verify_journals_exist():
         assert "title" in journal, "Journal missing 'title' field"
         print(f"Journal: {journal['title']}")
 
+    # Journals from before sharing are the user's own and unshared
+    for journal in journals:
+        if "access_role" in journal:
+            assert journal["access_role"] == "owner", journal
+            assert journal["is_shared"] is False, journal
+            assert journal["member_count"] == 0, journal
+            assert journal["permissions"]["can_delete_journal"] is True, journal
+
     print("All journals verified")
 
 

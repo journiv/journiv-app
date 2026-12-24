@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../auth/session";
 import { apiBaseUrl } from "./baseUrl";
-import { authenticatedFetch } from "./config";
+import {
+  CLIENT_FEATURES,
+  CLIENT_FEATURES_HEADER,
+  authenticatedFetch,
+  configureApiClient,
+} from "./config";
 
 describe("credentialed API base URL", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -117,5 +122,42 @@ describe("authenticatedFetch", () => {
     expect(response.status).toBe(401);
     // A network error while refreshing is not proof of sign-out.
     expect(sessionStore.getAccessToken()).toBe("expired-access");
+  });
+});
+
+describe("configureApiClient", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetSessionForTests();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("tells the server which features this client supports", async () => {
+    sessionStore.adopt({ accessToken: "access", userId: "user-1" });
+    const seen: Headers[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(
+          new Headers(
+            init?.headers ??
+              (request instanceof Request ? request.headers : undefined),
+          ),
+        );
+        return Response.json({ ok: true });
+      }),
+    );
+
+    vi.stubEnv("VITE_API_BASE_URL", "https://journiv.example.com");
+
+    await configureApiClient().get({ url: "/api/v1/journals/" });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0].get(CLIENT_FEATURES_HEADER)).toBe(CLIENT_FEATURES);
+    expect(seen[0].get("Authorization")).toBe("Bearer access");
   });
 });

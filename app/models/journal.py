@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import field_validator
-from sqlalchemy import Column, ForeignKey, Integer
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Uuid, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import JSON, CheckConstraint, Field, Index, Relationship
@@ -55,6 +55,20 @@ class Journal(BaseModel, table=True):
     entry_count: int = Field(default=0, ge=0)  # Denormalized for performance
     total_words: int = Field(default=0, ge=0)  # Denormalized for performance
     last_entry_at: Optional[datetime] = None
+    # Sharing: lets the owner, co-owners and writers edit the text of entries
+    # others wrote. Off by default.
+    co_editing: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, nullable=False, server_default=text("false")),
+    )
+    # A proposed ownership transfer, waiting for the member to accept. No
+    # foreign key, so adding it doesn't rebuild the table on SQLite.
+    pending_owner_user_id: Optional[uuid.UUID] = Field(
+        default=None, sa_column=Column(Uuid, nullable=True)
+    )
+    pending_owner_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
     import_metadata: Optional[dict] = Field(
         default=None,
         sa_column=SQLModelColumn(

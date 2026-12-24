@@ -21,6 +21,7 @@ import httpx
 from app.utils.quill_delta import wrap_plain_text
 
 DEFAULT_BASE_URL = "http://localhost:8000/api/v1"
+CLIENT_FEATURES = "sharing_v1"
 
 
 def _wrap_content_to_delta(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -137,6 +138,11 @@ class JournivApiClient:
         headers = kwargs.pop("headers", {})
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        # Like the web app, say this client understands shared journals.
+        # Pass features=None to act as a client from before sharing.
+        features = kwargs.pop("features", CLIENT_FEATURES)
+        if features:
+            headers.setdefault("X-Journiv-Features", features)
 
         url = self._absolute_url(path) if absolute else path
         try:
@@ -1203,6 +1209,72 @@ class JournivApiClient:
         # Use underlying client to fetch signed URL (no auth header needed)
         # Using absolute URL overrides the client's base_url
         return self._client.get(full_url)
+
+    # ------------------------------------------------------------------ #
+    # Sharing helpers (return the response; pass expected= to assert)
+    # ------------------------------------------------------------------ #
+    def search_users(self, token: str, q: str, **kw: Any) -> httpx.Response:
+        return self.request("GET", "/users/search", token=token, params={"q": q}, **kw)
+
+    def list_members(self, token: str, journal_id: str, **kw: Any) -> httpx.Response:
+        return self.request("GET", f"/journals/{journal_id}/members", token=token, **kw)
+
+    def invite(
+        self, token: str, journal_id: str, user_id: str, role: str = "writer", **kw: Any
+    ) -> httpx.Response:
+        return self.request(
+            "POST",
+            f"/journals/{journal_id}/members",
+            token=token,
+            json={"user_id": user_id, "role": role},
+            **kw,
+        )
+
+    def change_role(
+        self, token: str, journal_id: str, user_id: str, role: str, **kw: Any
+    ) -> httpx.Response:
+        return self.request(
+            "PATCH", f"/journals/{journal_id}/members/{user_id}", token=token, json={"role": role}, **kw
+        )
+
+    def set_include_in_timeline(
+        self, token: str, journal_id: str, include: bool, **kw: Any
+    ) -> httpx.Response:
+        return self.request(
+            "PATCH",
+            f"/journals/{journal_id}/members/me",
+            token=token,
+            json={"include_in_timeline": include},
+            **kw,
+        )
+
+    def remove_member(self, token: str, journal_id: str, user_id: str, **kw: Any) -> httpx.Response:
+        return self.request("DELETE", f"/journals/{journal_id}/members/{user_id}", token=token, **kw)
+
+    def leave_journal(self, token: str, journal_id: str, **kw: Any) -> httpx.Response:
+        return self.request("DELETE", f"/journals/{journal_id}/members/me", token=token, **kw)
+
+    def unshare(self, token: str, journal_id: str, **kw: Any) -> httpx.Response:
+        return self.request("POST", f"/journals/{journal_id}/unshare", token=token, **kw)
+
+    def propose_transfer(self, token: str, journal_id: str, user_id: str, **kw: Any) -> httpx.Response:
+        return self.request(
+            "POST", f"/journals/{journal_id}/transfer", token=token, json={"user_id": user_id}, **kw
+        )
+
+    def cancel_transfer(self, token: str, journal_id: str, **kw: Any) -> httpx.Response:
+        return self.request("DELETE", f"/journals/{journal_id}/transfer", token=token, **kw)
+
+    def answer_transfer(self, token: str, journal_id: str, answer: str, **kw: Any) -> httpx.Response:
+        return self.request("POST", f"/journals/{journal_id}/transfer/{answer}", token=token, **kw)
+
+    def list_invitations(self, token: str, **kw: Any) -> httpx.Response:
+        return self.request("GET", "/invitations", token=token, **kw)
+
+    def answer_invitation(
+        self, token: str, membership_id: str, answer: str, **kw: Any
+    ) -> httpx.Response:
+        return self.request("POST", f"/invitations/{membership_id}/{answer}", token=token, **kw)
 
     # ------------------------------------------------------------------ #
     # Import / export helpers

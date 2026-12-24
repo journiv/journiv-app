@@ -7,6 +7,7 @@ import {
   todayInTimezone,
 } from "../../lib/datetime";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
+import { useHasSharedJournals } from "../sharing/useHasSharedJournals";
 import { type InsightsTab, InsightsTabs } from "./InsightsTabs";
 import type { InsightsPeriod } from "./PeriodControl";
 import { SummaryStrip } from "./SummaryStrip";
@@ -29,6 +30,7 @@ export function InsightsPage() {
   };
   const navigate = useNavigate({ from: "/insights" });
 
+  const shared = useHasSharedJournals();
   const setTab = (next: InsightsTab) =>
     navigate({ search: (prev) => ({ ...prev, tab: next }) });
   const setPeriod = (next: InsightsPeriod) =>
@@ -41,8 +43,12 @@ export function InsightsPage() {
 
   return (
     <LibraryWorkspace
-      title={t`Insights`}
-      intro={t`How your journaling is going — writing rhythm, streaks and mood over time.`}
+      title={shared ? t`My insights` : t`Insights`}
+      intro={
+        shared
+          ? t`How your journaling is going — writing rhythm, streaks and mood over time. Only your own entries count, not other people’s in shared journals.`
+          : t`How your journaling is going — writing rhythm, streaks and mood over time.`
+      }
     >
       <div className="jv-insights">
         <SummaryStrip />

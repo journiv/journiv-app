@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   ListChecks,
-  Menu,
   Pencil,
   Plus,
   Sparkles,
@@ -52,7 +51,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "../../components/ui/field";
-import { IconButton } from "../../components/ui/icon-button";
 import { Input } from "../../components/ui/input";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -64,7 +62,7 @@ import {
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { moodCategoryMeta } from "../insights/moodCategories";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { type GroupItemCopy, GroupsManagerDialog } from "./GroupsManagerDialog";
 import { MissingMoodGroupError, setMoodGroups } from "./moodGroupMembership";
 import { viewMomentsAction } from "./viewMomentsAction";
@@ -224,7 +222,6 @@ function MoodListItem({
 
 export function MoodsPage() {
   const { t } = useLingui();
-  const shell = useShell();
   const qc = useQueryClient();
   const moodsResult = useQuery(moodsQuery());
   const groupsResult = useQuery(moodGroupsQuery());
@@ -398,11 +395,7 @@ export function MoodsPage() {
     <main className="jv-library" aria-label={t`Moods`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Moods</Trans>

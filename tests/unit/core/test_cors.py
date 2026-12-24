@@ -43,4 +43,5 @@ def test_video_range_response_headers_are_exposed() -> None:
     exposed_headers = response.headers["access-control-expose-headers"].lower()
     assert "accept-ranges" in exposed_headers
     assert "content-length" in exposed_headers
+    assert "idempotent-replayed" in exposed_headers
     assert "content-range" in exposed_headers

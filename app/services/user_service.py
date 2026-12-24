@@ -8,13 +8,16 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional, cast
 
+from sqlalchemy import update
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.core.exceptions import (
+    AccountInactiveError,
     InvalidCredentialsError,
     UnauthorizedError,
     UserAlreadyExistsError,
@@ -282,6 +285,74 @@ class UserService:
 
         return user
 
+    def bump_token_version(self, user: User) -> int:
+        """Raise the user's token version so every refresh token stops working.
+
+        One UPDATE that increments in the database and returns the new value,
+        so two concurrent bumps never read the same old value. The caller
+        commits. Use the returned value, not ``user.token_version`` read later,
+        when minting a token for this request: another bump may commit first.
+        """
+        new_version = self.session.execute(
+            update(User)
+            .where(col(User.id) == user.id)
+            .values(token_version=col(User.token_version) + 1)
+            .returning(col(User.token_version))
+            .execution_options(synchronize_session=False)
+        ).scalar_one()
+        set_committed_value(user, "token_version", new_version)
+        return new_version
+
+    def set_password(self, user: User, new_password: str) -> int:
+        """Set a new password and revoke every refresh token the user holds.
+
+        For admin and CLI resets, which don't prove the current password;
+        change_own_password does the same for self-service. Returns the new
+        token version. The caller commits.
+        """
+        user.password = get_password_hash(new_password)
+        self.session.add(user)
+        return self.bump_token_version(user)
+
+    def change_own_password(
+        self, user: User, current_password: str, new_password: str
+    ) -> int:
+        """Check the current password, then set the new one. The caller commits.
+
+        Raises ValueError for OIDC users and InvalidCredentialsError when the
+        current password is wrong. Returns the new token version.
+        """
+        if self.is_oidc_user(str(user.id)):
+            log_warning(f"Password change rejected for OIDC user: {user.email}")
+            raise ValueError(
+                "Password cannot be changed for OIDC users. Please change your password through your OIDC provider."
+            )
+        if not verify_password(current_password, user.password):
+            log_warning(
+                f"Password change failed for {user.email}: current password mismatch"
+            )
+            raise InvalidCredentialsError("Current password is incorrect")
+        # An admin or CLI reset may have committed since the row was read. Write
+        # only if the password just checked is still the stored one, so a proof
+        # of the old password can't replace the reset or get a new session.
+        checked_hash = user.password
+        new_hash = get_password_hash(new_password)
+        new_version = self.session.execute(
+            update(User)
+            .where(col(User.id) == user.id, col(User.password) == checked_hash)
+            .values(password=new_hash, token_version=col(User.token_version) + 1)
+            .returning(col(User.token_version))
+            .execution_options(synchronize_session=False)
+        ).scalar_one_or_none()
+        if new_version is None:
+            log_warning(
+                f"Password change failed for {user.email}: password changed meanwhile"
+            )
+            raise InvalidCredentialsError("Current password is incorrect")
+        set_committed_value(user, "password", new_hash)
+        set_committed_value(user, "token_version", new_version)
+        return new_version
+
     def update_user(self, user_id: str, user_data: UserUpdate) -> User:
         """Update user information."""
         user = self.get_user_by_id(user_id)
@@ -293,22 +364,11 @@ class UserService:
             user_data.current_password is not None
             and user_data.new_password is not None
         ):
-            # Check if user is OIDC user - OIDC users cannot change password
-            if self.is_oidc_user(user_id):
-                log_warning(f"Password change rejected for OIDC user: {user.email}")
-                raise ValueError(
-                    "Password cannot be changed for OIDC users. Please change your password through your OIDC provider."
-                )
-
-            # Verify current password
-            if not verify_password(user_data.current_password, user.password):
-                log_warning(
-                    f"Password change failed for {user.email}: current password mismatch"
-                )
-                raise InvalidCredentialsError("Current password is incorrect")
-
-            # Update password
-            user.password = get_password_hash(user_data.new_password)
+            # Also revokes every refresh token, this device's included: the
+            # React app uses POST /auth/change-password to stay signed in.
+            self.change_own_password(
+                user, user_data.current_password, user_data.new_password
+            )
 
         # Update other fields
         if user_data.name is not None:
@@ -357,10 +417,13 @@ class UserService:
         # Markdown Sync vaults and list what Journiv wrote now; remove it
         # only once the deletion is committed (best effort, logged).
         from app.services.markdown_vault.cleanup import prepare_account_vault_cleanup
+        from app.services.sharing.deletion import SharedJournalCleanup
 
         vault_cleanup = prepare_account_vault_cleanup(self.session, user.id, settings.sync_root)
 
+        shared = SharedJournalCleanup(self.session, user.id)
         try:
+            shared.before_deletion()
             # Delete the user - cascade deletion handles all related data
             self.session.delete(user)
             self.session.commit()
@@ -375,6 +438,7 @@ class UserService:
 
         vault_cleanup.finish()
         self.vault_files_left_behind = vault_cleanup.left_behind
+        shared.after_deletion()
 
         log_info(f"User and all related data deleted via cascade: {user_email}")
         return True
@@ -537,7 +601,7 @@ class UserService:
 
             if not user.is_active:
                 log_warning(f"OIDC login rejected for inactive user: {user.email}")
-                raise UnauthorizedError("User account is inactive")
+                raise AccountInactiveError("User account is inactive")
 
             log_info(f"OIDC login for existing user: {user.email}")
             return user
@@ -558,7 +622,7 @@ class UserService:
             user = self.get_user_by_email(email)
             if user and not user.is_active:
                 log_warning(f"OIDC login rejected for inactive user: {email}")
-                raise UnauthorizedError("User account is inactive")
+                raise AccountInactiveError("User account is inactive")
 
         if not user:
             # Create new user
@@ -756,7 +820,7 @@ class UserService:
 
         # Handle password separately
         if "password" in update_data and update_data["password"]:
-            user.password = get_password_hash(update_data["password"])
+            self.set_password(user, update_data["password"])
             del update_data["password"]
 
         # Handle role separately - ensure it's an enum instance, not a string

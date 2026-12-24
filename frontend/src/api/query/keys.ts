@@ -123,6 +123,19 @@ export const queryKeys = {
   instanceConfig: ["instance-config"] as const,
   adminUsers: ["admin", "users"] as const,
   journals: ["journals"] as const,
+  /** Invitations and ownership offers addressed to me (docs/features/sharing.md). */
+  invitations: ["invitations"] as const,
+  /** Sharing state of one journal. Nested under `["journal-sharing", id]` so
+   *  every sharing change drops members and activity together. */
+  journalSharing: (id: string) => ["journal-sharing", id] as const,
+  journalMembers: (id: string) => ["journal-sharing", id, "members"] as const,
+  /** Journiv Plus activity log. */
+  journalActivity: (id: string) => ["journal-sharing", id, "activity"] as const,
+  journalDeletionImpact: (id: string) =>
+    ["journal-sharing", id, "deletion-impact"] as const,
+  accountDeletionImpact: ["account-deletion-impact"] as const,
+  /** People search for the "Add people" picker, keyed by the trimmed term. */
+  peopleSearch: (q: string) => ["people-search", q] as const,
   moods: ["moods"] as const,
   moodGroups: ["mood-groups"] as const,
   people: ["people"] as const,

@@ -3,6 +3,7 @@ Celery task for periodic license refresh.
 """
 import asyncio
 
+from app.core.access.entitlement import clear_plus_extras_cache
 from app.core.celery_app import celery_app
 from app.core.database import get_session_context
 from app.core.instance import get_instance_strict
@@ -67,6 +68,7 @@ def refresh_license(self):
             if new_signed_license:
                 instance.signed_license = new_signed_license
                 db.commit()
+                clear_plus_extras_cache()
                 db.refresh(instance)
 
                 log_info(

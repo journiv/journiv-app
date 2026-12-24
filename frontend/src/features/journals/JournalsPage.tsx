@@ -1,17 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { Menu, NotebookText, Plus, TriangleAlert } from "lucide-react";
+import { NotebookText, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { JournalResponse } from "../../api/generated/types.gen";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
-import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { groupJournals, reorderWithinGroup } from "../../lib/journalOrder";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
-import { useShell } from "../shell/AppShell";
+import { InvitationsSection } from "../sharing/InvitationsSection";
+import { isMemberJournal } from "../sharing/permissions";
+import { SharingDialog } from "../sharing/SharingDialog";
+import { NavigationButton } from "../shell/NavigationButton";
 import { DeleteJournalDialog } from "./DeleteJournalDialog";
 import { JournalFormDialog, type JournalFormValues } from "./JournalFormDialog";
 import { JournalRow } from "./JournalRow";
@@ -20,11 +23,17 @@ import "./journals.css";
 
 export function JournalsPage() {
   const { t } = useLingui();
-  const shell = useShell();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
   const { journals, isLoading, isError, refetch } = useJournalLookup();
-  const { create, update, toggleFavorite, setArchived, reorder, remove } =
-    useJournalMutations();
+  const {
+    create,
+    update,
+    toggleFavorite,
+    setArchived,
+    reorder,
+    setIncludeInTimeline,
+    remove,
+  } = useJournalMutations();
   const scrollRef = usePaneScrollRestoration<HTMLDivElement>(
     "journals",
     isLoading,
@@ -36,7 +45,15 @@ export function JournalsPage() {
     null,
   );
 
-  const { active, archived } = groupJournals(journals);
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "shared">("all");
+  // Re-read from the cache so the dialog follows role and co-editing changes.
+  const sharingJournal = journals.find((j) => j.id === sharingId);
+  const hasMemberJournals = journals.some(isMemberJournal);
+  const showShared = filter === "shared" && hasMemberJournals;
+  const { active, archived } = groupJournals(
+    showShared ? journals.filter(isMemberJournal) : journals,
+  );
   const favs = active.filter((j) => j.is_favorite);
   const rest = active.filter((j) => !j.is_favorite);
 
@@ -80,14 +97,19 @@ export function JournalsPage() {
         key={journal.id}
         journal={journal}
         search={q}
-        canMoveUp={peers[0]?.id !== journal.id}
-        canMoveDown={peers[peers.length - 1]?.id !== journal.id}
+        // The filter hides journals a move would pass, so no moving there.
+        canMoveUp={!showShared && peers[0]?.id !== journal.id}
+        canMoveDown={!showShared && peers[peers.length - 1]?.id !== journal.id}
         onRename={openEdit}
         onEditAppearance={openEdit}
         onDelete={openDelete}
         onToggleFavorite={(j) => toggleFavorite.mutate(j)}
         onSetArchived={(id, archived) => setArchived.mutate({ id, archived })}
         onMove={move}
+        onShare={(j) => setSharingId(j.id)}
+        onSetIncludeInTimeline={(id, include) =>
+          setIncludeInTimeline.mutate({ id, include })
+        }
       />
     );
   }
@@ -96,11 +118,7 @@ export function JournalsPage() {
     <section className="jv-shell__list" aria-label={t`Journals`}>
       <PageBar
         className="jv-page-bar--compact-only"
-        leading={
-          <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-            <Menu aria-hidden="true" size={19} />
-          </IconButton>
-        }
+        leading={<NavigationButton />}
         title={
           <span className="jv-label jv-truncate">
             <Trans>Journals</Trans>
@@ -119,6 +137,29 @@ export function JournalsPage() {
       </header>
 
       <div className="jv-journals__scroll" ref={scrollRef}>
+        <InvitationsSection />
+
+        {hasMemberJournals && !isLoading && !isError && (
+          <div className="jv-journals__filter">
+            <ToggleGroup
+              spacing={0}
+              variant="outline"
+              size="sm"
+              aria-label={t`Show journals`}
+              value={[filter]}
+              onValueChange={([next]) => {
+                if (next) setFilter(next as "all" | "shared");
+              }}
+            >
+              <ToggleGroupItem value="all">
+                <Trans>All</Trans>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="shared">
+                <Trans>Shared with me</Trans>
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        )}
         {isLoading && (
           <ul
             className="jv-jlist"
@@ -194,6 +235,13 @@ export function JournalsPage() {
         submitting={create.isPending || update.isPending}
         failed={create.isError || update.isError}
       />
+      {sharingJournal && (
+        <SharingDialog
+          open
+          journal={sharingJournal}
+          onOpenChange={(open) => !open && setSharingId(null)}
+        />
+      )}
       {deleteTarget && (
         <DeleteJournalDialog
           open

@@ -1,0 +1,220 @@
+/* Shared journals: the invitations list on the Journals pane and the sharing
+   dialog (docs/features/sharing.md). Chrome, not reading content: flat rows on
+   the surface, hairlines and rhythm for grouping (DESIGN.md). */
+
+.jv-invites {
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.jv-invites__heading {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.jv-invites__list,
+.jv-share__members,
+.jv-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jv-invite,
+.jv-member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.jv-invite__glyph {
+  flex: 0 0 auto;
+}
+
+.jv-invite__text,
+.jv-member__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jv-invite__title,
+.jv-member__name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Keeps role pills aligned on rows that have no actions menu. */
+.jv-member__menu-space {
+  flex: 0 0 auto;
+  width: 2.25rem;
+}
+
+@media (max-width: 860px) {
+  .jv-invite {
+    flex-wrap: wrap;
+  }
+  .jv-invite__text {
+    flex-basis: calc(100% - 2.5rem);
+  }
+}
+
+/* The accept screen: the role and what joining means. */
+.jv-invite-terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: 0.9375rem;
+}
+
+.jv-invite-terms ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.jv-invite-terms__role {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.jv-invite-terms__error,
+.jv-share__error {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--destructive);
+}
+
+/* The sharing dialog. */
+.jv-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.jv-share__heading {
+  margin: 0 0 var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.jv-share__notice {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+
+.jv-share__notice > span {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.jv-share__setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.jv-share__setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.jv-share__upsell {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.jv-share__upsell svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.jv-share__upsell a {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+/* Leave / Stop sharing sit at the start of the action row, away from Done. */
+.jv-share__footer-start {
+  margin-right: auto;
+}
+
+.jv-add-people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.jv-add-people__controls {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.jv-add-people__controls > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.jv-activity__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9375rem;
+}
+
+/* Attribution under the date in the reader and editor header. */
+.jv-byline {
+  margin: 0;
+}
+
+.jv-shared-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.jv-shared-notice p {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.jv-shared-notice svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}

@@ -160,6 +160,20 @@ class TestForwardSuccess:
         assert captured_body == [b"request-payload"]
 
     @pytest.mark.asyncio
+    async def test_a_redirect_does_not_name_the_sidecar(self):
+        from app.plus._proxy import _forward
+
+        for location, shown in (
+            ("http://sidecar:8001/api/v1/plus/foo?a=1", "/api/v1/plus/foo?a=1"),
+            ("https://example.com/elsewhere", "https://example.com/elsewhere"),
+        ):
+            mock_resp = _make_httpx_response(status_code=307, headers={"location": location})
+            with patch("app.plus._proxy._proxy_client") as mock_client:
+                mock_client.request = AsyncMock(return_value=mock_resp)
+                response = await _forward(_make_request(), "http://sidecar:8001/api/v1/plus/foo/")
+            assert response.headers["location"] == shown
+
+    @pytest.mark.asyncio
     async def test_non_200_status_code_passes_through(self):
         from app.plus._proxy import _forward
 
@@ -191,6 +205,88 @@ class TestForwardSuccess:
         assert "connection" not in response.headers
         assert "transfer-encoding" not in response.headers
         assert response.headers.get("x-test") == "ok"
+
+
+    @pytest.mark.asyncio
+    async def test_cookies_stay_in_core(self):
+        """The refresh token cookie is none of the sidecar's business."""
+        from app.plus._proxy import _forward
+
+        captured: dict = {}
+
+        async def _capture(method, url, headers, content, params):
+            captured.update(headers)
+            return _make_httpx_response()
+
+        with patch("app.plus._proxy._proxy_client") as mock_client:
+            mock_client.request = _capture
+            await _forward(
+                _make_request(headers={"Cookie": "refresh_token=x", "range": "bytes=0-1"}),
+                "http://sidecar:8001/path",
+            )
+
+        assert captured == {"range": "bytes=0-1"}
+
+
+class TestProxiedPaths:
+    """What reaches the sidecar, over a real httpx client and transport."""
+
+    @pytest.fixture
+    def proxied(self, monkeypatch):
+        from app.plus import _proxy
+
+        asked: list[httpx.URL] = []
+
+        def sidecar(request: httpx.Request) -> httpx.Response:
+            asked.append(request.url)
+            if "gone" in request.url.path:
+                raise httpx.ReadTimeout("slow", request=request)
+            return httpx.Response(
+                206,
+                headers={"content-range": "bytes 0-3/9", "connection": "close"},
+                stream=httpx.ByteStream(b"film"),
+            )
+
+        monkeypatch.setattr(
+            _proxy, "_proxy_client", httpx.AsyncClient(transport=httpx.MockTransport(sidecar))
+        )
+        app = FastAPI()
+        for router in _proxy.build_proxy_routers("http://sidecar:8001"):
+            app.include_router(router)
+        return TestClient(app), asked
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/plus/%2e%2e/%2e%2e/%2e%2e/docs",
+            "/plus/a/%2e%2e/b",
+            "/plus/a//b",
+            "/plus/a%5cb",
+            "/plus/a%00b",
+            "/pub/%2e%2e/api/v1/plus/capabilities",
+            "/pub/%2e",
+        ],
+    )
+    def test_paths_that_would_reach_other_routes_are_refused(self, proxied, path):
+        client, asked = proxied
+        assert client.get(path).status_code == 404
+        assert asked == []
+
+    def test_reserved_characters_stay_part_of_the_path(self, proxied):
+        client, asked = proxied
+        client.get("/plus/atlas/places/name%3Fa%23b?days=3")
+        assert asked[0].raw_path == b"/api/v1/plus/atlas/places/name%3Fa%23b?days=3"
+
+    def test_public_media_is_streamed_with_its_headers(self, proxied):
+        client, asked = proxied
+        response = client.get("/pub/media/1", headers={"Range": "bytes=0-3"})
+        assert (response.status_code, response.content) == (206, b"film")
+        assert response.headers["content-range"] == "bytes 0-3/9"
+        assert "connection" not in response.headers
+
+    def test_a_slow_sidecar_is_a_504_for_public_pages_too(self, proxied):
+        client, _ = proxied
+        assert client.get("/pub/gone").status_code == 504
 
 
 # ---------------------------------------------------------------------------

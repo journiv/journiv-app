@@ -78,6 +78,8 @@ describe("uploadMedia", () => {
     expect(xhr.method).toBe("POST");
     expect(xhr.url).toBe("/api/v1/media/upload");
     expect(xhr.headers.Authorization).toBe("Bearer tok");
+    // Without it the server answers 404 in a journal shared with you.
+    expect(xhr.headers["X-Journiv-Features"]).toBe("sharing_v1");
     expect(xhr.body?.get("moment_id")).toBe("moment-1");
     expect(xhr.body?.get("alt_text")).toBe("A photo");
     expect(xhr.body?.get("file")).toBe(file);

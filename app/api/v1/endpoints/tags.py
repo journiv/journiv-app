@@ -6,6 +6,7 @@ from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlmodel import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies import (
     get_current_user,
@@ -17,6 +18,7 @@ from app.core.exceptions import TagNotFoundError
 from app.core.logging_config import log_error
 from app.models.user import User
 from app.plus import PLUS_MODE, PLUS_SERVICE_URL
+from app.plus._guard import refuse_outdated_plus
 from app.plus._proxy import _forward
 from app.schemas.entry import EntryPreviewResponse
 from app.schemas.media_thumbnail import MomentMediaThumbnail
@@ -200,6 +202,7 @@ async def get_tag_analytics(
     **Requires:** Valid Journiv Plus license
     """
     try:
+        await run_in_threadpool(refuse_outdated_plus, session)
         if PLUS_MODE == "proxy":
             return await _forward(
                 request,
@@ -283,6 +286,7 @@ async def get_tag_detail_analytics(
     **Requires:** Valid Journiv Plus license
     """
     try:
+        await run_in_threadpool(refuse_outdated_plus, session)
         if PLUS_MODE == "proxy":
             return await _forward(
                 request,

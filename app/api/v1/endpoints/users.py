@@ -1,24 +1,29 @@
 """
 User endpoints.
 """
-import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app.api.dependencies import _get_user_cache, get_current_user
+from app.api.dependencies import (
+    _get_user_cache,
+    get_current_user,
+    invalidate_request_auth_cache,
+)
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error, log_user_action
 from app.models.user import User
+from app.schemas.sharing import DeletionImpactResponse
 from app.schemas.user import (
     UserResponse,
     UserSettingsResponse,
     UserSettingsUpdate,
     UserUpdate,
 )
+from app.services.sharing.deletion import deletion_impact, owns_shared_journals_error
 from app.services.user_service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -27,23 +32,6 @@ router = APIRouter(prefix="/users", tags=["users"])
 class DeleteResponse(BaseModel):
     """Response schema for delete operations."""
     message: str
-
-
-def _invalidate_request_auth_cache(request: Request) -> None:
-    """Drop the cached user snapshot associated with this request's token."""
-    cache = _get_user_cache()
-    if not cache:
-        return
-
-    auth_header = request.headers.get("Authorization")
-    token_value = None
-    if auth_header and auth_header.lower().startswith("bearer "):
-        token_value = auth_header.split(" ", 1)[1].strip()
-    if not token_value:
-        token_value = request.cookies.get("access_token")
-    if token_value:
-        token_hash = hashlib.sha256(token_value.encode("utf-8")).hexdigest()
-        cache.delete(scope_id=token_hash, cache_type="auth")
 
 
 @router.get(
@@ -135,7 +123,7 @@ async def update_current_user(
     # Authentication caches the complete User snapshot by access token. If it
     # survives this mutation, the next GET /users/me returns the old profile
     # until the cache TTL expires even though the database commit succeeded.
-    _invalidate_request_auth_cache(request)
+    invalidate_request_auth_cache(request)
 
     # Get timezone from settings
     timezone = user_service.get_user_timezone(updated_user.id)
@@ -150,6 +138,23 @@ async def update_current_user(
     return UserResponse.model_validate(user_dict)
 
 
+@router.get(
+    "/me/deletion-impact",
+    response_model=DeletionImpactResponse,
+    tags=["sharing"],
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+    },
+)
+async def get_deletion_impact(
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+):
+    """What deleting this account would remove from shared journals."""
+    return deletion_impact(session, current_user.id)
+
+
 @router.delete(
     "/me",
     response_model=DeleteResponse,
@@ -157,13 +162,23 @@ async def update_current_user(
     responses={
         401: {"description": "Not authenticated"},
         403: {"description": "Account inactive"},
+        409: {
+            "description": (
+                "`owns_shared_journals`: the account owns journals other people write in; "
+                "repeat with `confirm_shared_journals=true` to delete them too"
+            )
+        },
         500: {"description": "Deletion failed"},
     }
 )
 async def delete_current_user(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_session)],
-    request: Request
+    request: Request,
+    confirm_shared_journals: Annotated[
+        bool,
+        Query(description="Also delete owned journals other people write in, with their entries"),
+    ] = False,
 ):
     """
     Delete current user account and all associated data.
@@ -172,6 +187,14 @@ async def delete_current_user(
     This bypasses admin protection (users can delete themselves even if they're the last admin).
     """
     user_service = UserService(session)
+
+    if not confirm_shared_journals:
+        impact = deletion_impact(session, current_user.id)
+        if impact.owned_shared_journals:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=owns_shared_journals_error(impact),
+            )
 
     try:
         # Bypass admin check for self-deletion
@@ -191,7 +214,7 @@ async def delete_current_user(
                 value={"deleted": True},
                 ttl_seconds=settings.auth_user_cache_ttl_seconds,
             )
-            _invalidate_request_auth_cache(request)
+            invalidate_request_auth_cache(request)
 
         log_user_action(current_user.email, "Deleted user", request_id="")
 

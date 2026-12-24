@@ -21,6 +21,7 @@ from typing import Any, Dict, Optional
 
 from sqlmodel import Session, select
 
+from app.core import plus_sidecar
 from app.core.config import JOURNIV_PLUS_DOC_URL
 from app.core.logging_config import LogCategory
 from app.models.instance_detail import InstanceDetail
@@ -92,6 +93,34 @@ def _resolve_tier(signed_license_b64: str, install_id: str) -> str:
 
     tier = claim.get("tier") if isinstance(claim, dict) else None
     return tier if tier in SUPPORTER_TIERS else DEFAULT_TIER
+
+
+def plus_license_is_current(session: Session) -> bool:
+    """Whether Plus would accept the installed licence, of any tier: what the
+    public pages of published entries need. Enforces, so it never trusts an
+    unverified claim, except with a sidecar that is too old to say."""
+    from app.plus import PLUS_MODE, PLUS_SERVICE_URL  # avoids a startup cycle
+
+    instance = session.exec(select(InstanceDetail)).first()
+    if instance is None or not instance.signed_license:
+        return False
+    if PLUS_MODE == "proxy":
+        status = plus_sidecar.get_status(PLUS_SERVICE_URL)
+        if status is None:
+            return False
+        if status.license_valid is not None:
+            return status.license_valid
+        claim = _decode_claim_unverified(instance.signed_license)
+        return claim is not None and _claim_is_current(claim)
+    try:
+        import_module("app.plus.core.security").verify_license_signature(
+            signed_license_base64=instance.signed_license,
+            install_id=str(instance.install_id),
+        )
+    except Exception as exc:  # noqa: BLE001 - expired, tampered or not configured
+        logger.debug("Plus licence not usable (%s)", exc)
+        return False
+    return True
 
 
 def get_plus_capability(session: Session) -> PlusCapability:

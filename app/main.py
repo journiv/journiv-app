@@ -17,6 +17,7 @@ from starlette.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.api.v1.endpoints import public
+from app.core.access.client_features import ClientFeaturesMiddleware
 from app.core.cache import create_cache
 from app.core.config import settings
 from app.core.cors import add_cors_middleware
@@ -68,7 +69,12 @@ async def lifespan(app: FastAPI):
 
         # Log Plus features availability
         try:
-            from app.plus import PLUS_AVAILABLE, PLUS_MODE
+            from app.plus import PLUS_AVAILABLE, PLUS_MODE, PLUS_SERVICE_URL
+
+            if PLUS_MODE == "proxy":
+                from app.core import plus_sidecar
+
+                plus_sidecar.refresh_in_background(PLUS_SERVICE_URL)
 
             if PLUS_AVAILABLE:
                 log_info(f"Journiv Plus features available (mode: {PLUS_MODE})")
@@ -152,11 +158,13 @@ except ImportError:
 # CORS
 cors_enabled = bool(settings.enable_cors)
 cors_origins = settings.cors_origins or []
+# The mobile app's origins always get their own credential-free policy; they
+# never join CORS_ORIGINS or the trusted hosts below.
+add_cors_middleware(app, cors_origins if cors_enabled else None)
 if cors_enabled:
-    add_cors_middleware(app, cors_origins)
     log_info(f"CORS enabled for origins: {cors_origins}")
 else:
-    log_info("CORS disabled (same-origin SPA mode)")
+    log_info("CORS disabled (same-origin SPA mode); mobile app origins allowed")
 
 # Best-effort domain fallback
 if not settings.domain_name:
@@ -250,7 +258,10 @@ app.add_middleware(cast(Any, CSPMiddlewareClass))
 app.add_middleware(
     cast(Any, SessionMiddleware),
     secret_key=settings.secret_key,
-    https_only=(settings.environment == "production"),
+    # Follows the public scheme, like the refresh cookie: a server an admin
+    # runs on plain HTTP (DOMAIN_SCHEME=http, OIDC_ALLOW_INSECURE_PROD=true)
+    # would otherwise lose Authlib's state cookie and fail every OIDC login.
+    https_only=(settings.domain_scheme == "https"),
     same_site="lax",  # required for OIDC redirects to keep cookies alive
 )
 
@@ -259,6 +270,8 @@ app.add_middleware(
 # General Middleware
 # -----------------------------------------------------------------------------
 app.add_middleware(cast(Any, ProcessTimeMiddleware))
+# Whether the caller's journal memberships count (X-Journiv-Features)
+app.add_middleware(cast(Any, ClientFeaturesMiddleware))
 
 
 # -----------------------------------------------------------------------------

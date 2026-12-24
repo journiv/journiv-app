@@ -18,6 +18,7 @@ import {
   momentTitle,
   truncate,
 } from "../../lib/moment";
+import { personName } from "../sharing/permissions";
 
 /**
  * One Moment in the Timeline.
@@ -61,6 +62,12 @@ export function MomentListItem({
   // by URL so a refreshed signed URL gets a fresh try.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const extraMedia = (moment.media_count ?? 0) - 1;
+  // In a shared journal, who wrote it, unless it was you: only the author
+  // may edit a moment, so `can_edit: false` means someone else wrote it.
+  const authorName =
+    moment.author && moment.can_edit === false
+      ? personName(moment.author)
+      : null;
 
   const body = (
     <>
@@ -69,6 +76,11 @@ export function MomentListItem({
           <span className="jv-meta">
             {formatTimeOfDay(moment.logged_at_utc, moment.logged_timezone)}
           </span>
+          {authorName && (
+            <span className="jv-meta jv-moment__author jv-truncate">
+              {authorName}
+            </span>
+          )}
           {kindLabel && <Badge variant="outline">{kindLabel}</Badge>}
           {moment.is_pinned && (
             <Pin className="jv-moment__pin" aria-label={t`Pinned`} size={12} />

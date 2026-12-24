@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import QueryableAttribute, selectinload
 from sqlmodel import Session, col, func, select
 
+from app.core.access import authored_moment_ids, memberships_shown
 from app.core.config import settings
 from app.core.exceptions import TagNotFoundError
 from app.core.logging_config import log_error, log_info
@@ -31,6 +32,11 @@ from app.schemas.tag import (
 )
 from app.schemas.tag_plus import (
     MonthlyUsageData,
+)
+from app.services.moment_lookup import (
+    MomentNotFoundError,
+    get_editable_moment,
+    get_visible_moment,
 )
 
 DEFAULT_TAG_PAGE_LIMIT = 50
@@ -223,16 +229,11 @@ class TagService:
         return len(unused)
 
     def _get_moment_for_user(self, moment_id: uuid.UUID, user_id: uuid.UUID) -> Moment:
-        """Load a moment and ensure it belongs to the user."""
-        moment = self.session.exec(
-            select(Moment).where(
-                Moment.id == moment_id,
-                Moment.user_id == user_id,
-            )
-        ).first()
-        if not moment:
-            raise ValueError("Moment not found")
-        return moment
+        """Load the user's own moment, for tag changes (author only)."""
+        try:
+            return get_editable_moment(self.session, user_id, moment_id)
+        except MomentNotFoundError:
+            raise ValueError("Moment not found") from None
 
     def add_tag_to_moment(
         self, moment_id: uuid.UUID, tag_id: uuid.UUID, user_id: uuid.UUID
@@ -290,14 +291,17 @@ class TagService:
         return False
 
     def get_moment_tags(self, moment_id: uuid.UUID, user_id: uuid.UUID) -> List[Tag]:
-        """Get all tags for a moment."""
-        self._get_moment_for_user(moment_id, user_id)
+        """The tags on a moment the user can see: its author's tags."""
+        try:
+            moment = get_visible_moment(self.session, user_id, moment_id)
+        except MomentNotFoundError:
+            raise ValueError("Moment not found") from None
         statement = (
             select(Tag)
             .join(MomentTagLink)
             .where(
                 MomentTagLink.moment_id == moment_id,
-                Tag.user_id == user_id,
+                Tag.user_id == moment.user_id,
             )
             .order_by(col(Tag.name).asc())
         )
@@ -323,7 +327,7 @@ class TagService:
             .join(MomentTagLink)
             .where(
                 MomentTagLink.tag_id == tag_id,
-                Moment.user_id == user_id,
+                col(Moment.id).in_(authored_moment_ids(user_id)),
             )
             .order_by(col(Moment.logged_at_utc).desc())
             .offset(offset)
@@ -462,7 +466,7 @@ class TagService:
             .join(Tag, Tag.id == MomentTagLink.tag_id)
             .where(
                 Tag.user_id == user_id,
-                Moment.user_id == user_id,
+                col(Moment.id).in_(authored_moment_ids(user_id)),
             )
         )
 
@@ -721,5 +725,8 @@ class TagService:
                 raise RuntimeError(message) from fallback_exc
 
         return PlusTagService(
-            db=self.session, user_id=user_id, license_data=license_data
+            db=self.session,
+            user_id=user_id,
+            license_data=license_data,
+            include_memberships=memberships_shown(),
         )

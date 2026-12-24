@@ -1,12 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { PageBar } from "../../components/journiv/PageBar";
-import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { usePlusCapability } from "../plus/usePlusCapability";
-import { useShell } from "../shell/AppShell";
+import { NavigationButton } from "../shell/NavigationButton";
 import { AtlasFilterBar } from "./AtlasFilterBar";
 import { AtlasLocked } from "./AtlasLocked";
 import { AtlasMapSkeleton } from "./AtlasMapSkeleton";
@@ -35,17 +33,12 @@ export function AtlasPage() {
     () => ({ [tab]: search }),
   );
   if (kept[tab] !== search) setKept((prev) => ({ ...prev, [tab]: search }));
-  const shell = useShell();
   const plus = usePlusCapability();
 
   const pageBar = (
     <PageBar
       className="jv-page-bar--compact-only"
-      leading={
-        <IconButton label={t`Open navigation`} onClick={shell.openNavigation}>
-          <Menu aria-hidden="true" size={19} />
-        </IconButton>
-      }
+      leading={<NavigationButton />}
       title={
         <span className="jv-label jv-truncate">
           <Trans>Map</Trans>

@@ -92,3 +92,7 @@
     grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
   }
 }
+
+.jv-media-grid__own {
+  margin: var(--space-1) 0 0;
+}

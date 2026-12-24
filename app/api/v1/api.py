@@ -1,7 +1,7 @@
 """
 API v1 router.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.v1.endpoints import (
     activities,
@@ -24,6 +24,7 @@ from app.api.v1.endpoints import (
     people_groups,
     prompts,
     security,
+    sharing,
     sync_targets,
     tags,
     users,
@@ -38,6 +39,7 @@ from app.integrations import router as integrations
 
 # Plus Smart Gateway router (inline .so or httpx proxy depending on PLUS_SERVICE_URL)
 from app.plus import plus_api_router
+from app.plus._guard import plus_route_guard
 
 api_router = APIRouter()
 
@@ -46,6 +48,7 @@ api_router.include_router(auth.router)
 api_router.include_router(oidc.router)
 api_router.include_router(users.router)
 api_router.include_router(journals.router)
+api_router.include_router(sharing.router)
 api_router.include_router(entries.router)
 api_router.include_router(moments.router)
 api_router.include_router(goals.router)
@@ -71,4 +74,4 @@ api_router.include_router(integrations.router)
 api_router.include_router(activities.router)
 api_router.include_router(activity_groups.router)
 api_router.include_router(sync_targets.router)
-api_router.include_router(plus_api_router)
+api_router.include_router(plus_api_router, dependencies=[Depends(plus_route_guard)])

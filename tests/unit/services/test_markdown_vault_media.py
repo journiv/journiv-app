@@ -147,3 +147,39 @@ def test_an_overlong_extension_is_cut_with_the_name():
     name = sanitize_media_basename("a." + "x" * 253)
     assert len(name.encode("utf-8")) <= 255
     assert name.startswith("a.x")
+
+
+# --- override_extension (e.g. HEIC display WebP copy) -----------------------
+
+def test_override_extension_replaces_heic_heif_and_appends_when_missing():
+    assert sanitize_media_basename("IMG_1234.HEIC", override_extension=".webp") == "IMG_1234.webp"
+    assert sanitize_media_basename("shot.heif", override_extension=".webp") == "shot.webp"
+    assert sanitize_media_basename("photo", override_extension=".webp") == "photo.webp"
+
+
+def test_override_extension_works_when_original_filename_is_none():
+    media = MediaNamingInput(
+        media_id=M1,
+        original_filename=None,
+        mime_type="image/heic",
+        override_extension=".webp",
+    )
+    assert media_basename(media) == f"{M1}.webp"
+
+
+def test_override_extension_preserves_windows_guard_and_255_byte_limit():
+    assert sanitize_media_basename("CON.HEIC", override_extension=".webp") == "_CON.webp"
+    long_name = sanitize_media_basename("日" * 200 + ".HEIC", override_extension=".webp")
+    assert long_name.endswith(".webp")
+    assert len(long_name.encode("utf-8")) <= 255
+
+
+def test_collision_between_heic_overridden_to_webp_and_existing_webp():
+    items = [
+        MediaNamingInput(M1, "IMG_1234.HEIC", "image/heic", override_extension=".webp"),
+        MediaNamingInput(M2, "IMG_1234.webp", "image/webp"),
+    ]
+    resolved = resolve_media_filenames(items)
+    assert resolved[M1] == f"IMG_1234--{M1.hex[:6]}.webp"
+    assert resolved[M2] == f"IMG_1234--{M2.hex[:6]}.webp"
+    assert resolved == resolve_media_filenames(list(reversed(items)))

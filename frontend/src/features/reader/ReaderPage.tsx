@@ -53,6 +53,12 @@ import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { scopeSearchFrom } from "../timeline/momentScope";
+import { Byline } from "../sharing/Byline";
+import {
+  AuthorPhotosNotice,
+  useAuthorPhotos,
+} from "../sharing/useAuthorPhotos";
+import { isSharedJournal, journalPermissions } from "../sharing/permissions";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import { DeleteVideoDialog } from "./DeleteVideoDialog";
@@ -135,6 +141,11 @@ export function ReaderPage() {
   // One media query for the whole reader: the prose resolves inline embeds from
   // it, and the gallery renders whatever is left over.
   const media = useMomentMedia(momentId, (moment.data?.media_count ?? 0) > 0);
+  const authorPhotos = useAuthorPhotos(
+    momentId,
+    moment.data?.can_edit === false,
+    media,
+  );
   // Housekeeping for device-local dictation anchors whose media is gone — the
   // reader is where a writer lands after a save that dropped a recording.
   useAnchorPruning({
@@ -448,6 +459,16 @@ export function ReaderPage() {
   const journal = journals.get(data.entry?.journal_id ?? journalId);
   const hasWriting = Boolean(data.entry);
   const content = entry.data?.content_delta ?? EMPTY_DELTA;
+  // Shared journals: viewers read only; others edit and delete what the
+  // server allows (sharing plan §5.11, item 5). Every flag defaults to "yes",
+  // which is what a server without sharing means.
+  const perms = journalPermissions(journal);
+  const momentEditable = data.can_edit ?? true;
+  // Until the entry has loaded: a viewer can't change even their own.
+  const mayWrite = momentEditable && perms.can_create_entry;
+  const canEdit = hasWriting ? (entry.data?.can_edit ?? mayWrite) : mayWrite;
+  const canDeleteEntry = entry.data?.can_delete ?? mayWrite;
+  const shared = isSharedJournal(journal);
   const entryActions: AppMenuAction[] = entryId
     ? [
         {
@@ -458,22 +479,26 @@ export function ReaderPage() {
           disabled: download.isPending,
           onSelect: () => download.mutate(entryId),
         },
-        {
-          kind: "command",
-          id: "delete-entry",
-          label: offline
-            ? t`Delete entry (needs a connection)`
-            : t`Delete entry…`,
-          icon: Trash2,
-          destructive: true,
-          separatorBefore: true,
-          disabled: offline,
-          onSelect: () => {
-            if (offline) return;
-            remove.reset();
-            setDeleteOpen(true);
-          },
-        },
+        ...(canDeleteEntry
+          ? ([
+              {
+                kind: "command",
+                id: "delete-entry",
+                label: offline
+                  ? t`Delete entry (needs a connection)`
+                  : t`Delete entry…`,
+                icon: Trash2,
+                destructive: true,
+                separatorBefore: true,
+                disabled: offline,
+                onSelect: () => {
+                  if (offline) return;
+                  remove.reset();
+                  setDeleteOpen(true);
+                },
+              },
+            ] satisfies AppMenuAction[])
+          : []),
       ]
     : [];
   // Media shown inside the prose must not be repeated in the gallery.
@@ -505,6 +530,8 @@ export function ReaderPage() {
       detail: string | null,
     ) => { label: string; dialogTitle: string },
   ): AppMenuAction[] => {
+    // Only the author adds or removes a moment's media.
+    if (!momentEditable) return [];
     const firstReadyRow = items.findIndex(
       (item) => !isUploadBusy(item.upload_status),
     );
@@ -596,7 +623,7 @@ export function ReaderPage() {
         title={<JournalBadge journal={journal} />}
         actions={
           <>
-            {entryId && (
+            {entryId && momentEditable && (
               <IconButton
                 label={
                   offline
@@ -619,22 +646,24 @@ export function ReaderPage() {
                 />
               </IconButton>
             )}
-            <Button
-              variant={hasWriting ? "secondary" : "default"}
-              onClick={edit}
-            >
-              {hasWriting ? (
-                <>
-                  <Pencil aria-hidden="true" size={15} />
-                  <Trans>Edit</Trans>
-                </>
-              ) : (
-                <>
-                  <NotebookPen aria-hidden="true" size={15} />
-                  <Trans>Write</Trans>
-                </>
-              )}
-            </Button>
+            {canEdit && (
+              <Button
+                variant={hasWriting ? "secondary" : "default"}
+                onClick={edit}
+              >
+                {hasWriting ? (
+                  <>
+                    <Pencil aria-hidden="true" size={15} />
+                    <Trans>Edit</Trans>
+                  </>
+                ) : (
+                  <>
+                    <NotebookPen aria-hidden="true" size={15} />
+                    <Trans>Write</Trans>
+                  </>
+                )}
+              </Button>
+            )}
             {momentActions.length > 0 && (
               <AppAdaptiveMenu
                 label={t`Moment actions`}
@@ -684,9 +713,19 @@ export function ReaderPage() {
             title={
               title ? <h1 className="jv-entry-title">{title}</h1> : undefined
             }
+            byline={
+              shared ? (
+                <Byline
+                  author={entry.data?.author ?? data.author}
+                  lastEditedBy={entry.data?.last_edited_by}
+                />
+              ) : undefined
+            }
           />
 
           {prompt.data && <PromptBanner text={prompt.data.text} readOnly />}
+
+          {authorPhotos.missing && <AuthorPhotosNotice author={data.author} />}
 
           <MomentMediaGallery
             media={media}
@@ -715,7 +754,10 @@ export function ReaderPage() {
               plainText={entry.data?.content_plain_text}
               // Inline sources are signed URLs inside the document, so a stale
               // signature is recovered by refetching the entry.
-              onMediaError={() => void entry.refetch()}
+              onMediaError={(src) => {
+                void entry.refetch();
+                void authorPhotos.check(src);
+              }}
               onImageActivate={openInlineImage}
             />
           )}
@@ -743,11 +785,15 @@ export function ReaderPage() {
                       ? t`This moment has photos but no writing`
                       : t`Nothing written yet`
                 }
-                description={t`Add an entry whenever you are ready.`}
+                description={
+                  canEdit ? t`Add an entry whenever you are ready.` : undefined
+                }
                 action={
-                  <Button variant="default" onClick={edit}>
-                    <Trans>Write about this moment</Trans>
-                  </Button>
+                  canEdit ? (
+                    <Button variant="default" onClick={edit}>
+                      <Trans>Write about this moment</Trans>
+                    </Button>
+                  ) : undefined
                 }
               />
             </div>

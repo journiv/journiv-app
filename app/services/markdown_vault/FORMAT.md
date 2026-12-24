@@ -59,6 +59,9 @@ are UTC with a `Z`.
 
 Every file Journiv writes has `journiv_managed: true`.
 
+In a shared journal, a note for another member's moment has `author: <name>`
+right after `journal`. Your own notes don't have it.
+
 ## 4. Body
 
 - The heading is the entry title. Without one, it is the moment's date and
@@ -96,7 +99,11 @@ text kept.
    one of them gets `--{first 6 of the media id}`. If that name is already
    taken, the full media id is used instead. Names are cut to fit 255 bytes,
    and Windows reserved names get a leading `_`.
-3. Always the original file, never a thumbnail or display copy.
+3. Normally the original file, and never a thumbnail. For HEIC/HEIF images
+   that have a validated display copy on disk, the vault exports that display
+   copy with the extension matching its actual image header (`.webp`, `.jpg`,
+   or `.png`), falling back to the original if no valid display copy is
+   available.
 4. An embed whose media no longer exists is left out and reported as a job
    warning, rather than written as a broken link.
 

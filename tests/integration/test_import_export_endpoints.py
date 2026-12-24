@@ -67,7 +67,8 @@ class TestExportEndpoints:
         forbidden = api_client.request(
             "GET", f"/export/{job['id']}", token=other_user.access_token
         )
-        assert forbidden.status_code == 403
+        # Someone else's job is "not found": its ID reveals nothing
+        assert forbidden.status_code == 404
 
         download = api_client.request("GET", f"/export/{job['id']}/download")
         assert download.status_code == 401
@@ -155,7 +156,7 @@ class TestExportEndpoints:
             f"/export/{job['id']}/cancel",
             token=other_user.access_token,
         )
-        assert forbidden.status_code == 403
+        assert forbidden.status_code == 404
 
     def test_cancel_missing_export(
         self, api_client: JournivApiClient, api_user: ApiUser

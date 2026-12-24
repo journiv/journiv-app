@@ -82,6 +82,11 @@ class UnauthorizedError(JournivAppException):
     pass
 
 
+class AccountInactiveError(UnauthorizedError):
+    """Raised when a deactivated account tries to sign in."""
+    pass
+
+
 class UserSettingsNotFoundError(JournivAppException):
     """Raised when user settings are not found."""
     pass
@@ -123,9 +128,11 @@ class ConcurrentModificationError(JournivAppException):
     Clients that send nothing keep the previous last-write-wins behaviour.
     """
 
-    def __init__(self, message: str, current_updated_at=None):
+    def __init__(self, message: str, current_updated_at=None, last_edited_by_user_id=None):
         super().__init__(message)
         self.current_updated_at = current_updated_at
+        # Who saved the version the caller didn't see (shared journals)
+        self.last_edited_by_user_id = last_edited_by_user_id
 
 
 class LicenseResetInstallIdMismatchError(JournivAppException):

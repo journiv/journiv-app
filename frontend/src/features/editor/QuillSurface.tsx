@@ -1011,9 +1011,12 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         [...(list ?? [])].filter((file) => file.size > 0);
 
       const handleDragOver = (event: DragEvent) => {
-        if (!filesRef.current || !event.dataTransfer?.types.includes("Files"))
-          return;
+        if (!event.dataTransfer?.types.includes("Files")) return;
         event.preventDefault();
+        if (!filesRef.current) {
+          event.dataTransfer.dropEffect = "none";
+          return;
+        }
         quill.root.classList.add("is-drop-target");
       };
       const handleDragLeave = () =>
@@ -1021,9 +1024,11 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
       const handleDrop = (event: DragEvent) => {
         quill.root.classList.remove("is-drop-target");
         const files = filesFrom(event.dataTransfer?.files);
-        if (!filesRef.current || !files.length) return;
-        // Without this the browser navigates away to the dropped file.
+        if (!files.length) return;
+        // Without this the browser navigates away to the dropped file, also
+        // when this entry takes no files.
         event.preventDefault();
+        if (!filesRef.current) return;
         const fallback =
           (quill.getSelection() ?? lastRangeRef.current)?.index ??
           quill.getLength();

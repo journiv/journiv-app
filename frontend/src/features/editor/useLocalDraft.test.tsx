@@ -751,10 +751,12 @@ describe("skipWhenEmpty", () => {
 
     // Now the slow first write finishes; the queued cleanup must run after it.
     finishWrite();
-    await idle();
+    // Not a fixed wait: on a busy computer the queued cleanup takes longer.
+    for (let i = 0; i < 100 && seen.current?.status === "saving"; i += 1)
+      await idle();
 
-    expect(await draftRepository.read(KEY)).toBeNull();
     expect(seen.current?.status).toBe("idle");
+    expect(await draftRepository.read(KEY)).toBeNull();
     expect(onFirstStore).not.toHaveBeenCalled();
     writeSpy.mockRestore();
   });

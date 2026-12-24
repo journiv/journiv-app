@@ -130,6 +130,14 @@ class Moment(BaseModel, table=True):
         sa_column=Column(Integer, server_default="0", nullable=False, index=True),
         description="Number of media items associated with this moment"
     )
+    # Client-chosen key from the Idempotency-Key header on POST /moments, so a
+    # retried create (offline drafts, Health imports) returns the first
+    # Moment instead of making another. Unique per user; NULL for every
+    # Moment created without one (both engines allow many NULLs).
+    idempotency_key: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(128), nullable=True),
+    )
 
     # Relations
     user: "User" = Relationship(back_populates="moments")
@@ -148,19 +156,33 @@ class Moment(BaseModel, table=True):
         back_populates="moment",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
+    # In the order it was added. Without an order, PostgreSQL returns a row
+    # somewhere else once processing has updated it.
     media: List["MomentMedia"] = Relationship(
         back_populates="moment",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "order_by": "(MomentMedia.created_at, MomentMedia.id)",
+        }
     )
 
     # Table constraints and indexes
     __table_args__ = (
         Index('idx_moment_user_logged_at_utc', 'user_id', 'logged_at_utc', 'id'),
         Index('idx_moment_user_logged_date_tz', 'user_id', 'logged_date_tz'),
+        # Timelines that include other people's moments (shared journals)
+        Index('idx_moment_logged_at_utc', 'logged_at_utc', 'id'),
+        Index('idx_moment_logged_date_tz', 'logged_date_tz', 'logged_at_utc'),
         Index('idx_moment_user_prompt_id', 'user_id', 'prompt_id'),
         Index('idx_moment_latitude_longitude', 'latitude', 'longitude'),
         Index('idx_moment_prompt_id', 'prompt_id'),
         Index('idx_moment_note', 'note'),
+        Index(
+            'uq_moment_user_idempotency_key',
+            'user_id',
+            'idempotency_key',
+            unique=True,
+        ),
         CheckConstraint('media_count >= 0', name='check_moment_media_count_non_negative'),
     )
 

@@ -17,7 +17,7 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client/api";
-import { isConflict } from "../../api/client/errors";
+import { type ApiError, errorCode, isConflict } from "../../api/client/errors";
 import type {
   IntegrationAssetResponse,
   JournalResponse,
@@ -26,6 +26,7 @@ import type {
   MomentResponse,
   MomentUpdate,
   QuillDelta,
+  UserSummary,
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import {
@@ -88,6 +89,14 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
+import { Byline } from "../sharing/Byline";
+import {
+  isSharedJournal,
+  journalPermissions,
+  personName,
+} from "../sharing/permissions";
+import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
+import { toast } from "../../components/ui/toast";
 import { EntryDateControl } from "./EntryDateControl";
 import type { PhotoExifSuggestion } from "./exifMetadata";
 import { SaveStatus } from "./SaveStatus";
@@ -331,6 +340,22 @@ export function EntryEditorPage() {
   if (promptParam && !momentId && promptFromParam.isLoading && !opened.current)
     return <EditorSkeleton />;
 
+  // A viewer, or a member without co-editing, who followed an edit link.
+  const notAllowed = moment.data
+    ? moment.data.entry
+      ? entry.data?.can_edit === false
+      : moment.data.can_edit === false
+    : false;
+  if (notAllowed) {
+    return (
+      <UnsupportedEditor
+        momentId={moment.data?.id ?? momentId ?? ""}
+        routeJournalId={journalId}
+        reason="permission"
+      />
+    );
+  }
+
   const serverInitialContent = serverContent ?? EMPTY_DELTA;
   if (!isEditableDocumentDelta(serverInitialContent)) {
     return (
@@ -413,6 +438,13 @@ export function EntryEditorPage() {
         ? prependPlainParagraph(serverInitialContent, noteToSeed)
         : serverInitialContent;
 
+  // A new entry can't start in a journal you only view, or, from an old draft
+  // on this device, in one you have left.
+  const canWriteIn = (id: string | undefined) => {
+    const journal = journals.data?.find((item) => item.id === id);
+    return Boolean(journal && journalPermissions(journal).can_create_entry);
+  };
+
   return (
     <EntryEditorForm
       key={momentId ?? `new-${journalId ?? "timeline"}`}
@@ -433,9 +465,9 @@ export function EntryEditorPage() {
           : promptForEntry?.text
       }
       initialJournalId={
-        recovered?.draft.journalId ??
-        entry.data?.journal_id ??
-        journalId ??
+        (momentId
+          ? (recovered?.draft.journalId ?? entry.data?.journal_id)
+          : [recovered?.draft.journalId, journalId].find(canWriteIn)) ??
         defaultJournalId(journals.data) ??
         ""
       }
@@ -448,6 +480,7 @@ export function EntryEditorPage() {
       draftUserId={currentUser.data?.id}
       localDraftId={localDraftId}
       serverUpdatedAt={entry.data?.updated_at}
+      lastEditedBy={entry.data?.last_edited_by}
       // A recovered draft brings its server Moment back with it, so Done
       // finalises the Moment that already owns the recovered media instead of
       // creating a second one. Only for a NEW entry: on an existing one the
@@ -495,6 +528,7 @@ function EntryEditorForm({
   draftUserId,
   localDraftId,
   serverUpdatedAt,
+  lastEditedBy,
   recoveredIdentity,
   recoveredMediaIds,
   recoveredLoggedAtUtc,
@@ -520,6 +554,8 @@ function EntryEditorForm({
   draftUserId?: string;
   localDraftId?: string;
   serverUpdatedAt?: string;
+  /** Who last saved the entry, for "edited by" in a shared journal. */
+  lastEditedBy?: UserSummary | null;
   recoveredIdentity: DraftIdentity | null;
   recoveredMediaIds?: string[];
   /** A backdated logged date a recovered new-entry draft carried. */
@@ -654,6 +690,15 @@ function EntryEditorForm({
    * that resolves it and clear only when that retry is actually made.
    */
   const [conflict, setConflict] = useState(false);
+  // How many saves were refused, so each one brings the message into view.
+  const [refusals, setRefusals] = useState(0);
+  /** The version the conflict reported, for "Save anyway" on someone else's
+   *  entry, which must still name a version. */
+  const conflictUpdatedAt = useRef<string | undefined>(undefined);
+  /** Who saved the entry underneath this edit, from the 409 body. */
+  const [conflictEditor, setConflictEditor] = useState<UserSummary | null>(
+    null,
+  );
 
   // The Moment that owns this entry's metadata. For an existing Moment that is
   // `moment` (the parent refetches it on invalidation, so it stays current). A
@@ -736,6 +781,7 @@ function EntryEditorForm({
         }
       : null,
     journalId,
+    othersEntry: moment?.can_edit === false,
     title,
     promptId,
     // Only a NEW entry's picked date needs keeping locally — an existing
@@ -768,11 +814,35 @@ function EntryEditorForm({
    * The server is never called from this path.
    */
   const keepLocally = localDraft.schedule;
-  const activeJournals = journals.filter((journal) => !journal.is_archived);
+  // Journals you can write in: not archived, and not one you only view.
+  const writableJournals = journals.filter(
+    (journal) =>
+      !journal.is_archived && journalPermissions(journal).can_create_entry,
+  );
+  const activeJournals = journals.filter(
+    (journal) =>
+      writableJournals.includes(journal) ||
+      (!journal.is_archived &&
+        Boolean(moment) &&
+        journal.id === initialJournalId),
+  );
+  /**
+   * Someone else's entry, opened because co-editing is on. The server lets
+   * you change only its title and text (sharing plan §5.11, item 5), through
+   * the entry route, so media, details, the date and the journal are locked.
+   */
+  const editingOthers = moment?.can_edit === false;
+  // Say it while Undo still helps, not only when the server refuses the save.
+  const authorMedia = new Set(inlineMediaPaths(initialContent));
+  const authorMediaChanged =
+    editingOthers &&
+    (authorMedia.size !== inlineMediaPathSet.size ||
+      [...authorMedia].some((path) => !inlineMediaPathSet.has(path)));
   const needsJournalSelector =
-    !moment ||
-    activeJournals.length > 1 ||
-    !activeJournals.some((journal) => journal.id === initialJournalId);
+    !editingOthers &&
+    (!moment ||
+      activeJournals.length > 1 ||
+      !activeJournals.some((journal) => journal.id === initialJournalId));
 
   const ensureMediaDraft = useCallback(async () => {
     if (!journalId) {
@@ -809,7 +879,7 @@ function EntryEditorForm({
     ensureDraft: ensureMediaDraft,
     onDirty: onMediaDirty,
     onMediaAdded: trackSessionMedia,
-    exifSuggestionsEnabled: photoExifSuggestionsEnabled(),
+    exifSuggestionsEnabled: !editingOthers && photoExifSuggestionsEnabled(),
     onExifSuggestion: handleExifSuggestion,
   });
 
@@ -1094,6 +1164,91 @@ function EntryEditorForm({
     return () => observer.disconnect();
   }, [resizeTitle]);
 
+  const currentJournal = journals.find((item) => item.id === journalId);
+
+  /** The writing on screen as plain text: title, blank line, body. */
+  function writingAsText() {
+    const ops = surfaceRef.current?.getContents()?.ops ?? [];
+    const body = ops
+      .map((op) => (typeof op.insert === "string" ? op.insert : ""))
+      .join("")
+      .trim();
+    return [title.trim(), body].filter(Boolean).join("\n\n");
+  }
+
+  async function copyWriting() {
+    try {
+      await navigator.clipboard.writeText(writingAsText());
+      toast.add({ type: "success", description: t`Your writing is copied.` });
+    } catch {
+      toast.add({
+        type: "error",
+        description: t`Couldn’t copy. Select the text and copy it yourself.`,
+      });
+    }
+  }
+
+  /**
+   * Open the version that was saved. The writing here stays on this device
+   * (the local draft), so the editor offers it back next time it opens.
+   */
+  async function reloadLatest() {
+    if (!moment) return;
+    await localDraft.flush();
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.moment(moment.id) }),
+      ...(moment.entry
+        ? [
+            queryClient.invalidateQueries({
+              queryKey: queryKeys.entry(moment.entry.id),
+            }),
+          ]
+        : []),
+    ]);
+    allowNavigationRef.current = true;
+    await goToReader(moment.id);
+  }
+
+  /** Keep both: save what is on screen as a new entry of your own, without
+   *  the original's photos and recordings, which stay with it. */
+  const saveAsNew = useMutation({
+    mutationFn: async () => {
+      const contentDelta = surfaceRef.current?.getContents();
+      if (!contentDelta) throw new Error("Editor is not ready");
+      const target = writableJournals.some((item) => item.id === journalId)
+        ? journalId
+        : defaultJournalId(writableJournals);
+      if (!target) throw new Error(t`Choose a Journal before saving`);
+      return api.createMoment({
+        entry: {
+          title: title.trim() || null,
+          content_delta: {
+            ops: (contentDelta.ops ?? []).filter(
+              (op) => typeof op.insert === "string",
+            ),
+          },
+          journal_id: target,
+        },
+        logged_at_utc: new Date().toISOString(),
+        logged_timezone: browserTimeZone(),
+      });
+    },
+    onSuccess: async (saved) => {
+      allowNavigationRef.current = true;
+      setConflict(false);
+      await localDraft.remove();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+      ]);
+      await goToReader(saved.id, saved.entry?.journal_id ?? undefined);
+    },
+    onError: () =>
+      setError(
+        t`Entry could not be saved. Your text is still here; try again.`,
+      ),
+  });
+
   const mutation = useMutation({
     /**
      * `overwrite` is the writer answering the conflict: save this, on top of
@@ -1134,6 +1289,19 @@ function EntryEditorForm({
           ? { expected_updated_at: serverUpdatedAt }
           : {}),
       };
+      if (editingOthers && moment?.entry) {
+        await api.updateEntry(moment.entry.id, {
+          title: entryPayload.title,
+          content_delta: contentDelta,
+          // Required for someone else's entry, even when overwriting: then it
+          // is the version the conflict reported.
+          expected_updated_at:
+            (overwrite ? conflictUpdatedAt.current : undefined) ??
+            serverUpdatedAt ??
+            null,
+        });
+        return api.moment(moment.id);
+      }
       if (!moment && !draft.draft) {
         const body: MomentCreate = {
           entry: entryPayload,
@@ -1202,8 +1370,22 @@ function EntryEditorForm({
       if (isConflict(caught)) {
         // Not a failure to write — a refusal to overwrite. It gets its own
         // surface, because the only useful next step is a decision.
+        const body = (caught as ApiError).body as {
+          last_edited_by?: UserSummary | null;
+          current_updated_at?: string | null;
+        } | null;
+        setConflictEditor(body?.last_edited_by ?? null);
+        conflictUpdatedAt.current = body?.current_updated_at ?? undefined;
         setConflict(true);
+        setRefusals((count) => count + 1);
         setError("");
+        return;
+      }
+      if (errorCode(caught) === "media_change_not_allowed") {
+        setConflict(false);
+        setError(
+          t`Only the author can add or remove photos and recordings in this entry. Put them back, or copy your text and save it as your own entry.`,
+        );
         return;
       }
       setConflict(false);
@@ -1539,23 +1721,35 @@ function EntryEditorForm({
         editor={surfaceRef}
         state={editorState}
         disabled={mutation.isPending}
-        onAddMedia={openMediaPicker}
-        dictation={{
-          recording: dictation.recording || dictation.starting,
-          onToggle: toggleDictation,
-        }}
-        onRemoveMedia={removeSelectedMedia}
-        onPickPrompt={
-          showPromptCta ? () => setPromptPickerOpen(true) : undefined
+        // On someone else's entry only the text is yours to change: no
+        // media, recordings, prompt or details (sharing plan §5.11).
+        onAddMedia={editingOthers ? undefined : openMediaPicker}
+        dictation={
+          editingOthers
+            ? undefined
+            : {
+                recording: dictation.recording || dictation.starting,
+                onToggle: toggleDictation,
+              }
         }
-        details={{
-          moment: momentForDisplay,
-          ensureMomentId,
-          onSaved: onDetailsSaved,
-          loggedAtUtc: effectiveLoggedAtUtc,
-          loggedTimezone: effectiveTimezone,
-          hasImmichMedia,
-        }}
+        onRemoveMedia={editingOthers ? undefined : removeSelectedMedia}
+        onPickPrompt={
+          showPromptCta && !editingOthers
+            ? () => setPromptPickerOpen(true)
+            : undefined
+        }
+        details={
+          editingOthers
+            ? undefined
+            : {
+                moment: momentForDisplay,
+                ensureMomentId,
+                onSaved: onDetailsSaved,
+                loggedAtUtc: effectiveLoggedAtUtc,
+                loggedTimezone: effectiveTimezone,
+                hasImmichMedia,
+              }
+        }
       />
 
       <div className="jv-editor__scroll">
@@ -1569,13 +1763,33 @@ function EntryEditorForm({
             // already showing it as the selector. When there is no selector
             // (one journal, existing entry) the header stays its only home.
             showJournal={!needsJournalSelector}
+            byline={
+              <>
+                {moment && isSharedJournal(currentJournal) && (
+                  <Byline
+                    author={moment.author}
+                    lastEditedBy={conflictEditor ?? lastEditedBy}
+                  />
+                )}
+                <SharedJournalNotice
+                  journal={currentJournal}
+                  editingAuthor={
+                    editingOthers ? (moment?.author ?? null) : undefined
+                  }
+                />
+              </>
+            }
             dateControl={
               <EntryDateControl
                 loggedAtUtc={effectiveLoggedAtUtc}
                 loggedTimezone={effectiveTimezone}
                 onChange={handleDateChange}
                 busy={dateMutation.isPending}
-                disabled={mutation.isPending || immichMedia.preparing > 0}
+                disabled={
+                  mutation.isPending ||
+                  immichMedia.preparing > 0 ||
+                  editingOthers
+                }
                 error={dateError || undefined}
               />
             }
@@ -1603,93 +1817,94 @@ function EntryEditorForm({
             }
           />
 
-          {(photoSuggestion?.capturedAt || photoSuggestion?.location) && (
-            <section
-              className="jv-editor__photo-suggestions"
-              aria-label={t`Photo metadata suggestions`}
-            >
-              <p className="jv-label">
-                <Trans>From your photo</Trans>
-              </p>
-              <p className="jv-meta">
-                <Trans>
-                  Your current entry details stay as they are unless you choose
-                  a suggestion.
-                </Trans>
-              </p>
-              <div className="jv-editor__photo-suggestion-actions">
-                {photoSuggestion.capturedAt && (
+          {!editingOthers &&
+            (photoSuggestion?.capturedAt || photoSuggestion?.location) && (
+              <section
+                className="jv-editor__photo-suggestions"
+                aria-label={t`Photo metadata suggestions`}
+              >
+                <p className="jv-label">
+                  <Trans>From your photo</Trans>
+                </p>
+                <p className="jv-meta">
+                  <Trans>
+                    Your current entry details stay as they are unless you
+                    choose a suggestion.
+                  </Trans>
+                </p>
+                <div className="jv-editor__photo-suggestion-actions">
+                  {photoSuggestion.capturedAt && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        dateMutation.isPending ||
+                        mutation.isPending ||
+                        immichMedia.preparing > 0
+                      }
+                      onClick={() => {
+                        const capturedAt = photoSuggestion.capturedAt;
+                        if (!capturedAt) return;
+                        handleDateChange(capturedAt, () =>
+                          setPhotoSuggestion((current) =>
+                            current
+                              ? { ...current, capturedAt: undefined }
+                              : null,
+                          ),
+                        );
+                      }}
+                    >
+                      <Trans>Use photo date:</Trans>{" "}
+                      {formatDayLong(
+                        photoSuggestion.capturedAt.utc,
+                        photoSuggestion.capturedAt.timezone,
+                      )}{" "}
+                      {formatTimeOfDay(
+                        photoSuggestion.capturedAt.utc,
+                        photoSuggestion.capturedAt.timezone,
+                      )}{" "}
+                      ({photoSuggestion.capturedAt.timezone})
+                    </Button>
+                  )}
+                  {photoSuggestion.location && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        savingPhotoLocation ||
+                        mutation.isPending ||
+                        immichMedia.preparing > 0
+                      }
+                      onClick={() => void applyPhotoLocation()}
+                    >
+                      <Trans>Use photo location:</Trans>{" "}
+                      {photoSuggestion.location.latitude.toFixed(5)},{" "}
+                      {photoSuggestion.location.longitude.toFixed(5)}
+                    </Button>
+                  )}
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={
                       dateMutation.isPending ||
-                      mutation.isPending ||
-                      immichMedia.preparing > 0
+                      savingPhotoLocation ||
+                      mutation.isPending
                     }
                     onClick={() => {
-                      const capturedAt = photoSuggestion.capturedAt;
-                      if (!capturedAt) return;
-                      handleDateChange(capturedAt, () =>
-                        setPhotoSuggestion((current) =>
-                          current
-                            ? { ...current, capturedAt: undefined }
-                            : null,
-                        ),
-                      );
+                      setPhotoSuggestion(null);
+                      setPhotoLocationError("");
                     }}
                   >
-                    <Trans>Use photo date:</Trans>{" "}
-                    {formatDayLong(
-                      photoSuggestion.capturedAt.utc,
-                      photoSuggestion.capturedAt.timezone,
-                    )}{" "}
-                    {formatTimeOfDay(
-                      photoSuggestion.capturedAt.utc,
-                      photoSuggestion.capturedAt.timezone,
-                    )}{" "}
-                    ({photoSuggestion.capturedAt.timezone})
+                    <Trans>Dismiss</Trans>
                   </Button>
+                </div>
+                {photoLocationError && (
+                  <p className="jv-editor__photo-suggestion-error" role="alert">
+                    {photoLocationError}
+                  </p>
                 )}
-                {photoSuggestion.location && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      savingPhotoLocation ||
-                      mutation.isPending ||
-                      immichMedia.preparing > 0
-                    }
-                    onClick={() => void applyPhotoLocation()}
-                  >
-                    <Trans>Use photo location:</Trans>{" "}
-                    {photoSuggestion.location.latitude.toFixed(5)},{" "}
-                    {photoSuggestion.location.longitude.toFixed(5)}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={
-                    dateMutation.isPending ||
-                    savingPhotoLocation ||
-                    mutation.isPending
-                  }
-                  onClick={() => {
-                    setPhotoSuggestion(null);
-                    setPhotoLocationError("");
-                  }}
-                >
-                  <Trans>Dismiss</Trans>
-                </Button>
-              </div>
-              {photoLocationError && (
-                <p className="jv-editor__photo-suggestion-error" role="alert">
-                  {photoLocationError}
-                </p>
-              )}
-            </section>
-          )}
+              </section>
+            )}
 
           <LocalDraftStatus
             status={localDraft.status}
@@ -1702,6 +1917,7 @@ function EntryEditorForm({
           {bannerPromptText && (
             <PromptBanner
               text={bannerPromptText}
+              readOnly={editingOthers}
               onRemove={() => {
                 setPromptId(null);
                 setPickedPromptText(undefined);
@@ -1839,6 +2055,8 @@ function EntryEditorForm({
               media={momentMedia}
               excludePaths={inlineMediaPathSet}
               renderItemAction={(item) => {
+                // Attached media is the author's to place or delete.
+                if (editingOthers) return null;
                 const canAdd = canAddToEntry(item);
                 const canDelete =
                   item.media_type === "audio" &&
@@ -1901,7 +2119,11 @@ function EntryEditorForm({
             editorId={moment?.entry?.id ?? moment?.id ?? "new-entry"}
             initialContent={initialContent}
             formats={EDITOR_FORMATS}
-            onFiles={(files, index) => void media.attach(files, index)}
+            onFiles={
+              editingOthers
+                ? undefined
+                : (files, index) => void media.attach(files, index)
+            }
             onUserChange={() => {
               setBodyDirty(true);
               keepLocally();
@@ -1913,10 +2135,28 @@ function EntryEditorForm({
             placeholder={t`Write about this moment…`}
             readOnly={mutation.isPending}
           />
+          {authorMediaChanged && (
+            <p className="jv-editor__error" role="status">
+              <Trans>
+                Photos and recordings in this entry are the author’s to add or
+                remove. Undo that change before you save.
+              </Trans>
+            </p>
+          )}
           {conflict && (
             <SaveConflict
               onOverwrite={() => mutation.mutate(true)}
               busy={mutation.isPending}
+              refusals={refusals}
+              editor={conflictEditor}
+              onCopy={copyWriting}
+              onReload={reloadLatest}
+              onSaveAsNew={
+                writableJournals.length > 0
+                  ? () => saveAsNew.mutate()
+                  : undefined
+              }
+              savingAsNew={saveAsNew.isPending}
             />
           )}
           {(activeJournals.length === 0 || error) && (
@@ -1990,20 +2230,49 @@ function EntryEditorForm({
 function SaveConflict({
   onOverwrite,
   busy,
+  refusals,
+  editor,
+  onCopy,
+  onReload,
+  onSaveAsNew,
+  savingAsNew,
 }: {
   onOverwrite: () => void;
   busy: boolean;
+  refusals: number;
+  /** Who saved in between, when the server says. */
+  editor?: UserSummary | null;
+  onCopy: () => void;
+  onReload: () => void;
+  /** Absent when there is no journal you can write in. */
+  onSaveAsNew?: () => void;
+  savingAsNew?: boolean;
 }) {
   const { t } = useLingui();
+  const me = useQuery(currentUserQuery()).data;
+  const editorName = editor && editor.id !== me?.id ? personName(editor) : null;
+  // It sits below the prose, often past the fold. Show it after every refused
+  // save, including a second Done from further up.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refusals) boxRef.current?.scrollIntoView({ block: "nearest" });
+  }, [refusals]);
   return (
-    <div className="jv-editor__conflict" role="alert">
+    <div className="jv-editor__conflict" role="alert" ref={boxRef}>
       <TriangleAlert aria-hidden="true" size={17} />
       <div className="jv-editor__conflict-body">
         <p className="jv-body">
-          <Trans>
-            This entry was saved somewhere else while you were writing. Saving
-            now replaces that version — the two are not combined.
-          </Trans>
+          {editorName ? (
+            <Trans>
+              {editorName} saved this entry while you were writing. Saving now
+              replaces their version — the two are not combined.
+            </Trans>
+          ) : (
+            <Trans>
+              This entry was saved somewhere else while you were writing. Saving
+              now replaces that version — the two are not combined.
+            </Trans>
+          )}
         </p>
         <p className="jv-meta">
           <Trans>
@@ -2012,9 +2281,32 @@ function SaveConflict({
           </Trans>
         </p>
       </div>
-      <Button variant="secondary" onClick={onOverwrite} disabled={busy}>
-        {busy ? t`Saving…` : t`Save anyway`}
-      </Button>
+      <div className="jv-editor__conflict-actions">
+        <Button variant="ghost" size="sm" onClick={onCopy}>
+          <Trans>Copy my text</Trans>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onReload} disabled={busy}>
+          <Trans>Open saved version</Trans>
+        </Button>
+        {onSaveAsNew && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onSaveAsNew}
+            disabled={busy || savingAsNew}
+          >
+            {savingAsNew ? t`Saving…` : t`Save as new entry`}
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onOverwrite}
+          disabled={busy}
+        >
+          {busy ? t`Saving…` : t`Save anyway`}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -2074,9 +2366,12 @@ function EditorLoadError({
 function UnsupportedEditor({
   momentId,
   routeJournalId,
+  reason = "format",
 }: {
   momentId: string;
   routeJournalId?: string;
+  /** `permission`: the journal is shared and this entry isn't yours to edit. */
+  reason?: "format" | "permission";
 }) {
   const { t } = useLingui();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
@@ -2102,8 +2397,16 @@ function UnsupportedEditor({
       <StatusView
         role="alert"
         icon={<TriangleAlert size={20} />}
-        title={t`This entry cannot be edited here yet`}
-        description={t`It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled.`}
+        title={
+          reason === "permission"
+            ? t`You can read this entry but not edit it`
+            : t`This entry cannot be edited here yet`
+        }
+        description={
+          reason === "permission"
+            ? t`It is in a shared journal, and your role there doesn’t let you change it.`
+            : t`It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled.`
+        }
         action={
           <Button variant="secondary" onClick={back}>
             <Trans>Back without changes</Trans>

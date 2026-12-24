@@ -203,7 +203,61 @@ describe("Administration users", () => {
     await userEvent.click(remove);
 
     await waitFor(() =>
-      expect(api.deleteAdminUser).toHaveBeenCalledWith(oidcUser.id),
+      expect(api.deleteAdminUser).toHaveBeenCalledWith(oidcUser.id, false),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("names the shared journals a delete takes along and asks again", async () => {
+    vi.mocked(api.deleteAdminUser).mockRejectedValueOnce(
+      new ApiError("refused", {
+        status: 409,
+        body: {
+          detail: {
+            code: "owns_shared_journals",
+            journals: [
+              {
+                id: "j1",
+                title: "Family",
+                member_count: 2,
+                other_members_entry_count: 3,
+              },
+            ],
+          },
+        },
+      }),
+    );
+    renderPage();
+    await screen.findByText("Robin Reader");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Robin Reader" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText(/Type .* to confirm/),
+      oidcUser.email,
+    );
+    const remove = within(dialog).getByRole("button", {
+      name: "Delete user",
+    }) as HTMLButtonElement;
+    await userEvent.click(remove);
+
+    expect(await within(dialog).findByText("Family")).toBeTruthy();
+    expect(
+      within(dialog).getByText("3 entries by other members will be deleted"),
+    ).toBeTruthy();
+    expect(remove.disabled).toBe(true);
+    await userEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: "Delete these journals anyway",
+      }),
+    );
+    await userEvent.click(remove);
+    await waitFor(() =>
+      expect(api.deleteAdminUser).toHaveBeenLastCalledWith(oidcUser.id, true),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

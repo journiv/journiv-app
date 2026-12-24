@@ -26,6 +26,7 @@ from starlette.background import BackgroundTask
 
 from app.api.dependencies import get_current_user, get_current_user_detached
 from app.core import database as database_module
+from app.core.access.client_features import count_memberships_for_this_request
 from app.core.celery_app import (
     BACKGROUND_WORKER_NOT_CONFIGURED_DETAIL,
     BACKGROUND_WORKER_UNREACHABLE_DETAIL,
@@ -82,6 +83,17 @@ error_logger = logging.getLogger(LogCategory.ERRORS.value)
 router = APIRouter(prefix="/media", tags=["media"])
 
 
+def _author_integration_unavailable() -> HTTPException:
+    """Another member's Immich photo, and their Immich isn't connected."""
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail={
+            "code": "author_integration_unavailable",
+            "message": "This photo is stored in its author's Immich, which isn't connected",
+        },
+    )
+
+
 def _get_media_service():
     return media_service_module.MediaService()
 
@@ -103,6 +115,8 @@ def _handle_batch_sign_errors(batch_response: MediaBatchSignResponse) -> None:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=error.error
             )
+        elif error_msg == "author_integration_unavailable":
+            raise _author_integration_unavailable()
         elif "not active" in error_msg or "integration" in error_msg:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -465,6 +479,8 @@ async def get_media_signed(
         settings.secret_key,
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid signature")
+    # The signature grants access; media elements can't send X-Journiv-Features
+    count_memberships_for_this_request()
 
     media_service = _get_media_service()
     try:
@@ -481,6 +497,8 @@ async def get_media_signed(
             external_provider = media.external_provider
             external_asset_id = media.external_asset_id
             has_local_file = bool(media.file_path)
+            # Immich media is fetched with its author's integration
+            author_id = media_service.media_author_id(session, media)
 
             # For internal media, fetch file info while we have the session
             if has_local_file or external_provider != "immich":
@@ -504,7 +522,7 @@ async def get_media_signed(
                 # fetch_proxy_asset manages its own DB session for credential lookup
                 # Session is closed before streaming begins
                 response = await fetch_proxy_asset(
-                    user_id=uid,
+                    user_id=author_id,
                     provider=IntegrationProvider.IMMICH,
                     asset_id=external_asset_id,
                     variant="original",
@@ -513,6 +531,8 @@ async def get_media_signed(
             except ImmichAssetNotFoundError:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found") from None
             except ValueError as e:
+                if author_id != uid:
+                    raise _author_integration_unavailable() from None
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from None
             except Exception as e:
                 error_logger.exception(f"Proxy original failed: {e}")
@@ -522,11 +542,13 @@ async def get_media_signed(
                 if response.status_code in (401, 403):
                     from app.integrations.router import _update_integration_error_state
 
-                    log_warning(f"Invalid Immich token for user {uid}")
+                    log_warning(f"Invalid Immich token for user {author_id}")
                     await _update_integration_error_state(
-                        uid, IntegrationProvider.IMMICH, "Authentication failed"
+                        author_id, IntegrationProvider.IMMICH, "Authentication failed"
                     )
                 await _close_httpx_stream(response)
+                if response.status_code in (401, 403) and author_id != uid:
+                    raise _author_integration_unavailable()
                 # Map proxied status codes
                 if response.status_code == 404:
                      raise HTTPException(status_code=404, detail="Media not found")
@@ -643,6 +665,8 @@ async def get_media_thumbnail_signed(
         settings.secret_key,
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid signature")
+    # The signature grants access; media elements can't send X-Journiv-Features
+    count_memberships_for_this_request()
 
     media_service = _get_media_service()
     try:
@@ -657,6 +681,7 @@ async def get_media_thumbnail_signed(
             external_provider = media.external_provider
             external_asset_id = media.external_asset_id
             has_local_thumbnail = bool(media.thumbnail_path)
+            author_id = media_service.media_author_id(session, media)
 
             # For internal media, fetch thumbnail path while we have the session
             if has_local_thumbnail or external_provider != "immich":
@@ -674,11 +699,16 @@ async def get_media_thumbnail_signed(
                 # fetch_proxy_asset manages its own DB session for credential lookup
                 # Session is closed before streaming begins
                 response = await fetch_proxy_asset(
-                    user_id=uid,
+                    user_id=author_id,
                     provider=IntegrationProvider.IMMICH,
                     asset_id=external_asset_id,
                     variant="thumbnail",
                 )
+            except ValueError:
+                if author_id != uid:
+                    raise _author_integration_unavailable() from None
+                error_logger.exception("Proxy thumbnail failed")
+                raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch thumbnail") from None
             except Exception as e:
                  error_logger.exception(f"Proxy thumbnail failed: {e}")
                  raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch thumbnail") from e
@@ -687,11 +717,13 @@ async def get_media_thumbnail_signed(
                 if response.status_code in (401, 403):
                     from app.integrations.router import _update_integration_error_state
 
-                    log_warning(f"Invalid Immich token for user {uid}")
+                    log_warning(f"Invalid Immich token for user {author_id}")
                     await _update_integration_error_state(
-                        uid, IntegrationProvider.IMMICH, "Authentication failed"
+                        author_id, IntegrationProvider.IMMICH, "Authentication failed"
                     )
                 await _close_httpx_stream(response)
+                if response.status_code in (401, 403) and author_id != uid:
+                    raise _author_integration_unavailable()
                 # If 404/401, we might want to try refreshing or just fail
                 raise HTTPException(status_code=response.status_code, detail="Thumbnail not found in provider")
 
@@ -907,16 +939,15 @@ async def import_from_immich_async(
         )
 
         # 2. Verify moment exists
-        from app.models.moment import Moment
+        from app.services.moment_lookup import MomentNotFoundError, get_editable_moment
 
-        moment = session.exec(
-            select(Moment).where(Moment.id == request.moment_id, Moment.user_id == current_user.id)
-        ).first()
-        if not moment:
+        try:
+            get_editable_moment(session, current_user.id, request.moment_id)
+        except MomentNotFoundError:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Moment not found"
-            )
+            ) from None
 
         # 3. Create job and process asynchronously via Celery
         import_service = ImportJobService(session)
@@ -1173,7 +1204,8 @@ async def repair_immich_thumbnails(
     """
     Repair missing thumbnails for Immich media.
     """
-    from app.models.moment import Moment, MomentMedia
+    from app.core.access import media_authored_by
+    from app.models.moment import MomentMedia
 
     try:
         # Verify Immich integration exists and is active
@@ -1183,8 +1215,7 @@ async def repair_immich_thumbnails(
         # Find MomentMedia records that need thumbnail repair
         media_to_repair = session.exec(
             select(MomentMedia)
-            .join(Moment, col(Moment.id) == col(MomentMedia.moment_id))
-            .where(col(Moment.user_id) == current_user.id)
+            .where(media_authored_by(current_user.id))
             .where(MomentMedia.external_provider == "immich")
             .where(col(MomentMedia.external_asset_id).is_not(None))
             .where(

@@ -41,6 +41,23 @@ def _get_user_cache() -> Optional[ScopedCache]:
     return _user_cache
 
 
+def invalidate_request_auth_cache(request: Request) -> None:
+    """Drop the cached user snapshot associated with this request's token."""
+    cache = _get_user_cache()
+    if not cache:
+        return
+
+    auth_header = request.headers.get("Authorization")
+    token_value = None
+    if auth_header and auth_header.lower().startswith("bearer "):
+        token_value = auth_header.split(" ", 1)[1].strip()
+    if not token_value:
+        token_value = request.cookies.get("access_token")
+    if token_value:
+        token_hash = hashlib.sha256(token_value.encode("utf-8")).hexdigest()
+        cache.delete(scope_id=token_hash, cache_type="auth")
+
+
 def get_request_id() -> str:
     """
     Dependency to get the current request ID from context.
@@ -370,7 +387,7 @@ def require_supporter_tier(license_data: Dict[str, Any]) -> None:
     """
     from app.core.config import JOURNIV_PLUS_DOC_URL
 
-    tier = license_data.get("tier")
+    tier = str(license_data.get("tier") or "").strip().lower()
     if tier not in PLUS_SUPPORTER_TIERS:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 
 from sqlmodel import Session
 
+from app.core.access.entitlement import clear_plus_extras_cache
 from app.core.exceptions import (
     LicenseResetEmailMismatchError,
     LicenseResetInstallIdMismatchError,
@@ -118,6 +119,7 @@ class LicenseService:
 
                 cache = get_license_cache()
                 cache.invalidate(instance.install_id)
+                clear_plus_extras_cache()
             else:
                 logger.error(
                     "License registration returned successful=True but signed_license is missing. "
@@ -267,6 +269,7 @@ class LicenseService:
             # Invalidate cache
             cache = get_license_cache()
             cache.invalidate(install_id)
+            clear_plus_extras_cache()
             logger.info(f"Local license state cleared for install_id={install_id}")
         else:
             logger.info(f"No local license to clear for install_id={install_id} (already unbound)")

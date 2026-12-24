@@ -53,12 +53,33 @@ msgstr "{0, plural, one {{1} Antwort} other {{2} Antworten}}"
 msgid "{0, plural, one {{1} day} other {{2} days}}"
 msgstr "{0, plural, one {{1} Tag} other {{2} Tage}}"
 
+#. placeholder {0}: impact.entries_by_others
+#. placeholder {1}: formatNumber(impact.entries_by_others)
+#. placeholder {2}: formatNumber(impact.entries_by_others)
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "{0, plural, one {{1} entry by other people} other {{2} entries by other people}}"
+msgstr "{0, plural, one {{1} Eintrag von anderen} other {{2} Einträge von anderen}}"
+
+#. placeholder {0}: impact.entries_by_you
+#. placeholder {1}: formatNumber(impact.entries_by_you)
+#. placeholder {2}: formatNumber(impact.entries_by_you)
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "{0, plural, one {{1} entry by you} other {{2} entries by you}}"
+msgstr "{0, plural, one {{1} Eintrag von dir} other {{2} Einträge von dir}}"
+
 #. placeholder {0}: point.media_item_count
 #. placeholder {1}: formatNumber(point.media_item_count)
 #. placeholder {2}: formatNumber(point.media_item_count)
 #: src/features/atlas/AtlasPeek.tsx
 msgid "{0, plural, one {{1} media item} other {{2} media items}}"
 msgstr "{0, plural, one {{1} Medium} other {{2} Medien}}"
+
+#. placeholder {0}: impact.member_count
+#. placeholder {1}: formatNumber(impact.member_count)
+#. placeholder {2}: formatNumber(impact.member_count)
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "{0, plural, one {{1} member loses access} other {{2} members lose access}}"
+msgstr "{0, plural, one {{1} Mitglied verliert den Zugriff} other {{2} Mitglieder verlieren den Zugriff}}"
 
 #. placeholder {0}: person.memory_count
 #. placeholder {1}: formatNumber(person.memory_count)
@@ -181,6 +202,13 @@ msgstr "{0, plural, one {Dadurch wird {1} von {2} Moment entfernt. Das kann nich
 msgid "{0, plural, one {This rewrites all {1} note and may take a while.} other {This rewrites all {2} notes and may take a while.}}"
 msgstr "{0, plural, one {Dadurch wird {1} Notiz neu geschrieben. Das kann eine Weile dauern.} other {Dadurch werden alle {2} Notizen neu geschrieben. Das kann eine Weile dauern.}}"
 
+#. placeholder {0}: impact.entries_in_others_journals
+#. placeholder {1}: formatNumber(impact.entries_in_others_journals)
+#. placeholder {2}: formatNumber(impact.entries_in_others_journals)
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "{0, plural, one {Your {1} entry in other people’s journals is deleted too.} other {Your {2} entries in other people’s journals are deleted too.}}"
+msgstr "{0, plural, one {Dein {1} Eintrag in Journalen anderer wird ebenfalls gelöscht.} other {Deine {2} Einträge in Journalen anderer werden ebenfalls gelöscht.}}"
+
 #. placeholder {0}: momentCount(tag.usage_count)
 #. placeholder {1}: formatDateMedium( tag.created_at, )
 #. placeholder {1}: formatDateMedium( tag.created_at, )
@@ -262,6 +290,11 @@ msgstr "{0} von {1} Elementen verarbeitet."
 msgid "{0} of {1} prompts"
 msgstr "{0} von {1} Schreibimpulsen"
 
+#. placeholder {0}: user.name
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "{0} owns journals other people write in"
+msgstr "{0} besitzt Journale, in denen andere schreiben"
+
 #. placeholder {0}: formatNumber(readyItems.length)
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{0} ready to import"
@@ -289,6 +322,70 @@ msgstr "{0}, {when}"
 msgid "{0}, no moments"
 msgstr "{0}, keine Momente"
 
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} became the owner"
+msgstr "{actor} ist jetzt Eigentümer:in"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} cancelled the invitation to {target}"
+msgstr "{actor} hat die Einladung an {target} zurückgezogen"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} changed {target}’s role to {role}"
+msgstr "{actor} hat die Rolle von {target} auf {role} geändert"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} changed the journal"
+msgstr "{actor} hat das Journal geändert"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} declined the invitation"
+msgstr "{actor} hat die Einladung abgelehnt"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} declined to become the owner"
+msgstr "{actor} hat abgelehnt, das Journal zu übernehmen"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} deleted an entry by {target}"
+msgstr "{actor} hat einen Eintrag von {target} gelöscht"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} invited {target} as {role}"
+msgstr "{actor} hat {target} eingeladen (Rolle: {role})"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} joined"
+msgstr "{actor} ist beigetreten"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} left"
+msgstr "{actor} hat das Journal verlassen"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} offered ownership to {target}"
+msgstr "{actor} hat {target} das Eigentum angeboten"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} removed {target}"
+msgstr "{actor} hat {target} entfernt"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} stopped sharing the journal"
+msgstr "{actor} hat das Teilen beendet"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} turned co-editing off"
+msgstr "{actor} hat gemeinsames Bearbeiten ausgeschaltet"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} turned co-editing on"
+msgstr "{actor} hat gemeinsames Bearbeiten eingeschaltet"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "{actor} withdrew the ownership offer"
+msgstr "{actor} hat das Eigentumsangebot zurückgezogen"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "{addedCount, plural, one {# attachment added to your entry} other {# attachments added to your entry}}"
 msgstr "{addedCount, plural, one {# Anhang zum Eintrag hinzugefügt} other {# Anhänge zum Eintrag hinzugefügt}}"
@@ -300,10 +397,22 @@ msgstr "{category} · {0} von 5"
 
 #. placeholder {0}: formatNumber(count)
 #. placeholder {1}: formatNumber(count)
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "{count, plural, one {{0} entry by other members will be deleted} other {{1} entries by other members will be deleted}}"
+msgstr "{count, plural, one {{0} Eintrag anderer Mitglieder wird gelöscht} other {{1} Einträge anderer Mitglieder werden gelöscht}}"
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
 #: src/features/atlas/AtlasMarkers.tsx
 #: src/features/atlas/AtlasPeek.tsx
 msgid "{count, plural, one {{0} moment} other {{1} moments}}"
 msgstr "{count, plural, one {{0} Moment} other {{1} Momente}}"
+
+#. placeholder {0}: formatNumber(count)
+#. placeholder {1}: formatNumber(count)
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "{count, plural, one {{0} of their entries will be deleted} other {{1} of their entries will be deleted}}"
+msgstr "{count, plural, one {{0} ihrer Einträge wird gelöscht} other {{1} ihrer Einträge werden gelöscht}}"
 
 #. placeholder {0}: formatNumber(count)
 #. placeholder {1}: formatNumber(count)
@@ -440,6 +549,18 @@ msgstr "{count, plural, one {# Foto} other {# Fotos}}"
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# Video} other {# Videos}}"
 
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "{count, plural, one {Review {shown} invitation} other {Review {shown} invitations}}"
+msgstr "{count, plural, one {{shown} Einladung ansehen} other {{shown} Einladungen ansehen}}"
+
+#: src/features/sharing/SharedJournalNotice.tsx
+msgid "{count, plural, one {Shared with {people} person. They can read this entry.} other {Shared with {people} people. They can read this entry.}}"
+msgstr "{count, plural, one {Mit {people} Person geteilt. Sie kann diesen Eintrag lesen.} other {Mit {people} Personen geteilt. Sie können diesen Eintrag lesen.}}"
+
+#: src/features/journals/JournalRow.tsx
+msgid "{count, plural, one {Shared with {people} person} other {Shared with {people} people}}"
+msgstr "{count, plural, one {Mit {people} Person geteilt} other {Mit {people} Personen geteilt}}"
+
 #. placeholder {0}: formatNumber(count)
 #: src/features/atlas/AtlasPeek.tsx
 msgid "{count, plural, one {This location} other {{0} moments here}}"
@@ -456,6 +577,10 @@ msgstr "{date} um {time}"
 #: src/features/library/GoalsPage.tsx
 msgid "{done}/{target} this period"
 msgstr "{done}/{target} in diesem Zeitraum"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "{editorName} saved this entry while you were writing. Saving now replaces their version — the two are not combined."
+msgstr "{editorName} hat diesen Eintrag gespeichert, während du geschrieben hast. Wenn du jetzt speicherst, ersetzt du diese Fassung – die beiden werden nicht zusammengeführt."
 
 #: src/components/journiv/media/WaveformPlayer.tsx
 msgid "{elapsed} of {total}"
@@ -480,6 +605,22 @@ msgstr "{imported} {failedCount} fehlgeschlagen."
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{incompleteCount, plural, one {Finish {0} row to import} other {Finish {1} rows to import}}"
 msgstr "{incompleteCount, plural, one {Vervollständige {0} Zeile zum Importieren} other {Vervollständige {1} Zeilen zum Importieren}}"
+
+#: src/features/shell/AppSidebar.tsx
+msgid "{invitations, plural, one {{count} invitation} other {{count} invitations}}"
+msgstr "{invitations, plural, one {{count} Einladung} other {{count} Einladungen}}"
+
+#: src/features/shell/AppSidebar.tsx
+msgid "{invitations, plural, one {All journals, {count} invitation} other {All journals, {count} invitations}}"
+msgstr "{invitations, plural, one {Alle Journale, {count} Einladung} other {Alle Journale, {count} Einladungen}}"
+
+#: src/features/shell/NavigationButton.tsx
+msgid "{invitations, plural, one {Open navigation, {count} invitation} other {Open navigation, {count} invitations}}"
+msgstr "{invitations, plural, one {Navigation öffnen, {count} Einladung} other {Navigation öffnen, {count} Einladungen}}"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{inviterName} invited you to {ownerName}’s journal"
+msgstr "{inviterName} hat dich in das Journal von {ownerName} eingeladen"
 
 #. placeholder {0}: formatNumber(journalCount)
 #. placeholder {1}: formatNumber(journalCount)
@@ -513,6 +654,12 @@ msgstr "{kind, select, image {Foto wird hochgeladen…} video {Video wird hochge
 msgid "{mediaCount, plural, one {{0} media file} other {{1} media files}}"
 msgstr "{mediaCount, plural, one {{0} Mediendatei} other {{1} Mediendateien}}"
 
+#. placeholder {0}: formatNumber(members)
+#. placeholder {1}: formatNumber(members)
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "{members, plural, one {{0} member} other {{1} members}}"
+msgstr "{members, plural, one {{0} Mitglied} other {{1} Mitglieder}}"
+
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
 msgstr "{minutes, plural, one {# Minute} other {# Minuten}}"
@@ -527,6 +674,18 @@ msgstr "{momentCount, plural, one {{0} Moment} other {{1} Momente}}"
 msgid "{moments} · {media} with media"
 msgstr "{moments} · {media} mit Medien"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "{name} (you)"
+msgstr "{name} (du)"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "{name} becomes the owner when they accept, and you can withdraw the offer until then. You stay in the journal and can write in it, but no longer manage it."
+msgstr "{name} übernimmt das Journal mit der Annahme. Bis dahin kannst du das Angebot zurückziehen. Du bleibst im Journal und kannst darin schreiben, es aber nicht mehr verwalten."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "{name} becomes the owner when they accept. You stay in the journal as a co-owner, and can withdraw the offer until then."
+msgstr "{name} wird Eigentümer:in, sobald das Angebot angenommen wird. Du bleibst als Mitinhaber:in im Journal und kannst das Angebot bis dahin zurückziehen."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "{omittedTransientUploads, plural, one {A file is still uploading and is not in the local copy. If you reload before it finishes, attach it again.} other {# files are still uploading and are not in the local copy. If you reload before they finish, attach them again.}}"
 msgstr "{omittedTransientUploads, plural, one {Eine Datei wird noch hochgeladen und ist nicht in der lokalen Kopie. Wenn du neu lädst, bevor sie fertig ist, füge sie erneut hinzu.} other {# Dateien werden noch hochgeladen und sind nicht in der lokalen Kopie. Wenn du neu lädst, bevor sie fertig sind, füge sie erneut hinzu.}}"
@@ -534,6 +693,40 @@ msgstr "{omittedTransientUploads, plural, one {Eine Datei wird noch hochgeladen 
 #: src/features/editor/DraftRecovery.tsx
 msgid "{omittedUploads, plural, one {A file was still uploading and is not part of this draft. Attach it again after recovering.} other {# files were still uploading and are not part of this draft. Attach them again after recovering.}}"
 msgstr "{omittedUploads, plural, one {Eine Datei wurde noch hochgeladen und ist nicht Teil dieses Entwurfs. Füge sie nach dem Wiederherstellen erneut hinzu.} other {# Dateien wurden noch hochgeladen und sind nicht Teil dieses Entwurfs. Füge sie nach dem Wiederherstellen erneut hinzu.}}"
+
+#: src/features/journals/JournalRow.tsx
+msgid "{owner}’s journal · {role}"
+msgstr "Journal von {owner} · {role}"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} invited you"
+msgstr "{ownerName} hat dich eingeladen"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} offered you ownership"
+msgstr "{ownerName} bietet dir das Eigentum an"
+
+#. placeholder {0}: formatDateMedium(item.invited_at)
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} offered you ownership on {0}."
+msgstr "{ownerName} hat dir am {0} das Eigentum angeboten."
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} stays in the journal and can write in it."
+msgstr "{ownerName} bleibt im Journal und kann darin schreiben."
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName} stays in the journal as a co-owner."
+msgstr "{ownerName} bleibt als Mitinhaber:in im Journal."
+
+#. placeholder {0}: formatDateMedium(item.invited_at)
+#: src/features/sharing/InvitationsSection.tsx
+msgid "{ownerName}’s journal. Invited on {0}."
+msgstr "Journal von {ownerName}. Eingeladen am {0}."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "{ownerName}’s journal. Your role: {roleLabel}."
+msgstr "Journal von {ownerName}. Deine Rolle: {roleLabel}."
 
 #: src/features/insights/OverviewTab.tsx
 msgid "{percent} vs last month"
@@ -767,6 +960,14 @@ msgstr "Über Journiv"
 msgid "Accent colour"
 msgstr "Akzentfarbe"
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Accept ownership"
+msgstr "Eigentum annehmen"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Accepting…"
+msgstr "Wird angenommen…"
+
 #: src/features/settings/settingsNav.ts
 msgid "Account"
 msgstr "Konto"
@@ -819,6 +1020,10 @@ msgstr "Aktionen"
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Actions for {0}"
 msgstr "Aktionen für {0}"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Actions for {name}"
+msgstr "Aktionen für {name}"
 
 #. placeholder {0}: category.name
 #. placeholder {0}: group.name
@@ -873,9 +1078,14 @@ msgid "activities, location, weather, people, tags"
 msgstr "Aktivitäten, Ort, Wetter, Personen, Tags"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
+#: src/features/sharing/SharingDialog.tsx
 #: src/features/timeline/momentScope.tsx
 msgid "Activity"
 msgstr "Aktivität"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "Activity couldn’t be loaded"
+msgstr "Aktivität konnte nicht geladen werden"
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -992,6 +1202,14 @@ msgstr "Stimmung zur Gruppe hinzufügen"
 msgid "Add or edit link"
 msgstr "Link hinzufügen oder bearbeiten"
 
+#: src/features/sharing/AddPeople.tsx
+msgid "Add people"
+msgstr "Personen hinzufügen"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Add people by name or email…"
+msgstr "Personen per Name oder E-Mail hinzufügen…"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Add people in the mobile app to tag them here."
 msgstr "Lege Personen in der mobilen App an, um sie hier zu markieren."
@@ -1085,6 +1303,10 @@ msgstr "Administratoren können alle Journiv-Konten verwalten."
 #: src/features/settings/appearance/UiExperimentSection.tsx
 msgid "Airy — canvas gap, no frame"
 msgstr "Luftig – Abstand zur Fläche, kein Rahmen"
+
+#: src/features/journals/JournalsPage.tsx
+msgid "All"
+msgstr "Alle"
 
 #: src/features/prompts/PromptFilters.tsx
 msgid "All <0>{allCount}</0>"
@@ -1350,6 +1572,10 @@ msgstr "Zurück zur Zeitleiste"
 msgid "Back without changes"
 msgstr "Ohne Änderungen zurück"
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Become the owner of “{journal}”?"
+msgstr "Eigentümer:in von „{journal}“ werden?"
+
 #: src/lib/journalIcons.ts
 msgid "Bicycle"
 msgstr "Fahrrad"
@@ -1397,6 +1623,26 @@ msgstr "Aufzählung"
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Bulleted list (* also works)"
 msgstr "Aufzählung (* geht auch)"
+
+#: src/features/sharing/Byline.tsx
+msgid "By {authorName}"
+msgstr "Von {authorName}"
+
+#: src/features/sharing/Byline.tsx
+msgid "By {authorName} · edited by {editorName}"
+msgstr "Von {authorName} · bearbeitet von {editorName}"
+
+#: src/features/sharing/Byline.tsx
+msgid "By {authorName} · edited by you"
+msgstr "Von {authorName} · von dir bearbeitet"
+
+#: src/features/sharing/Byline.tsx
+msgid "By you"
+msgstr "Von dir"
+
+#: src/features/sharing/Byline.tsx
+msgid "By you · edited by {editorName}"
+msgstr "Von dir · bearbeitet von {editorName}"
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -1451,6 +1697,10 @@ msgstr "Export abbrechen"
 msgid "Cancel import"
 msgstr "Import abbrechen"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Cancel invitation"
+msgstr "Einladung zurückziehen"
+
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/ImportPage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -1460,6 +1710,10 @@ msgstr "Auftrag abbrechen"
 #: src/features/editor/DictationBar.tsx
 msgid "Cancel recording"
 msgstr "Aufnahme abbrechen"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Cancel the invitation to {name}?"
+msgstr "Einladung an {name} zurückziehen?"
 
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -1565,6 +1819,7 @@ msgstr "Prüfe deine Kontodaten und versuch es noch einmal."
 #: src/features/settings/integrations/IntegrationsPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 #: src/features/settings/support/AboutPage.tsx
+#: src/features/sharing/ActivityLog.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Check your connection and try again."
 msgstr "Prüfe deine Verbindung und versuch es noch einmal."
@@ -1750,6 +2005,34 @@ msgstr "Einstellungen schließen"
 msgid "Close toast"
 msgstr "Meldung schließen"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-editing"
+msgstr "Gemeinsam bearbeiten"
+
+#: src/features/sharing/roleCopy.ts
+msgid "Co-owner"
+msgstr "Mitinhaber:in"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners act as writers here, because managing a journal together needs Journiv Plus."
+msgstr "Mitinhaber:innen können hier nur schreiben, denn für die gemeinsame Verwaltung eines Journals braucht es Journiv Plus."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners and the activity log are Journiv Plus features, which this server’s build doesn’t include."
+msgstr "Mitinhaber:innen und das Aktivitätsprotokoll sind Funktionen von Journiv Plus, die in der Version dieses Servers nicht enthalten sind."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners and the activity log need a newer Journiv Plus than this server runs. Ask its administrator to update it."
+msgstr "Mitinhaber:innen und das Aktivitätsprotokoll brauchen ein neueres Journiv Plus als das auf diesem Server. Bitte die Administration, es zu aktualisieren."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "Co-owners need Journiv Plus."
+msgstr "Mitinhaber:innen brauchen Journiv Plus."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Co-owners who help manage the journal, and a log of who joined and left, come with Journiv Plus."
+msgstr "Mitinhaber:innen, die beim Verwalten helfen, und ein Protokoll, wer beigetreten ist und wer gegangen ist, gibt es mit Journiv Plus."
+
 #: src/lib/journalIcons.ts
 msgid "Coffee"
 msgstr "Kaffee"
@@ -1886,6 +2169,10 @@ msgstr "In Journiv kopieren"
 msgid "Copy into the vault"
 msgstr "In den Vault kopieren"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Copy my text"
+msgstr "Meinen Text kopieren"
+
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Copy the current colours as a shadcn / tweakcn block."
 msgstr "Kopiere die aktuellen Farben als shadcn-/tweakcn-Block."
@@ -1921,6 +2208,10 @@ msgstr "Personen konnten in Immich nicht abgefragt werden."
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Couldn’t complete {lastChecked}"
 msgstr "Fehlgeschlagen: {lastChecked}"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Couldn’t copy. Select the text and copy it yourself."
+msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Couldn’t delete the voice note. Try again."
@@ -2126,6 +2417,14 @@ msgstr "Erfasste Tage"
 msgid "Deactivate"
 msgstr "Deaktivieren"
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Declining…"
+msgstr "Wird abgelehnt…"
+
 #: src/features/prompts/promptDisplay.ts
 msgid "Deep"
 msgstr "Tief"
@@ -2318,6 +2617,11 @@ msgstr "Tag löschen …"
 msgid "Delete the Markdown copy"
 msgstr "Die Markdown-Kopie löschen"
 
+#: src/features/settings/admin/DeleteUserDialog.tsx
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Delete these journals anyway"
+msgstr "Diese Journale trotzdem löschen"
+
 #: src/features/reader/ReaderPage.tsx
 msgid "Delete this audio clip?"
 msgstr "Diesen Audioclip löschen?"
@@ -2381,6 +2685,11 @@ msgstr "Dein Konto löschen?"
 #: src/features/journals/JournalRow.tsx
 msgid "Delete…"
 msgstr "Löschen…"
+
+#. placeholder {0}: user.name
+#: src/features/settings/admin/DeleteUserDialog.tsx
+msgid "Deleting this account deletes these journals, including other members’ entries. To keep one, {0} can hand it to a member first."
+msgstr "Mit diesem Konto werden auch diese Journale gelöscht, einschließlich der Einträge anderer Mitglieder. Um eines zu behalten, kann {0} es vorher an ein Mitglied übergeben."
 
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/journals/DeleteJournalDialog.tsx
@@ -2508,6 +2817,7 @@ msgstr "Nicht einschließen"
 #: src/features/editor/EntryEditorPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
+#: src/features/sharing/SharingDialog.tsx
 msgid "Done"
 msgstr "Fertig"
 
@@ -2794,6 +3104,10 @@ msgstr "Alle Einträge in diesem Journal werden endgültig entfernt. Fotos, Stim
 msgid "Every journal, entry, and its metadata."
 msgstr "Alle Journale, Einträge und ihre Metadaten."
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Everyone else loses access and open invitations are cancelled. Their entries stay in the journal."
+msgstr "Alle anderen verlieren den Zugriff, und offene Einladungen werden zurückgezogen. Ihre Einträge bleiben im Journal."
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
@@ -2983,6 +3297,10 @@ msgstr "Fußspuren"
 msgid "Format"
 msgstr "Format"
 
+#: src/features/sharing/permissions.ts
+msgid "Former member"
+msgstr "Ehemaliges Mitglied"
+
 #: src/features/library/GoalsPage.tsx
 msgid "Frequency"
 msgstr "Häufigkeit"
@@ -3164,6 +3482,10 @@ msgstr "Hilfe & Feedback"
 msgid "Hide"
 msgstr "Ausblenden"
 
+#: src/features/journals/JournalRow.tsx
+msgid "Hide from my timeline"
+msgstr "In meiner Zeitleiste ausblenden"
+
 #: src/features/library/GoalHistoryDialog.tsx
 msgid "History could not be loaded"
 msgstr "Der Verlauf konnte nicht geladen werden"
@@ -3188,12 +3510,20 @@ msgstr "Wie du in Journiv erscheinst und mit welcher Zeitzone neue Momente verse
 msgid "How your journaling is going — writing rhythm, streaks and mood over time."
 msgstr "Wie es mit deinem Journal läuft – Schreibrhythmus, Serien und Stimmung im Zeitverlauf."
 
+#: src/features/insights/InsightsPage.tsx
+msgid "How your journaling is going — writing rhythm, streaks and mood over time. Only your own entries count, not other people’s in shared journals."
+msgstr "Wie es mit deinem Journal läuft – Schreibrhythmus, Serien und Stimmung im Zeitverlauf. Es zählen nur deine eigenen Einträge, nicht die anderer in geteilten Journalen."
+
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 msgid "Icon"
 msgstr "Symbol"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "If you leave, your entries stay in the journal but you can no longer see them."
+msgstr "Wenn du gehst, bleiben deine Einträge im Journal, aber du kannst sie nicht mehr sehen."
 
 #: src/features/theme/parseThemeCss.ts
 msgid "Ignored --{name}: set fonts with the font pickers."
@@ -3342,6 +3672,10 @@ msgstr "Wird importiert"
 msgid "Imports you run appear here."
 msgstr "Hier erscheinen deine Importe."
 
+#: src/features/sharing/AddPeople.tsx
+msgid "In this journal"
+msgstr "In diesem Journal"
+
 #: src/features/library/TagsPage.tsx
 msgid "In use"
 msgstr "Verwendet"
@@ -3465,6 +3799,39 @@ msgstr "Oberflächengefühl (Experiment)"
 msgid "Interface language"
 msgstr "Sprache der Oberfläche"
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Invitations"
+msgstr "Einladungen"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "Invitations, people joining and leaving, and role changes show up here."
+msgstr "Einladungen, Beitritte, Austritte und Rollenänderungen erscheinen hier."
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Invite"
+msgstr "Einladen"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Invite {name}"
+msgstr "{name} einladen"
+
+#: src/features/sharing/AddPeople.tsx
+#: src/features/sharing/SharingDialog.tsx
+msgid "Invited"
+msgstr "Eingeladen"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Invited {invitedNow}. They join when they accept."
+msgstr "{invitedNow} ist eingeladen und tritt bei, sobald die Einladung angenommen wird."
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Inviting people is turned off on this server. People already in the journal keep access."
+msgstr "Einladungen sind auf diesem Server ausgeschaltet. Wer schon im Journal ist, behält den Zugriff."
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Inviting people to journals is turned off on this server."
+msgstr "Einladungen in Journale sind auf diesem Server ausgeschaltet."
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
 msgstr "Er enthält Formatierungen oder Medien, die dieser Prototyp nicht ohne Datenverlust bearbeiten kann. Bearbeiten und Speichern sind deshalb deaktiviert."
@@ -3478,6 +3845,10 @@ msgstr "Er konnte nicht abgebrochen werden. Versuche es erneut."
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "It couldn’t be deleted. Try again."
 msgstr "Er konnte nicht gelöscht werden. Versuche es erneut."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "It is in a shared journal, and your role there doesn’t let you change it."
+msgstr "Er liegt in einem geteilten Journal, und deine Rolle dort erlaubt keine Änderungen."
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
@@ -3495,6 +3866,14 @@ msgstr "Kursiv"
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Italic (_italic_ also works)"
 msgstr "Kursiv (_kursiv_ geht auch)"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Join “{journal}”?"
+msgstr "„{journal}“ beitreten?"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Join journal"
+msgstr "Journal beitreten"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Jot down what's happening…"
@@ -3526,6 +3905,10 @@ msgstr "Journale konnten nicht geladen werden"
 msgid "Journals group the moments you write."
 msgstr "Journale gruppieren die Momente, die du schreibst."
 
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Journals other people write in"
+msgstr "Journale, in die andere schreiben"
+
 #: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Journals, entries, media, tags, mood logs, prompts, settings and writing streaks owned by this account are permanently deleted. This cannot be undone."
 msgstr "Journale, Einträge, Medien, Tags, Stimmungseinträge, Schreibimpulse, Einstellungen und Schreibserien dieses Kontos werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden."
@@ -3555,6 +3938,10 @@ msgstr "Journiv-Blau"
 #: src/features/editor/DraftRecovery.tsx
 msgid "Journiv can’t keep a local copy of this entry — it contains something this editor cannot store safely. Press Done before leaving this page."
 msgstr "Journiv kann keine lokale Kopie dieses Eintrags speichern – er enthält etwas, das dieser Editor nicht sicher speichern kann. Tippe auf „Fertig“, bevor du diese Seite verlässt."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Journiv can’t reach its Journiv Plus service, so co-owners and the activity log are unavailable for now."
+msgstr "Journiv erreicht den Journiv-Plus-Dienst nicht. Mitinhaber:innen und das Aktivitätsprotokoll sind deshalb gerade nicht verfügbar."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Journiv checks for updates automatically."
@@ -3595,6 +3982,10 @@ msgstr "Journiv verwaltet alles in diesem Ordner und nichts außerhalb."
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Journiv Plus"
 msgstr "Journiv Plus"
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "Journiv Plus couldn’t check its licence. Try again in a few minutes."
+msgstr "Journiv Plus konnte die Lizenz nicht prüfen. Versuche es in ein paar Minuten erneut."
 
 #: src/features/settings/support/HelpPage.tsx
 msgid "Journiv project"
@@ -3714,14 +4105,26 @@ msgstr "Neueste Version"
 msgid "Leaf"
 msgstr "Blatt"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Learn about Journiv Plus"
+msgstr "Mehr über Journiv Plus"
+
 #: src/features/atlas/AtlasLocked.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "Learn about Plus"
 msgstr "Mehr über Plus"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Leave “{journalTitle}”?"
+msgstr "„{journalTitle}“ verlassen?"
+
 #: src/features/settings/admin/UserForm.tsx
 msgid "Leave blank to keep the existing password."
 msgstr "Leer lassen, um das bisherige Passwort zu behalten."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Leave journal"
+msgstr "Journal verlassen"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Leave without saving to your journal? Your writing is kept on this device."
@@ -3883,6 +4286,10 @@ msgstr "Aktivitäten werden geladen"
 #: src/app/router/index.tsx
 msgid "Loading Activities…"
 msgstr "Aktivitäten werden geladen…"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "Loading activity"
+msgstr "Aktivität wird geladen"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Loading activity groups"
@@ -4059,6 +4466,7 @@ msgstr "Benutzer werden geladen"
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
+#: src/features/sharing/ActivityLog.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Loading…"
 msgstr "Wird geladen…"
@@ -4103,6 +4511,26 @@ msgstr "Von dir erfasst"
 msgid "Love"
 msgstr "Liebe"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Make {name} the owner?"
+msgstr "{name} zur:zum Eigentümer:in machen?"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Make {name} the owner…"
+msgstr "{name} zur:zum Eigentümer:in machen…"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Make co-owner"
+msgstr "Zur:zum Mitinhaber:in machen"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Make viewer"
+msgstr "Nur Lesen erlauben"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Make writer"
+msgstr "Schreiben erlauben"
+
 #. placeholder {0}: group.name
 #: src/features/library/PeoplePage.tsx
 msgid "Manage {0}"
@@ -4128,6 +4556,10 @@ msgstr "Personen verwalten"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Manage release checks for this Journiv installation."
 msgstr "Verwalte die Versionsprüfungen für diese Journiv-Installation."
+
+#: src/features/sharing/roleCopy.ts
+msgid "Manages the journal and everyone in it."
+msgstr "Verwaltet das Journal und alle darin."
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Manual only"
@@ -4262,6 +4694,10 @@ msgstr "Medienansicht"
 #: src/components/journiv/media/MediaViewerImpl.tsx
 msgid "Media viewer"
 msgstr "Medienbetrachter"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Members see the tags, people and moods attached to moments in this journal."
+msgstr "Mitglieder sehen die Tags, Personen und Stimmungen der Momente in diesem Journal."
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Memories"
@@ -4513,6 +4949,10 @@ msgstr "Nach oben"
 msgid "Music note"
 msgstr "Musiknote"
 
+#: src/features/insights/InsightsPage.tsx
+msgid "My insights"
+msgstr "Meine Einblicke"
+
 #: src/features/auth/SignUpPage.tsx
 #: src/features/library/PeoplePage.tsx
 msgid "Name"
@@ -4626,6 +5066,10 @@ msgstr "Keine Aktivitäten oder Gruppen passen zu „{0}“."
 #: src/features/library/ActivitiesPage.tsx
 msgid "No activities yet"
 msgstr "Noch keine Aktivitäten"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "No activity yet"
+msgstr "Noch keine Aktivität"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "No automatic or manual sync runs until you turn this back on. Files already written to the vault are left exactly as they are."
@@ -4933,6 +5377,10 @@ msgstr "Keine Benutzer"
 msgid "No writing yet"
 msgstr "Noch kein Text"
 
+#: src/features/sharing/AddPeople.tsx
+msgid "Nobody on this server matches “{q}”."
+msgstr "Auf diesem Server passt niemand zu „{q}“."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/library/ActivitiesPage.tsx
@@ -5066,6 +5514,10 @@ msgstr "Nummerierte Liste (mit 1. beginnen)"
 msgid "ObsidianVault/Journiv"
 msgstr "ObsidianVault/Journiv"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Offer ownership"
+msgstr "Eigentum anbieten"
+
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline data couldn’t be cleared. Check that this browser allows site storage, then try again."
 msgstr "Die Offline-Daten konnten nicht gelöscht werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
@@ -5106,9 +5558,21 @@ msgstr "Eine Markdown-Datei pro Moment, mit Medien. Öffne sie als Obsidian-Vaul
 msgid "Only on this device"
 msgstr "Nur auf diesem Gerät"
 
+#: src/features/media/MediaPane.tsx
+msgid "Only photos and videos from your own moments. Other people’s are in their entries on the timeline."
+msgstr "Nur Fotos und Videos aus deinen eigenen Momenten. Die von anderen findest du in ihren Einträgen in der Zeitleiste."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Only the author can add or remove photos and recordings in this entry. Put them back, or copy your text and save it as your own entry."
+msgstr "Nur die Person, die den Eintrag geschrieben hat, kann Fotos und Aufnahmen hinzufügen oder entfernen. Füge sie wieder ein oder kopiere deinen Text und speichere ihn als eigenen Eintrag."
+
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only the drafts currently loaded on this page will be removed. All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr "Nur die aktuell auf dieser Seite geladenen Entwürfe werden entfernt. Alle Texte in diesen Entwürfen werden endgültig entfernt. Fotos, Stimmungen, Tags oder andere Details bleiben als Momente in deiner Zeitleiste. Das kann nicht rückgängig gemacht werden."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "Only the journal’s owner can do that."
+msgstr "Das kann nur, wem das Journal gehört."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
@@ -5126,20 +5590,17 @@ msgstr "Offenes Buch"
 msgid "Open it in the timeline to add an entry."
 msgstr "Öffne ihn in der Zeitleiste, um einen Eintrag hinzuzufügen."
 
-#: src/features/atlas/AtlasLocked.tsx
-#: src/features/atlas/AtlasPage.tsx
-#: src/features/atlas/AtlasPlaceDetailPage.tsx
-#: src/features/calendar/CalendarPane.tsx
-#: src/features/journals/JournalsPage.tsx
-#: src/features/library/ActivitiesPage.tsx
-#: src/features/library/GoalsPage.tsx
-#: src/features/library/LibraryWorkspace.tsx
-#: src/features/library/MoodsPage.tsx
-#: src/features/library/PeoplePage.tsx
-#: src/features/media/MediaPane.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Open journals"
+msgstr "Journale öffnen"
+
+#: src/features/shell/NavigationButton.tsx
 msgid "Open navigation"
 msgstr "Navigation öffnen"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Open saved version"
+msgstr "Gespeicherte Fassung öffnen"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Open video full screen"
@@ -5190,6 +5651,10 @@ msgstr "Andere"
 msgid "Other activities"
 msgstr "Andere Aktivitäten"
 
+#: src/features/journals/DeleteJournalDialog.tsx
+msgid "Other members keep their moments as quick logs; their entries are deleted."
+msgstr "Andere Mitglieder behalten ihre Momente als Schnelleinträge; ihre Einträge werden gelöscht."
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Outdent list item"
 msgstr "Listenpunkt ausrücken"
@@ -5200,6 +5665,16 @@ msgstr "Listenpunkt ausrücken"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Overview"
 msgstr "Übersicht"
+
+#: src/features/sharing/roleCopy.ts
+msgid "Owner"
+msgstr "Eigentümer:in"
+
+#. placeholder {0}: personName(journal.pending_transfer.to_user)
+#. placeholder {1}: formatDateMedium(journal.pending_transfer.since)
+#: src/features/sharing/SharingDialog.tsx
+msgid "Ownership offered to {0} on {1}. They become the owner when they accept."
+msgstr "Eigentum am {1} an {0} angeboten. Mit der Annahme geht es über."
 
 #: src/app/router/index.tsx
 msgid "Page not found"
@@ -5263,6 +5738,7 @@ msgstr "Stift"
 #: src/features/library/PeoplePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
+#: src/features/sharing/SharingDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/lib/journalIcons.ts
 msgid "People"
@@ -5289,6 +5765,14 @@ msgstr "Personen wurden nicht geladen"
 msgid "People groups"
 msgstr "Personengruppen"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "People in this journal"
+msgstr "Personen in diesem Journal"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "People on this server can find you by name or email to invite you to a journal."
+msgstr "Andere auf diesem Server können dich per Name oder E-Mail finden, um dich in ein Journal einzuladen."
+
 #: src/features/library/PeoplePage.tsx
 msgid "People remain in your Library and are removed only from this group."
 msgstr "Die Personen bleiben in deiner Bibliothek und werden nur aus dieser Gruppe entfernt."
@@ -5297,9 +5781,17 @@ msgstr "Die Personen bleiben in deiner Bibliothek und werden nur aus dieser Grup
 msgid "People stay in your Library and are removed only from this group."
 msgstr "Die Personen bleiben in deiner Bibliothek und werden nur aus dieser Gruppe entfernt."
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "People you add see every entry in this journal."
+msgstr "Personen, die du hinzufügst, sehen jeden Eintrag in diesem Journal."
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "People, Tags and Journal notes"
 msgstr "Personen-, Tag- und Journalnotizen"
+
+#: src/features/journals/JournalRow.tsx
+msgid "People…"
+msgstr "Personen…"
 
 #: src/features/insights/JournalsTab.tsx
 msgid "Per journal"
@@ -5332,6 +5824,10 @@ msgstr "Vorschläge aus Fotometadaten"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Photo unavailable"
 msgstr "Foto nicht verfügbar"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Photos and recordings in this entry are the author’s to add or remove. Undo that change before you save."
+msgstr "Fotos und Aufnahmen in diesem Eintrag kann nur die Person hinzufügen oder entfernen, die ihn geschrieben hat. Mach diese Änderung rückgängig, bevor du speicherst."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Photos and video"
@@ -5582,6 +6078,10 @@ msgstr "Gelesen wird: {title}"
 msgid "README"
 msgstr "README"
 
+#: src/features/sharing/roleCopy.ts
+msgid "Reads every entry. Can’t write or change anything."
+msgstr "Liest alle Einträge. Kann nichts schreiben oder ändern."
+
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
 msgid "Rebuild"
 msgstr "Neu aufbauen"
@@ -5711,6 +6211,7 @@ msgstr "Erinnerungszeit"
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/sharing/SharingDialog.tsx
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -5725,6 +6226,10 @@ msgstr "{0} entfernen"
 #: src/features/journals/JournalRow.tsx
 msgid "Remove {0} from favourites"
 msgstr "{0} aus den Favoriten entfernen"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Remove {name}?"
+msgstr "{name} entfernen?"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Remove audio"
@@ -5741,6 +6246,10 @@ msgstr "Aus den Favoriten entfernen"
 #: src/features/favorites/FavoritesPage.tsx
 msgid "Remove from favorites: {name}"
 msgstr "Aus den Favoriten entfernen: {name}"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Remove from journal…"
+msgstr "Aus dem Journal entfernen…"
 
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/library/PeoplePage.tsx
@@ -5875,10 +6384,22 @@ msgstr "Zurück zur Anmeldung"
 msgid "Return to sign in to start a new, secure connection with your identity provider."
 msgstr "Kehre zur Anmeldung zurück, um eine neue, sichere Verbindung zu deinem Identitätsanbieter aufzubauen."
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Review"
+msgstr "Ansehen"
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "Review offer"
+msgstr "Angebot ansehen"
+
 #: src/features/settings/admin/UserForm.tsx
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Role"
 msgstr "Rolle"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Role for new people"
+msgstr "Rolle für neue Personen"
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
 msgid "Roomy — rounder, more padding"
@@ -5934,6 +6455,10 @@ msgstr "Speichern"
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Save anyway"
 msgstr "Trotzdem speichern"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Save as new entry"
+msgstr "Als neuen Eintrag speichern"
 
 #: src/features/journals/JournalFormDialog.tsx
 #: src/features/settings/admin/UserForm.tsx
@@ -6066,6 +6591,10 @@ msgstr "Stimmungen oder Gruppen suchen …"
 msgid "Search people"
 msgstr "Personen durchsuchen"
 
+#: src/features/sharing/AddPeople.tsx
+msgid "Search people by name or email"
+msgstr "Personen per Name oder E-Mail suchen"
+
 #: src/features/library/PeoplePage.tsx
 msgid "Search people or groups…"
 msgstr "Personen oder Gruppen suchen …"
@@ -6081,6 +6610,10 @@ msgstr "Schreibimpulse durchsuchen"
 #: src/features/prompts/PromptFilters.tsx
 msgid "Search prompts, topics, feelings…"
 msgstr "Schreibimpulse, Themen, Gefühle suchen …"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Search results"
+msgstr "Suchergebnisse"
 
 #: src/features/library/TagsPage.tsx
 msgid "Search tags"
@@ -6160,6 +6693,27 @@ msgstr "Einstellungsbereiche"
 msgid "Shape the mood scale you use when recording your day."
 msgstr "Gestalte die Stimmungsskala, mit der du deinen Tag erfasst."
 
+#. placeholder {0}: journal.title
+#: src/features/sharing/SharingDialog.tsx
+msgid "Share “{0}”"
+msgstr "„{0}“ teilen"
+
+#: src/features/journals/JournalRow.tsx
+msgid "Share…"
+msgstr "Teilen…"
+
+#: src/features/settings/profile/ProfilePage.tsx
+msgid "Shared journals"
+msgstr "Geteilte Journale"
+
+#: src/features/journals/JournalsPage.tsx
+msgid "Shared with me"
+msgstr "Mit mir geteilt"
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "Sharing is turned off on this server. Ask its administrator."
+msgstr "Teilen ist auf diesem Server ausgeschaltet. Frag die Administration."
+
 #: src/lib/geolocation.ts
 msgid "Sharing your location needs a secure (https) connection. Search for a place instead."
 msgstr "Zum Teilen deines Standorts ist eine sichere (https-)Verbindung nötig. Suche stattdessen nach einem Ort."
@@ -6172,10 +6726,22 @@ msgstr "Anzeigen"
 msgid "Show {label} on the map"
 msgstr "{label} auf der Karte zeigen"
 
+#: src/features/journals/JournalRow.tsx
+msgid "Show in my timeline"
+msgstr "In meiner Zeitleiste zeigen"
+
+#: src/features/journals/JournalsPage.tsx
+msgid "Show journals"
+msgstr "Journale anzeigen"
+
 #: src/features/atlas/AtlasPeek.tsx
 #: src/features/calendar/CalendarDayImmichStrip.tsx
 msgid "Show more"
 msgstr "Mehr anzeigen"
+
+#: src/features/sharing/ActivityLog.tsx
+msgid "Show older activity"
+msgstr "Ältere Aktivität zeigen"
 
 #. placeholder {0}: formatNumber(data?.length ?? 0)
 #: src/features/atlas/AtlasMap.tsx
@@ -6284,6 +6850,11 @@ msgstr "Einige Formatierungen oder Medien in diesem Eintrag können noch nicht a
 msgid "Some map tiles didn’t load."
 msgstr "Einige Kartenteile wurden nicht geladen."
 
+#. placeholder {0}: personName(author)
+#: src/features/sharing/useAuthorPhotos.tsx
+msgid "Some photos here are in {0}’s Immich, which isn’t connected, so they can’t be shown."
+msgstr "Einige Fotos liegen im Immich von {0}. Es ist nicht verbunden, deshalb können sie nicht angezeigt werden."
+
 #: src/features/settings/admin/UsersPage.tsx
 #: src/features/settings/profile/ProfilePage.tsx
 #: src/features/settings/security/SecurityPage.tsx
@@ -6372,6 +6943,14 @@ msgstr "Stein"
 #: src/features/editor/DictationBar.tsx
 msgid "Stop"
 msgstr "Stopp"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Stop sharing"
+msgstr "Teilen beenden"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Stop sharing “{journalTitle}”?"
+msgstr "Teilen von „{journalTitle}“ beenden?"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Stop the recording before saving"
@@ -6602,6 +7181,11 @@ msgstr "Dieses Datum konnte nicht gespeichert werden. Versuch es noch einmal."
 msgid "That day's moments could not be loaded"
 msgstr "Die Momente dieses Tages konnten nicht geladen werden"
 
+#: src/features/sharing/InvitationsSection.tsx
+#: src/features/sharing/sharingErrors.tsx
+msgid "That didn’t work. Check your connection and try again."
+msgstr "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal."
+
 #: src/features/editor/mediaUpload.ts
 msgid "That file couldn’t be read."
 msgstr "Diese Datei konnte nicht gelesen werden."
@@ -6629,6 +7213,18 @@ msgstr "Dieser Ordnername ist nicht erlaubt."
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "That language couldn’t be loaded. Reload the page, then choose it again."
 msgstr "Diese Sprache konnte nicht geladen werden. Lade die Seite neu und wähle sie dann erneut."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That offer is no longer open."
+msgstr "Dieses Angebot ist nicht mehr offen."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That person is no longer available here."
+msgstr "Diese Person ist hier nicht mehr verfügbar."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "That person is no longer in this journal."
+msgstr "Diese Person ist nicht mehr in diesem Journal."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "That photo location couldn’t be saved. Try again."
@@ -6831,6 +7427,10 @@ msgstr "Die Karte braucht WebGL, das hier ausgeschaltet ist oder nicht unterstü
 msgid "The map needs WebGL, which is turned off or not supported here. The list still works."
 msgstr "Die Karte braucht WebGL, das hier ausgeschaltet ist oder nicht unterstützt wird. Die Liste funktioniert trotzdem."
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "The member list couldn’t be loaded."
+msgstr "Die Mitgliederliste konnte nicht geladen werden."
+
 #: src/features/library/MoodsPage.tsx
 msgid "The mood could not be deleted. Try again."
 msgstr "Die Stimmung konnte nicht gelöscht werden. Versuch es noch einmal."
@@ -6846,6 +7446,10 @@ msgstr "Die Stimmung wird in aktiven Listen ausgeblendet. Bestehende Verweise in
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "The next moments could not be loaded."
 msgstr "Die nächsten Momente konnten nicht geladen werden."
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "The owner and co-owners can delete and export what you contribute."
+msgstr "Eigentümer:in und Mitinhaber:innen können deine Beiträge löschen und exportieren."
 
 #: src/features/auth/SignUpPage.tsx
 msgid "The passwords don’t match."
@@ -6983,6 +7587,10 @@ msgstr "Gerade gibt es keine aktiven Schreibimpulse. Schau später wieder vorbei
 msgid "These are account defaults. The sidebar theme control remains a per-device override."
 msgstr "Das sind Standards für das Konto. Der Design-Schalter in der Seitenleiste bleibt eine Einstellung pro Gerät."
 
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "These are deleted with your account, including other members’ entries. Transfer ownership to keep them for everyone."
+msgstr "Sie werden mit deinem Konto gelöscht, einschließlich der Einträge anderer Mitglieder. Übertrage das Eigentum, um sie für alle zu erhalten."
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "These attachments appear with this moment. Add any you also want in the entry."
 msgstr "Diese Anhänge erscheinen bei diesem Moment. Füge die hinzu, die du auch im Eintrag haben möchtest."
@@ -6994,6 +7602,22 @@ msgstr "Diese Änderungen konnten nicht gespeichert werden. Versuche es erneut."
 #: src/features/library/TagsPage.tsx
 msgid "These tags can’t be merged — they may differ only by case."
 msgstr "Diese Tags lassen sich nicht zusammenführen – sie unterscheiden sich vielleicht nur in der Groß- und Kleinschreibung."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "They already have an invitation."
+msgstr "Diese Person ist schon eingeladen."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "They are already in this journal."
+msgstr "Diese Person ist schon in diesem Journal."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "They lose access to “{journalTitle}”. Their entries stay in the journal."
+msgstr "Der Zugriff auf „{journalTitle}“ endet. Die Einträge bleiben im Journal."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "They won’t be able to join unless you invite them again."
+msgstr "Ein Beitritt ist dann nur mit einer neuen Einladung möglich."
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "This account couldn’t be created. The email may already be in use."
@@ -7093,6 +7717,10 @@ msgstr "Diese Datei wird noch verarbeitet. Schreib einfach weiter – lade den E
 msgid "This goal has not been evaluated for a completed period yet."
 msgstr "Für dieses Ziel wurde noch kein abgeschlossener Zeitraum ausgewertet."
 
+#: src/features/sharing/InvitationsSection.tsx
+msgid "This invitation is no longer open. It may have been cancelled."
+msgstr "Diese Einladung ist nicht mehr offen. Vielleicht wurde sie zurückgezogen."
+
 #: src/features/editor/SaveStatus.tsx
 msgid "This is a draft. Press Done to add it to your journal."
 msgstr "Das ist ein Entwurf. Tippe auf „Fertig“, um ihn deinem Journal hinzuzufügen."
@@ -7180,6 +7808,10 @@ msgstr "Diese Schnellerfassung wird nicht gespeichert."
 msgid "This removes the recording from this moment permanently."
 msgstr "Dadurch wird die Aufnahme endgültig von diesem Moment entfernt."
 
+#: src/features/sharing/sharingErrors.tsx
+msgid "This server’s Journiv Plus needs an update first. Ask its administrator."
+msgstr "Journiv Plus auf diesem Server muss zuerst aktualisiert werden. Wende dich an die Administration."
+
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
 msgid "This tag is on no moments. It can’t be undone."
@@ -7257,6 +7889,10 @@ msgstr "Heute"
 msgid "Too many account creation attempts. Wait a moment and try again."
 msgstr "Zu viele Versuche, ein Konto zu erstellen. Warte einen Moment und versuch es noch einmal."
 
+#: src/features/sharing/sharingErrors.tsx
+msgid "Too many changes at once. Wait a minute and try again."
+msgstr "Zu viele Änderungen auf einmal. Warte eine Minute und versuch es noch einmal."
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "Too many moments to open this place"
 msgstr "Zu viele Momente, um diesen Ort zu öffnen"
@@ -7284,6 +7920,10 @@ msgstr "Wörter gesamt"
 #: src/features/library/GoalsPage.tsx
 msgid "Track the habits and targets that matter to you."
 msgstr "Verfolge die Gewohnheiten und Ziele, die dir wichtig sind."
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "Transfer ownership"
+msgstr "Eigentum übertragen"
 
 #: src/features/library/TagDetailPage.tsx
 msgid "Trend"
@@ -7358,6 +7998,8 @@ msgstr "Versuch eine kürzere oder andere Suche."
 #: src/features/settings/profile/ProfilePage.tsx
 #: src/features/settings/security/SecurityPage.tsx
 #: src/features/settings/support/AboutPage.tsx
+#: src/features/sharing/ActivityLog.tsx
+#: src/features/sharing/SharingDialog.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Try again"
 msgstr "Noch einmal versuchen"
@@ -7401,6 +8043,10 @@ msgstr "Gib zur Bestätigung <0>{0}</0> ein"
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Type <0>{DELETE_CONFIRMATION}</0> to confirm"
 msgstr "Gib zur Bestätigung <0>{DELETE_CONFIRMATION}</0> ein"
+
+#: src/features/sharing/AddPeople.tsx
+msgid "Type at least two characters."
+msgstr "Gib mindestens zwei Zeichen ein."
 
 #: src/features/editor/MarkdownHelpDialog.tsx
 msgid "Type these while writing and Journiv formats the text for you. Undo once to get the characters back."
@@ -7675,6 +8321,10 @@ msgstr "Sieh dir die für diese Installation registrierte Lizenz an."
 msgid "View update"
 msgstr "Update ansehen"
 
+#: src/features/sharing/roleCopy.ts
+msgid "Viewer"
+msgstr "Lesen"
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Views"
 msgstr "Ansichten"
@@ -7799,6 +8449,10 @@ msgstr "Was importiert wurde"
 msgid "When a Moment is deleted in Journiv"
 msgstr "Wenn ein Moment in Journiv gelöscht wird"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Withdraw offer"
+msgstr "Angebot zurückziehen"
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/ActivitiesPage.tsx
 #: src/features/library/GoalsPage.tsx
@@ -7843,6 +8497,22 @@ msgstr "Mit diesem Schreibimpuls schreiben"
 #: src/features/timeline/TimelinePage.tsx
 msgid "Write your first entry"
 msgstr "Schreib deinen ersten Eintrag"
+
+#: src/features/sharing/roleCopy.ts
+msgid "Writer"
+msgstr "Schreiben"
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Writers and co-owners can edit the text of entries other people wrote. Only the author can add or remove photos and other media. When it is off, people edit only their own entries."
+msgstr "Schreibende und Mitinhaber:innen können den Text von Einträgen anderer bearbeiten. Fotos und andere Medien kann nur die Person hinzufügen oder entfernen, die den Eintrag geschrieben hat. Ist es aus, bearbeitet jede Person nur ihre eigenen Einträge."
+
+#: src/features/sharing/roleCopy.ts
+msgid "Writes entries and edits their own. Deletes anyone’s, and invites and removes people."
+msgstr "Schreibt Einträge und bearbeitet die eigenen. Löscht die aller anderen und lädt Personen ein oder entfernt sie."
+
+#: src/features/sharing/roleCopy.ts
+msgid "Writes entries and edits their own. Reads everyone else’s."
+msgstr "Schreibt Einträge und bearbeitet die eigenen. Liest die aller anderen."
 
 #: src/features/insights/OverviewTab.tsx
 msgid "Writing frequency"
@@ -7892,13 +8562,30 @@ msgstr "Gestern"
 msgid "You"
 msgstr "Du"
 
+#. placeholder {0}: personName(editingAuthor)
+#: src/features/sharing/SharedJournalNotice.tsx
+msgid "You are editing {0}’s entry. You can change its title and text; only the author can add or remove photos, recordings and details."
+msgstr "Du bearbeitest einen Eintrag von {0}. Titel und Text kannst du ändern; Fotos, Aufnahmen und Details kann nur die Person ändern, die ihn geschrieben hat."
+
+#: src/features/sharing/InvitationsSection.tsx
+msgid "You become the owner: you manage the journal, its members and its settings, and you can delete it."
+msgstr "Du wirst Eigentümer:in: Du verwaltest das Journal, seine Mitglieder und Einstellungen und kannst es löschen."
+
 #: src/features/media/AssetGridPicker.tsx
 msgid "You can add up to {maxSelection} at a time. Deselect one to choose another."
 msgstr "Du kannst bis zu {maxSelection} auf einmal hinzufügen. Hebe eine Auswahl auf, um eine andere zu wählen."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "You can read this entry but not edit it"
+msgstr "Du kannst diesen Eintrag lesen, aber nicht bearbeiten"
+
 #: src/features/auth/SignUpPage.tsx
 msgid "You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider."
 msgstr "Du kannst weiterhin mit Single Sign-on fortfahren. Dein Administrator legt fest, ob über den Identitätsanbieter neue Journiv-Konten erstellt werden."
+
+#: src/features/sharing/sharingErrors.tsx
+msgid "You can’t do that in this journal any more."
+msgstr "Das kannst du in diesem Journal nicht mehr tun."
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "You have no journals to export."
@@ -7915,6 +8602,10 @@ msgstr "Du hast ungespeicherte Änderungen an diesem Eintrag"
 #: src/features/editor/DraftRecovery.tsx
 msgid "You have writing that was never saved"
 msgstr "Du hast Text, der nie gespeichert wurde"
+
+#: src/features/settings/security/AccountDeletionSection.tsx
+msgid "You now own a journal other people write in. Review it below before deleting."
+msgstr "Dir gehört jetzt ein Journal, in das andere schreiben. Sieh es dir unten an, bevor du löschst."
 
 #: src/features/settings/security/SecurityPage.tsx
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
@@ -7952,6 +8643,10 @@ msgstr "Deine aktuellen Eintragsdetails bleiben unverändert, sofern du keinen V
 msgid "Your draft is safe, but its attachments need a connection"
 msgstr "Dein Entwurf ist sicher, aber seine Anhänge brauchen eine Verbindung"
 
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your entries stay in the journal, but you can no longer see them. The owner can invite you again."
+msgstr "Deine Einträge bleiben im Journal, aber du kannst sie nicht mehr sehen. Die Eigentümerin oder der Eigentümer kann dich wieder einladen."
+
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Your export is ready — some items were skipped."
 msgstr "Dein Export ist fertig – einige Elemente wurden übersprungen."
@@ -7975,6 +8670,19 @@ msgstr "Deine Journale"
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Your journals couldn’t be loaded."
 msgstr "Deine Journale konnten nicht geladen werden."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your Journiv Plus licence has lapsed. Co-owners act as writers, and the activity log returns with Journiv Plus."
+msgstr "Deine Journiv-Plus-Lizenz ist abgelaufen. Mitinhaber:innen haben bis dahin die Rechte von Schreibenden, und das Aktivitätsprotokoll kommt mit Journiv Plus zurück."
+
+#. placeholder {0}: formatDateMedium(extras.graceUntil)
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your Journiv Plus licence has lapsed. Co-owners and the activity log keep working until {0}."
+msgstr "Deine Journiv-Plus-Lizenz ist abgelaufen. Mitinhaber:innen und das Aktivitätsprotokoll funktionieren noch bis {0}."
+
+#: src/features/sharing/SharingDialog.tsx
+msgid "Your Journiv Plus licence has lapsed. Co-owners and the activity log return with Journiv Plus."
+msgstr "Deine Journiv-Plus-Lizenz ist abgelaufen. Mitinhaber:innen und das Aktivitätsprotokoll sind mit Journiv Plus wieder da."
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Your location couldn't be saved. Try again."
@@ -8011,6 +8719,10 @@ msgstr "Deine Zeitleiste füllt sich, während du schreibst."
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your unsaved writing for this entry is still stored on this device and will be offered back once Journiv can be reached."
 msgstr "Dein ungespeicherter Text für diesen Eintrag liegt noch auf diesem Gerät und wird dir wieder angeboten, sobald Journiv erreichbar ist."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your writing is copied."
+msgstr "Dein Text ist kopiert."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your writing is still here, and it is kept on this device if you leave."

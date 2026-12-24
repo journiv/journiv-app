@@ -10,6 +10,12 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from sqlmodel import Session, col, func, select
 
+from app.core.access import (
+    all_memberships_shown,
+    authored_moment_ids,
+    entries_authored_by,
+    visible_journal_ids,
+)
 from app.core.logging_config import log_error, log_info
 from app.core.time_utils import utc_now
 from app.models.analytics import WritingStreak
@@ -209,13 +215,16 @@ class AnalyticsService:
         return streak
 
     def _update_entry_stats(self, user_id: uuid.UUID, streak: WritingStreak):
-        """Update total entries and words statistics."""
+        """Update total entries and words statistics. They are stored, so they
+        count shared journals whichever client sent the request."""
+        with all_memberships_shown():
+            mine = entries_authored_by(user_id)
         result = self.session.exec(
             select(
                 func.count(Entry.id).label("entry_count"),
                 func.coalesce(func.sum(Entry.word_count), 0).label("total_words"),
             ).where(
-                Entry.user_id == user_id,
+                mine,
                 col(Entry.is_draft).is_(False),
             )
         ).first()
@@ -248,13 +257,16 @@ class AnalyticsService:
         self.session.expire_all()
 
         # Read only the dates: loading every entry's text would use a lot of
-        # memory after a large import.
+        # memory after a large import. The result is stored, so it counts shared
+        # journals whichever client sent the request.
+        with all_memberships_shown():
+            mine = entries_authored_by(user_id)
         rows = self.session.exec(
             select(col(Moment.logged_date_tz), col(Entry.created_at))
             .select_from(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
-                Entry.user_id == user_id,
+                mine,
                 col(Entry.is_draft).is_(False),
             )
         ).all()
@@ -341,7 +353,7 @@ class AnalyticsService:
             select(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
-                Entry.user_id == user_id,
+                entries_authored_by(user_id),
                 col(Entry.is_draft).is_(False),
             )
             .options(joinedload(cast(Any, Entry.moment)))
@@ -374,7 +386,7 @@ class AnalyticsService:
                 func.count(Moment.id).label('mood_count')
             )
             .where(
-                Moment.user_id == user_id,
+                col(Moment.id).in_(authored_moment_ids(user_id)),
                 col(Moment.primary_mood_id).is_not(None),
                 col(Moment.logged_date_tz) >= start_date,
                 col(Moment.logged_date_tz) <= end_date
@@ -393,7 +405,7 @@ class AnalyticsService:
             .join(Moment, MomentTagLink.moment_id == Moment.id)
             .where(
                 Tag.user_id == user_id,
-                Moment.user_id == user_id,
+                col(Moment.id).in_(authored_moment_ids(user_id)),
                 col(Moment.logged_date_tz) >= start_date,
                 col(Moment.logged_date_tz) <= end_date,
             )
@@ -451,7 +463,7 @@ class AnalyticsService:
             select(Entry)
             .join(Moment, col(Entry.moment_id) == col(Moment.id), isouter=True)
             .where(
-                Entry.user_id == user_id,
+                entries_authored_by(user_id),
                 col(Entry.is_draft).is_(False),
             )
             .options(joinedload(cast(Any, Entry.moment)))
@@ -521,7 +533,8 @@ class AnalyticsService:
         return getattr(row, key, None)
 
     def get_journal_analytics(self, user_id: uuid.UUID) -> Dict[str, Any]:
-        """Get analytics for all journals of a user."""
+        """Analytics for the journals a user can see, counting only their own
+        entries (personal statistics stay the author's, D13)."""
         # Get journal stats (last_entry timestamp from Moment.logged_at_utc)
         journal_stats = self.session.exec(
             select(  # type: ignore[no-matching-overload]
@@ -531,16 +544,19 @@ class AnalyticsService:
                 func.sum(Entry.word_count).label('total_words'),
                 func.max(Moment.logged_at_utc).label('last_entry')
             )
+            .select_from(Journal)
             .outerjoin(
                 Entry,
-                (col(Journal.id) == col(Entry.journal_id)) & (col(Entry.is_draft).is_(False))
+                (col(Journal.id) == col(Entry.journal_id))
+                & (col(Entry.is_draft).is_(False))
+                & entries_authored_by(user_id)
             )
             .outerjoin(
                 Moment,
                 col(Entry.moment_id) == col(Moment.id)
             )
             .where(
-                Journal.user_id == user_id,
+                col(Journal.id).in_(visible_journal_ids(user_id)),
             )
             .group_by(Journal.id, Journal.title)
             .order_by(func.count(Entry.id).desc())

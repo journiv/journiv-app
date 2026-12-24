@@ -12,7 +12,6 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.logging_config import log_info, log_warning
-from app.core.security import get_password_hash
 from app.services.user_service import UserService
 
 app = typer.Typer(help="User authentication management")
@@ -68,11 +67,8 @@ def change_password(
                 console.print(f"[red]User not found: {email}[/red]")
                 raise typer.Exit(code=3)
 
-            # Hash password
-            hashed = get_password_hash(password)
-
-            # Update user
-            user.password = hashed
+            # Also signs the user out everywhere (revokes refresh tokens)
+            user_service.set_password(user, password)
             db.commit()
 
             console.print(f"\n[green]✓ Password changed successfully for {email}[/green]")
