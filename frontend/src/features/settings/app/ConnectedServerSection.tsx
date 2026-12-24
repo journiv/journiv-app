@@ -8,7 +8,10 @@ import { Button } from "../../../components/ui/button";
 import { Checkbox } from "../../../components/ui/checkbox";
 import { Field, FieldLabel } from "../../../components/ui/field";
 import { Spinner } from "../../../components/ui/spinner";
-import { purgeOfflineCacheOrKeep } from "../../../app/offline/offlineCache";
+import {
+  purgeOfflineCacheOrKeep,
+  resumeOfflineCache,
+} from "../../../app/offline/offlineCache";
 import { openPageAfresh } from "../../../platform/openPage";
 import { getServerUrl } from "../../../platform/serverUrl";
 import { connectionSecurity } from "../../connect/checkServer";
@@ -41,17 +44,20 @@ export function ConnectedServerSection() {
     const userId = sessionStore.getUserId();
     setPending(true);
     setFailed(undefined);
-    let step: typeof failed = "unsaved";
+    let step: typeof failed = "offline";
     try {
-      if (deleteUnsaved && userId) {
-        await deleteUnsavedWriting(userId);
-        setUnsaved(0);
-        setDeleteUnsaved(false);
-      }
-      step = "offline";
       // signOut() does this too, but can't say when it failed.
       await purgeOfflineCacheOrKeep(userId);
+      step = "unsaved";
+      // Last, because it can't be undone: nothing after it can fail.
+      if (deleteUnsaved && userId) await deleteUnsavedWriting(userId);
     } catch {
+      if (step === "unsaved" && userId) {
+        await resumeOfflineCache().catch(() => {});
+        // Some of it may be gone. Zero can also mean that counting failed.
+        const remaining = await countUnsavedWriting(userId);
+        if (remaining > 0) setUnsaved(remaining);
+      }
       setFailed(step);
       setPending(false);
       return;

@@ -15,6 +15,7 @@ import { queryKeys } from "../../api/query/keys";
 import type { InstanceConfigResponse } from "../../api/generated";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { accessTokenFor } from "../../test/accessToken";
 import { oidcReturnToStore } from "./oidc";
 
 vi.mock("../../api/client/api", () => ({
@@ -238,6 +239,51 @@ describe("LoginPage", () => {
       expect.stringContaining("/auth/logout"),
       expect.anything(),
     );
+    vi.unstubAllGlobals();
+  });
+
+  it("ends up on the account that signed in last, also after reloading", async () => {
+    let cookie = "";
+    const answers: ((id: string) => void)[] = [];
+    vi.mocked(api.login).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push((id) => {
+            // The server's answer replaces the shared cookie.
+            cookie = id;
+            resolve({
+              access_token: accessTokenFor(id),
+              user: { id },
+            } as never);
+          });
+        }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ access_token: accessTokenFor(cookie) }),
+      ),
+    );
+    const user = userEvent.setup();
+    const signIn = async (count: number) => {
+      await user.type(await screen.findByLabelText("Email"), "a@example.com");
+      await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+      await waitFor(() => expect(answers).toHaveLength(count));
+    };
+    const first = await renderLogin();
+    await signIn(1);
+    first.unmount();
+    await renderLogin();
+    await signIn(2);
+    answers[1]("user-2");
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-2"));
+    answers[0]("user-1");
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-1"));
+    for (let reload = 0; reload < 2; reload += 1) {
+      resetSessionForTests();
+      await expect(sessionStore.restore()).resolves.toBe("restored");
+      expect(sessionStore.getUserId()).toBe("user-1");
+    }
     vi.unstubAllGlobals();
   });
 
