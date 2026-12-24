@@ -256,11 +256,13 @@ export const draftRepository = {
    * Removes unsaved edits of other people's entries in journals that are not
    * in `journalIds`, the ones this user can still see. Returns how many.
    */
-  deleteOthersInLostJournals: (
+  deleteOthersInLostJournals: async (
     userId: string,
     journalIds: ReadonlySet<string>,
-  ) =>
-    withDb("Local drafts could not be removed", async (db) => {
+  ) => {
+    // A restore still under way would bring some of them back.
+    await draftCopies.settled();
+    return withDb("Local drafts could not be removed", async (db) => {
       const tx = db.transaction(DRAFT_STORE, "readwrite");
       const index = tx.store.index(DRAFT_USER_INDEX);
       const removed: string[] = [];
@@ -273,7 +275,8 @@ export const draftRepository = {
       await tx.done;
       deleteDraftCopies(removed);
       return removed.length;
-    }),
+    });
+  },
 
   /** Removes every draft belonging to one user. Rejects if any may be left. */
   deleteForUser: async (userId: string) => {

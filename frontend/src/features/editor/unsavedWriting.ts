@@ -15,8 +15,13 @@ export async function countUnsavedWriting(
   return drafts.value.length + recordings.value.length;
 }
 
-/** Permanently removes them. Rejects if anything may be left. */
+/** Permanently removes them, or as much as it can. Rejects if anything may be
+ *  left. */
 export async function deleteUnsavedWriting(userId: string): Promise<void> {
-  await draftRepository.deleteForUser(userId);
-  await recordingRepository.deleteForUser(userId);
+  const results = await Promise.allSettled([
+    draftRepository.deleteForUser(userId),
+    recordingRepository.deleteForUser(userId),
+  ]);
+  for (const result of results)
+    if (result.status === "rejected") throw result.reason;
 }

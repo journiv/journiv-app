@@ -150,6 +150,14 @@ describe("uploadMedia", () => {
       return promise.catch((error: MediaUploadError) => error.kind);
     };
     expect(await failure(true, false)).toBe("backgrounded");
+    // One that waited for others and started in the background.
+    go("hidden");
+    const { promise } = uploadMedia({
+      file: new File(["x"], "b.jpg"),
+      momentId: "m",
+    });
+    FakeXhr.instances[FakeXhr.instances.length - 1].emit("error");
+    await expect(promise).rejects.toMatchObject({ kind: "backgrounded" });
     expect(await failure(true, true)).toBe("network");
     expect(await failure(false, false)).toBe("network");
     visibility.mockRestore();

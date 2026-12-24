@@ -146,6 +146,8 @@ export function uploadMedia({
   const onVisibility = () => {
     if (document.visibilityState === "hidden") leftApp = isNativeApp();
   };
+  // One that waited for others may start in the background.
+  onVisibility();
   document.addEventListener("visibilitychange", onVisibility);
   const noAnswer = (message: string) =>
     new MediaUploadError(leftApp ? "backgrounded" : "network", message);

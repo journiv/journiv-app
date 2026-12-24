@@ -169,6 +169,20 @@ describe("the app's second copy of drafts", () => {
     expect(files.size).toBe(0);
   });
 
+  it("deletes edits in lost journals also while they are being restored", async () => {
+    await restoreDrafts();
+    await draftRepository.write(
+      draft({ othersEntry: true, journalId: "lost" }),
+    );
+    await clearWebStorage();
+
+    const restoring = restoreDrafts();
+    await draftRepository.deleteOthersInLostJournals("user-1", new Set());
+    await restoring;
+
+    expect(await draftRepository.listAll()).toEqual([]);
+  });
+
   it("copies drafts written before the app kept copies", async () => {
     vi.stubGlobal("Capacitor", undefined);
     await draftRepository.write(draft());
