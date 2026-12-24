@@ -635,9 +635,9 @@ class MomentService:
         if "logged_at_utc" in fields_set and moment_data.logged_at_utc is not None:
             moment.logged_at_utc = ensure_utc(moment_data.logged_at_utc)
         if "logged_timezone" in fields_set:
+            sent_timezone = (moment_data.logged_timezone or "").strip()
             moment.logged_timezone = self._known_timezone(
-                moment_data.logged_timezone,
-                moment.logged_timezone if moment_data.logged_timezone else "UTC",
+                sent_timezone, moment.logged_timezone if sent_timezone else "UTC"
             )
 
         # Update derived logged_date_tz

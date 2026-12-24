@@ -92,6 +92,11 @@ def test_an_unknown_name_leaves_an_edited_moment_in_its_timezone(service):
     moment = moments.create_moment(
         user_id, MomentCreate(logged_at_utc=EVENING, logged_timezone="America/New_York", note="Hi")
     )
-    for sent, saved in (("Mars/Olympus", "America/New_York"), ("US/Pacific", "US/Pacific")):
+    for sent, saved in (
+        ("Mars/Olympus", "America/New_York"),
+        ("US/Pacific", "US/Pacific"),
+        # Blank clears it
+        ("  ", "UTC"),
+    ):
         edited = moments.update_moment(moment.id, user_id, MomentUpdate(logged_timezone=sent))
         assert edited.logged_timezone == saved
