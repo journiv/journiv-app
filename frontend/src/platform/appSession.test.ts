@@ -180,7 +180,25 @@ describe("signing out", () => {
     await forgetAccounts();
     expect(JournivAuth.clearSession).toHaveBeenCalledWith({ serverUrl });
     expect(sessionStore.readHint()).toBeNull();
-    expect(localStorage.length).toBe(0);
+    // Only the note that a sign-out may be unfinished.
+    expect(localStorage.length).toBe(1);
+    expect(localStorage.getItem(TOMBSTONE)).not.toBeNull();
+  });
+
+  it("never restores a session left behind on a server someone returns to", async () => {
+    signedIn();
+    JournivAuth.clearSession.mockRejectedValue(new Error("locked"));
+    await signOut();
+    await forgetAccounts();
+    // Signed in to the other server, then back to the first one.
+    signedIn();
+    await forgetAccounts();
+    JournivAuth.clearSession.mockReset().mockResolvedValue(undefined);
+    await expect(sessionStore.restore()).resolves.toBe("unauthenticated");
+    await vi.waitFor(() =>
+      expect(JournivAuth.clearSession).toHaveBeenCalledWith({ serverUrl }),
+    );
+    expect(JournivAuth.refresh).not.toHaveBeenCalled();
   });
 });
 

@@ -178,8 +178,38 @@ describe("checkServer", () => {
     expect(probed()).toEqual([
       "https://192.168.1.10/timeline",
       "https://192.168.1.10",
+      "http://192.168.1.10/timeline",
       "http://192.168.1.10",
     ]);
+  });
+
+  it("finds a server under a path that has only http", async () => {
+    network["http://nas.local/journiv"] = { status: 200, body: current };
+    expect(await checkServer("nas.local/journiv")).toMatchObject({
+      kind: "ok",
+      url: "http://nas.local/journiv",
+    });
+  });
+
+  it("reports what a server answered over an address that didn't", async () => {
+    network["http://192.168.1.10:8000"] = { status: 502 };
+    expect(await checkServer("192.168.1.10:8000")).toEqual({
+      kind: "serverError",
+    });
+    network["https://journal.example.com/timeline"] = { status: 404 };
+    network["https://journal.example.com"] = { status: 401 };
+    expect(await checkServer("https://journal.example.com/timeline")).toEqual({
+      kind: "blocked",
+    });
+  });
+
+  it("keeps a certificate problem over another page on plain http", async () => {
+    network["https://nas.example.com"] = { errorKind: "tls" };
+    network["http://nas.example.com"] = { status: 200, body: "<html>" };
+    expect(await checkServer("nas.example.com")).toEqual({
+      kind: "unreachable",
+      reason: "tls",
+    });
   });
 
   it("asks nobody about something that isn't an address", async () => {

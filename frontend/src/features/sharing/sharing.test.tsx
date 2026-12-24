@@ -427,6 +427,33 @@ describe("Sharing dialog", () => {
     expect(within(dialog).queryByText(/come with Journiv Plus/)).toBeNull();
   });
 
+  it("explains a Plus problem only once in a store build", async () => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+    resetServerUrlForTests("https://journal.example.com");
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      sharing: {
+        enabled: true,
+        plus_extras: "unavailable",
+        reason: "plus_unreachable",
+      },
+      plus: { available: true, tier: "supporter", upgrade_url: "" },
+    } as never);
+    vi.mocked(api.journalMembers).mockResolvedValue([
+      ...members,
+      person("Cora", { role: "co_owner" }),
+    ]);
+    await renderAt("/journals");
+    await openRowMenu("Family");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(/can’t reach its Journiv Plus service/);
+    expect(within(dialog).queryByText(/act as writers/)).toBeNull();
+    vi.unstubAllGlobals();
+    resetServerUrlForTests();
+  });
+
   it("says in the confirmation when leaving failed", async () => {
     vi.mocked(api.leaveJournal).mockRejectedValue(
       new ApiError("no", { status: 500 }),

@@ -68,7 +68,7 @@ applyUiExperiment(readUiExperiment());
 // started never learns the userId and nothing gets persisted for it.
 registerOfflineCachePurge((userId) => {
   teardownOfflineCache();
-  void purgeOfflineCache(userId).catch(() => {
+  return purgeOfflineCache(userId).catch(() => {
     // Session teardown must complete even if browser storage cannot be erased.
   });
 });

@@ -26,6 +26,39 @@ describe("sessionStore", () => {
     vi.restoreAllMocks();
   });
 
+  it("signOut() waits until the offline cache is deleted, but not forever", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response()),
+    );
+    vi.useFakeTimers();
+    try {
+      let deleted = () => {};
+      registerOfflineCachePurge(
+        () =>
+          new Promise<void>((resolve) => {
+            deleted = resolve;
+          }),
+      );
+      for (const finish of [
+        () => deleted(),
+        () => vi.advanceTimersByTimeAsync(2000),
+      ]) {
+        sessionStore.adopt({ accessToken: "access-1", userId: "user-1" });
+        let done = false;
+        const signingOut = signOut().then(() => {
+          done = true;
+        });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(done).toBe(false);
+        await finish();
+        await signingOut;
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("adopt() sets the in-memory token and a credential-free hint", () => {
     sessionStore.adopt({ accessToken: "access-1", userId: "user-1" });
     expect(sessionStore.getAccessToken()).toBe("access-1");

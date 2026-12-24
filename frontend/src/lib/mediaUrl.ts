@@ -51,12 +51,20 @@ export function canonicalMediaUrl(source: string): string {
 /** Parse a media URL that belongs to this Journiv server, or null for any
  *  other address. The result never includes a sub-path the server is under. */
 export function serverMediaUrl(source: string): URL | null {
-  const origin = serverBase()
-    ? new URL(serverBase()).origin
-    : window.location.origin;
+  const base = new URL(serverBase() || window.location.origin);
+  const folder = base.pathname.replace(/\/$/, "");
   try {
-    const url = new URL(canonicalMediaUrl(source), origin);
-    return url.origin === origin ? url : null;
+    // `//host/…` names another server, so it is not root-relative.
+    const url = new URL(
+      source.startsWith("//") ? source : resolveMediaUrl(source),
+      base.origin,
+    );
+    if (url.origin !== base.origin) return null;
+    if (!folder) return url;
+    // Something else may run beside Journiv on the same host.
+    if (!url.pathname.startsWith(`${folder}/`)) return null;
+    url.pathname = url.pathname.slice(folder.length);
+    return url;
   } catch {
     return null;
   }

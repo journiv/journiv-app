@@ -13,8 +13,8 @@ function safeName(filename: string): string {
   const name = filename
     // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them is the point.
     .replace(/[\u0000-\u001f\u007f<>:"/\\|?*#%]+/g, "-")
-    .replace(/^\.+/, "")
-    .trim();
+    .replace(/^[\s.]+/, "")
+    .trimEnd();
   const extension = name.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? "";
   const stem = extension ? name.slice(0, -extension.length) : name;
   // File systems count bytes, and most characters outside Latin take three.

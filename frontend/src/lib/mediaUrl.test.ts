@@ -93,6 +93,19 @@ describe.each([
   });
 });
 
+it("refuses other apps on the host when the server is under a path", () => {
+  vi.stubEnv("VITE_API_BASE_URL", "https://example.com/diary");
+  for (const source of [
+    `https://example.com${SIGNED}`,
+    "https://example.com/other/tracker.png",
+    "https://example.com/diary-old/a.png",
+    "https://example.com/diary/../other/a.png",
+    "/../other/a.png",
+  ]) {
+    expect(serverMediaUrl(source)).toBeNull();
+  }
+});
+
 describe("mediaPath", () => {
   it("normalizes absolute and relative media URLs to their stable pathname", () => {
     expect(mediaPath("/api/v1/media/a/signed?sig=old")).toBe(

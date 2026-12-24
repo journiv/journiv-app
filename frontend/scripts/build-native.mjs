@@ -40,13 +40,16 @@ export function nativeIndexHtml(html, policy = POLICY) {
   const charset = /<meta charset="[^"]*"\s*\/?>/i;
   if (!charset.test(html)) throw new Error("index.html has no charset meta");
   // First thing after the charset: a policy covers only what follows it.
-  return html
-    .replace(
-      charset,
-      (tag) =>
-        `${tag}\n    <meta http-equiv="Content-Security-Policy" content="${policyText(policy)}" />`,
-    )
-    .replace(/\s*<link rel="manifest"[^>]*>/i, "");
+  return (
+    html
+      .replace(
+        charset,
+        (tag) =>
+          `${tag}\n    <meta http-equiv="Content-Security-Policy" content="${policyText(policy)}" />`,
+      )
+      // The build adds a second one to the one in the source.
+      .replace(/\s*<link rel="manifest"[^>]*>/gi, "")
+  );
 }
 
 /** What is wrong with the app's index.html, as a list of messages. */
@@ -80,6 +83,8 @@ export function nativeIndexProblems(source) {
     else if (!/^\/(?!\/)/.test(src))
       problems.push(`The page loads a script from elsewhere: ${src}`);
   }
+  if (/<link rel="manifest"/i.test(html))
+    problems.push("The page links to a web manifest, which the app has not");
   if (/<[^>]+\son[a-z]+\s*=/i.test(html))
     problems.push("The page has an inline event handler");
   return problems;

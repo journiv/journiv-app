@@ -293,6 +293,8 @@ describe("saving a file", () => {
     ["../../etc/passwd", "-..-etc-passwd"],
     ["", "journiv"],
     [".pdf", "pdf"],
+    [" ..", "journiv"],
+    [" . .hidden.pdf ", "hidden.pdf"],
     [`${"あ".repeat(200)}.pdf`, `${"あ".repeat(60)}.pdf`],
   ])("makes %j a safe name", async (given, expected) => {
     await saveUrlInApp(url, given);
