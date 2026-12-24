@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DurableDraftDelta } from "./draftCanonical";
-import { queueDraftCopyJob } from "./draftCopies";
+import { draftCopies } from "./draftCopies";
 import {
   closeDraftDb,
   draftRepository,
@@ -38,7 +38,7 @@ const draft = (over: Partial<EditorDraftV1> = {}): EditorDraftV1 => ({
 const copies = () =>
   [...files.values()].map((text) => (JSON.parse(text) as EditorDraftV1).key);
 /** Waits until every copy asked for so far is written or deleted. */
-const settled = () => queueDraftCopyJob(async () => {});
+const settled = () => draftCopies.enqueue(async () => {});
 
 /** What iOS does: everything the page stored is gone at once. */
 async function clearWebStorage() {

@@ -1,5 +1,11 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { type DictationAnchor, extensionForMime } from "./dictationFormat";
+import {
+  deleteSessionCopiesOfUser,
+  deleteSessionCopy,
+  saveChunkCopy,
+  saveSessionCopy,
+} from "./recordingCopies";
 
 /**
  * Crash-safe staging for dictation.
@@ -226,12 +232,14 @@ export const recordingRepository = {
   createSession: (session: RecordingSession) =>
     withDb("Recording could not be staged", async (db) => {
       await db.put(SESSIONS, session);
+      saveSessionCopy(session);
     }),
 
   /** Persists one recorder chunk. Resolves only once it is durably written. */
   appendChunk: (sessionId: string, index: number, data: ArrayBuffer) =>
     withDb("Recording could not be staged", async (db) => {
       await db.put(CHUNKS, { sessionId, index, data });
+      saveChunkCopy(sessionId, index, data);
     }),
 
   /** Merges `changes` into a staged session; a session already gone is a no-op. */
@@ -244,14 +252,14 @@ export const recordingRepository = {
     withDb("Recording could not be staged", async (db) => {
       const tx = db.transaction(SESSIONS, "readwrite");
       const current = await tx.store.get(id);
-      if (current) {
-        await tx.store.put({
-          ...current,
-          ...changes,
-          updatedAt: new Date().toISOString(),
-        });
-      }
+      const next = current && {
+        ...current,
+        ...changes,
+        updatedAt: new Date().toISOString(),
+      };
+      if (next) await tx.store.put(next);
       await tx.done;
+      if (next) saveSessionCopy(next);
     }),
 
   readSession: (id: string) =>
@@ -296,6 +304,53 @@ export const recordingRepository = {
       const tx = db.transaction([SESSIONS, CHUNKS], "readwrite");
       await tx.objectStore(SESSIONS).delete(id);
       await tx.objectStore(CHUNKS).delete(chunkRange(id));
+      await tx.done;
+      deleteSessionCopy(id);
+    }),
+
+  /** Removes every staged recording of one user. Rejects if any may be left. */
+  deleteForUser: async (userId: string) => {
+    const sessions = await recordingRepository.listUnfinished(userId);
+    const ids = sessions.map(({ id }) => id);
+    for (const id of ids) await recordingRepository.deleteSession(id);
+    await deleteSessionCopiesOfUser(userId, ids);
+  },
+
+  /** Whether anything was ever recorded here. Doesn't create the database. */
+  exists: () => databaseExists(),
+
+  /** Every account's sessions. Only for keeping the app's second copies, as
+   *  are the three below. */
+  listAll: () =>
+    withDb("Recordings could not be listed", (db) => db.getAll(SESSIONS)),
+
+  chunkIndexes: (sessionId: string) =>
+    withDb("Recording could not be read", async (db) =>
+      (await db.getAllKeys(CHUNKS, chunkRange(sessionId))).map(
+        ([, index]) => index,
+      ),
+    ),
+
+  readChunk: (sessionId: string, index: number) =>
+    withDb(
+      "Recording could not be read",
+      async (db) => (await db.get(CHUNKS, [sessionId, index]))?.data,
+    ),
+
+  /** Stores a whole session, unless there is one with its id. */
+  addMissing: (
+    session: RecordingSession,
+    chunks: ReadonlyMap<number, ArrayBuffer>,
+  ) =>
+    withDb("Recording could not be restored", async (db) => {
+      const tx = db.transaction([SESSIONS, CHUNKS], "readwrite");
+      if (!(await tx.objectStore(SESSIONS).getKey(session.id))) {
+        await tx.objectStore(SESSIONS).put(session);
+        for (const [index, data] of chunks)
+          await tx
+            .objectStore(CHUNKS)
+            .put({ sessionId: session.id, index, data });
+      }
       await tx.done;
     }),
 

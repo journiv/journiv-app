@@ -17,6 +17,7 @@ import {
   readUiExperiment,
 } from "./features/theme/uiExperiment";
 import { restoreDrafts } from "./features/editor/restoreDrafts";
+import { restoreRecordings } from "./features/editor/restoreRecordings";
 import { retireRootFlutterWorker } from "./app/retireRootFlutterWorker";
 import {
   hydrateOfflineCache,
@@ -76,7 +77,7 @@ registerOfflineCacheSubscribe((userId) => {
 });
 
 /** Restoring goes on after this; the app only stops waiting for it. */
-const RESTORE_DRAFTS_TIMEOUT_MS = 2000;
+const RESTORE_TIMEOUT_MS = 2000;
 
 async function boot() {
   // The app's server address, which every request below needs.
@@ -101,10 +102,10 @@ async function boot() {
     // already in it. A catalog that fails or is slow (offline, or a deploy
     // changed its chunk) never holds the app back: it starts in English.
     activateStartupLanguage(),
-    // Before any screen lists or opens drafts.
+    // Before any screen lists or opens drafts and unfinished recordings.
     Promise.race([
-      restoreDrafts(),
-      new Promise((resolve) => setTimeout(resolve, RESTORE_DRAFTS_TIMEOUT_MS)),
+      Promise.all([restoreDrafts(), restoreRecordings()]),
+      new Promise((resolve) => setTimeout(resolve, RESTORE_TIMEOUT_MS)),
     ]),
   ]);
   initBootMode(restoreResult);

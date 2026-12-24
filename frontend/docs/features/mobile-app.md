@@ -63,20 +63,22 @@ offline content before the new address is saved (`connectToServer()`). Unsaved
 drafts and recordings stay on the device, filed under their account. Settings →
 Server & offline says how many there are and can delete them.
 
-### The second copy of drafts
+### The second copy of drafts and recordings
 
 iOS may clear the page's storage when the phone is almost full, and refuses
-`navigator.storage.persist()` to apps. So the app also keeps each unsent draft as
-a file in `Library/NoCloud/drafts`, which iOS neither clears nor backs up
-(`draftCopies.ts`).
+`navigator.storage.persist()` to apps. So the app also keeps each unsent draft
+and each unfinished recording as files in `Library/NoCloud`, which iOS neither
+clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
 
-- `draftRepository` is the source of truth and the only caller that saves or
-  deletes copies. Every new way to delete drafts must delete their copies too:
-  they are private, and can hold another member's text.
-- `restoreDrafts()` runs at every start, before the first screen. It restores
-  copies only if the drafts database is new. Otherwise a copy without a draft
-  means the draft was finished, and it is deleted.
-- Unfinished voice recordings have no second copy. Never describe them as safe.
+- `draftRepository` and `recordingRepository` are the source of truth and the
+  only callers that save or delete copies. Every new way to delete from them
+  must delete the copies too: they are private, and a draft can hold another
+  member's text.
+- `restoreDrafts()` and `restoreRecordings()` run at every start, before the
+  first screen. They restore copies only if the database is new. Otherwise a copy
+  that the database doesn't know was finished, and it is deleted.
+- Audio is copied in pieces as it is recorded. A piece whose copy failed is
+  copied at the next start.
 
 ## Signing in and staying signed in
 

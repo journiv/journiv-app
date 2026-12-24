@@ -24,7 +24,7 @@ export function markNativeDocument() {
 export async function initPlatform(): Promise<void> {
   if (!isNativeApp()) return;
   // Asks the system not to clear drafts and recordings when storage runs low.
-  // iOS refuses, so drafts also have a second copy (draftCopies.ts).
+  // iOS refuses, so both also have a second copy (secondCopies.ts).
   void navigator.storage?.persist?.().catch(() => {});
   openExternalLinksInBrowser();
   void clearSavedFiles().catch(() => {});

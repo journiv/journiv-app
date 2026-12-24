@@ -1,10 +1,8 @@
 import { isNativeApp } from "../../platform/env";
 import {
-  areDraftCopiesInStep,
-  queueDraftCopyJob,
+  draftCopies,
   readDraftCopies,
   replaceDraftCopies,
-  setDraftCopiesInStep,
 } from "./draftCopies";
 import { draftRepository } from "./draftRepository";
 
@@ -19,15 +17,15 @@ import { draftRepository } from "./draftRepository";
 export async function restoreDrafts(): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    await queueDraftCopyJob(async () => {
+    await draftCopies.enqueue(async () => {
       // Before the question below: opening a new database changes its answer.
       let records = await draftRepository.listAll();
-      if (!areDraftCopiesInStep()) {
+      if (!draftCopies.isInStep()) {
         await draftRepository.addMissing(await readDraftCopies());
         records = await draftRepository.listAll();
       }
       await replaceDraftCopies(records);
-      setDraftCopiesInStep(true);
+      draftCopies.setInStep(true);
     });
   } catch (error) {
     console.error("Drafts could not be checked against their copies", error);

@@ -1,0 +1,100 @@
+import { toBase64 } from "./saveFile";
+
+/**
+ * A folder for second copies of unsent writing, outside the web view's storage.
+ * iOS may clear that storage when the phone is almost full; this folder it
+ * neither clears nor backs up (docs/features/mobile-app.md). Mobile app only.
+ */
+export function secondCopies(folder: string) {
+  const inStepKey = `journiv.${folder}-copies.v1`;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  async function shell() {
+    const { Directory, Encoding, Filesystem } = await import("./nativePlugins");
+    const directory = Directory.LibraryNoCloud;
+    return {
+      Filesystem,
+      utf8: Encoding.UTF8,
+      directory,
+      at: (name: string) => ({ path: `${folder}/${name}`, directory }),
+    };
+  }
+
+  return {
+    /** One job at a time, so a slow write can't bring back what was deleted. */
+    enqueue<T>(job: () => Promise<T>): Promise<T> {
+      const result = queue.then(job);
+      queue = result.catch(() => {});
+      return result;
+    },
+
+    async list(): Promise<{ name: string; size: number }[]> {
+      const { Filesystem, directory } = await shell();
+      const path = folder;
+      // Rejects when the folder is there already.
+      await Filesystem.mkdir({ path, directory, recursive: true }).catch(
+        () => {},
+      );
+      return (await Filesystem.readdir({ path, directory })).files;
+    },
+
+    async readText(name: string): Promise<string> {
+      const { Filesystem, at, utf8 } = await shell();
+      const { data } = await Filesystem.readFile({
+        ...at(name),
+        encoding: utf8,
+      });
+      return String(data);
+    },
+
+    async writeText(name: string, data: string): Promise<void> {
+      const { Filesystem, at, utf8 } = await shell();
+      await Filesystem.writeFile({
+        ...at(name),
+        data,
+        encoding: utf8,
+        recursive: true,
+      });
+    },
+
+    async readBytes(name: string): Promise<ArrayBuffer> {
+      const { Filesystem, at } = await shell();
+      const { data } = await Filesystem.readFile(at(name));
+      return Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0)).buffer;
+    },
+
+    /** The bytes cross to the shell as text, so only for small pieces. */
+    async writeBytes(name: string, bytes: ArrayBuffer): Promise<void> {
+      const { Filesystem, at } = await shell();
+      const data = await toBase64(new Blob([bytes]));
+      await Filesystem.writeFile({ ...at(name), data, recursive: true });
+    },
+
+    async remove(name: string): Promise<void> {
+      const { Filesystem, at } = await shell();
+      await Filesystem.deleteFile(at(name));
+    },
+
+    /** Whether the copies are known to match the database. The note is kept in
+     *  the page's storage, so it is cleared together with the database. */
+    isInStep: () => localStorage.getItem(inStepKey) !== null,
+    setInStep(inStep: boolean) {
+      try {
+        if (inStep) localStorage.setItem(inStepKey, "1");
+        else localStorage.removeItem(inStepKey);
+      } catch {
+        // No storage at all, so there is nothing to keep in step either.
+      }
+    },
+
+    report: (error: unknown) =>
+      console.error(`The second copies in ${folder} are out of step`, error),
+  };
+}
+
+/** Text that is safe in a file name whatever it holds. Two texts that start the
+ *  same way have names that do too. */
+export const hex = (text: string) =>
+  Array.from(new TextEncoder().encode(text), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");

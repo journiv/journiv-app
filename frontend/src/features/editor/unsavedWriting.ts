@@ -17,6 +17,5 @@ export async function countUnsavedWriting(userId: string): Promise<number> {
 /** Permanently removes them. Rejects if anything may be left. */
 export async function deleteUnsavedWriting(userId: string): Promise<void> {
   await draftRepository.deleteForUser(userId);
-  for (const { id } of await recordingRepository.listUnfinished(userId))
-    await recordingRepository.deleteSession(id);
+  await recordingRepository.deleteForUser(userId);
 }

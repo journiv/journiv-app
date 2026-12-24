@@ -8,8 +8,8 @@ import type { DurableDraftDelta } from "./draftCanonical";
 import {
   deleteDraftCopies,
   deleteDraftCopiesOfUser,
+  draftCopies,
   saveDraftCopy,
-  setDraftCopiesInStep,
 } from "./draftCopies";
 
 /**
@@ -159,7 +159,7 @@ function open(): Promise<IDBPDatabase<JournivDraftDb>> {
   connection = openDB<JournivDraftDb>(DB_NAME, DRAFT_DB_VERSION, {
     upgrade: (db, oldVersion) => {
       // A new database, so what it held before may only be in the copies.
-      if (oldVersion < 1) setDraftCopiesInStep(false);
+      if (oldVersion < 1) draftCopies.setInStep(false);
       upgradeDraftDb(db, oldVersion);
     },
     // Another tab is upgrading. Let go of the connection rather than wedging
