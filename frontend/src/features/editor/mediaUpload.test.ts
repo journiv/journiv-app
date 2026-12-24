@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
+import * as serverUrl from "../../platform/serverUrl";
 import {
   MediaUploadError,
   parseSupportedFormats,
@@ -121,6 +122,38 @@ describe("uploadMedia", () => {
       total: 0,
     });
     expect(seen).toEqual([0.25, undefined]);
+  });
+
+  it("says so when the phone stopped it in the background", async () => {
+    const server = vi
+      .spyOn(serverUrl, "getServerUrl")
+      .mockReturnValue("https://journiv.example.com");
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    const go = (state: DocumentVisibilityState) => {
+      visibility.mockReturnValue(state);
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    const failure = async (native: boolean, resumed: boolean) => {
+      vi.stubGlobal(
+        "Capacitor",
+        native ? { isNativePlatform: () => true } : undefined,
+      );
+      const { promise } = uploadMedia({
+        file: new File(["x"], "a.jpg"),
+        momentId: "m",
+      });
+      const xhr = FakeXhr.instances[FakeXhr.instances.length - 1];
+      go("hidden");
+      go("visible");
+      if (resumed) xhr.upload.emit("progress", { lengthComputable: false });
+      xhr.emit("error");
+      return promise.catch((error: MediaUploadError) => error.kind);
+    };
+    expect(await failure(true, false)).toBe("backgrounded");
+    expect(await failure(true, true)).toBe("network");
+    expect(await failure(false, false)).toBe("network");
+    visibility.mockRestore();
+    server.mockRestore();
   });
 
   it.each([

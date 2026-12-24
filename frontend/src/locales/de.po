@@ -7722,6 +7722,10 @@ msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
 
+#: src/features/editor/mediaUpload.ts
+msgid "The upload stopped while the app was in the background. Try again and keep the app open."
+msgstr "Das Hochladen wurde gestoppt, während die App im Hintergrund war. Versuche es erneut und lass die App geöffnet."
+
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
 msgstr "Der Benutzer kann es später unter Sicherheit ändern."

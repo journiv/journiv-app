@@ -62,6 +62,11 @@ private actor MemoryStore: SecretStore {
         values[key] = value
     }
     func delete(_ key: String) { values[key] = nil }
+    func delete(_ key: String, ifStill value: String) -> Bool {
+        guard values[key] == value else { return false }
+        values[key] = nil
+        return true
+    }
 }
 
 final class AuthServiceTests: XCTestCase {

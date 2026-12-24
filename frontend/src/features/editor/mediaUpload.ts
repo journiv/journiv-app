@@ -7,6 +7,7 @@ import {
 } from "../../api/client/config";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { resolveMediaUrl } from "../../lib/mediaUrl";
+import { isNativeApp } from "../../platform/env";
 import { appVersionHeaders } from "../../platform/request";
 
 /**
@@ -26,6 +27,7 @@ export type UploadErrorKind =
   | "unauthorized"
   | "moment-missing"
   | "network"
+  | "backgrounded"
   | "server"
   | "aborted";
 
@@ -46,6 +48,7 @@ const MESSAGES: Record<UploadErrorKind, MessageDescriptor> = {
   unauthorized: msg`Your session expired. Sign in and try again.`,
   "moment-missing": msg`This moment is no longer available.`,
   network: msg`Upload failed. Check your connection and try again.`,
+  backgrounded: msg`The upload stopped while the app was in the background. Try again and keep the app open.`,
   server: msg`Upload failed. Try again in a moment.`,
   aborted: msg`Upload cancelled.`,
 };
@@ -138,6 +141,14 @@ export function uploadMedia({
 }): UploadHandle {
   const request = new XMLHttpRequest();
   let aborted = false;
+  // A phone stops the app's uploads soon after it goes to the background.
+  let leftApp = false;
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") leftApp = isNativeApp();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  const noAnswer = (message: string) =>
+    new MediaUploadError(leftApp ? "backgrounded" : "network", message);
 
   const promise = new Promise<MomentMediaResponse>((resolve, reject) => {
     const body = new FormData();
@@ -159,6 +170,8 @@ export function uploadMedia({
     }
 
     request.upload.addEventListener("progress", (event) => {
+      // It survived, so a later failure has another cause.
+      if (document.visibilityState !== "hidden") leftApp = false;
       // Never invent a percentage: report undefined when length is unknown.
       onProgress?.(
         event.lengthComputable ? event.loaded / event.total : undefined,
@@ -178,18 +191,18 @@ export function uploadMedia({
         new MediaUploadError(kindForStatus(request.status), "Upload failed"),
       );
     });
-    request.addEventListener("error", () =>
-      reject(new MediaUploadError("network", "Upload failed")),
-    );
+    request.addEventListener("error", () => reject(noAnswer("Upload failed")));
     request.addEventListener("timeout", () =>
-      reject(new MediaUploadError("network", "Upload timed out")),
+      reject(noAnswer("Upload timed out")),
     );
     request.addEventListener("abort", () =>
       reject(new MediaUploadError("aborted", "Upload cancelled")),
     );
 
     request.send(body);
-  });
+  }).finally(() =>
+    document.removeEventListener("visibilitychange", onVisibility),
+  );
 
   return {
     promise,

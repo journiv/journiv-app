@@ -3,6 +3,7 @@ import { type DictationAnchor, extensionForMime } from "./dictationFormat";
 import {
   deleteSessionCopiesOfUser,
   deleteSessionCopy,
+  recordingCopies,
   saveChunkCopy,
   saveSessionCopy,
 } from "./recordingCopies";
@@ -143,7 +144,11 @@ function open(): Promise<IDBPDatabase<RecordingDb>> {
     );
   }
   connection = openDB<RecordingDb>(DB_NAME, RECORDING_DB_VERSION, {
-    upgrade: (db, oldVersion) => upgradeRecordingDb(db, oldVersion),
+    upgrade: (db, oldVersion) => {
+      // A new database, so what it held before may only be in the copies.
+      if (oldVersion < 1) recordingCopies.setInStep(false);
+      upgradeRecordingDb(db, oldVersion);
+    },
     blocking: () => void closeRecordingDb(),
   }).catch((cause: unknown) => {
     connection = null;
@@ -310,14 +315,13 @@ export const recordingRepository = {
 
   /** Removes every staged recording of one user. Rejects if any may be left. */
   deleteForUser: async (userId: string) => {
+    // A restore still under way would bring some of them back.
+    await recordingCopies.settled();
     const sessions = await recordingRepository.listUnfinished(userId);
     const ids = sessions.map(({ id }) => id);
     for (const id of ids) await recordingRepository.deleteSession(id);
     await deleteSessionCopiesOfUser(userId, ids);
   },
-
-  /** Whether anything was ever recorded here. Doesn't create the database. */
-  exists: () => databaseExists(),
 
   /** Every account's sessions. Only for keeping the app's second copies, as
    *  are the three below. */

@@ -56,10 +56,12 @@ export async function deleteSessionCopiesOfUser(
 ) {
   if (!isNativeApp()) return;
   await recordingCopies.enqueue(async () => {
-    const theirs = (await readSessionCopies())
+    const { sessions, failure } = await readSessionCopies();
+    const theirs = sessions
       .filter((session) => session.userId === userId)
       .map(({ id }) => id);
     await removeSessions(new Set([...ids, ...theirs].map(hex)));
+    if (failure) throw failure;
   });
 }
 
@@ -68,19 +70,22 @@ async function removeSessions(parts: ReadonlySet<string>) {
     if (parts.has(sessionPart(name))) await recordingCopies.remove(name);
 }
 
-/** Every session copy that can be read. Call from a queued job. */
-export async function readSessionCopies(): Promise<RecordingSession[]> {
+/** Every session copy that can be read, and why another couldn't. Call from a
+ *  queued job. */
+export async function readSessionCopies() {
   const sessions: RecordingSession[] = [];
+  let failure: unknown;
   for (const { name } of await recordingCopies.list()) {
     if (!name.endsWith(".json")) continue;
-    const text = await recordingCopies.readText(name);
     try {
-      const session = JSON.parse(text) as RecordingSession;
-      if (session.userId && sessionFile(session.id) === name)
+      const session = (await recordingCopies.readJson(name)) as
+        | RecordingSession
+        | undefined;
+      if (session?.userId && sessionFile(session.id) === name)
         sessions.push(session);
-    } catch {
-      // The app was closed while writing it.
+    } catch (error) {
+      failure = error;
     }
   }
-  return sessions;
+  return { sessions, failure };
 }

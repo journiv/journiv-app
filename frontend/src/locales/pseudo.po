@@ -7722,6 +7722,10 @@ msgstr ""
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr ""
 
+#: src/features/editor/mediaUpload.ts
+msgid "The upload stopped while the app was in the background. Try again and keep the app open."
+msgstr ""
+
 #: src/features/settings/admin/UserForm.tsx
 msgid "The user can change it later from Security."
 msgstr ""

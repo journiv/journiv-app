@@ -8,8 +8,8 @@ import {
 } from "./draftRepository";
 import { restoreDrafts } from "./restoreDrafts";
 
-/** The phone's folder: path to content. */
-const files = vi.hoisted(() => new Map<string, string>());
+/** The phone's folder: path to content, which may be cut off anywhere. */
+const files = vi.hoisted(() => new Map<string, string | Buffer>());
 const Filesystem = vi.hoisted(() => ({
   mkdir: vi.fn(),
   readdir: vi.fn(),
@@ -36,7 +36,9 @@ const draft = (over: Partial<EditorDraftV1> = {}): EditorDraftV1 => ({
 });
 
 const copies = () =>
-  [...files.values()].map((text) => (JSON.parse(text) as EditorDraftV1).key);
+  [...files.values()].map(
+    (text) => (JSON.parse(String(text)) as EditorDraftV1).key,
+  );
 /** Waits until every copy asked for so far is written or deleted. */
 const settled = () => draftCopies.enqueue(async () => {});
 
@@ -63,9 +65,15 @@ beforeEach(() => {
   Filesystem.readdir.mockImplementation(async () => ({
     files: [...files.keys()].map((path) => ({ name: path.split("/")[1] })),
   }));
-  Filesystem.readFile.mockImplementation(async ({ path }) => ({
-    data: files.get(path),
-  }));
+  Filesystem.readFile.mockImplementation(async ({ path, encoding }) => {
+    const content = Buffer.from(files.get(path) as string);
+    return {
+      // Like the shell, which refuses text it can't decode.
+      data: encoding
+        ? new TextDecoder(encoding, { fatal: true }).decode(content)
+        : content.toString("base64"),
+    };
+  });
   Filesystem.writeFile.mockImplementation(async ({ path, data }) => {
     files.set(path, data);
   });
@@ -120,6 +128,45 @@ describe("the app's second copy of drafts", () => {
     await restoreDrafts();
 
     expect(await draftRepository.read(draft().key)).toEqual(draft());
+  });
+
+  it("brings back the others when a copy was cut off or can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await restoreDrafts();
+    for (const id of ["a", "b", "c"])
+      await draftRepository.write(draft({ key: `user-1:new:${id}` }));
+    await clearWebStorage();
+    const [cut, broken] = [...files.keys()];
+    // The first byte of "ü" without its second.
+    files.set(cut, Buffer.from([0x7b, 0x22, 0xc3]));
+    const read = Filesystem.readFile.getMockImplementation();
+    Filesystem.readFile.mockImplementation(async (options) => {
+      if (options.path === broken) throw new Error("disk");
+      return read?.(options);
+    });
+
+    await restoreDrafts();
+    expect(await draftRepository.listAll()).toHaveLength(1);
+    // Nothing was deleted, in case it can be read next time.
+    expect(files.size).toBe(3);
+
+    Filesystem.readFile.mockImplementation(read as never);
+    await restoreDrafts();
+    expect(await draftRepository.listAll()).toHaveLength(2);
+    expect(files.size).toBe(2);
+  });
+
+  it("deletes an account's drafts also while they are being restored", async () => {
+    await restoreDrafts();
+    await draftRepository.write(draft());
+    await clearWebStorage();
+
+    const restoring = restoreDrafts();
+    await draftRepository.deleteForUser("user-1");
+    await restoring;
+
+    expect(await draftRepository.listAll()).toEqual([]);
+    expect(files.size).toBe(0);
   });
 
   it("copies drafts written before the app kept copies", async () => {

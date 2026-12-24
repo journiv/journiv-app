@@ -98,7 +98,11 @@ export class TestShell {
         return {};
       }
       case "Filesystem.readFile":
-        return { data: this.files.get(path)?.toString("utf8") };
+        return {
+          data: this.files
+            .get(path)
+            ?.toString(options.encoding === "utf8" ? "utf8" : "base64"),
+        };
       case "Filesystem.readdir":
         return {
           files: [...this.files.keys()]

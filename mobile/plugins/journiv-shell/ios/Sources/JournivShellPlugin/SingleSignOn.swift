@@ -59,6 +59,7 @@ private extension Data {
 final class SignInWindow: NSObject, ASWebAuthenticationPresentationContextProviding {
     private let anchor: ASPresentationAnchor
     private var session: ASWebAuthenticationSession?
+    private var waiting: CheckedContinuation<URL, Error>?
 
     init(anchor: ASPresentationAnchor) {
         self.anchor = anchor
@@ -72,21 +73,25 @@ final class SignInWindow: NSObject, ASWebAuthenticationPresentationContextProvid
             let session = ASWebAuthenticationSession(
                 url: url, callbackURLScheme: SingleSignOnRequest.callbackScheme
             ) { callback, error in
-                if let callback {
-                    continuation.resume(returning: callback)
-                } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
-                    continuation.resume(throwing: ErrorKind.cancelled)
-                } else {
-                    continuation.resume(throwing: ErrorKind.other)
-                }
+                let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+                let result: Result<URL, Error> = callback.map { .success($0) }
+                    ?? .failure(cancelled ? ErrorKind.cancelled : ErrorKind.other)
+                Task { @MainActor in self.finish(result) }
             }
             session.presentationContextProvider = self
             // Someone already signed in at the provider needn't do it again.
             session.prefersEphemeralWebBrowserSession = false
             self.session = session
-            // When it can't start, it also calls the handler above.
-            session.start()
+            waiting = continuation
+            if !session.start() { finish(.failure(ErrorKind.other)) }
         }
+    }
+
+    /// A session that can't start may or may not call its handler too, and only
+    /// the first answer counts.
+    private func finish(_ result: Result<URL, Error>) {
+        waiting?.resume(with: result)
+        waiting = nil
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

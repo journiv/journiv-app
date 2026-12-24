@@ -7,6 +7,9 @@ protocol SecretStore: Sendable {
     func read(_ key: String) async throws -> String?
     func write(_ value: String, for key: String) async throws
     func delete(_ key: String) async throws
+    /// Deletes the secret only if it is still `value`, with nothing written in
+    /// between. Returns whether it was.
+    func delete(_ key: String, ifStill value: String) async throws -> Bool
 }
 
 struct KeychainError: Error, LocalizedError {
@@ -18,8 +21,12 @@ struct KeychainError: Error, LocalizedError {
 
 /// Secrets in this phone's Keychain. They stay on this device: they are in no
 /// backup that another phone could restore. Each use has its own `namespace`.
-struct SecureStore: SecretStore {
-    let namespace: String
+actor SecureStore: SecretStore {
+    private let namespace: String
+
+    init(namespace: String) {
+        self.namespace = namespace
+    }
 
     private func query(_ key: String) -> [CFString: Any] {
         [
@@ -30,7 +37,11 @@ struct SecureStore: SecretStore {
     }
 
     func read(_ key: String) async throws -> String? {
-        await Self.removeSecretsOfEarlierInstall()
+        try await Self.removeSecretsOfEarlierInstall()
+        return try stored(key)
+    }
+
+    private func stored(_ key: String) throws -> String? {
         var search = query(key)
         search[kSecReturnData] = true
         var item: CFTypeRef?
@@ -43,7 +54,7 @@ struct SecureStore: SecretStore {
     }
 
     func write(_ value: String, for key: String) async throws {
-        await Self.removeSecretsOfEarlierInstall()
+        try await Self.removeSecretsOfEarlierInstall()
         let content: [CFString: Any] = [
             kSecValueData: Data(value.utf8),
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -56,7 +67,13 @@ struct SecureStore: SecretStore {
         guard status == errSecSuccess else { throw KeychainError(status: status) }
     }
 
-    func delete(_ key: String) async throws {
+    func delete(_ key: String, ifStill value: String) throws -> Bool {
+        guard try stored(key) == value else { return false }
+        try delete(key)
+        return true
+    }
+
+    func delete(_ key: String) throws {
         let status = SecItemDelete(query(key) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError(status: status)
@@ -64,17 +81,20 @@ struct SecureStore: SecretStore {
     }
 
     /// The Keychain outlives the app: without this, whoever installs it again
-    /// is signed in as before. Covers every namespace.
+    /// is signed in as before. Covers every namespace. Throws when it couldn't
+    /// be done, because until then no secret can be trusted or kept.
     @MainActor
-    private static func removeSecretsOfEarlierInstall() {
+    private static func removeSecretsOfEarlierInstall() throws {
         let marker = "journiv.installed"
-        guard !UserDefaults.standard.bool(forKey: marker),
-              // While the phone is locked the marker can look missing.
-              UIApplication.shared.isProtectedDataAvailable
-        else { return }
-        let status = SecItemDelete([kSecClass: kSecClassGenericPassword] as CFDictionary)
-        if status == errSecSuccess || status == errSecItemNotFound {
-            UserDefaults.standard.set(true, forKey: marker)
+        if UserDefaults.standard.bool(forKey: marker) { return }
+        // While the phone is locked the marker can look missing.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            throw KeychainError(status: errSecInteractionNotAllowed)
         }
+        let status = SecItemDelete([kSecClass: kSecClassGenericPassword] as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeychainError(status: status)
+        }
+        UserDefaults.standard.set(true, forKey: marker)
     }
 }

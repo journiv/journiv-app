@@ -46,19 +46,22 @@ async function removeWhere(unwanted: (name: string) => boolean) {
     if (unwanted(name)) await draftCopies.remove(name);
 }
 
-/** Every copy that can be read. Call from a queued job. */
-export async function readDraftCopies(): Promise<EditorDraftV1[]> {
+/** Every copy that can be read, and why another couldn't. Call from a queued
+ *  job. */
+export async function readDraftCopies() {
   const records: EditorDraftV1[] = [];
+  let failure: unknown;
   for (const { name } of await draftCopies.list()) {
-    const text = await draftCopies.readText(name);
     try {
-      const record = JSON.parse(text) as EditorDraftV1;
-      if (record.userId && fileName(record.key) === name) records.push(record);
-    } catch {
-      // The app was closed while writing it.
+      const record = (await draftCopies.readJson(name)) as
+        | EditorDraftV1
+        | undefined;
+      if (record?.userId && fileName(record.key) === name) records.push(record);
+    } catch (error) {
+      failure = error;
     }
   }
-  return records;
+  return { records, failure };
 }
 
 /** Makes the copies match `records` exactly. Call from a queued job. */

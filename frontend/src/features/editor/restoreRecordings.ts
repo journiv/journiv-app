@@ -11,22 +11,16 @@ import { recordingRepository } from "./recordingRepository";
 
 /**
  * Run when the app starts: `restoreDrafts` for unfinished recordings, with the
- * same rules. It doesn't create the database for someone who never recorded.
+ * same rules.
  */
 export async function restoreRecordings(): Promise<void> {
   if (!isNativeApp()) return;
   try {
     await recordingCopies.enqueue(async () => {
-      const exists = await recordingRepository.exists();
-      const hasCopies = (await recordingCopies.list()).length > 0;
-      if (exists || hasCopies) {
-        if (!exists || !recordingCopies.isInStep()) {
-          // First, so that a restore cut short is not taken for a finished one.
-          recordingCopies.setInStep(false);
-          await restoreMissing();
-        }
-        await replaceCopies();
-      }
+      // Before the question below: opening a new database changes its answer.
+      await recordingRepository.listAll();
+      if (!recordingCopies.isInStep()) await restoreMissing();
+      await replaceCopies();
       recordingCopies.setInStep(true);
     });
   } catch (error) {
@@ -39,16 +33,25 @@ export async function restoreRecordings(): Promise<void> {
 
 async function restoreMissing() {
   const files = await recordingCopies.list();
-  for (const session of await readSessionCopies()) {
+  const copies = await readSessionCopies();
+  let { failure } = copies;
+  for (const session of copies.sessions) {
     const prefix = `${hex(session.id)}.`;
     const chunks = new Map<number, ArrayBuffer>();
-    for (const { name } of files) {
-      const index = Number(name.slice(prefix.length));
-      if (name.startsWith(prefix) && Number.isInteger(index))
-        chunks.set(index, await recordingCopies.readBytes(name));
+    try {
+      for (const { name } of files) {
+        const index = Number(name.slice(prefix.length));
+        if (name.startsWith(prefix) && Number.isInteger(index))
+          chunks.set(index, await recordingCopies.readBytes(name));
+      }
+    } catch (error) {
+      failure = error;
+      continue;
     }
     await recordingRepository.addMissing(session, chunks);
   }
+  // Before anything is deleted: the next start may be able to read it.
+  if (failure) throw failure;
 }
 
 /** Makes the copies match the database, writing only audio that isn't there. */

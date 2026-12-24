@@ -59,9 +59,8 @@ final class AuthService {
                 server.url("/api/v1/auth/refresh"), ["refresh_token": token])
             if answer.status == 401 {
                 // Unless a sign-in replaced it while this request was under way.
-                if try await tokens.read(server.key) != token { return ["status": "offline"] }
-                try await tokens.delete(server.key)
-                return ["status": "unauthenticated"]
+                let ended = try await tokens.delete(server.key, ifStill: token)
+                return ["status": ended ? "unauthenticated" : "offline"]
             }
             guard answer.isSuccess, let accessToken = json(answer)?["access_token"] as? String else {
                 return ["status": "offline"]

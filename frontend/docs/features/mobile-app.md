@@ -76,7 +76,9 @@ clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
   member's text.
 - `restoreDrafts()` and `restoreRecordings()` run at every start, before the
   first screen. They restore copies only if the database is new. Otherwise a copy
-  that the database doesn't know was finished, and it is deleted.
+  that the database doesn't know was finished, and it is deleted. A copy that was
+  cut off is skipped. If one can't be read at all, the others are restored,
+  nothing is deleted, and the next start tries again.
 - Audio is copied in pieces as it is recorded. A piece whose copy failed is
   copied at the next start.
 

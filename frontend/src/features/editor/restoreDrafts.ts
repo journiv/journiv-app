@@ -21,7 +21,10 @@ export async function restoreDrafts(): Promise<void> {
       // Before the question below: opening a new database changes its answer.
       let records = await draftRepository.listAll();
       if (!draftCopies.isInStep()) {
-        await draftRepository.addMissing(await readDraftCopies());
+        const copies = await readDraftCopies();
+        await draftRepository.addMissing(copies.records);
+        // Before anything is deleted: the next start may be able to read it.
+        if (copies.failure) throw copies.failure;
         records = await draftRepository.listAll();
       }
       await replaceDraftCopies(records);

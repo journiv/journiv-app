@@ -202,10 +202,66 @@ describe("the app's second copy of recordings", () => {
     await expect(recordingRepository.deleteForUser("user-1")).rejects.toThrow();
   });
 
-  it("creates no database for someone who never recorded", async () => {
+  it("brings them back when the browser can't list its databases", async () => {
+    await restoreRecordings();
+    await record();
+    // Only the database is lost.
+    await clearDatabase();
+    vi.spyOn(indexedDB, "databases").mockRejectedValue(new Error("no"));
+
     await restoreRecordings();
 
-    expect(await recordingRepository.exists()).toBe(false);
+    expect(await audioOf("rec-1")).toEqual([0, 255, 128, 7]);
+  });
+
+  it("brings back the others when a copy was cut off or can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await restoreRecordings();
+    for (const id of ["a", "b", "c"]) await record({ id });
+    await clearWebStorage();
+    const names = [...files.keys()];
+    files.set(names[0], Buffer.from([0x7b, 0x22, 0xc3]));
+    const read = Filesystem.readFile.getMockImplementation();
+    Filesystem.readFile.mockImplementation(async (options) => {
+      // One piece of the second recording.
+      if (options.path === names[4]) throw new Error("disk");
+      return read?.(options);
+    });
+
+    await restoreRecordings();
+    expect((await recordingRepository.listAll()).map(({ id }) => id)).toEqual([
+      "c",
+    ]);
+    expect(files.size).toBe(9);
+
+    Filesystem.readFile.mockImplementation(read as never);
+    await restoreRecordings();
+    expect(await audioOf("b")).toEqual([0, 255, 128, 7]);
+  });
+
+  it("deletes an account's recordings also while they are being restored", async () => {
+    await restoreRecordings();
+    await record();
+    await clearWebStorage();
+
+    const restoring = restoreRecordings();
+    await recordingRepository.deleteForUser("user-1");
+    await restoring;
+
+    expect(await recordingRepository.listAll()).toEqual([]);
+    expect(files.size).toBe(0);
+  });
+
+  it("deletes what it can of an account when a copy can't be read", async () => {
+    await record({ id: "a" });
+    await clearWebStorage();
+    await record({ id: "b" });
+    await settled();
+    Filesystem.readFile.mockRejectedValueOnce(new Error("disk"));
+
+    await expect(recordingRepository.deleteForUser("user-1")).rejects.toThrow();
+    expect(await recordingRepository.listAll()).toEqual([]);
+    expect(files.size).toBe(3);
   });
 
   it("does nothing in a browser", async () => {

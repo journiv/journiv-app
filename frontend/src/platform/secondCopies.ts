@@ -1,3 +1,4 @@
+import { isNativeApp } from "./env";
 import { toBase64 } from "./saveFile";
 
 /**
@@ -38,13 +39,20 @@ export function secondCopies(folder: string) {
       return (await Filesystem.readdir({ path, directory })).files;
     },
 
-    async readText(name: string): Promise<string> {
-      const { Filesystem, at, utf8 } = await shell();
-      const { data } = await Filesystem.readFile({
-        ...at(name),
-        encoding: utf8,
-      });
-      return String(data);
+    /** Resolves once everything asked for so far, such as a restore, is done. */
+    async settled(): Promise<void> {
+      if (isNativeApp()) await queue;
+    },
+
+    /** Undefined when the app was closed while writing the file. Decoded here
+     *  because the shell refuses text that was cut off inside a character. */
+    async readJson(name: string): Promise<unknown> {
+      const text = new TextDecoder().decode(await this.readBytes(name));
+      try {
+        return JSON.parse(text);
+      } catch {
+        return undefined;
+      }
     },
 
     async writeText(name: string, data: string): Promise<void> {

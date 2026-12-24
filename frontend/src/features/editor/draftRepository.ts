@@ -275,16 +275,19 @@ export const draftRepository = {
       return removed.length;
     }),
 
-  /** Removes every draft belonging to one user. Not used by Phase D. */
-  deleteForUser: (userId: string) =>
-    withDb("Local drafts could not be removed", async (db) => {
+  /** Removes every draft belonging to one user. Rejects if any may be left. */
+  deleteForUser: async (userId: string) => {
+    // A restore still under way would bring some of them back.
+    await draftCopies.settled();
+    await withDb("Local drafts could not be removed", async (db) => {
       const tx: IDBPTransaction<JournivDraftDb, ["editorDrafts"], "readwrite"> =
         db.transaction(DRAFT_STORE, "readwrite");
       const index = tx.store.index(DRAFT_USER_INDEX);
       for await (const cursor of index.iterate(userId)) await cursor.delete();
       await tx.done;
       await deleteDraftCopiesOfUser(userId);
-    }),
+    });
+  },
 };
 
 export type DraftRepository = typeof draftRepository;
