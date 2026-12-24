@@ -1,5 +1,6 @@
 import { parse } from "exifr";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as datetime from "../../lib/datetime";
 import { readFirstPhotoExif, readPhotoExif } from "./exifMetadata";
 
 vi.mock("exifr", () => ({ parse: vi.fn() }));
@@ -8,6 +9,7 @@ const jpg = (name: string) => new File(["photo"], name, { type: "image/jpeg" });
 
 describe("photo EXIF suggestions", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("returns valid date and GPS values from the original file", async () => {
     vi.mocked(parse).mockResolvedValue({
@@ -105,6 +107,7 @@ describe("photo EXIF suggestions", () => {
   });
 
   it("keeps valid raw capture dates with an explicit offset", async () => {
+    vi.spyOn(datetime, "browserTimeZone").mockReturnValue("America/New_York");
     vi.mocked(parse)
       .mockResolvedValueOnce({
         DateTimeOriginal: new Date("2024-02-28T12:00:00Z"),
@@ -120,5 +123,24 @@ describe("photo EXIF suggestions", () => {
         },
       },
     );
+  });
+
+  it("uses the named browser timezone when its offset matches capture", async () => {
+    vi.spyOn(datetime, "browserTimeZone").mockReturnValue("America/New_York");
+    vi.mocked(parse)
+      .mockResolvedValueOnce({
+        DateTimeOriginal: new Date("2024-02-28T17:00:00Z"),
+        OffsetTimeOriginal: "-05:00",
+      })
+      .mockResolvedValueOnce({ DateTimeOriginal: "2024:02:28 12:00:00" });
+
+    await expect(
+      readPhotoExif(jpg("matching-offset.jpg")),
+    ).resolves.toMatchObject({
+      capturedAt: {
+        utc: "2024-02-28T17:00:00.000Z",
+        timezone: "America/New_York",
+      },
+    });
   });
 });

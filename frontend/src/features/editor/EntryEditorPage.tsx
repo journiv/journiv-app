@@ -615,6 +615,7 @@ function EntryEditorForm({
   const [photoSuggestion, setPhotoSuggestion] =
     useState<PhotoExifSuggestion | null>(null);
   const [photoLocationError, setPhotoLocationError] = useState("");
+  const [savingPhotoLocation, setSavingPhotoLocation] = useState(false);
   const [deleteVoiceNoteId, setDeleteVoiceNoteId] = useState<string | null>(
     null,
   );
@@ -963,11 +964,12 @@ function EntryEditorForm({
 
   const applyPhotoLocation = useCallback(async () => {
     const location = photoSuggestion?.location;
-    if (!location) return;
+    if (!location || savingPhotoLocation) return;
     setPhotoLocationError("");
-    const id = await ensureMomentId();
-    if (!id) return;
+    setSavingPhotoLocation(true);
     try {
+      const id = await ensureMomentId();
+      if (!id) return;
       await api.updateMoment(id, {
         latitude: location.latitude,
         longitude: location.longitude,
@@ -983,10 +985,18 @@ function EntryEditorForm({
       );
     } catch {
       setPhotoLocationError(
-        "That photo location couldn’t be saved. Try again.",
+        t`That photo location couldn’t be saved. Try again.`,
       );
+    } finally {
+      setSavingPhotoLocation(false);
     }
-  }, [ensureMomentId, onDetailsSaved, photoSuggestion?.location]);
+  }, [
+    ensureMomentId,
+    onDetailsSaved,
+    photoSuggestion?.location,
+    savingPhotoLocation,
+    t,
+  ]);
 
   /**
    * Removes the media under the cursor from the writing. The file is not
@@ -1217,7 +1227,7 @@ function EntryEditorForm({
     plural(wordCount, {
       one: `${formattedWordCount} word`,
       other: `${formattedWordCount} words`,
-    }) + (readMinutes >= 1 ? ` Â· ${t`${readMinutes} min read`}` : "");
+    }) + (readMinutes >= 1 ? ` · ${t`${readMinutes} min read`}` : "");
   // The count and the people/tag chips share one footer unit below the prose, so
   // the count is never a stray line. The footer is absent entirely until there
   // is writing to count or a chip to show — a blank entry stays pure canvas.
@@ -1612,7 +1622,11 @@ function EntryEditorForm({
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={dateMutation.isPending || mutation.isPending}
+                    disabled={
+                      dateMutation.isPending ||
+                      mutation.isPending ||
+                      immichMedia.preparing > 0
+                    }
                     onClick={() => {
                       const capturedAt = photoSuggestion.capturedAt;
                       if (!capturedAt) return;
@@ -1641,7 +1655,11 @@ function EntryEditorForm({
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={mutation.isPending}
+                    disabled={
+                      savingPhotoLocation ||
+                      mutation.isPending ||
+                      immichMedia.preparing > 0
+                    }
                     onClick={() => void applyPhotoLocation()}
                   >
                     <Trans>Use photo location:</Trans>{" "}
@@ -1649,6 +1667,21 @@ function EntryEditorForm({
                     {photoSuggestion.location.longitude.toFixed(5)}
                   </Button>
                 )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={
+                    dateMutation.isPending ||
+                    savingPhotoLocation ||
+                    mutation.isPending
+                  }
+                  onClick={() => {
+                    setPhotoSuggestion(null);
+                    setPhotoLocationError("");
+                  }}
+                >
+                  <Trans>Dismiss</Trans>
+                </Button>
               </div>
               {photoLocationError && (
                 <p className="jv-editor__photo-suggestion-error" role="alert">

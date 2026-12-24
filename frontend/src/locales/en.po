@@ -6630,6 +6630,10 @@ msgstr "That folder name is not allowed."
 msgid "That language couldn’t be loaded. Reload the page, then choose it again."
 msgstr "That language couldn’t be loaded. Reload the page, then choose it again."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "That photo location couldn’t be saved. Try again."
+msgstr "That photo location couldn’t be saved. Try again."
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "That place isn’t here"
 msgstr "That place isn’t here"

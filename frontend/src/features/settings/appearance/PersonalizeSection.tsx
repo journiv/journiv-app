@@ -190,6 +190,7 @@ export function PersonalizeSection() {
 
       <SettingsRow
         label={t`Suggest photo date and location`}
+        htmlFor="photo-exif-suggestions"
         description={t`Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion.`}
         inline
       >
