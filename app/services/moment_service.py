@@ -27,7 +27,13 @@ from app.core.access.errors import SharingConflict
 from app.core.db_utils import normalize_uuid_list
 from app.core.exceptions import EntryNotFoundError, ValidationError
 from app.core.logging_config import log_error, log_info, log_warning
-from app.core.time_utils import ensure_utc, local_date_for_user, utc_now
+from app.core.time_utils import (
+    ensure_utc,
+    local_date_for_user,
+    normalize_timezone,
+    utc_now,
+    validate_timezone,
+)
 from app.models.activity import Activity
 from app.models.entry import Entry
 from app.models.goal import GoalLog
@@ -112,6 +118,17 @@ class MomentService:
             self.session, user_id, moment_id, options=self._moment_relations()
         )
 
+    @staticmethod
+    def _known_timezone(sent: Optional[str], fallback: Optional[str]) -> str:
+        """The timezone the client sent, or `fallback` if it sent none or one
+        we don't know. Saving must not fail because of the client's name."""
+        name = (sent or "").strip()
+        if name and validate_timezone(name):
+            return name
+        if name:
+            log_warning("Unknown timezone from client", timezone=name[:64])
+        return normalize_timezone(fallback)
+
     def _normalize_moment_timestamp(
         self,
         *,
@@ -120,7 +137,7 @@ class MomentService:
         logged_timezone: Optional[str],
         fallback_timezone: str,
     ) -> Tuple[datetime, date, str]:
-        timezone_name = (logged_timezone or fallback_timezone or "UTC").strip() or "UTC"
+        timezone_name = self._known_timezone(logged_timezone, fallback_timezone)
         if logged_at_utc is not None:
             normalized_dt = ensure_utc(logged_at_utc)
         else:
@@ -618,9 +635,10 @@ class MomentService:
         if "logged_at_utc" in fields_set and moment_data.logged_at_utc is not None:
             moment.logged_at_utc = ensure_utc(moment_data.logged_at_utc)
         if "logged_timezone" in fields_set:
-            moment.logged_timezone = (
-                moment_data.logged_timezone or "UTC"
-            ).strip() or "UTC"
+            moment.logged_timezone = self._known_timezone(
+                moment_data.logged_timezone,
+                moment.logged_timezone if moment_data.logged_timezone else "UTC",
+            )
 
         # Update derived logged_date_tz
         if "logged_date_tz" in fields_set:

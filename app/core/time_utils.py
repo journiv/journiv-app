@@ -8,7 +8,7 @@ Compatible with both SQLite and PostgreSQL.
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Optional, Union
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 _FIXED_OFFSET_PATTERN = re.compile(r"^[+-](?:0\d|1\d|2[0-3]):[0-5]\d$")
 
@@ -25,11 +25,17 @@ def _parse_fixed_offset(tz_name: str) -> Optional[timezone]:
 
 
 def _get_tzinfo(tz_name: Optional[str]) -> timezone | ZoneInfo:
+    """The named timezone, or UTC if there is no such timezone. Names come from
+    browsers and imports, so one we don't know must not fail the request."""
     normalized = (tz_name or "UTC").strip() or "UTC"
     fixed_offset = _parse_fixed_offset(normalized)
     if fixed_offset is not None:
         return fixed_offset
-    return ZoneInfo(normalized)
+    try:
+        return ZoneInfo(normalized)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        # ValueError: not a usable name. OSError: a folder, such as "America".
+        return timezone.utc
 
 
 def utc_now() -> datetime:
@@ -169,7 +175,7 @@ def start_of_local_day(user_date: date, tz_name: str = "UTC") -> datetime:
         >>> start
         datetime.datetime(2024, 1, 1, 8, 0, 0, tzinfo=timezone.utc)
     """
-    local_tz = ZoneInfo(tz_name)
+    local_tz = _get_tzinfo(tz_name)
     local_midnight = datetime.combine(user_date, time.min)
     local_midnight = local_midnight.replace(tzinfo=local_tz)
     return local_midnight.astimezone(timezone.utc)
@@ -192,7 +198,7 @@ def end_of_local_day(user_date: date, tz_name: str = "UTC") -> datetime:
         >>> end.hour  # UTC hour
         7
     """
-    local_tz = ZoneInfo(tz_name)
+    local_tz = _get_tzinfo(tz_name)
     local_end = datetime.combine(user_date, time.max)
     local_end = local_end.replace(tzinfo=local_tz)
     return local_end.astimezone(timezone.utc)

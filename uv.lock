@@ -1300,6 +1300,7 @@ dependencies = [
     { name = "sqlalchemy" },
     { name = "sqlmodel" },
     { name = "typer" },
+    { name = "tzdata" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "weasyprint" },
 ]
@@ -1373,6 +1374,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = "==2.0.48" },
     { name = "sqlmodel", specifier = "==0.0.43" },
     { name = "typer", specifier = "==0.29.3" },
+    { name = "tzdata", specifier = "==2026.6" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.56.0" },
     { name = "weasyprint", specifier = "==70.0" },
 ]

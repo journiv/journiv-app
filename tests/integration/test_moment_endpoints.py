@@ -4,6 +4,8 @@ Moment API integration coverage.
 import calendar
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from tests.integration.helpers import sample_jpeg_bytes
 from tests.lib import ApiUser, JournivApiClient
 
@@ -570,3 +572,20 @@ def test_moment_calendar_filters_by_mood_people_and_goal_scope(
     assert days(person_ids=[alice["id"]]) == {"2026-05-05": 1, "2026-05-06": 1}
     assert days(person_ids=[alice["id"], bob["id"]], people_match="all") == {"2026-05-06": 1}
     assert days(goal_id=goal["id"]) == {"2026-05-08": 1}
+
+
+@pytest.mark.parametrize("name", ["Asia/Calcutta", "US/Eastern", "Europe/Kiev", "Mars/Olympus"])
+def test_a_moment_is_saved_whatever_the_browser_calls_its_timezone(
+    api_client: JournivApiClient, api_user: ApiUser, name: str
+):
+    """Browsers still report old timezone names, such as Asia/Calcutta."""
+    moment = api_client.create_moment(
+        api_user.access_token,
+        logged_at_utc="2026-01-01T20:00:00Z",
+        logged_timezone=name,
+        note="Saved",
+    )
+    known = name != "Mars/Olympus"
+    assert moment["logged_timezone"] == (name if known else "UTC")
+    if name == "Asia/Calcutta":
+        assert moment["logged_date_tz"] == "2026-01-02"
