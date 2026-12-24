@@ -26,13 +26,13 @@ export function ConnectedServerSection() {
   const [unsaved, setUnsaved] = useState(0);
   const [deleteUnsaved, setDeleteUnsaved] = useState(false);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"unsaved" | "offline">();
   if (!serverUrl) return null;
 
   async function ask() {
     const userId = sessionStore.getUserId();
     setDeleteUnsaved(false);
-    setFailed(false);
+    setFailed(undefined);
     setUnsaved(userId ? await countUnsavedWriting(userId) : 0);
     setOpen(true);
   }
@@ -40,13 +40,19 @@ export function ConnectedServerSection() {
   async function switchServer() {
     const userId = sessionStore.getUserId();
     setPending(true);
-    setFailed(false);
+    setFailed(undefined);
+    let step: typeof failed = "unsaved";
     try {
-      if (deleteUnsaved && userId) await deleteUnsavedWriting(userId);
+      if (deleteUnsaved && userId) {
+        await deleteUnsavedWriting(userId);
+        setUnsaved(0);
+        setDeleteUnsaved(false);
+      }
+      step = "offline";
       // signOut() does this too, but can't say when it failed.
       await purgeOfflineCacheOrKeep(userId);
     } catch {
-      setFailed(true);
+      setFailed(step);
       setPending(false);
       return;
     }
@@ -127,9 +133,13 @@ export function ConnectedServerSection() {
         )}
         {failed && (
           <p className="jv-settings__alert" role="alert">
-            <Trans>
-              Not everything could be deleted from this device. Try again.
-            </Trans>
+            {failed === "unsaved" ? (
+              <Trans>The unsaved writing couldn’t be deleted. Try again.</Trans>
+            ) : (
+              <Trans>
+                Entries kept for offline reading couldn’t be deleted. Try again.
+              </Trans>
+            )}
           </p>
         )}
       </AppAdaptiveDialog>

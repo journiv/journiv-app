@@ -215,6 +215,32 @@ describe("LoginPage", () => {
     expect(await screen.findByText(text)).toBeTruthy();
   });
 
+  it("finishes a sign-in after leaving the page, without a sign-out", async () => {
+    // Another tab may use the same cookie, and a sign-out would delete it.
+    const fetch = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", fetch);
+    let finish: (session: unknown) => void = () => {};
+    vi.mocked(api.login).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve as never;
+      }),
+    );
+    const { router } = await renderLogin();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+    await waitFor(() => expect(api.login).toHaveBeenCalled());
+    await user.click(screen.getByRole("link", { name: /Create/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/signup"));
+    finish({ access_token: "access", user: { id: "user-1" } });
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-1"));
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining("/auth/logout"),
+      expect.anything(),
+    );
+    vi.unstubAllGlobals();
+  });
+
   it("says when the server ended the session, but not after signing out", async () => {
     vi.stubGlobal(
       "fetch",

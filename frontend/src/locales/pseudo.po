@@ -3062,6 +3062,10 @@ msgstr ""
 msgid "Entries"
 msgstr ""
 
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Entries kept for offline reading couldn’t be deleted. Try again."
+msgstr ""
+
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "Entries skipped"
 msgstr ""
@@ -5494,10 +5498,6 @@ msgstr ""
 msgid "Not enough history to chart yet."
 msgstr ""
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "Not everything could be deleted from this device. Try again."
-msgstr ""
-
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -7716,6 +7716,10 @@ msgstr ""
 
 #: src/features/library/TagsPage.tsx
 msgid "The tags could not be merged. Try again."
+msgstr ""
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx

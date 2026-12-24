@@ -298,6 +298,12 @@ async function performRefresh(): Promise<RestoreResult> {
   // This tab still shows its own user's content, so it is signed out.
   if (tabUserId !== undefined && tabUserId !== userId) {
     clear();
+    if (isNativeApp()) {
+      // The app has no tabs: an abandoned sign-in finished last and replaced
+      // the stored session. The next launch must not restore it.
+      writeTombstone();
+      void sendLogout();
+    }
     return "unauthenticated";
   }
 

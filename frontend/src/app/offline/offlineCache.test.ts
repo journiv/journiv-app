@@ -317,6 +317,38 @@ describe("offlineCache", () => {
     });
   });
 
+  it("saves again after a purge that finishes too late", async () => {
+    const queryClient = new QueryClient();
+    subscribeOfflineCache(queryClient, USER_ID);
+    queryClient.setQueryData(queryKeys.journals, [{ id: "kept" }]);
+    const saved = () => offlineKv.getItem(STORAGE_KEY);
+    await vi.waitFor(async () => expect(await saved()).toContain("kept"), {
+      timeout: 3000,
+      interval: 100,
+    });
+    let finish = () => {};
+    const remove = vi.spyOn(offlineKv, "removeItem").mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      const purge = expect(purgeOfflineCacheOrKeep(USER_ID)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(5000);
+      await purge;
+    } finally {
+      vi.useRealTimers();
+      remove.mockRestore();
+    }
+    await offlineKv.removeItem(STORAGE_KEY);
+    finish();
+    await vi.waitFor(async () => expect(await saved()).toContain("kept"), {
+      timeout: 3000,
+      interval: 100,
+    });
+  }, 10_000);
+
   describe("subscribe -> restore round trip", () => {
     it("a query subscribeOfflineCache saves is readable by hydrateOfflineCache in a fresh client", async () => {
       const writer = new QueryClient();

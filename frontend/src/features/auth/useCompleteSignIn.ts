@@ -7,6 +7,7 @@ import {
   userIdFromAuthResponse,
 } from "../../api/auth/session";
 import type { LoginResponse } from "../../api/generated/types.gen";
+import { isNativeApp } from "../../platform/env";
 
 /** Sign-ins waiting for an answer, on any page. */
 let waiting = 0;
@@ -22,8 +23,9 @@ async function dropAbandoned() {
 }
 
 /** Signs in with `signIn`, starts the session it returns, and opens
- *  `returnTo`. Someone who left the page meanwhile, for example to change
- *  servers, is not signed in after all. */
+ *  `returnTo`. In the app, someone who left the page meanwhile, for example to
+ *  change servers, is not signed in after all. A browser has one server, and
+ *  cleaning up there could end another tab's session. */
 export function useCompleteSignIn(returnTo: string) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -34,11 +36,12 @@ export function useCompleteSignIn(returnTo: string) {
       left.current = true;
     };
   }, []);
+  const abandoned = () => left.current && isNativeApp();
   return async (signIn: () => Promise<LoginResponse>) => {
     waiting += 1;
     try {
       const tokens = await signIn();
-      if (left.current) leftBehind = true;
+      if (abandoned()) leftBehind = true;
       else {
         queryClient.clear();
         sessionStore.adopt({
@@ -50,6 +53,6 @@ export function useCompleteSignIn(returnTo: string) {
       waiting -= 1;
       await dropAbandoned();
     }
-    if (!left.current) await navigate({ href: returnTo });
+    if (!abandoned()) await navigate({ href: returnTo });
   };
 }
