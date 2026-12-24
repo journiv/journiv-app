@@ -33,10 +33,11 @@ async function join(page: Page, title: string) {
   const invitations = page.getByRole("region", { name: "Invitations" });
   await expect(invitations.getByText(title)).toBeVisible();
   await invitations.getByRole("button", { name: "Review" }).click();
-  await page
-    .getByRole("dialog", { name: `Join “${title}”?` })
-    .getByRole("button", { name: "Join journal" })
-    .click();
+  const dialog = page.getByRole("dialog", { name: `Join “${title}”?` });
+  await dialog.getByRole("button", { name: "Join journal" }).click();
+  // The open dialog hides the page behind it, invitations included, so its
+  // closing is what shows the request has finished.
+  await expect(dialog).toHaveCount(0);
   await expect(invitations).toHaveCount(0);
 }
 

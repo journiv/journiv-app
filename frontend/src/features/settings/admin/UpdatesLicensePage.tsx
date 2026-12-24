@@ -26,6 +26,7 @@ import { Input } from "../../../components/ui/input";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Spinner } from "../../../components/ui/spinner";
 import { Switch } from "../../../components/ui/switch";
+import { canOfferPlus } from "../../../platform/distribution";
 import { useSettingsDirty } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 import { useCheckCooldown } from "./useCheckCooldown";
@@ -447,6 +448,20 @@ function RegistrationForm({
   );
 }
 
+/** App Store and Google Play builds may not take a license key. */
+function ManageOnTheWebNotice() {
+  const { t } = useLingui();
+  return (
+    <SettingsSection title={t`Journiv Plus`}>
+      <p className="jv-body text-muted-foreground">
+        <Trans>
+          Manage this installation’s license from Journiv in a web browser.
+        </Trans>
+      </p>
+    </SettingsSection>
+  );
+}
+
 function LicenseManagement() {
   const { t } = useLingui();
   const queryClient = useQueryClient();
@@ -466,6 +481,7 @@ function LicenseManagement() {
 
   if (license.isLoading) return <Skeleton className="jv-settings__skeleton" />;
 
+  if (noLicense && !canOfferPlus()) return <ManageOnTheWebNotice />;
   if (noLicense)
     return (
       <RegistrationForm
@@ -541,7 +557,7 @@ function LicenseManagement() {
           </SettingsRow>
         ) : null}
       </SettingsSection>
-      {!info.is_active ? (
+      {!info.is_active && canOfferPlus() ? (
         <RegistrationForm
           defaultEmail={user.data?.email ?? ""}
           onRegistered={refreshLicense}

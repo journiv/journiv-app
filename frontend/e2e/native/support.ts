@@ -1,0 +1,135 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import type { BrowserContext, Page, Request } from "@playwright/test";
+import { API_URL } from "../env";
+import { expect, test as base } from "../fixtures/test";
+import { SHELL_PLUGINS, TestShell } from "./shell";
+
+/** The page address of the Android app. Every server allows it. */
+export const APP_ORIGIN = "https://localhost";
+export const APP_VERSION = "9.8.7";
+
+const FILES = path.resolve(import.meta.dirname, "../../dist-native");
+const TYPES: Record<string, string> = {
+  ".css": "text/css",
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
+
+/** Serves the app's files as the shell does: any path that is not a file gets
+ *  the page. */
+async function serveApp(context: BrowserContext) {
+  if (!existsSync(path.join(FILES, "index.html")))
+    throw new Error("dist-native/ is missing. Run `npm run build:native`.");
+  await context.route(`${APP_ORIGIN}/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    const file = path.join(FILES, pathname);
+    const extension = path.extname(pathname);
+    const found = extension !== "" && existsSync(file);
+    return route.fulfill({
+      contentType: found ? TYPES[extension] : TYPES[".html"],
+      body: readFileSync(found ? file : path.join(FILES, "index.html")),
+    });
+  });
+}
+
+/** Connects the page to the shell through the bridge a real shell provides. */
+async function addShell(context: BrowserContext, shell: TestShell) {
+  await context.exposeFunction(
+    "testShellCall",
+    (name: string, options: Record<string, string> | undefined) =>
+      shell.call(name, options ?? {}),
+  );
+  await context.addInitScript((plugins) => {
+    type Page = {
+      testShellCall: (name: string, options: unknown) => Promise<unknown>;
+      policyViolations: string[];
+    };
+    const page = window as unknown as Page;
+    Object.assign(window, {
+      // How Capacitor's library recognises the Android shell.
+      androidBridge: {},
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => "android",
+        PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
+          name,
+          methods: methods.map((method) => ({
+            name: method,
+            rtype: "promise",
+          })),
+        })),
+        nativePromise: (plugin: string, method: string, options: unknown) =>
+          page.testShellCall(`${plugin}.${method}`, options),
+      },
+      policyViolations: [],
+    });
+    document.addEventListener("securitypolicyviolation", (event) =>
+      page.policyViolations.push(
+        `${event.effectiveDirective} ${event.blockedURI}`,
+      ),
+    );
+  }, SHELL_PLUGINS);
+}
+
+export async function signIn(
+  page: Page,
+  user: { email: string; password: string },
+) {
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // The sign-in page's own address can contain the next page's as `returnTo`.
+  await expect(page.getByLabel("Email")).toHaveCount(0);
+}
+
+export function policyViolations(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { policyViolations: string[] }).policyViolations,
+  );
+}
+
+export const test = base.extend<{
+  /** The server the app remembers, or "" for a first launch. */
+  serverUrl: string;
+  /** Where the build says it was installed from. */
+  installedFrom: "sideload" | "appstore" | "play";
+  shell: TestShell;
+  /** Requests that reached the server, and requests for API or media paths
+   *  that went to the app's own files by mistake. */
+  traffic: { server: Request[]; stray: string[] };
+}>({
+  session: "none",
+  serverUrl: [API_URL, { option: true }],
+  installedFrom: ["sideload", { option: true }],
+  shell: async ({ serverUrl, installedFrom }, use) => {
+    const shell = new TestShell(APP_VERSION, installedFrom);
+    if (serverUrl) shell.preferences.set("journiv.server-url.v1", serverUrl);
+    await use(shell);
+  },
+  context: async ({ context, shell }, use) => {
+    await serveApp(context);
+    // Chromium asks before a page may reach a server on this computer.
+    await context.grantPermissions(["local-network-access"], {
+      origin: APP_ORIGIN,
+    });
+    await addShell(context, shell);
+    await use(context);
+  },
+  traffic: async ({ page }, use) => {
+    const traffic = { server: [] as Request[], stray: [] as string[] };
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.origin === new URL(API_URL).origin) traffic.server.push(request);
+      else if (/^\/(api|media|plus)\//.test(url.pathname))
+        traffic.stray.push(request.url());
+    });
+    await use(traffic);
+  },
+});
+
+export { expect };

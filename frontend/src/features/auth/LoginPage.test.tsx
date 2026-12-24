@@ -3,12 +3,19 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSessionForTests, sessionStore } from "../../api/auth/session";
+import {
+  attemptRefresh,
+  resetSessionForTests,
+  sessionStore,
+  signOut,
+} from "../../api/auth/session";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import type { InstanceConfigResponse } from "../../api/generated";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { accessTokenFor } from "../../test/accessToken";
 import { oidcReturnToStore } from "./oidc";
 
 vi.mock("../../api/client/api", () => ({
@@ -193,5 +200,109 @@ describe("LoginPage", () => {
       "still-here",
     );
     expect(sessionStore.getAccessToken()).toBeNull();
+  });
+
+  it.each([
+    [undefined, /server couldn’t be reached/],
+    [503, /server had a problem/],
+    [429, /Too many sign-in attempts/],
+    [401, /Check your email and password/],
+  ])("explains a sign-in refused with status %s", async (status, text) => {
+    vi.mocked(api.login).mockRejectedValue(new ApiError("detail", { status }));
+    await renderLogin();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it("finishes a sign-in after leaving the page, without a sign-out", async () => {
+    // Another tab may use the same cookie, and a sign-out would delete it.
+    const fetch = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", fetch);
+    let finish: (session: unknown) => void = () => {};
+    vi.mocked(api.login).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve as never;
+      }),
+    );
+    const { router } = await renderLogin();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+    await waitFor(() => expect(api.login).toHaveBeenCalled());
+    await user.click(screen.getByRole("link", { name: /Create/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/signup"));
+    finish({ access_token: "access", user: { id: "user-1" } });
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-1"));
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining("/auth/logout"),
+      expect.anything(),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("ends up on the account that signed in last, also after reloading", async () => {
+    let cookie = "";
+    const answers: ((id: string) => void)[] = [];
+    vi.mocked(api.login).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push((id) => {
+            // The server's answer replaces the shared cookie.
+            cookie = id;
+            resolve({
+              access_token: accessTokenFor(id),
+              user: { id },
+            } as never);
+          });
+        }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ access_token: accessTokenFor(cookie) }),
+      ),
+    );
+    const user = userEvent.setup();
+    const signIn = async (count: number) => {
+      await user.type(await screen.findByLabelText("Email"), "a@example.com");
+      await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+      await waitFor(() => expect(answers).toHaveLength(count));
+    };
+    const first = await renderLogin();
+    await signIn(1);
+    first.unmount();
+    await renderLogin();
+    await signIn(2);
+    answers[1]("user-2");
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-2"));
+    answers[0]("user-1");
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-1"));
+    for (let reload = 0; reload < 2; reload += 1) {
+      resetSessionForTests();
+      await expect(sessionStore.restore()).resolves.toBe("restored");
+      expect(sessionStore.getUserId()).toBe("user-1");
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it("says when the server ended the session, but not after signing out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+    await attemptRefresh();
+    const { unmount } = await renderLogin();
+    expect(await screen.findByText(/Your session ended/)).toBeTruthy();
+    unmount();
+
+    sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+    await signOut();
+    await renderLogin();
+    await screen.findByLabelText("Email");
+    expect(screen.queryByText(/Your session ended/)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

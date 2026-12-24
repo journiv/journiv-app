@@ -18,6 +18,7 @@ import {
   momentTitle,
   truncate,
 } from "../../lib/moment";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { personName } from "../sharing/permissions";
 
 /**
@@ -117,7 +118,7 @@ export function MomentListItem({
         >
           {leadMedia.kind === "image" && leadMedia.src !== failedSrc ? (
             <img
-              src={leadMedia.src}
+              src={resolveMediaUrl(leadMedia.src)}
               alt=""
               loading="lazy"
               decoding="async"

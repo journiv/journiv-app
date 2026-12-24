@@ -77,6 +77,23 @@ export function errorCode(caught: unknown): string | undefined {
   return typeof error === "string" ? error : undefined;
 }
 
+/**
+ * What the server said when it refused a request (a 4xx), in its own words:
+ * `detail`, or `detail.message` beside a code. Undefined for anything else,
+ * including a validation error's list of fields.
+ */
+export function refusalReason(caught: unknown): string | undefined {
+  if (!(caught instanceof ApiError)) return undefined;
+  const { status, body } = caught;
+  if (!status || status < 400 || status >= 500) return undefined;
+  const detail = (body as { detail?: unknown } | null | undefined)?.detail;
+  const text =
+    typeof detail === "string"
+      ? detail
+      : (detail as { message?: unknown } | null | undefined)?.message;
+  return typeof text === "string" && text.trim() ? text.trim() : undefined;
+}
+
 /** The entry moved underneath this edit; see docs/features/editor.md, "Concurrent edits". */
 export function isConflict(caught: unknown): boolean {
   return caught instanceof ApiError && caught.status === 409;

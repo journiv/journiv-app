@@ -414,7 +414,7 @@ describe("Settings · Export", () => {
       (
         await screen.findByRole("button", { name: "Download PDF" })
       ).getAttribute("href"),
-    ).toBe("https://example.test/download");
+    ).toBe("/download");
   });
 
   it("labels a multi-journal PDF export as a zip download", async () => {
@@ -499,7 +499,7 @@ describe("Settings · Export", () => {
     const link = await screen.findByRole("button", {
       name: "Download archive",
     });
-    expect(link.getAttribute("href")).toBe("https://example.test/download");
+    expect(link.getAttribute("href")).toBe("/download");
   });
 
   it("shows vault counts and lets the format change once a vault export completes", async () => {

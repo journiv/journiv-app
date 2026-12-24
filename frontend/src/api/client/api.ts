@@ -141,6 +141,7 @@ import {
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
   triggerSyncApiV1IntegrationsProviderSyncPost,
   unarchiveJournalApiV1JournalsJournalIdUnarchivePost,
+  revokeAllSessionsApiV1AuthRevokeAllPost,
   updateActivityApiV1ActivitiesActivityIdPut,
   updateActivityGroupApiV1ActivityGroupsGroupIdPut,
   updateCurrentUserApiV1UsersMePut,
@@ -218,8 +219,11 @@ import type {
   VersionCheckEnabledUpdate,
   WeatherFetchRequest,
 } from "../generated/types.gen";
-import { settleLogouts } from "../auth/session";
+import { changePasswordInApp, signInInApp } from "../../platform/authBridge";
+import { isNativeApp } from "../../platform/env";
+import { attemptRefresh, sessionStore, settleLogouts } from "../auth/session";
 import { configureApiClient } from "./config";
+import { ApiError } from "./errors";
 
 const options = () => ({
   client: configureApiClient(),
@@ -252,11 +256,31 @@ export type DownloadedPdf = {
   filename?: string;
 };
 
+/** The shell sends this request, so `authenticatedFetch` can't renew an expired
+ *  access token for it. */
+async function changePasswordWithRetryInApp(current: string, next: string) {
+  const send = () =>
+    changePasswordInApp(sessionStore.getAccessToken() ?? "", current, next);
+  const userId = sessionStore.getUserId();
+  try {
+    return await send();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    // Signed out meanwhile: refreshing could bring that session back.
+    if (!userId || sessionStore.getUserId() !== userId) throw error;
+    const result = await attemptRefresh();
+    if (result !== "restored" || sessionStore.getUserId() !== userId)
+      throw error;
+    return send();
+  }
+}
+
 export const api = {
   register: (body: UserCreate) =>
     data(registerApiV1AuthRegisterPost({ ...options(), body })),
   login: async (email: string, password: string) => {
     await settleLogouts();
+    if (isNativeApp()) return signInInApp(email, password);
     return data(
       loginApiV1AuthLoginPost({
         ...options(),
@@ -301,13 +325,19 @@ export const api = {
    * access token plus a new refresh cookie.
    */
   changePassword: (current_password: string, new_password: string) =>
-    data(
-      changePasswordApiV1AuthChangePasswordPost({
-        ...options(),
-        body: { current_password, new_password },
-        headers: pwaAuthHeaders,
-      }),
-    ),
+    isNativeApp()
+      ? changePasswordWithRetryInApp(current_password, new_password)
+      : data(
+          changePasswordApiV1AuthChangePasswordPost({
+            ...options(),
+            body: { current_password, new_password },
+            headers: pwaAuthHeaders,
+          }),
+        ),
+  /** Ends every session of the signed-in account, this one included. Access
+   *  tokens already out keep working until they expire (15 minutes by default). */
+  revokeAllSessions: () =>
+    data(revokeAllSessionsApiV1AuthRevokeAllPost(options())),
   /** Preferences (timezone, theme, …) — separate table from the user row. */
   userSettings: () =>
     data(getCurrentUserSettingsApiV1UsersMeSettingsGet(options())),

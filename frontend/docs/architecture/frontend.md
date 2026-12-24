@@ -13,6 +13,7 @@ visual-verification work. It is not a visual design specification; use
 | `src/components/journiv/` | a product pattern shared by at least two features |
 | `src/api/` | generated client, hand-written wrapper, auth, query keys/options |
 | `src/app/` | router, query client, global light/dark theme |
+| `src/platform/` | what differs inside the mobile app (`docs/features/mobile-app.md`) |
 | `src/app/pwa/` | manifest shortcuts list, service-worker registration and update state (`docs/features/pwa.md`) |
 | `src/app/offline/` | bounded offline read cache, offline-restricted mode (`docs/features/pwa.md`) |
 | `src/app/i18n/` | interface languages, catalog loading, the stored choice (`docs/architecture/i18n.md`) |

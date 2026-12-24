@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { instanceConfigQuery } from "../../api/query/options";
+import { canOfferPlus } from "../../platform/distribution";
 
 /**
  * This instance's Journiv Plus capability, read from `GET /instance/config`
@@ -12,6 +13,9 @@ import { instanceConfigQuery } from "../../api/query/options";
  *  - `available && !isSupporter` → an upsell (there is a licence to buy).
  *  - `!available`   → "not included in this build" (a self-hoster must swap the
  *    image; no call-to-action).
+ *
+ * App Store and Google Play builds may not mention buying Plus: without
+ * `canOffer`, both locked outcomes say only that this server doesn't have it.
  */
 export type PlusCapabilityState = {
   loading: boolean;
@@ -24,7 +28,9 @@ export type PlusCapabilityState = {
   tier: string;
   /** A paid tier ("supporter" or "believer") is active. */
   isSupporter: boolean;
-  /** Where to learn about / buy Journiv Plus. */
+  /** This build may show upsells and license registration. */
+  canOffer: boolean;
+  /** Where to learn about / buy Journiv Plus. Only with `canOffer`. */
   upgradeUrl: string;
 };
 
@@ -42,6 +48,7 @@ export function usePlusCapability(): PlusCapabilityState {
     available: plus?.available ?? false,
     tier,
     isSupporter: SUPPORTER_TIERS.has(tier),
+    canOffer: canOfferPlus(),
     upgradeUrl: plus?.upgrade_url ?? FALLBACK_UPGRADE_URL,
   };
 }

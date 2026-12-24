@@ -1,3 +1,6 @@
+import { isNativeApp } from "../../platform/env";
+import { getServerUrl, ServerNotChosenError } from "../../platform/serverUrl";
+
 function isLoopbackHostname(hostname: string) {
   const normalized = hostname.toLowerCase();
   const octets = normalized.split(".");
@@ -37,7 +40,16 @@ function validateCredentialedApiBaseUrl(baseUrl: string) {
   }
 }
 
-export function apiBaseUrl() {
+/** The Journiv server's address. Empty when it also serves this page. */
+export function apiBaseUrl(): string {
+  if (isNativeApp()) {
+    // An empty address would send requests to the app's own bundled files,
+    // which answer every path with the page. The HTTPS rule below protects the
+    // refresh cookie, which the app doesn't use, so plain HTTP is allowed.
+    const serverUrl = getServerUrl();
+    if (!serverUrl) throw new ServerNotChosenError();
+    return serverUrl;
+  }
   const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
   validateCredentialedApiBaseUrl(baseUrl);
   return baseUrl;

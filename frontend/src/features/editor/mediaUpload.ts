@@ -6,6 +6,8 @@ import {
   CLIENT_FEATURES_HEADER,
 } from "../../api/client/config";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
+import { appVersionHeaders } from "../../platform/request";
 
 /**
  * Multipart media upload, deliberately isolated from the generated Fetch client.
@@ -143,7 +145,7 @@ export function uploadMedia({
     body.append("moment_id", momentId);
     if (altText) body.append("alt_text", altText);
 
-    request.open("POST", "/api/v1/media/upload");
+    request.open("POST", resolveMediaUrl("/api/v1/media/upload"));
     request.timeout = UPLOAD_TIMEOUT_MS;
     const accessToken = sessionStore.getAccessToken();
     if (accessToken) {
@@ -152,6 +154,9 @@ export function uploadMedia({
 
     // Without it the server hides journals shared with you, and answers 404.
     request.setRequestHeader(CLIENT_FEATURES_HEADER, CLIENT_FEATURES);
+    for (const [name, value] of Object.entries(appVersionHeaders())) {
+      request.setRequestHeader(name, value);
+    }
 
     request.upload.addEventListener("progress", (event) => {
       // Never invent a percentage: report undefined when length is unknown.

@@ -39,6 +39,7 @@ import {
 } from "../../../components/ui/table";
 import { formatBytes } from "../../../lib/formatBytes";
 import { SettingsSection } from "../SettingsSection";
+import { downloadExport } from "./downloadExport";
 import { ExportDetailsDialog } from "./ExportDetailsDialog";
 import { exportDownloadLabel } from "./exportLabels";
 import { ImportDetailsDialog } from "./ImportDetailsDialog";
@@ -138,15 +139,9 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
   });
 
   const download = useMutation({
-    mutationFn: (id: string) => api.signExportUrl(id),
-    onMutate: (id: string) => setDownloadingId(id),
+    mutationFn: downloadExport,
+    onMutate: (job: ExportJobStatusResponse) => setDownloadingId(job.id),
     onSettled: () => setDownloadingId(null),
-    onSuccess: (result) => {
-      // A completed export's `download_url` needs the Authorization header a
-      // browser navigation can't send, so the signed URL is what actually
-      // pulls the file (ExportPage.tsx).
-      window.location.assign(result.signed_url);
-    },
   });
 
   const title = kind === "export" ? t`Recent exports` : t`Recent imports`;
@@ -280,7 +275,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
                         label={exportDownloadLabel(exportJob)}
                         size="sm"
                         disabled={downloadingId === job.id}
-                        onClick={() => download.mutate(job.id)}
+                        onClick={() => download.mutate(exportJob)}
                       >
                         <DownloadIcon aria-hidden="true" className="size-4" />
                       </IconButton>
@@ -326,7 +321,7 @@ export function RecentJobsTable({ kind }: { kind: "export" | "import" }) {
 
       {download.isError ? (
         <p className="jv-settings__alert" role="alert">
-          <Trans>The download link couldn’t be prepared. Try again.</Trans>
+          <Trans>The export couldn’t be downloaded. Try again.</Trans>
         </p>
       ) : null}
 

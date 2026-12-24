@@ -13,7 +13,7 @@ export type ExtrasState = "active" | "grace" | "expired" | "unavailable";
  * - `problem`: Plus is there but can't provide them (too old, or its service
  *   doesn't answer). Buying a licence wouldn't help, so no upsell.
  * - `offerPlus`: no licence, or one that doesn't include them. Show the upsell
- *   or "not in this build".
+ *   or "not in this build". Never in App Store and Google Play builds.
  */
 export function useSharingExtras() {
   const { data } = useQuery(instanceConfigQuery());
@@ -38,8 +38,13 @@ export function useSharingExtras() {
     state,
     usable: state === "active" || state === "grace",
     paused: state === "expired" && !otherTier,
+    /** This build may say that Journiv Plus brings the extras back. */
+    canOffer: plus.canOffer,
     problem,
-    offerPlus: enabled && (otherTier || (state === "unavailable" && !problem)),
+    offerPlus:
+      plus.canOffer &&
+      enabled &&
+      (otherTier || (state === "unavailable" && !problem)),
     graceUntil: sharing?.grace_until ?? null,
     /** Plus code is in this build, so the upsell can link to a licence. */
     plusInBuild: plus.available,

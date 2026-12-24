@@ -17,5 +17,9 @@
     // as under `tsc -b`.
     "paths": { "@/*": ["../src/*"] }
   },
-  "include": ["**/*.ts", "../playwright.config.ts"]
+  "include": [
+    "**/*.ts",
+    "../playwright.config.ts",
+    "../playwright.native.config.ts"
+  ]
 }

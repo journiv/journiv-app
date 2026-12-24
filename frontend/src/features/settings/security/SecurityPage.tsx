@@ -20,6 +20,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsSection } from "../SettingsSection";
 import { AccountDeletionSection } from "./AccountDeletionSection";
+import { SignOutDevicesSection } from "./SignOutDevicesSection";
 import { usePasswordForm } from "./usePasswordForm";
 
 function SecuritySkeleton() {
@@ -174,6 +175,7 @@ function PasswordForm({ email }: { email: string }) {
         )}
       </SettingsSection>
 
+      <SignOutDevicesSection />
       <AccountDeletionSection />
     </form>
   );
@@ -192,6 +194,7 @@ function OidcNotice({ ssoEnabled }: { ssoEnabled: boolean }) {
           </AlertDescription>
         </Alert>
       </SettingsSection>
+      <SignOutDevicesSection />
       <AccountDeletionSection />
     </div>
   );

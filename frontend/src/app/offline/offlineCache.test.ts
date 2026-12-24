@@ -7,6 +7,7 @@ import {
   hydrateOfflineCache,
   isOfflineReadingEnabled,
   purgeOfflineCache,
+  purgeOfflineCacheOrKeep,
   revalidatePersistedQueries,
   resetOfflineCacheForTests,
   setOfflineReadingEnabled,
@@ -284,6 +285,86 @@ describe("offlineCache", () => {
       expect(await offlineKv.getItem(STORAGE_KEY)).toBeNull();
     }, 8000);
   });
+
+  describe("purge that fails while the user stays signed in", () => {
+    it.each([
+      ["is refused", () => Promise.reject(new Error("storage"))],
+      ["never answers", () => new Promise<never>(() => {})],
+    ])("keeps saving when it %s", async (_name, answer) => {
+      const queryClient = new QueryClient();
+      subscribeOfflineCache(queryClient, USER_ID);
+      const remove = vi
+        .spyOn(offlineKv, "removeItem")
+        .mockImplementation(answer);
+      vi.useFakeTimers();
+      try {
+        const purge = expect(
+          purgeOfflineCacheOrKeep(USER_ID),
+        ).rejects.toThrow();
+        await vi.advanceTimersByTimeAsync(5000);
+        await purge;
+      } finally {
+        vi.useRealTimers();
+        remove.mockRestore();
+      }
+      queryClient.setQueryData(queryKeys.journals, [{ id: "later" }]);
+      await vi.waitFor(
+        async () => {
+          expect(await offlineKv.getItem(STORAGE_KEY)).toContain("later");
+        },
+        { timeout: 3000, interval: 100 },
+      );
+    });
+  });
+
+  it("drops a write that was queued before the purge", async () => {
+    const queryClient = new QueryClient();
+    subscribeOfflineCache(queryClient, USER_ID);
+    queryClient.setQueryData(queryKeys.journals, [{ id: "first" }]);
+    await vi.waitFor(
+      async () => {
+        expect(await offlineKv.getItem(STORAGE_KEY)).toContain("first");
+      },
+      { timeout: 3000, interval: 50 },
+    );
+    // Waits for the throttle.
+    queryClient.setQueryData(queryKeys.journals, [{ id: "queued" }]);
+    await purgeOfflineCache(USER_ID);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(await offlineKv.getItem(STORAGE_KEY)).toBeNull();
+  }, 8000);
+
+  it("saves again after a purge that finishes too late", async () => {
+    const queryClient = new QueryClient();
+    subscribeOfflineCache(queryClient, USER_ID);
+    queryClient.setQueryData(queryKeys.journals, [{ id: "kept" }]);
+    const saved = () => offlineKv.getItem(STORAGE_KEY);
+    await vi.waitFor(async () => expect(await saved()).toContain("kept"), {
+      timeout: 3000,
+      interval: 100,
+    });
+    let finish = () => {};
+    const remove = vi.spyOn(offlineKv, "removeItem").mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    vi.useFakeTimers();
+    try {
+      const purge = expect(purgeOfflineCacheOrKeep(USER_ID)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(5000);
+      await purge;
+    } finally {
+      vi.useRealTimers();
+      remove.mockRestore();
+    }
+    await offlineKv.removeItem(STORAGE_KEY);
+    finish();
+    await vi.waitFor(async () => expect(await saved()).toContain("kept"), {
+      timeout: 3000,
+      interval: 100,
+    });
+  }, 10_000);
 
   describe("subscribe -> restore round trip", () => {
     it("a query subscribeOfflineCache saves is readable by hydrateOfflineCache in a fresh client", async () => {

@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { sessionStore, userIdFromAuthResponse } from "../../api/auth/session";
+import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -11,9 +12,22 @@ import { Field, FieldGroup, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Spinner } from "../../components/ui/spinner";
+import { getServerUrl } from "../../platform/serverUrl";
+import { ServerLine } from "../connect/ServerLine";
 import { AuthCard } from "./AuthCard";
 import { OidcAction } from "./oidc";
+import { useCompleteSignIn } from "./useCompleteSignIn";
 import "./auth.css";
+
+function SessionEndedNotice() {
+  return (
+    <Alert role="status">
+      <AlertDescription>
+        <Trans>Your session ended. Sign in to continue.</Trans>
+      </AlertDescription>
+    </Alert>
+  );
+}
 
 export function LoginPage() {
   const { t } = useLingui();
@@ -22,9 +36,9 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { returnTo } = useSearch({ from: "/login" });
+  const completeSignIn = useCompleteSignIn(returnTo);
+  const [sessionEnded] = useState(sessionStore.wasEndedByServer);
   const instanceConfig = useQuery({
     ...instanceConfigQuery(),
     staleTime: 0,
@@ -38,18 +52,20 @@ export function LoginPage() {
     setError("");
     setPending(true);
     try {
-      const tokens = await api.login(
-        String(form.get("email")),
-        String(form.get("password")),
+      await completeSignIn(() =>
+        api.login(String(form.get("email")), String(form.get("password"))),
       );
-      queryClient.clear();
-      sessionStore.adopt({
-        accessToken: tokens.access_token,
-        userId: userIdFromAuthResponse(tokens.user),
-      });
-      await navigate({ href: returnTo });
-    } catch {
-      setError(t`Sign in failed. Check your email and password.`);
+    } catch (caught) {
+      const status = caught instanceof ApiError ? caught.status : null;
+      setError(
+        status && status >= 500
+          ? t`Sign in failed because the server had a problem. Try again in a moment.`
+          : status === undefined
+            ? t`Sign in failed because the server couldn’t be reached. Check your connection and try again.`
+            : status === 429
+              ? t`Too many sign-in attempts. Wait a minute, then try again.`
+              : t`Sign in failed. Check your email and password.`,
+      );
     } finally {
       submitting.current = false;
       setPending(false);
@@ -67,19 +83,28 @@ export function LoginPage() {
             <Trans>Checking how this Journiv instance accepts sign-ins…</Trans>
           </p>
         }
-      />
+      >
+        {/* An unreachable server can take minutes to fail. */}
+        <ServerLine />
+      </AuthCard>
     );
   }
 
   if (!instanceConfig.data) {
+    const serverUrl = getServerUrl();
     return (
       <AuthCard
         heading={t`Sign in unavailable`}
-        lede={t`Journiv couldn’t check the sign-in methods available on this instance.`}
+        lede={
+          serverUrl
+            ? t`Journiv couldn’t reach ${serverUrl}. Check your connection, or that you’re on the right network or VPN.`
+            : t`Journiv couldn’t check the sign-in methods available on this instance.`
+        }
       >
         <Button variant="default" onClick={() => void instanceConfig.refetch()}>
           <Trans>Try again</Trans>
         </Button>
+        <ServerLine />
       </AuthCard>
     );
   }
@@ -92,7 +117,9 @@ export function LoginPage() {
         heading={t`Welcome back`}
         lede={t`This Journiv instance uses single sign-on. Continue with your identity provider to access your journal.`}
       >
+        {sessionEnded && <SessionEndedNotice />}
         <OidcAction returnTo={returnTo} primary />
+        <ServerLine />
       </AuthCard>
     );
   }
@@ -103,6 +130,7 @@ export function LoginPage() {
       lede={t`Sign in to continue to your journal.`}
     >
       <form className="jv-auth__form" action={submit}>
+        {sessionEnded && <SessionEndedNotice />}
         <FieldGroup className="jv-auth__fields">
           <Field>
             <FieldLabel htmlFor="email">
@@ -168,6 +196,7 @@ export function LoginPage() {
           </Trans>
         </p>
       )}
+      <ServerLine />
     </AuthCard>
   );
 }

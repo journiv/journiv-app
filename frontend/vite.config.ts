@@ -116,6 +116,11 @@ export default defineConfig(({ mode }) => {
             "**/atlas-*",
             "**/Atlas*",
             "**/maplibre-gl-worker-*",
+            // Loaded only inside the mobile app (src/platform/nativePlugins.ts).
+            // `web-*` are Capacitor's stand-ins for browsers, which we never use.
+            "**/nativePlugins-*",
+            "**/assets/web-*",
+            "**/ConnectPage-*",
           ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           inlineWorkboxRuntime: true,

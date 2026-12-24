@@ -301,4 +301,14 @@ describe("UpdatesLicensePage", () => {
     );
     expect(screen.queryByDisplayValue("admin@example.com")).toBeNull();
   });
+
+  it("takes no license key in a store build", async () => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+    renderPage();
+    expect(
+      await screen.findByText(/license from Journiv in a web browser/),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("License key")).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

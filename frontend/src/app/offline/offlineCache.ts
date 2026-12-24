@@ -7,8 +7,10 @@ import {
 } from "@tanstack/react-query";
 import {
   persistQueryClientRestore,
+  persistQueryClientSave,
   persistQueryClientSubscribe,
 } from "@tanstack/react-query-persist-client";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../../lib/withTimeout";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
 import { offlineKv } from "./db";
 import {
@@ -71,12 +73,11 @@ let activeUserId: string | undefined;
 let activeUnsubscribe: (() => void) | undefined;
 let cacheLifecycle = 0;
 
-function startPersisting() {
-  if (activeUnsubscribe || !activeClient || !activeUserId) return;
+/** What to save for the current session, and where. */
+function persistOptions(queryClient: QueryClient, userId: string) {
   const lifecycle = cacheLifecycle;
-  const userId = activeUserId;
-  activeUnsubscribe = persistQueryClientSubscribe({
-    queryClient: activeClient,
+  return {
+    queryClient,
     persister: persisterFor(
       userId,
       () =>
@@ -89,7 +90,19 @@ function startPersisting() {
       shouldDehydrateQuery: shouldPersistQuery,
       shouldDehydrateMutation: () => false,
     },
-  });
+  };
+}
+
+function startPersisting() {
+  if (activeUnsubscribe || !activeClient || !activeUserId) return;
+  activeUnsubscribe = persistQueryClientSubscribe(
+    persistOptions(activeClient, activeUserId),
+  );
+}
+
+async function saveNow() {
+  if (!activeClient || !activeUserId || !isOfflineReadingEnabled()) return;
+  await persistQueryClientSave(persistOptions(activeClient, activeUserId));
 }
 
 function stopPersisting() {
@@ -191,8 +204,37 @@ export async function purgeOfflineCache(
   // the in-memory query cache straight back into the slot we just deleted,
   // silently undoing the purge a sign-out or a definite 401 just performed.
   stopPersisting();
+  // Also drops a write that is still queued, which could land later.
+  cacheLifecycle += 1;
   if (!userId) return;
   await persisterFor(userId).removeClient();
+}
+
+/** Undoes a purge for someone who stays signed in after all. */
+export async function resumeOfflineCache(): Promise<void> {
+  if (isOfflineReadingEnabled()) startPersisting();
+  await saveNow();
+}
+
+/** Purges the cache for someone who stays signed in if that fails. Rejects
+ *  when it did, or when storage doesn't answer, and then keeps saving. */
+export async function purgeOfflineCacheOrKeep(
+  userId: string | undefined,
+): Promise<void> {
+  const purge = purgeOfflineCache(userId);
+  try {
+    await withTimeout(purge, STORAGE_TIMEOUT_MS);
+  } catch (cause) {
+    if (isOfflineReadingEnabled()) startPersisting();
+    // A purge that finishes late deletes what is still wanted.
+    const lifecycle = cacheLifecycle;
+    void purge
+      .then(() => {
+        if (lifecycle === cacheLifecycle) return saveNow();
+      })
+      .catch(() => {});
+    throw cause;
+  }
 }
 
 /** Settings → Install & offline's "Offline reading" switch. Ships on by

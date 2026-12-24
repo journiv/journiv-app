@@ -35,15 +35,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Journiv" />
     <title>Journiv</title>
-    <script>
-      (() => {
-        const saved = localStorage.getItem("journiv.theme");
-        const dark =
-          saved === "dark" ||
-          (!saved && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
-      })();
-    </script>
+    <!-- A file, not an inline script: the mobile app's page allows only
+         scripts from its own files (scripts/build-native.mjs). -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root">

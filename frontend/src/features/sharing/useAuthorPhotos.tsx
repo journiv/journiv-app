@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { UserSummary } from "../../api/generated/types.gen";
 import type { MomentMediaState } from "../../components/journiv/useMomentMedia";
 import { personName } from "./permissions";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
+import { appVersionHeaders, requestCredentials } from "../../platform/request";
 import "./sharing.css";
 
 /** Did the server refuse this photo because its author's Immich isn't
@@ -11,7 +13,11 @@ import "./sharing.css";
 async function authorIsDisconnected(src: string): Promise<boolean> {
   const stop = new AbortController();
   try {
-    const response = await fetch(src, { signal: stop.signal });
+    const response = await fetch(resolveMediaUrl(src), {
+      credentials: requestCredentials(),
+      headers: appVersionHeaders(),
+      signal: stop.signal,
+    });
     if (response.ok) return false;
     const body = (await response.json()) as { detail?: { code?: unknown } };
     return body?.detail?.code === "author_integration_unavailable";

@@ -13,6 +13,7 @@ import { NavigationButton } from "../shell/NavigationButton";
  * sample map. Mirrors the Tag-analytics locked pattern (docs/features/library.md):
  *  - `available && !isSupporter` → an upsell with a link to Plus
  *  - `!available` → "not included in this build", no call to action
+ *  - neither in a store build (`!canOffer`): only that it isn't available here
  *  - `failed` → the capability is unknown, so an error with a retry
  */
 export function AtlasLocked({ plus }: { plus: PlusCapabilityState }) {
@@ -51,17 +52,21 @@ export function AtlasLocked({ plus }: { plus: PlusCapabilityState }) {
             <StatusView
               icon={<MapPinned size={20} />}
               title={
-                plus.available
-                  ? t`Map is part of Journiv Plus`
-                  : t`Map is not included in this build`
+                !plus.canOffer
+                  ? t`The map isn’t available on this server`
+                  : plus.available
+                    ? t`Map is part of Journiv Plus`
+                    : t`Map is not included in this build`
               }
               description={
-                plus.available
-                  ? t`See every located moment on a clustered map, and revisit the places you keep coming back to. A Journiv Plus license unlocks it.`
-                  : t`This Journiv instance was built without the Plus features module.`
+                !plus.canOffer
+                  ? undefined
+                  : plus.available
+                    ? t`See every located moment on a clustered map, and revisit the places you keep coming back to. A Journiv Plus license unlocks it.`
+                    : t`This Journiv instance was built without the Plus features module.`
               }
               action={
-                plus.available ? (
+                plus.available && plus.canOffer ? (
                   <a
                     className={cn(buttonVariants({ variant: "secondary" }))}
                     href={plus.upgradeUrl}

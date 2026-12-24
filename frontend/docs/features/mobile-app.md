@@ -1,0 +1,156 @@
+# Mobile app contract
+
+Read this for anything that behaves differently inside the Journiv mobile app:
+`src/platform/`, `src/features/connect/`, signing in, the server address, request
+credentials, `dist-native/`, or the app's Content Security Policy.
+
+The app is the same build as the web app, bundled in a Capacitor shell. The page
+lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
+to a Journiv server the user chooses. The shell itself is not in this repository
+yet.
+
+## Telling the app from a browser
+
+`isNativeApp()` reads `window.Capacitor`, which the shell defines before any page
+script runs. It is synchronous, and false in every browser. `<html>` carries
+`data-native="true"` and `data-platform="ios" | "android"` for CSS.
+
+`main.tsx` calls `initPlatform()` before anything else that makes a request. It
+loads the server address and the app version, and does nothing in a browser. The
+app skips the service worker and the old Flutter worker clean-up.
+
+Native features live in `src/platform/nativePlugins.ts`. Import that file only
+with `import()`: the web app must not download it at startup, which
+`npm run native:package` checks. Never return or `await` a plugin itself: it
+answers to every method name, `then` included, so the promise never settles.
+Return the module, as `authBridge.ts` does.
+
+## Server address
+
+`apiBaseUrl()` is the one source of the address, for requests and for media
+([`reader.md`](reader.md)). In the app it returns the saved server and throws
+`ServerNotChosenError` when there is none. It must never fall back to an empty
+address: the app's own files answer every path with the page.
+
+`saveServerUrl()` changes only what the next page load reads. Load a page afresh
+after it (`openPageAfresh()`). Changing the address under a running page could
+send one server's access token to another.
+
+Plain HTTP is allowed in the app. The HTTPS rule for `VITE_API_BASE_URL` protects
+the refresh cookie, and the app sends none.
+
+## Connecting
+
+`/connect` exists only in the app. Sign-in, sign-up and every signed-in page
+redirect there until a server is chosen; it redirects away while signed in.
+
+`checkServer()` asks `GET /api/v1/instance/config` through the shell, which can
+read answers a page may not. It sends nothing private.
+
+- Without a scheme it tries both `https://` and `http://`, and prefers `https://`.
+  It never replaces an `https://` someone typed.
+- It also tries without the path, and ignores a query, for an address copied from
+  a page.
+- It follows up to three redirects, only to the same API path and never from
+  HTTPS to HTTP, and saves the final address.
+- A server needs `mobile_auth_v1` and `mobile_cors_v1` in `capabilities`. The
+  minimum version is only shown to people, never compared.
+
+An unencrypted address needs a confirmation. A public one also needs a checkbox.
+
+Choosing a different server clears the session, every account hint and all
+offline content before the new address is saved (`connectToServer()`). Unsaved
+drafts and recordings stay on the device, filed under their account. Settings →
+Server & offline says how many there are and can delete them.
+
+## Signing in and staying signed in
+
+The refresh token never reaches the page. The shell's `JournivAuth` plugin sends
+every request whose answer contains one, keeps it in the phone's secure storage,
+and returns only the access token and user. `authBridge.ts` is the only caller,
+`nativePlugins.ts` has the types, and [`authentication.md`](authentication.md)
+describes the session itself. The plugin must:
+
+- store one refresh token per `serverUrl`, and send it only there;
+- send `X-Journiv-Client: mobile` and `X-Journiv-App-Version`, and no cookies;
+- resolve with `status` and the raw `body` for a refusal, and with `errorKind`
+  when there was no answer; reject only when the shell itself fails;
+- report `refresh` as `unauthenticated` only when there is no stored token or
+  the server answered 401, and delete it then. Everything else is `offline`;
+- give up on a request that gets no answer within 30 seconds, as `timeout`. The
+  page has its own, shorter limit only for `refresh` and `probeServer`;
+- report redirects from `probeServer` without following them;
+- run single sign-on in the phone's browser with its own PKCE verifier, opening
+  `oidcOrigin`, the address the provider returns to.
+
+Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps the
+session from being restored until it succeeds. Switching servers writes the
+tombstone too, so a session left behind by a failed sign-out is deleted if
+someone returns to that server. Single sign-out at the provider
+is not done in the app, because its page would replace the app.
+
+## Requests
+
+Use `requestCredentials()` and `appVersionHeaders()` from
+`src/platform/request.ts` for any request that does not go through the generated
+client. The app never uses cookies, because servers answer its origins without
+allowing credentials. It adds `X-Journiv-App-Version`, which browsers must not
+send: a server's `CORS_ORIGINS` policy does not list it. A new header needs to be
+allowed by every supported server first (`app/core/cors.py`).
+
+## Saving files
+
+A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app's
+cache and opens the share sheet; closing that sheet is not an error.
+
+- `saveUrlInApp()` streams to a file, for exports of any size. The address must
+  carry its own permission, because no headers are sent. The plugin's 60-second
+  timeout is for silence, not for the whole download.
+- `saveBlobInApp()` is for small files already in memory, such as one entry's
+  PDF.
+
+Saved files hold journal content, so each launch deletes what earlier ones left.
+They can't be deleted right after sharing: on Android the other app may still be
+reading them.
+
+Always pass an export's signed link through `exportDownloadUrl()`. The server
+builds it from what it sees, which behind a reverse proxy can be `http://` or an
+internal name.
+
+## Links to other sites
+
+One listener (`externalLinks.ts`) opens every `http(s)` link to another site in
+the phone's browser view, over the app. New links need nothing, including links
+people wrote in entries. Other schemes, such as `mailto:`, are left to the
+system. Don't use `window.open`, which it can't see.
+
+## App Store and Google Play builds
+
+The stores don't allow an app to point to buying Journiv Plus elsewhere, or to
+take a license key. The shell's `JournivShell` plugin says where the build came
+from: `sideload`, `appstore` or `play`. `canOfferPlus()` is true in a browser and
+for `sideload`. If the shell doesn't say, it is false.
+
+Anything that mentions getting Plus must check `usePlusCapability().canOffer`.
+Without it, say only that the feature isn't available on this server, or show
+nothing. A feature the server has works in every build, and an active license is
+shown in every build.
+
+The old Flutter interface is not offered in the app: it is on the web server, not
+among the app's files.
+
+## Script rules
+
+`npm run build:native` builds the web app and copies it to `dist-native/` with a
+Content Security Policy in `index.html`. Scripts may come only from the app's own
+files: no inline scripts, no `eval`, no other hosts. The script fails if that
+policy is loosened. Put anything that must run before the bundle in a file in
+`public/`, as `theme-init.js` does.
+
+## Tests
+
+`npm run test:e2e:native` runs `dist-native/` in Chromium at the Android app's
+own address, against a real server, with a stand-in for the shell
+([`../../e2e/README.md`](../../e2e/README.md)). CI runs it against this commit's
+server and against the oldest supported release, `MIN_SERVER_VERSION` in
+`checkServer.ts`. Raise that version only when support for a release ends.

@@ -67,10 +67,23 @@ sign-out changes `journiv.last-account.v1`. If that record disappears during
 the change, another tab found storage full, and the session is not adopted. `/auth/refresh` never sets the cookie, so a slow
 refresh cannot overwrite a newer one.
 
+**A session the server ended.** `sessionStore.wasEndedByServer()` is true after a
+refused refresh ended a session this page had. The sign-in page then says so. It
+stays false after signing out and on a first visit.
+
+**Signing out all devices** calls `POST /auth/revoke-all`, then signs out here.
+Access tokens already issued elsewhere last until they expire: up to 15 more
+minutes, or whatever `ACCESS_TOKEN_EXPIRE_MINUTES` is set to.
+
+**In the mobile app** the refresh token is in the phone's secure storage instead
+of a cookie, and refresh, sign-out and password changes go through the shell.
+Everything else here applies ([`mobile-app.md`](mobile-app.md)).
+
 **Credentialed API origins must be safe.** The shipped topology is same-origin:
 FastAPI serves both the frontend and API. An explicit cross-origin
 `VITE_API_BASE_URL` is allowed only over HTTPS or on a loopback address because
-session restore sends the refresh cookie with `credentials: "include"`.
+session restore sends the refresh cookie with `credentials: "include"`. The
+mobile app sends no cookies and has its own rules ([`mobile-app.md`](mobile-app.md)).
 Same-origin LAN HTTP remains available only when the backend is started with
 the explicit `ALLOW_INSECURE_COOKIE_AUTH_OVER_HTTP=true` opt-in.
 

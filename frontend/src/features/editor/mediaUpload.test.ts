@@ -66,6 +66,15 @@ afterEach(() => {
 });
 
 describe("uploadMedia", () => {
+  it("sends the file to the server when the page is served elsewhere", () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://journiv.example.com");
+    void uploadMedia({ file: new File(["x"], "photo.jpg"), momentId: "m" });
+    vi.unstubAllEnvs();
+    expect(FakeXhr.instances[0].url).toBe(
+      "https://journiv.example.com/api/v1/media/upload",
+    );
+  });
+
   it("posts multipart with the moment id and the bearer token", async () => {
     const file = new File(["x"], "photo.jpg", { type: "image/jpeg" });
     const handle = uploadMedia({

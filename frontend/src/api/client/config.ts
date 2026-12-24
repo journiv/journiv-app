@@ -1,5 +1,6 @@
 import { createClient } from "../generated/client/client.gen";
 import { attemptRefresh, sessionStore } from "../auth/session";
+import { appVersionHeaders, requestCredentials } from "../../platform/request";
 import { apiBaseUrl } from "./baseUrl";
 import { toApiError } from "./errors";
 
@@ -46,9 +47,10 @@ export function configureApiClient() {
   const token = sessionStore.getAccessToken();
   const client = createClient({
     baseUrl: apiBaseUrl(),
-    credentials: "include",
+    credentials: requestCredentials(),
     headers: {
       [CLIENT_FEATURES_HEADER]: CLIENT_FEATURES,
+      ...appVersionHeaders(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     fetch: authenticatedFetch,

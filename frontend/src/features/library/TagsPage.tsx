@@ -445,7 +445,7 @@ function TagInsights({
         </p>
       )}
 
-      {!plus.isSupporter && plus.available && (
+      {!plus.isSupporter && plus.available && plus.canOffer && (
         <p className="jv-tag-insights__note jv-caption">
           <Sparkles aria-hidden="true" size={13} />{" "}
           <Trans>

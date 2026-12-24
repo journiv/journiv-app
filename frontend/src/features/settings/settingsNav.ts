@@ -13,6 +13,7 @@
 
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { isNativeApp } from "../../platform/env";
 
 export type SettingsRouteTo =
   | "/settings/profile"
@@ -76,7 +77,13 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   },
   {
     label: msg`App`,
-    items: [{ id: "app", label: msg`Install & offline`, to: "/settings/app" }],
+    items: [
+      {
+        id: "app",
+        label: isNativeApp() ? msg`Server & offline` : msg`Install & offline`,
+        to: "/settings/app",
+      },
+    ],
   },
   {
     label: msg`Integrations`,

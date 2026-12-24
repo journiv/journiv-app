@@ -19,6 +19,7 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cx } from "../../lib/cx";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { useHasSharedJournals } from "../sharing/useHasSharedJournals";
 import { NavigationButton } from "../shell/NavigationButton";
 import {
@@ -257,7 +258,7 @@ function MediaTile({
     inner = (
       <>
         <img
-          src={item.signed_thumbnail_url}
+          src={resolveMediaUrl(item.signed_thumbnail_url)}
           alt=""
           loading="lazy"
           decoding="async"

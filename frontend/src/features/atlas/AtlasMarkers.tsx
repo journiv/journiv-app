@@ -7,6 +7,7 @@ import type { AtlasPoint } from "../../api/generated/types.gen";
 import { formatNumber } from "../../app/i18n/i18n";
 import { useMapGL } from "../../components/ui/map";
 import { formatDayMedium } from "../../lib/datetime";
+import { mediaBackgroundImage } from "../../lib/mediaUrl";
 import { clusterClick, USER_MOVE } from "./clusterClick";
 import {
   type AtlasPointProperties,
@@ -106,7 +107,7 @@ function paintThumb(
   getThumb: (id: string | null | undefined) => string | undefined,
 ) {
   const url = getThumb(el.dataset.mediaId);
-  el.style.backgroundImage = url ? `url("${url}")` : "";
+  el.style.backgroundImage = url ? mediaBackgroundImage(url) : "";
   el.classList.toggle("has-photo", Boolean(url));
 }
 

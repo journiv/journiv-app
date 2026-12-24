@@ -25,6 +25,7 @@ and nearby tests.
 | Atlas: the `/atlas` Map + Places surface, `/atlas/places/$placeKey`, map markers/clustering, `/api/v1/plus/atlas/*`, basemap provider config | [`features/atlas.md`](features/atlas.md) |
 | personalization/theme import | [`features/personalization.md`](features/personalization.md) |
 | login, signup, or OIDC | [`features/authentication.md`](features/authentication.md) |
+| the mobile app: `src/platform/`, server address, `dist-native/`, its script rules | [`features/mobile-app.md`](features/mobile-app.md) |
 | installability, service worker, offline, app updates | [`features/pwa.md`](features/pwa.md) |
 | an unresolved issue | the relevant document's **Known gaps**, then [`known-gaps.md`](known-gaps.md) only if cross-cutting |
 

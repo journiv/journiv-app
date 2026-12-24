@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { cx } from "../../../lib/cx";
+import { resolveMediaUrl } from "../../../lib/mediaUrl";
 import { IconButton } from "../../ui/icon-button";
 import "./waveformPlayer.css";
 import { WaveformBars } from "./WaveformBars";
@@ -80,7 +81,7 @@ export function WaveformPlayer(props: WaveformPlayerProps) {
       // biome-ignore lint/a11y/useMediaCaption: Journiv has no caption field on media.
       <audio
         className={cx("jv-waveform__native", className)}
-        src={src}
+        src={resolveMediaUrl(src)}
         controls
         preload="metadata"
         aria-label={label}
@@ -268,7 +269,7 @@ function WaveformControls({
       {/* biome-ignore lint/a11y/useMediaCaption: Journiv has no caption field on media. */}
       <audio
         ref={audioRef}
-        src={src}
+        src={resolveMediaUrl(src)}
         preload="metadata"
         onLoadedMetadata={readDuration}
         onDurationChange={readDuration}

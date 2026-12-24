@@ -6,6 +6,7 @@ import type {
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Badge } from "../ui/badge";
 import { EntityGlyph } from "./EntityGlyph";
+import { resolveMediaUrl } from "../../lib/mediaUrl";
 
 /** People, tags, and activities are deliberately different objects: a person
  *  has a face and a name, a tag is a word, an activity has a Library-assigned
@@ -25,7 +26,11 @@ export function PersonChip({
     <>
       <Avatar className="jv-person__avatar" aria-hidden="true">
         {person.profile_image_url && (
-          <AvatarImage src={person.profile_image_url} alt="" loading="lazy" />
+          <AvatarImage
+            src={resolveMediaUrl(person.profile_image_url)}
+            alt=""
+            loading="lazy"
+          />
         )}
         <AvatarFallback>{initial}</AvatarFallback>
       </Avatar>

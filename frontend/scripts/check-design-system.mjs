@@ -470,6 +470,44 @@ function checkTokenFacts() {
   );
 }
 
+/** The page is not always served by the Journiv server (the mobile app bundles
+ *  it), so an API media address must be completed with the server's own before
+ *  it reaches the DOM. A raw one works on the web and is a broken image in the
+ *  app, which no web test would notice. */
+function checkMediaSources() {
+  const checks = [
+    // JSX: src={…} and poster={…}, also when the value starts on its own line.
+    /\b(?:src|poster)=\{(?!\s*resolveMediaUrl\()/g,
+    // DOM: element.src = …, element.poster = …, setAttribute("src", …).
+    /\.(?:src|poster) =(?!=)(?!\s*resolveMediaUrl\()/g,
+    /setAttribute\(\s*"(?:src|poster)",(?!\s*resolveMediaUrl\()/g,
+    // CSS: url("${…}").
+    /url\(["']?\$\{/g,
+  ];
+  // Passes its `src` on to WaveformPlayer's own <audio>, which resolves it.
+  const forwarded = /<Waveform(?:Player|Controls)\s[^<]*$/;
+  const violations = [];
+  for (const file of productFiles) {
+    if (file === "src/lib/mediaUrl.ts") continue;
+    const source = withoutComments(readFileSync(file, "utf8"));
+    for (const pattern of checks) {
+      for (const match of source.matchAll(pattern)) {
+        const before = source.slice(0, match.index);
+        if (match[0].startsWith("src=") && forwarded.test(before)) continue;
+        const line = source.slice(match.index).split("\n", 1)[0];
+        violations.push(`${file}  ${line.trim()}`);
+      }
+    }
+  }
+  return report(
+    "media address not resolved against the server",
+    violations,
+    `Wrap it in resolveMediaUrl(), or mediaBackgroundImage() for CSS, from\n` +
+      `src/lib/mediaUrl.ts. Local blob: previews pass through unchanged.`,
+  );
+}
+
+failed += checkMediaSources();
 failed += checkUndefinedCustomProperties();
 failed += checkDeadTokens();
 failed += checkVisibilityHelpersAreUnlayered();

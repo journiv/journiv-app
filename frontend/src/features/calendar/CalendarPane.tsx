@@ -30,6 +30,7 @@ import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
+import { mediaBackgroundImage } from "../../lib/mediaUrl";
 import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { MomentListItem } from "../timeline/MomentListItem";
@@ -307,7 +308,9 @@ export function CalendarPane() {
                           <span
                             className="jv-calendar__thumb"
                             style={{
-                              backgroundImage: `url("${CSS.escape(item.thumbnail_url)}")`,
+                              backgroundImage: mediaBackgroundImage(
+                                item.thumbnail_url,
+                              ),
                             }}
                             aria-hidden="true"
                           />

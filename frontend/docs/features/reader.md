@@ -74,8 +74,16 @@ Reader passes no `renderItemAction`, so the gallery is display-only there.
 
 The backend hydrates stored media ids to signed relative URLs for inline Delta
 content. Render that URL, but never write it back in place of the durable id.
-Only same-origin relative sources are rendered; unsafe or unsupported embeds
+Only media from this Journiv server is rendered; unsafe or unsupported embeds
 fall back visibly to plain text.
+
+The page can have a different address than the server (`VITE_API_BASE_URL`, and
+the mobile app). Queries, documents and drafts always hold the
+root-relative address the API sent. Complete it only where it reaches the DOM,
+with `resolveMediaUrl` or `mediaBackgroundImage` from
+[`mediaUrl.ts`](../../src/lib/mediaUrl.ts); `npm run lint:design` rejects a raw
+one. The media blots do this for the prose, and turn it back when the document
+is read.
 
 Where media is content, show it uncropped: one column, intrinsic ratio (3:2
 fallback), object-fit contain, bounded height, and reserved layout space.

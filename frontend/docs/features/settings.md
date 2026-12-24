@@ -61,11 +61,14 @@ confirmation.
 - Security is capability-aware: local accounts can change password, OIDC users
   see provider guidance. A password change uses `POST /auth/change-password`:
   it signs out every other device and adopts the new access token and refresh
-  cookie it returns, so this browser stays signed in. Every account type can permanently delete itself via
-  `DELETE /users/me`; deletion requires the exact typed `DELETE` confirmation,
+  cookie it returns, so this browser stays signed in. Every account
+  type can sign out all devices with `POST /auth/revoke-all`, and can
+  permanently delete itself via `DELETE /users/me`; deletion requires the exact typed `DELETE` confirmation,
   clears the local session only after a success response, then returns to login.
   An uncertain request stays open with an honest retry/sign-in message because
   a failed response is not proof that deletion did not complete.
+- Install & offline is Server & offline in the mobile app: the connected server
+  replaces the install section ([`mobile-app.md`](mobile-app.md)).
 - Appearance writes account theme defaults, time format, and first day together.
   It does not silently replace the existing per-device sidebar theme override.
 - Integrations is catalogue then detail, both routed. The frontend registry

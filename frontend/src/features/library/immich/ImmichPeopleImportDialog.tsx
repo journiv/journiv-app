@@ -55,6 +55,7 @@ import {
 } from "./immichPeopleImport";
 import "./immichPeopleImport.css";
 import { formatNumber } from "../../../app/i18n/i18n";
+import { resolveMediaUrl } from "../../../lib/mediaUrl";
 
 const MODE_ITEMS: { value: RowMode; label: MessageDescriptor }[] = [
   { value: "create", label: msg`Create new` },
@@ -446,7 +447,7 @@ export function ImmichPeopleImportDialog({
                   {person.thumbnail_url ? (
                     <img
                       className="jv-immich-people-import__avatar"
-                      src={person.thumbnail_url}
+                      src={resolveMediaUrl(person.thumbnail_url)}
                       alt=""
                       loading="lazy"
                       decoding="async"

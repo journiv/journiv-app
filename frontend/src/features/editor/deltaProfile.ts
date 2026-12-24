@@ -1,6 +1,6 @@
 import { Delta } from "quill";
 import type { QuillDelta, QuillOp } from "../../api/generated/types.gen";
-import { mediaPath } from "../../lib/mediaUrl";
+import { mediaPath, serverMediaUrl } from "../../lib/mediaUrl";
 import { validateLinkUrl } from "./linkPolicy";
 
 export const JOURNIV_DELTA_FORMATS = [
@@ -133,7 +133,7 @@ export function isQuillDocumentDelta(value: unknown): value is QuillDelta {
  * ---------------------------------------------------------------------- */
 
 /**
- * Only same-origin relative media URLs are rendered.
+ * Only media served by this Journiv server is rendered.
  *
  * This is a private journal: fetching an absolute third-party URL found in
  * stored content would tell that third party the entry had been opened. Legacy
@@ -142,16 +142,9 @@ export function isQuillDocumentDelta(value: unknown): value is QuillDelta {
  */
 export function isSafeInlineMediaSource(value: unknown): value is string {
   if (typeof value !== "string" || value.length <= 1) return false;
-  try {
-    const url = new URL(value, window.location.origin);
-    const isRootRelative = value.startsWith("/");
-    const isAbsolute = /^[a-z][a-z\d+.-]*:/iu.test(value);
-    return (
-      url.origin === window.location.origin && (isRootRelative || isAbsolute)
-    );
-  } catch {
-    return false;
-  }
+  const isRootRelative = value.startsWith("/");
+  const isAbsolute = /^[a-z][a-z\d+.-]*:/iu.test(value);
+  return (isRootRelative || isAbsolute) && serverMediaUrl(value) !== null;
 }
 
 /** Media kinds Journiv renders inline. `formula` and `divider` are not. */

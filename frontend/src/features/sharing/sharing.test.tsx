@@ -1,3 +1,4 @@
+import { resetServerUrlForTests } from "../../platform/serverUrl";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -389,6 +390,25 @@ describe("Sharing dialog", () => {
     expect(within(dialog).queryByText(/has lapsed/)).toBeNull();
   });
 
+  it("doesn't mention Plus in a store build", async () => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+    resetServerUrlForTests("https://journal.example.com");
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      sharing: { enabled: true, plus_extras: "unavailable" },
+      plus: { available: true, tier: "member", upgrade_url: "" },
+    } as never);
+    await renderAt("/journals");
+    await openRowMenu("Family");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("People in this journal");
+    expect(dialog.textContent).not.toMatch(/Plus/);
+    vi.unstubAllGlobals();
+    resetServerUrlForTests();
+  });
+
   it.each([
     ["plus_outdated", /need a newer Journiv Plus/],
     ["plus_unreachable", /can’t reach its Journiv Plus service/],
@@ -405,6 +425,33 @@ describe("Sharing dialog", () => {
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText(text)).toBeTruthy();
     expect(within(dialog).queryByText(/come with Journiv Plus/)).toBeNull();
+  });
+
+  it("explains a Plus problem only once in a store build", async () => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+    resetServerUrlForTests("https://journal.example.com");
+    vi.mocked(api.instanceConfig).mockResolvedValue({
+      sharing: {
+        enabled: true,
+        plus_extras: "unavailable",
+        reason: "plus_unreachable",
+      },
+      plus: { available: true, tier: "supporter", upgrade_url: "" },
+    } as never);
+    vi.mocked(api.journalMembers).mockResolvedValue([
+      ...members,
+      person("Cora", { role: "co_owner" }),
+    ]);
+    await renderAt("/journals");
+    await openRowMenu("Family");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Share…" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(/can’t reach its Journiv Plus service/);
+    expect(within(dialog).queryByText(/act as writers/)).toBeNull();
+    vi.unstubAllGlobals();
+    resetServerUrlForTests();
   });
 
   it("says in the confirmation when leaving failed", async () => {

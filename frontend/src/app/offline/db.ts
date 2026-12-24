@@ -78,4 +78,9 @@ export const offlineKv = {
     const db = await open();
     await db.delete(STORE, key);
   },
+  /** Every user's cached content. Rejects like `removeItem`. */
+  async clear(): Promise<void> {
+    const db = await open();
+    await db.clear(STORE);
+  },
 };

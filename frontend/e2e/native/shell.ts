@@ -1,0 +1,179 @@
+/**
+ * A stand-in for the app shell, running in Node: what the page can't do for
+ * itself. It follows the contract in docs/features/mobile-app.md, so its
+ * requests are real ones, sent as `mobile`, and the refresh token stays here.
+ */
+export class TestShell {
+  readonly preferences = new Map<string, string>();
+  /** The phone's secure storage: server address to refresh token. */
+  readonly secureStorage = new Map<string, string>();
+
+  /** Addresses opened in the phone's browser. */
+  readonly openedPages: string[] = [];
+  /** The app's cache: path to content. */
+  readonly files = new Map<string, Buffer>();
+  /** Files handed to the share sheet, by name. */
+  readonly shared = new Map<string, Buffer>();
+
+  constructor(
+    private readonly version: string,
+    private readonly channel: string,
+  ) {}
+
+  /** Answers one plugin call, as the bridge does. */
+  async call(name: string, options: Record<string, string>): Promise<unknown> {
+    if (/^(Filesystem|FileTransfer|Share)\./.test(name))
+      return this.fileCall(name, options);
+    const { serverUrl } = options;
+    switch (name) {
+      case "App.getInfo":
+        return { version: this.version };
+      case "Preferences.get":
+        return { value: this.preferences.get(options.key) ?? null };
+      case "Preferences.set":
+        this.preferences.set(options.key, options.value);
+        return {};
+      case "JournivShell.getDistributionChannel":
+        return { channel: this.channel };
+      case "Browser.open":
+        this.openedPages.push(options.url);
+        return {};
+      case "JournivAuth.probeServer": {
+        const response = await this.send(`${serverUrl}${options.path}`);
+        return response
+          ? {
+              status: response.status,
+              body: await response.text(),
+              location: response.headers.get("location") ?? undefined,
+            }
+          : { errorKind: "refused" };
+      }
+      case "JournivAuth.login":
+        return this.signIn(serverUrl, "login", {
+          email: options.email,
+          password: options.password,
+        });
+      case "JournivAuth.changePassword":
+        return this.signIn(
+          serverUrl,
+          "change-password",
+          {
+            current_password: options.currentPassword,
+            new_password: options.newPassword,
+          },
+          options.accessToken,
+        );
+      case "JournivAuth.refresh": {
+        const refresh_token = this.secureStorage.get(serverUrl);
+        if (!refresh_token) return { status: "unauthenticated" };
+        const response = await this.send(`${serverUrl}/api/v1/auth/refresh`, {
+          refresh_token,
+        });
+        if (response?.status === 401) {
+          this.secureStorage.delete(serverUrl);
+          return { status: "unauthenticated" };
+        }
+        if (!response?.ok) return { status: "offline" };
+        const { access_token } = await response.json();
+        return { status: "restored", accessToken: access_token };
+      }
+      case "JournivAuth.clearSession":
+        this.secureStorage.delete(serverUrl);
+        return {};
+      default:
+        throw new Error(`The test shell has no ${name}`);
+    }
+  }
+
+  private async fileCall(name: string, options: Record<string, unknown>) {
+    const path = String(options.path);
+    switch (name) {
+      case "Filesystem.mkdir":
+        return {};
+      case "Filesystem.getUri":
+        return { uri: `file:///cache/${path}` };
+      case "Filesystem.writeFile":
+        this.files.set(path, Buffer.from(String(options.data), "base64"));
+        return {};
+      case "Filesystem.rmdir":
+        for (const file of this.files.keys())
+          if (file.startsWith(`${path}/`)) this.files.delete(file);
+        return {};
+      case "FileTransfer.downloadFile": {
+        // No headers and no cookies: the address has to be enough.
+        const response = await fetch(String(options.url));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        this.files.set(
+          path.replace("file:///cache/", ""),
+          Buffer.from(await response.arrayBuffer()),
+        );
+        return { path };
+      }
+      case "Share.share":
+        for (const uri of options.files as string[]) {
+          const file = uri.replace("file:///cache/", "");
+          const content = this.files.get(file);
+          if (!content) throw new Error(`No such file: ${file}`);
+          this.shared.set(file.split("/").at(-1) ?? "", content);
+        }
+        return {};
+      default:
+        throw new Error(`The test shell has no ${name}`);
+    }
+  }
+
+  private async signIn(
+    serverUrl: string,
+    endpoint: string,
+    body: object,
+    accessToken?: string,
+  ) {
+    const response = await this.send(
+      `${serverUrl}/api/v1/auth/${endpoint}`,
+      body,
+      accessToken,
+    );
+    if (!response) return { errorKind: "refused" };
+    if (!response.ok)
+      return { status: response.status, body: await response.text() };
+    const { access_token, refresh_token, user } = await response.json();
+    this.secureStorage.set(serverUrl, refresh_token);
+    return { accessToken: access_token, user };
+  }
+
+  private async send(url: string, body?: object, accessToken?: string) {
+    try {
+      return await fetch(url, {
+        method: body ? "POST" : "GET",
+        redirect: "manual",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Journiv-Client": "mobile",
+          "X-Journiv-App-Version": this.version,
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: body && JSON.stringify(body),
+      });
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** The plugins and methods the page may call. */
+export const SHELL_PLUGINS = {
+  App: ["getInfo"],
+  Preferences: ["get", "set"],
+  Browser: ["open"],
+  FileTransfer: ["downloadFile"],
+  Filesystem: ["mkdir", "getUri", "writeFile", "rmdir"],
+  Share: ["share"],
+  JournivShell: ["getDistributionChannel"],
+  JournivAuth: [
+    "probeServer",
+    "login",
+    "refresh",
+    "changePassword",
+    "clearSession",
+  ],
+};
