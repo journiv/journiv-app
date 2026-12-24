@@ -279,6 +279,65 @@ describe("the app's sign-in page", () => {
     expect(router.state.location.pathname).toBe("/connect");
   });
 
+  it("leaves a newer sign-in alone when an abandoned one finishes first", async () => {
+    const answers: ((session: unknown) => void)[] = [];
+    vi.mocked(api.login).mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve as never)),
+    );
+    const signIn = async (count: number) => {
+      await userEvent.type(
+        await screen.findByLabelText("Email"),
+        "a@example.com",
+      );
+      await userEvent.type(screen.getByLabelText("Password"), "pass{Enter}");
+      await waitFor(() => expect(answers).toHaveLength(count));
+    };
+    await open("/login");
+    await signIn(1);
+    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Cancel" }));
+    await signIn(2);
+    answers[0]({ access_token: "first", user: { id: "user-1" } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(clearSessionInApp).not.toHaveBeenCalled();
+    answers[1]({ access_token: "second", user: { id: "user-2" } });
+    await waitFor(() => expect(sessionStore.getUserId()).toBe("user-2"));
+    expect(clearSessionInApp).not.toHaveBeenCalled();
+  });
+
+  it("deletes an abandoned session when the newer sign-in fails", async () => {
+    let first: (session: unknown) => void = () => {};
+    let second: (error: Error) => void = () => {};
+    vi.mocked(api.login)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          first = resolve as never;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          second = reject;
+        }),
+      );
+    const signIn = async (count: number) => {
+      await userEvent.type(
+        await screen.findByLabelText("Email"),
+        "a@example.com",
+      );
+      await userEvent.type(screen.getByLabelText("Password"), "pass{Enter}");
+      await waitFor(() => expect(api.login).toHaveBeenCalledTimes(count));
+    };
+    await open("/login");
+    await signIn(1);
+    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Cancel" }));
+    await signIn(2);
+    first({ access_token: "first", user: { id: "user-1" } });
+    second(new ApiError("no", { status: 401 }));
+    await waitFor(() => expect(clearSessionInApp).toHaveBeenCalledOnce());
+    expect(sessionStore.getUserId()).toBeUndefined();
+  });
+
   it("finishes single sign-on without leaving the page", async () => {
     vi.mocked(signInWithSsoInApp).mockResolvedValue({
       access_token: "access",

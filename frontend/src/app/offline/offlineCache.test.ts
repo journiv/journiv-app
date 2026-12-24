@@ -7,6 +7,7 @@ import {
   hydrateOfflineCache,
   isOfflineReadingEnabled,
   purgeOfflineCache,
+  purgeOfflineCacheOrKeep,
   revalidatePersistedQueries,
   resetOfflineCacheForTests,
   setOfflineReadingEnabled,
@@ -283,6 +284,37 @@ describe("offlineCache", () => {
 
       expect(await offlineKv.getItem(STORAGE_KEY)).toBeNull();
     }, 8000);
+  });
+
+  describe("purge that fails while the user stays signed in", () => {
+    it.each([
+      ["is refused", () => Promise.reject(new Error("storage"))],
+      ["never answers", () => new Promise<never>(() => {})],
+    ])("keeps saving when it %s", async (_name, answer) => {
+      const queryClient = new QueryClient();
+      subscribeOfflineCache(queryClient, USER_ID);
+      const remove = vi
+        .spyOn(offlineKv, "removeItem")
+        .mockImplementation(answer);
+      vi.useFakeTimers();
+      try {
+        const purge = expect(
+          purgeOfflineCacheOrKeep(USER_ID),
+        ).rejects.toThrow();
+        await vi.advanceTimersByTimeAsync(5000);
+        await purge;
+      } finally {
+        vi.useRealTimers();
+        remove.mockRestore();
+      }
+      queryClient.setQueryData(queryKeys.journals, [{ id: "later" }]);
+      await vi.waitFor(
+        async () => {
+          expect(await offlineKv.getItem(STORAGE_KEY)).toContain("later");
+        },
+        { timeout: 3000, interval: 100 },
+      );
+    });
   });
 
   describe("subscribe -> restore round trip", () => {

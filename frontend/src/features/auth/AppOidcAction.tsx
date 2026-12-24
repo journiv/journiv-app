@@ -31,8 +31,10 @@ export function AppOidcAction({
     setPending(true);
     setError("");
     try {
-      await settleLogouts();
-      await completeSignIn(await signInWithSsoInApp(data?.oidc_origin));
+      await completeSignIn(async () => {
+        await settleLogouts();
+        return signInWithSsoInApp(data?.oidc_origin);
+      });
     } catch (caught) {
       if (!(caught instanceof SignInCancelledError))
         setError(t`Single sign-on wasn’t completed. Try again.`);

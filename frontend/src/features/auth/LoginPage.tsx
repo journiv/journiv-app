@@ -52,11 +52,9 @@ export function LoginPage() {
     setError("");
     setPending(true);
     try {
-      const tokens = await api.login(
-        String(form.get("email")),
-        String(form.get("password")),
+      await completeSignIn(() =>
+        api.login(String(form.get("email")), String(form.get("password"))),
       );
-      await completeSignIn(tokens);
     } catch (caught) {
       const status = caught instanceof ApiError ? caught.status : null;
       setError(

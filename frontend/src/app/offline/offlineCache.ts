@@ -195,6 +195,32 @@ export async function purgeOfflineCache(
   await persisterFor(userId).removeClient();
 }
 
+const PURGE_TIMEOUT_MS = 5000;
+
+/** Purges the cache for someone who stays signed in if that fails. Rejects
+ *  when it did, or when storage doesn't answer, and then keeps saving. */
+export async function purgeOfflineCacheOrKeep(
+  userId: string | undefined,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      purgeOfflineCache(userId),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("The offline cache didn't answer")),
+          PURGE_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } catch (cause) {
+    if (isOfflineReadingEnabled()) startPersisting();
+    throw cause;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Settings → Install & offline's "Offline reading" switch. Ships on by
  *  default (an owner decision, not an implementation default) -- this is
  *  disclosure plus an opt-out, not an opt-in privacy control. Turning it off
