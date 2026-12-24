@@ -23,7 +23,8 @@ export function markNativeDocument() {
  */
 export async function initPlatform(): Promise<void> {
   if (!isNativeApp()) return;
-  // Asks the system not to clear unsaved drafts when storage runs low.
+  // Asks the system not to clear unsaved drafts when storage runs low. iOS
+  // refuses this to apps, so there it changes nothing (docs/features/mobile-app.md).
   void navigator.storage?.persist?.().catch(() => {});
   openExternalLinksInBrowser();
   void clearSavedFiles().catch(() => {});

@@ -63,6 +63,10 @@ offline content before the new address is saved (`connectToServer()`). Unsaved
 drafts and recordings stay on the device, filed under their account. Settings →
 Server & offline says how many there are and can delete them.
 
+iOS refuses `navigator.storage.persist()` to apps, so it may clear drafts and
+recordings when the phone is almost full. Never describe them as safe there
+until they reach the server.
+
 ## Signing in and staying signed in
 
 The refresh token never reaches the page. The shell's `JournivAuth` plugin sends
@@ -106,6 +110,23 @@ The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
 
 Opening the app again retries the server if the page is showing offline content
 (`offlineMode.ts`): the phone may have joined a VPN without going offline.
+
+## Coming back to the app
+
+Going to the background and returning fires `visibilitychange`, also in the iOS
+app, so TanStack Query refetches what is on screen once it is older than its
+`staleTime`. Signed media URLs last at least 5 minutes: keep `staleTime` well
+below that for any query that returns them. Code that keeps signed URLs outside
+a query has to renew them on `visibilitychange` itself
+(`useSignedThumbnails.ts`).
+
+## Press and hold
+
+In the iOS app, pressing and holding does not open Safari's link and image menus
+and does not select the text of buttons, menu items and
+rows (`base.css`). Entry text (`.jv-prose`) and the
+full-size media viewer keep the menus. Give new surfaces that show what people
+wrote one of these classes.
 
 ## Saving files
 

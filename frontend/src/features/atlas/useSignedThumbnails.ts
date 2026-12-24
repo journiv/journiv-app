@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 
 type Entry = { url: string; expiresAt: number };
@@ -74,6 +74,17 @@ export function useSignedThumbnails() {
       }
     })();
   }, []);
+
+  // URLs expire while the app is in the background, and nothing asks for them
+  // again until the map moves or a list changes.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible")
+        ensure(Object.keys(cacheRef.current));
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [ensure]);
 
   const get = useCallback(
     (id: string | null | undefined): string | undefined => {

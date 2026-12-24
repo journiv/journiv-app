@@ -45,6 +45,22 @@ img {
   display: block;
 }
 
+/* ---- the iOS app (docs/features/mobile-app.md) -------------------------- */
+
+/* Pressing and holding a button, a menu item or a row must not open Safari's link and
+   image menus or select its label. What people wrote, and full-size photos,
+   keep the menus, to copy text or save a picture. */
+html[data-platform="ios"] {
+  -webkit-touch-callout: none;
+}
+html[data-platform="ios"] :where(.jv-prose, .jv-media-viewer) {
+  -webkit-touch-callout: default;
+}
+html[data-platform="ios"] :where(button, [role="button"], a:not(.jv-prose a)) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* ---- typographic roles ------------------------------------------------- */
 
 .jv-display {
