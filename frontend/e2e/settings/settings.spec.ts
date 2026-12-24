@@ -1,3 +1,4 @@
+import { REFRESH_COOKIE_NAME } from "../fixtures/auth";
 import { expect, test } from "../fixtures/test";
 
 test.describe("settings", () => {
@@ -116,6 +117,11 @@ test.describe("settings", () => {
         await page.goto("/settings/security");
         await changePassword(changedPassword, journivUser.password);
       }
+      // Changing the password ends every other session, so the next test in
+      // this worker needs the cookie this page was just given.
+      const cookies = await page.context().cookies();
+      const refresh = cookies.find((c) => c.name === REFRESH_COOKIE_NAME);
+      if (refresh) journivUser.refreshToken = refresh.value;
     }
   });
 });
