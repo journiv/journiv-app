@@ -6,7 +6,10 @@ import { AppShell } from "./AppShell";
 
 const mocks = vi.hoisted(() => ({
   clearQueries: vi.fn(),
-  navigate: vi.fn(),
+  router: {
+    navigate: vi.fn(),
+    state: { location: { href: "/timeline" } },
+  },
   query: {
     data: undefined,
     error: undefined as unknown,
@@ -25,7 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
   Outlet: () => null,
   useLocation: () => ({ href: "/timeline" }),
   useMatches: () => [],
-  useRouter: () => ({ navigate: mocks.navigate }),
+  useRouter: () => mocks.router,
 }));
 
 vi.mock("./AppSidebar", () => ({ AppSidebar: () => null }));
@@ -50,7 +53,19 @@ describe("AppShell session handling", () => {
 
     await waitFor(() => expect(sessionStore.getAccessToken()).toBeNull());
     expect(mocks.clearQueries).toHaveBeenCalledOnce();
-    expect(mocks.navigate).toHaveBeenCalledWith({
+    expect(mocks.router.navigate).toHaveBeenCalledWith({
+      to: "/login",
+      search: { returnTo: "/timeline" },
+    });
+  });
+
+  it("leaves at once when the session ended before the shell appeared", () => {
+    sessionStore.clear();
+
+    render(<AppShell />);
+
+    expect(mocks.clearQueries).toHaveBeenCalledOnce();
+    expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({
       to: "/login",
       search: { returnTo: "/timeline" },
     });

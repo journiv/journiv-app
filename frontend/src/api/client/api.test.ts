@@ -40,6 +40,42 @@ describe("browser authentication contract", () => {
     expect(paths).toHaveLength(2);
   });
 
+  it("signing in gives up on a sign-out that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv("VITE_API_BASE_URL", "https://journiv.test");
+      localStorage.setItem("journiv.logout-pending.v1", "1");
+      let logoutSignal: AbortSignal | null | undefined;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((request: RequestInfo | URL, init?: RequestInit) => {
+          if (request instanceof Request)
+            return Promise.resolve(
+              Response.json({ access_token: "a", user: {} }),
+            );
+          logoutSignal = init?.signal;
+          return new Promise<Response>((_resolve, reject) =>
+            logoutSignal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            ),
+          );
+        }),
+      );
+
+      void finishPendingLogout();
+      // Without a sign-in waiting, a slow sign-out is never cut short.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(logoutSignal?.aborted).toBe(false);
+
+      const signedIn = api.login("person@example.com", "password");
+      await vi.advanceTimersByTimeAsync(5_000);
+      await signedIn;
+      expect(logoutSignal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(signIns)("identifies the PWA for %s", async (_name, authenticate) => {
     vi.stubEnv("VITE_API_BASE_URL", "https://journiv.test");
     let capturedRequest: Request | undefined;

@@ -148,6 +148,7 @@ function writeLastAccount(userId: string) {
 }
 
 let logoutsInFlight: Promise<unknown> = Promise.resolve();
+let logoutAbort = new AbortController();
 
 /** The endpoint tolerates no credentials at all (1-B6), so this costs nothing
  *  to attempt and nothing to lose if it fails. */
@@ -158,8 +159,7 @@ function sendLogout(headers: Record<string, string> = {}): Promise<void> {
         method: "POST",
         credentials: "include",
         headers,
-        // Bounded, because signing in waits for it
-        signal: AbortSignal.timeout(RESTORE_TIMEOUT_MS),
+        signal: logoutAbort.signal,
       });
       if (response.ok) clearTombstone();
     } catch {
@@ -172,9 +172,19 @@ function sendLogout(headers: Record<string, string> = {}): Promise<void> {
 }
 
 /** Wait for this before signing in: the answer to a logout deletes the shared
- *  cookie, so one that arrives late would delete the new session's. */
+ *  cookie, so one that arrives late would delete the new session's. A logout
+ *  that takes too long is dropped, as signing in replaces the cookie anyway. */
 export async function settleLogouts(): Promise<void> {
-  await logoutsInFlight;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    logoutsInFlight,
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, RESTORE_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  logoutAbort.abort();
+  logoutAbort = new AbortController();
 }
 
 /** Finishes a sign-out that could not reach the server. False if it is still
