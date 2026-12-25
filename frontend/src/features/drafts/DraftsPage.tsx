@@ -163,12 +163,13 @@ export function DraftsPage() {
   });
   // Without the user there is no telling whose writing on this device to read.
   const userUnknown = user.isError && !userId;
-  const deviceUnread = userUnknown || local.isError || recordings.isError;
+  const unread = [local, recordings].filter(
+    (query) => query.isFetched && !query.data,
+  );
+  const deviceUnread = userUnknown || unread.length > 0;
   const retryDevice = () => {
     if (userUnknown) void user.refetch();
-    else
-      for (const query of [local, recordings])
-        if (query.isError) void query.refetch();
+    else for (const query of unread) void query.refetch();
   };
   const [target, setTarget] = useState<DraftItem>();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
@@ -180,11 +181,12 @@ export function DraftsPage() {
   const [retryBatch, setRetryBatch] = useState<DraftItem[] | null>(null);
 
   const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
+  // Not while a failed read of this device is tried again: what could be read
+  // stays, and so does the message.
   const settled =
     !drafts.isLoading &&
     !user.isLoading &&
-    !local.isLoading &&
-    !recordings.isLoading;
+    [local, recordings].every((query) => query.isFetched || !query.isLoading);
   const momentIds = useMemo(
     () => (settled ? unresolvedMomentIds(entries, local.data ?? []) : []),
     [settled, entries, local.data],

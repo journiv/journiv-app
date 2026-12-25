@@ -1,3 +1,4 @@
+import { sessionStore } from "../../api/auth/session";
 import { isNativeApp } from "../../platform/env";
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
@@ -70,7 +71,18 @@ export async function eraseUnsavedWriting(userId: string): Promise<void> {
   await erasing.remove(userId);
 }
 
-/** Run when the app starts. Never rejects: the next start tries again. */
+/** An account signed in here exists, for example because its server was restored
+ *  from a backup, so its writing stays. */
+async function finishErasingOne(userId: string): Promise<void> {
+  if (sessionStore.getUserId() === userId && sessionStore.getAccessToken())
+    return erasing.remove(userId);
+  // Offline: the server hasn't said yet whether it still exists.
+  if (sessionStore.readHint()?.userId === userId) return;
+  return eraseUnsavedWriting(userId);
+}
+
+/** Run when the app starts, once the session is restored. Never rejects: the
+ *  next start tries again. */
 export async function finishErasing(): Promise<void> {
   const userIds = await erasing.list().catch((error) => {
     reportErasing(error);
@@ -78,7 +90,7 @@ export async function finishErasing(): Promise<void> {
   });
   // Side by side: one that never ends must not hold up the others.
   await Promise.all(
-    userIds.map((userId) => eraseUnsavedWriting(userId).catch(reportErasing)),
+    userIds.map((userId) => finishErasingOne(userId).catch(reportErasing)),
   );
 }
 

@@ -15,6 +15,8 @@ final class AuthService {
     private let defaults: UserDefaults
     /// How many sign-ins have started, by server key.
     private let started = OSAllocatedUnfairLock(initialState: [String: Int]())
+    /// How many sign-ins are under way, by server key.
+    private let underWay = OSAllocatedUnfairLock(initialState: [String: Int]())
 
     init(
         client: ServerClient = ServerClient(),
@@ -92,11 +94,13 @@ final class AuthService {
         defaults.removeObject(forKey: signedOutKey(server))
     }
 
-    /// Finishes a `clearSession` that failed. Leaves the token alone once a
-    /// sign-in has started: it may be the new one, and otherwise gets replaced.
+    /// Finishes a `clearSession` that failed. The token read may be that of a
+    /// new sign-in, which is then still under way or has removed the flag. Asked
+    /// in that order, so that none can finish in between.
     private func deleteSignedOutToken(_ server: ServerAddress) async throws {
         guard let token = try await tokens.read(server.key),
-              started.withLock({ $0[server.key] }) == nil,
+              underWay.withLock({ $0[server.key, default: 0] }) == 0,
+              defaults.bool(forKey: signedOutKey(server)),
               try await tokens.delete(server.key, ifStill: token)
         else { return }
         defaults.removeObject(forKey: signedOutKey(server))
@@ -111,6 +115,8 @@ final class AuthService {
     private func signIn(
         _ server: ServerAddress, _ endpoint: String, _ body: [String: String], accessToken: String? = nil
     ) async throws -> Answer {
+        underWay.withLock { $0[server.key, default: 0] += 1 }
+        defer { underWay.withLock { $0[server.key, default: 0] -= 1 } }
         let attempt = started.withLock { counts in
             counts[server.key, default: 0] += 1
             return counts[server.key]

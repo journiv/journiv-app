@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { isNativeApp } from "../../platform/env";
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
@@ -103,4 +104,21 @@ it("doesn't let one account's stalled deletion hold up another's", async () => {
   await vi.waitFor(() =>
     expect(drafts.mock.calls.flat().sort()).toEqual(["user-1", "user-2"]),
   );
+});
+
+it("never erases an account that is signed in here", async () => {
+  vi.spyOn(recordingRepository, "deleteForUser").mockResolvedValue();
+  const drafts = vi
+    .spyOn(draftRepository, "deleteForUser")
+    .mockRejectedValue(new Error("storage"));
+  await expect(eraseUnsavedWriting("user-1")).rejects.toThrow();
+  drafts.mockClear().mockResolvedValue();
+
+  // Its server was restored from a backup, for example.
+  sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+  await finishErasing();
+  resetSessionForTests();
+  localStorage.removeItem("journiv.session-hint.v1");
+  await finishErasing();
+  expect(drafts).not.toHaveBeenCalled();
 });

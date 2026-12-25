@@ -237,6 +237,22 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(stored, [home.key: "secret"])
     }
 
+    func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {
+        let store = MemoryStore()
+        let auth = service(store)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await auth.login(home, email: "a", password: "b")
+        await store.setDeletable(false)
+        try? await auth.clearSession(home)
+        FakeServer.reply = { _ in .http(401, "") }
+        _ = try await auth.login(home, email: "a", password: "wrong")
+
+        await store.setDeletable(true)
+        _ = await auth.refresh(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
     func testRefreshSendsATokenOnlyToItsOwnServer() async {
         let store = MemoryStore([home.key: "home-token"])
         FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }

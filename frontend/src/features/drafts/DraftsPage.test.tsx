@@ -194,8 +194,20 @@ describe("Drafts", () => {
       .mockRejectedValueOnce(new RecordingStorageError("blocked"));
     await view();
     await screen.findByText("Writing on this device could not be read");
-    expect((await rows()).getByText("Only here")).toBeTruthy();
+    let answer = (_: []) => {};
+    list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    // Nothing that could be read goes away while it tries.
+    expect(screen.getByText("Only here")).toBeTruthy();
+    expect(
+      screen.getByText("Writing on this device could not be read"),
+    ).toBeTruthy();
+    answer([]);
     await waitFor(() =>
       expect(
         screen.queryByText("Writing on this device could not be read"),
