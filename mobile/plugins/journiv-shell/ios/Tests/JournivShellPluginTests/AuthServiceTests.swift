@@ -60,6 +60,8 @@ private actor MemoryStore: SecretStore {
     var deletable = true
     /// Runs once a token is stored, before the one who stored it goes on.
     var afterWrite: (@Sendable () async -> Void)?
+    /// The same for a token that was deleted because it hadn't changed.
+    var afterDelete: (@Sendable () async -> Void)?
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
@@ -67,6 +69,7 @@ private actor MemoryStore: SecretStore {
     }
     func setDeletable(_ deletable: Bool) { self.deletable = deletable }
     func setAfterWrite(_ run: @escaping @Sendable () async -> Void) { afterWrite = run }
+    func setAfterDelete(_ run: @escaping @Sendable () async -> Void) { afterDelete = run }
     func read(_ key: String) -> String? { values[key] }
     func write(_ value: String, for key: String) async throws {
         guard writable else { throw Full() }
@@ -77,10 +80,11 @@ private actor MemoryStore: SecretStore {
         guard deletable else { throw Full() }
         values[key] = nil
     }
-    func delete(_ key: String, ifStill value: String) throws -> Bool {
+    func delete(_ key: String, ifStill value: String) async throws -> Bool {
         guard deletable else { throw Full() }
         guard values[key] == value else { return false }
         values[key] = nil
+        await afterDelete?()
         return true
     }
 }
@@ -251,6 +255,28 @@ final class AuthServiceTests: XCTestCase {
         _ = await auth.refresh(home)
         let left = await store.values
         XCTAssertEqual(left, [:])
+    }
+
+    func testALateCleanUpDoesntForgetANewerSignOut() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        let auth = service(store)
+        try? await auth.clearSession(home)
+        await store.setDeletable(true)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+
+        // Someone signs in and out again before the clean-up goes on.
+        await store.setAfterDelete { [home] in
+            _ = try? await auth.login(home, email: "a", password: "b")
+            await store.setDeletable(false)
+            try? await auth.clearSession(home)
+        }
+        _ = await auth.refresh(home)
+
+        FakeServer.requests = []
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "unauthenticated"])
+        XCTAssertEqual(FakeServer.requests.count, 0)
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

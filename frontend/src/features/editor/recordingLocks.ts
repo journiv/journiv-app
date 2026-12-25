@@ -1,7 +1,8 @@
 /**
- * Tells other tabs that a recording is still being made, so they don't offer to
- * recover or delete it under the recorder. The browser lets go of these locks
- * by itself when a tab closes or crashes. Without the Locks API every staged
+ * Tells other tabs that an editor is still recording or uploading a voice note,
+ * so they don't offer to recover or delete it meanwhile. Held until the note is
+ * uploaded or deleted, or the editor closes. The browser lets go by itself when
+ * a tab closes or crashes. Without the Locks API every staged
  * recording counts as abandoned.
  */
 const held = new Map<string, () => void>();
@@ -21,10 +22,17 @@ export function releaseRecording(id: string): void {
   held.delete(id);
 }
 
-/** Resolves to a test for recordings that another tab is making right now. */
+/** For an editor that closes: what it leaves behind is anyone's to recover. */
+export function releaseRecordings(): void {
+  for (const id of [...held.keys()]) releaseRecording(id);
+}
+
+/** Resolves to a test for recordings that another tab's editor still has. */
 export async function recordedElsewhere(): Promise<(id: string) => boolean> {
   if (!("locks" in navigator)) return () => false;
   const locks = await navigator.locks.query().catch(() => undefined);
-  const names = new Set(locks?.held?.map(({ name }) => name));
+  const names = new Set(
+    [...(locks?.held ?? []), ...(locks?.pending ?? [])].map(({ name }) => name),
+  );
   return (id) => !held.has(id) && names.has(lockName(id));
 }

@@ -276,7 +276,6 @@ export const recordingRepository = {
       if (next) await tx.store.put(next);
       await tx.done;
       if (next) saveSessionCopy(next);
-      if (changes.status === "stopped") releaseRecording(id);
     }),
 
   readSession: (id: string) =>
@@ -287,7 +286,7 @@ export const recordingRepository = {
   /**
    * Every staged session for one user. A staged session is by definition
    * unfinished: it is deleted the moment its upload succeeds. Newest first.
-   * Leaves out what another tab is recording right now.
+   * Leaves out what another tab's editor still has.
    */
   listUnfinished: async (userId: string) => {
     const sessions = await recordingRepository.listStaged(userId);
@@ -350,14 +349,18 @@ export const recordingRepository = {
     });
   },
 
-  /** Removes every staged recording of one user. Rejects if any may be left. */
-  deleteForUser: async (userId: string) => {
+  /** Removes every staged recording of one user. Rejects if any may be left.
+   *  Stops once `mayDelete` says no. */
+  deleteForUser: async (userId: string, mayDelete = () => true) => {
     // A restore still under way would bring some of them back.
     await recordingCopies.settled();
     const sessions = await recordingRepository.listStaged(userId);
     const ids = sessions.map(({ id }) => id);
-    for (const id of ids) await recordingRepository.deleteSession(id);
-    await deleteSessionCopiesOfUser(userId, ids);
+    for (const id of ids) {
+      if (!mayDelete()) return;
+      await recordingRepository.deleteSession(id);
+    }
+    if (mayDelete()) await deleteSessionCopiesOfUser(userId, ids);
   },
 
   /** Every account's sessions. Only for keeping the app's second copies, as

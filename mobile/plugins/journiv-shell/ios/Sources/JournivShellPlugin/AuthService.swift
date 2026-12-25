@@ -89,9 +89,10 @@ final class AuthService {
     }
 
     func clearSession(_ server: ServerAddress) async throws {
+        // Only the next sign-in takes this back. Doing so here, once the token is
+        // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
         try await tokens.delete(server.key)
-        defaults.removeObject(forKey: signedOutKey(server))
     }
 
     /// Finishes a `clearSession` that failed. The token read may be that of a
@@ -100,10 +101,9 @@ final class AuthService {
     private func deleteSignedOutToken(_ server: ServerAddress) async throws {
         guard let token = try await tokens.read(server.key),
               underWay.withLock({ $0[server.key, default: 0] }) == 0,
-              defaults.bool(forKey: signedOutKey(server)),
-              try await tokens.delete(server.key, ifStill: token)
+              defaults.bool(forKey: signedOutKey(server))
         else { return }
-        defaults.removeObject(forKey: signedOutKey(server))
+        _ = try await tokens.delete(server.key, ifStill: token)
     }
 
     private func signedOutKey(_ server: ServerAddress) -> String {

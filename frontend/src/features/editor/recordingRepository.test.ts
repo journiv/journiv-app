@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { releaseRecordings } from "./recordingLocks";
 import {
   ANCHOR_PRUNE_GRACE_MS,
   blobToArrayBuffer,
@@ -116,6 +117,7 @@ describe("recordingRepository", () => {
 
   it("leaves a recording alone while another tab is making it", async () => {
     const held = new Set<string>();
+    const asked = new Set<string>();
     vi.stubGlobal(
       "navigator",
       Object.create(navigator, {
@@ -126,7 +128,10 @@ describe("recordingRepository", () => {
               await hold();
               held.delete(name);
             },
-            query: async () => ({ held: [...held].map((name) => ({ name })) }),
+            query: async () => ({
+              held: [...held].map((name) => ({ name })),
+              pending: [...asked].map((name) => ({ name })),
+            }),
           },
         },
       }),
@@ -139,16 +144,21 @@ describe("recordingRepository", () => {
       expect(held.size).toBe(1);
       // Its own tab goes on seeing it.
       expect(await listed()).toEqual(["own"]);
+      // Still its tab's while it is being uploaded.
       await recordingRepository.updateSession("own", { status: "stopped" });
-      expect(held.size).toBe(0);
-      await recordingRepository.createSession(session({ id: "own" }));
+      expect(held.size).toBe(1);
       await recordingRepository.deleteSession("own");
       await vi.waitFor(() => expect(held.size).toBe(0));
 
       await recordingRepository.createSession(session({ id: "theirs" }));
       const [name] = held;
-      await recordingRepository.updateSession("theirs", { status: "stopped" });
-      held.add(name); // As if another tab had made it, and still was.
+      releaseRecordings();
+      await vi.waitFor(() => expect(held.size).toBe(0));
+      expect(await listed()).toEqual(["theirs"]);
+      asked.add(name); // As if another tab had made it, and still was.
+      expect(await listed()).toEqual([]);
+      asked.clear();
+      held.add(name);
       expect(await listed()).toEqual([]);
 
       await recordingRepository.deleteForUser("user-1");

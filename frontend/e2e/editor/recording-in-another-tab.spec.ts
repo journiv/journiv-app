@@ -26,3 +26,32 @@ test("a voice note is offered to other tabs only once its tab is gone", async ({
   await other.reload();
   await expect(other.getByRole("link", { name: /Voice note/ })).toBeVisible();
 });
+
+test("a voice note is offered to other tabs once its editor is closed", async ({
+  page,
+  context,
+  data,
+}) => {
+  const journal = await data.journal();
+  const moment = await data.moment({ journalId: journal.id });
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () =>
+      new AudioContext().createMediaStreamDestination().stream;
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+  const edit = `/timeline/${moment.id}/edit`;
+  await page.goto(edit);
+  await page.getByRole("button", { name: "Voice note" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  const locks = () =>
+    page.evaluate(async () => (await navigator.locks.query()).held?.length);
+  await expect.poll(locks).toBe(1);
+
+  // Cancel keeps what was recorded for the next time this entry is edited.
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).not.toHaveURL(/edit/);
+  await expect.poll(locks).toBe(0);
+  const other = await context.newPage();
+  await other.goto(edit);
+  await expect(other.getByText(/voice note from/i)).toBeVisible();
+});

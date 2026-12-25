@@ -12,6 +12,7 @@ import {
 import { uuid } from "../../lib/uuid";
 import { ANCHOR_CONTEXT_CHARS, type DictationAnchor } from "./dictationFormat";
 import type { QuillSurfaceHandle } from "./QuillSurface";
+import { releaseRecordings } from "./recordingLocks";
 import {
   blobToArrayBuffer,
   buildRecordingFile,
@@ -95,6 +96,7 @@ export function useDictation({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      releaseRecordings();
     };
   }, []);
 

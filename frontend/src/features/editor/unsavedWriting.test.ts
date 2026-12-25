@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { isNativeApp } from "../../platform/env";
 import { draftCopies } from "./draftCopies";
-import { draftRepository } from "./draftRepository";
+import { draftRepository, type EditorDraftV1 } from "./draftRepository";
+import { recordingCopies } from "./recordingCopies";
 import { recordingRepository } from "./recordingRepository";
 import {
   deleteUnsavedWriting,
@@ -26,6 +27,10 @@ vi.mock("../../platform/nativePlugins", () => ({
   },
 }));
 
+/** Whose writing a deletion was asked for. */
+const accounts = (deletion: { mock: { calls: unknown[][] } }) =>
+  deletion.mock.calls.map(([userId]) => userId);
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.mocked(isNativeApp).mockReturnValue(false);
@@ -41,7 +46,7 @@ it("deletes the recordings also when the drafts can't be deleted", async () => {
     .mockResolvedValue();
 
   await expect(deleteUnsavedWriting("user-1")).rejects.toBe(failure);
-  expect(recordings).toHaveBeenCalledWith("user-1");
+  expect(accounts(recordings)).toEqual(["user-1"]);
 });
 
 it("finishes erasing a deleted account's writing at a later start", async () => {
@@ -59,8 +64,8 @@ it("finishes erasing a deleted account's writing at a later start", async () => 
   drafts.mockClear().mockResolvedValue();
   recordings.mockClear();
   await finishErasing();
-  expect(drafts).toHaveBeenCalledWith("user-1");
-  expect(recordings).toHaveBeenCalledWith("user-1");
+  expect(accounts(drafts)).toEqual(["user-1"]);
+  expect(accounts(recordings)).toEqual(["user-1"]);
 
   drafts.mockClear();
   await finishErasing();
@@ -88,7 +93,7 @@ it("still knows in the app after iOS cleared the page's storage", async () => {
 
   drafts.mockClear().mockResolvedValue();
   await finishErasing();
-  expect(drafts.mock.calls).toEqual([["user-1"]]);
+  expect(accounts(drafts)).toEqual(["user-1"]);
   expect([...settings.keys()]).toEqual(["another-setting"]);
 });
 
@@ -103,7 +108,7 @@ it("doesn't let one account's stalled deletion hold up another's", async () => {
   drafts.mockClear().mockReturnValue(new Promise(() => {}));
   void finishErasing();
   await vi.waitFor(() =>
-    expect(drafts.mock.calls.flat().sort()).toEqual(["user-1", "user-2"]),
+    expect(accounts(drafts).sort()).toEqual(["user-1", "user-2"]),
   );
 });
 
@@ -124,13 +129,16 @@ it("never erases an account that is signed in here", async () => {
   expect(drafts).not.toHaveBeenCalled();
 });
 
-it("deletes without a wait after checking who is signed in", async () => {
+it("deletes without noting the account again", async () => {
   vi.mocked(isNativeApp).mockReturnValue(true);
   settings.set("journiv.erasing-account.user-1", "1");
   const note = vi.spyOn(settings, "set");
-  vi.spyOn(draftRepository, "deleteForUser").mockResolvedValue();
-  vi.spyOn(recordingRepository, "deleteForUser").mockResolvedValue();
+  const deletions = [draftRepository, recordingRepository].map((repository) =>
+    vi.spyOn(repository, "deleteForUser").mockResolvedValue(),
+  );
   await finishErasing();
+  for (const deletion of deletions)
+    expect(accounts(deletion)).toEqual(["user-1"]);
   expect(note).not.toHaveBeenCalled();
   expect([...settings.keys()]).toEqual([]);
 });
@@ -155,4 +163,51 @@ it("leaves an account alone that signs in while drafts are restored", async () =
   resetSessionForTests();
   for (const deletion of deletions) expect(deletion).not.toHaveBeenCalled();
   expect([...settings.keys()]).toEqual([]);
+});
+
+it("stops when the account signs in after the deletion has started", async () => {
+  localStorage.setItem("journiv.erasing-account.user-1", "1");
+  await draftRepository.write({
+    key: "user-1:new:a",
+    userId: "user-1",
+    localDraftId: "a",
+    title: "Kept",
+    contentDelta: null,
+    modifiedAt: "2026-12-25T10:00:00.000Z",
+    dirty: true,
+  } as unknown as EditorDraftV1);
+  await recordingRepository.createSession({
+    id: "kept",
+    userId: "user-1",
+    draftKey: "user-1:new:a",
+    mimeType: "audio/webm",
+    startedAt: "2026-12-25T10:00:00.000Z",
+    updatedAt: "2026-12-25T10:00:00.000Z",
+    durationMs: 0,
+    chunkCount: 0,
+    status: "stopped",
+    anchor: { index: 0, before: "", after: "" },
+  });
+  // Both deletions are under way, waiting for this.
+  let settle = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
+  const waits = [draftCopies, recordingCopies].map((copies) =>
+    vi
+      .spyOn(copies, "settled")
+      .mockResolvedValueOnce(undefined)
+      .mockReturnValue(waiting),
+  );
+  const finished = finishErasing();
+  await vi.waitFor(() => {
+    for (const wait of waits) expect(wait).toHaveBeenCalledTimes(2);
+  });
+  sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+  settle();
+  await finished;
+  resetSessionForTests();
+
+  expect(await draftRepository.listForUser("user-1")).toHaveLength(1);
+  expect(await recordingRepository.listUnfinished("user-1")).toHaveLength(1);
 });

@@ -284,11 +284,13 @@ export const draftRepository = {
     });
   },
 
-  /** Removes every draft belonging to one user. Rejects if any may be left. */
-  deleteForUser: async (userId: string) => {
+  /** Removes every draft belonging to one user. Rejects if any may be left.
+   *  Does nothing if `mayDelete` says no once everything is ready. */
+  deleteForUser: async (userId: string, mayDelete = () => true) => {
     // A restore still under way would bring some of them back.
     await draftCopies.settled();
     await withDb("Local drafts could not be removed", async (db) => {
+      if (!mayDelete()) return;
       const tx: IDBPTransaction<JournivDraftDb, ["editorDrafts"], "readwrite"> =
         db.transaction(DRAFT_STORE, "readwrite");
       const index = tx.store.index(DRAFT_USER_INDEX);

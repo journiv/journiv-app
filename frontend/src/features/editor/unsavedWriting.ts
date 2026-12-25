@@ -21,10 +21,13 @@ export async function countUnsavedWriting(
 
 /** Permanently removes them, or as much as it can. Rejects if anything may be
  *  left. */
-export async function deleteUnsavedWriting(userId: string): Promise<void> {
+export async function deleteUnsavedWriting(
+  userId: string,
+  mayDelete?: () => boolean,
+): Promise<void> {
   const results = await Promise.allSettled([
-    draftRepository.deleteForUser(userId),
-    recordingRepository.deleteForUser(userId),
+    draftRepository.deleteForUser(userId, mayDelete),
+    recordingRepository.deleteForUser(userId, mayDelete),
   ]);
   for (const result of results)
     if (result.status === "rejected") throw result.reason;
@@ -76,12 +79,14 @@ export async function eraseUnsavedWriting(userId: string): Promise<void> {
 /** An account signed in here exists, for example because its server was restored
  *  from a backup, so its writing stays. */
 async function finishErasingOne(userId: string): Promise<void> {
-  if (sessionStore.getUserId() === userId && sessionStore.getAccessToken())
-    return erasing.remove(userId);
+  const signedIn = () =>
+    sessionStore.getUserId() === userId &&
+    sessionStore.getAccessToken() !== null;
+  if (signedIn()) return erasing.remove(userId);
   // Offline: the server hasn't said yet whether it still exists.
   if (sessionStore.readHint()?.userId === userId) return;
-  // At once: another wait would leave time to sign in.
-  await deleteUnsavedWriting(userId);
+  // Asked again before each step: signing in works while this goes on.
+  await deleteUnsavedWriting(userId, () => !signedIn());
   await erasing.remove(userId);
 }
 

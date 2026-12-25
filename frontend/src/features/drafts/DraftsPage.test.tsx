@@ -203,6 +203,14 @@ describe("Drafts", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    // "All" would leave out what isn't listed.
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Delete all drafts/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
     // Nothing that could be read goes away while it tries.
     expect(screen.getByText("Only here")).toBeTruthy();
     expect(

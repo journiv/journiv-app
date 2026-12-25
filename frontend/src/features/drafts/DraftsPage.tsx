@@ -294,6 +294,8 @@ export function DraftsPage() {
           disabled={
             offline ||
             loading ||
+            // "All" would leave out what couldn't be listed.
+            deviceUnread ||
             (items.length === 0 && !hasPendingRetry) ||
             remove.isPending ||
             removeAll.isPending
