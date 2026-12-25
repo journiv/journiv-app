@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { isNativeApp } from "../../platform/env";
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
 import {
@@ -7,9 +8,27 @@ import {
   finishErasing,
 } from "./unsavedWriting";
 
+vi.mock("../../platform/env", async (original) => ({
+  ...(await original<typeof import("../../platform/env")>()),
+  isNativeApp: vi.fn(() => false),
+}));
+
+/** The app's settings, which iOS doesn't clear with the page's storage. */
+const settings = vi.hoisted(() => new Map<string, string>());
+vi.mock("../../platform/nativePlugins", () => ({
+  Preferences: {
+    set: async ({ key, value }: { key: string; value: string }) =>
+      void settings.set(key, value),
+    remove: async ({ key }: { key: string }) => void settings.delete(key),
+    keys: async () => ({ keys: [...settings.keys()] }),
+  },
+}));
+
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.mocked(isNativeApp).mockReturnValue(false);
   localStorage.clear();
+  settings.clear();
 });
 
 it("deletes the recordings also when the drafts can't be deleted", async () => {
@@ -53,4 +72,35 @@ it("has nothing to finish once the writing is erased", async () => {
   drafts.mockClear();
   await finishErasing();
   expect(drafts).not.toHaveBeenCalled();
+});
+
+it("still knows in the app after iOS cleared the page's storage", async () => {
+  vi.mocked(isNativeApp).mockReturnValue(true);
+  settings.set("another-setting", "kept");
+  vi.spyOn(recordingRepository, "deleteForUser").mockResolvedValue();
+  const drafts = vi
+    .spyOn(draftRepository, "deleteForUser")
+    .mockRejectedValue(new Error("storage"));
+  await expect(eraseUnsavedWriting("user-1")).rejects.toThrow();
+  localStorage.clear();
+
+  drafts.mockClear().mockResolvedValue();
+  await finishErasing();
+  expect(drafts.mock.calls).toEqual([["user-1"]]);
+  expect([...settings.keys()]).toEqual(["another-setting"]);
+});
+
+it("doesn't let one account's stalled deletion hold up another's", async () => {
+  vi.spyOn(recordingRepository, "deleteForUser").mockResolvedValue();
+  const drafts = vi
+    .spyOn(draftRepository, "deleteForUser")
+    .mockRejectedValue(new Error("storage"));
+  await expect(eraseUnsavedWriting("user-1")).rejects.toThrow();
+  await expect(eraseUnsavedWriting("user-2")).rejects.toThrow();
+
+  drafts.mockClear().mockReturnValue(new Promise(() => {}));
+  void finishErasing();
+  await vi.waitFor(() =>
+    expect(drafts.mock.calls.flat().sort()).toEqual(["user-1", "user-2"]),
+  );
 });

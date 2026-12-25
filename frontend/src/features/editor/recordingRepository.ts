@@ -309,10 +309,11 @@ export const recordingRepository = {
    *  its copy failed before the phone cleared the database. */
   isIncomplete: (session: RecordingSession) =>
     withDb("Recording could not be read", async (db) => {
-      const stored = await db.count(CHUNKS, chunkRange(session.id));
+      const stored = await db.getAllKeys(CHUNKS, chunkRange(session.id));
       return (
-        stored === 0 ||
-        (session.chunkCount > 0 && stored !== session.chunkCount)
+        stored.length === 0 ||
+        (session.chunkCount > 0 && stored.length !== session.chunkCount) ||
+        stored.some(([, index], position) => index !== position)
       );
     }),
 

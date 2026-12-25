@@ -151,8 +151,8 @@ export function DraftsPage() {
     retry: false,
     staleTime: 0,
   });
-  // For voice notes whose draft is gone. Not reported when it fails: the browser
-  // then can't read the drafts either, and the page says so.
+  // For voice notes whose draft is gone. A database of its own, so it can fail
+  // when the drafts can be read.
   const recordings = useQuery({
     queryKey: queryKeys.localRecordings(userId ?? ""),
     queryFn: () => recordingRepository.listUnfinished(userId ?? ""),
@@ -163,6 +163,13 @@ export function DraftsPage() {
   });
   // Without the user there is no telling whose writing on this device to read.
   const userUnknown = user.isError && !userId;
+  const deviceUnread = userUnknown || local.isError || recordings.isError;
+  const retryDevice = () => {
+    if (userUnknown) void user.refetch();
+    else
+      for (const query of [local, recordings])
+        if (query.isError) void query.refetch();
+  };
   const [target, setTarget] = useState<DraftItem>();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   /**
@@ -324,7 +331,7 @@ export function DraftsPage() {
         />
       )}
 
-      {!loading && (userUnknown || local.isError) && (
+      {!loading && deviceUnread && (
         <StatusView
           role="alert"
           tone="danger"
@@ -332,27 +339,20 @@ export function DraftsPage() {
           title={t`Writing on this device could not be read`}
           description={t`Drafts kept only in this browser may be missing from this list.`}
           action={
-            <Button
-              variant="secondary"
-              onClick={() => (userUnknown ? user : local).refetch()}
-            >
+            <Button variant="secondary" onClick={retryDevice}>
               <Trans>Try again</Trans>
             </Button>
           }
         />
       )}
 
-      {!loading &&
-        !drafts.isError &&
-        !userUnknown &&
-        !local.isError &&
-        items.length === 0 && (
-          <StatusView
-            icon={<FilePen size={20} />}
-            title={t`No drafts`}
-            description={t`An entry you leave before pressing Done waits for you here.`}
-          />
-        )}
+      {!loading && !drafts.isError && !deviceUnread && items.length === 0 && (
+        <StatusView
+          icon={<FilePen size={20} />}
+          title={t`No drafts`}
+          description={t`An entry you leave before pressing Done waits for you here.`}
+        />
+      )}
 
       {!loading && items.length > 0 && (
         <ul

@@ -187,6 +187,23 @@ describe("Drafts", () => {
     list.mockRestore();
   });
 
+  it("says so when only this device's voice notes cannot be read", async () => {
+    await writeLocal("Only here");
+    const list = vi
+      .spyOn(recordingRepository, "listUnfinished")
+      .mockRejectedValueOnce(new RecordingStorageError("blocked"));
+    await view();
+    await screen.findByText("Writing on this device could not be read");
+    expect((await rows()).getByText("Only here")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Writing on this device could not be read"),
+      ).toBeNull(),
+    );
+    list.mockRestore();
+  });
+
   it("discards a draft's voice notes when no writing is stored", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
     const list = vi

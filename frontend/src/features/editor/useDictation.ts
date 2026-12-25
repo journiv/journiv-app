@@ -114,7 +114,10 @@ export function useDictation({
             .filter((session) => session.draftKey === key)
             .map(async (session) => ({
               ...session,
-              incomplete: await recordingRepository.isIncomplete(session),
+              // Unknown counts as whole: only Recover can still save it.
+              incomplete: await recordingRepository
+                .isIncomplete(session)
+                .catch(() => false),
             })),
         );
         if (mounted.current) setStaged(found);

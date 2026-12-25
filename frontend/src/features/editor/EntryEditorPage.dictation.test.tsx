@@ -514,6 +514,29 @@ describe("EntryEditorPage · dictation", () => {
     expect(await recordingRepository.listUnfinished(user.id)).toEqual([]);
   });
 
+  it("offers a voice note even when its audio can't be checked", async () => {
+    const draftId = "44444444-4444-4444-8444-444444444444";
+    const startedAt = "2026-09-19T10:00:00.000Z";
+    await recordingRepository.createSession({
+      id: "unchecked-note",
+      userId: user.id,
+      draftKey: `user-1:new:${draftId}`,
+      mimeType: "audio/webm",
+      startedAt,
+      updatedAt: startedAt,
+      durationMs: 1000,
+      chunkCount: 1,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    const check = vi
+      .spyOn(recordingRepository, "isIncomplete")
+      .mockRejectedValue(new Error("storage"));
+    await openEditor(`/timeline/new?draft=${draftId}`);
+    expect(await screen.findByRole("button", { name: "Recover" })).toBeTruthy();
+    check.mockRestore();
+  });
+
   it("explains why it cannot record on an insecure connection, without opening the microphone", async () => {
     Object.defineProperty(window, "isSecureContext", {
       configurable: true,

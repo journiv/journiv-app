@@ -33,6 +33,11 @@ export class TestShell {
       case "Preferences.set":
         this.preferences.set(options.key, options.value);
         return {};
+      case "Preferences.keys":
+        return { keys: [...this.preferences.keys()] };
+      case "Preferences.remove":
+        this.preferences.delete(options.key);
+        return {};
       case "JournivShell.getDistributionChannel":
         return { channel: this.channel };
       case "Browser.open":
@@ -180,7 +185,7 @@ export class TestShell {
 /** The plugins and methods the page may call. */
 export const SHELL_PLUGINS = {
   App: ["getInfo"],
-  Preferences: ["get", "set"],
+  Preferences: ["get", "set", "keys", "remove"],
   Browser: ["open"],
   FileTransfer: ["downloadFile"],
   Filesystem: [

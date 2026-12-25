@@ -1,3 +1,4 @@
+import { isNativeApp } from "../../platform/env";
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
 
@@ -26,40 +27,60 @@ export async function deleteUnsavedWriting(userId: string): Promise<void> {
     if (result.status === "rejected") throw result.reason;
 }
 
-/** Accounts deleted on the server whose writing may still be on this device. */
-const ERASING_KEY = "journiv.erasing-accounts.v1";
+/**
+ * Notes which accounts were deleted on the server while their writing may still
+ * be on this device, one key each. The app keeps them outside the page's
+ * storage: iOS clears that but not the second copies, which then come back.
+ */
+const erasing = {
+  key: (userId: string) => `journiv.erasing-account.${userId}`,
 
-function readErasing(): string[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(ERASING_KEY) ?? "[]");
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
+  async add(userId: string) {
+    const key = this.key(userId);
+    if (isNativeApp())
+      await (await plugins()).Preferences.set({ key, value: "1" });
+    else localStorage.setItem(key, "1");
+  },
 
-function writeErasing(userIds: readonly string[]) {
-  try {
-    if (userIds.length > 0)
-      localStorage.setItem(ERASING_KEY, JSON.stringify(userIds));
-    else localStorage.removeItem(ERASING_KEY);
-  } catch {
-    // Best-effort: the deletion itself is still tried now.
-  }
-}
+  async remove(userId: string) {
+    const key = this.key(userId);
+    if (isNativeApp()) await (await plugins()).Preferences.remove({ key });
+    else localStorage.removeItem(key);
+  },
+
+  async list(): Promise<string[]> {
+    const keys = isNativeApp()
+      ? (await (await plugins()).Preferences.keys()).keys
+      : Array.from(localStorage, (_, i) => localStorage.key(i) ?? "");
+    const prefix = this.key("");
+    return keys
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length));
+  },
+};
+
+const plugins = () => import("../../platform/nativePlugins");
 
 /** `deleteUnsavedWriting` for a deleted account. Nobody can sign in to try
  *  again, so what fails or is cut short is finished by `finishErasing`. */
 export async function eraseUnsavedWriting(userId: string): Promise<void> {
-  writeErasing([...new Set([...readErasing(), userId])]);
+  // Best-effort: the deletion itself is still tried now.
+  await erasing.add(userId).catch(reportErasing);
   await deleteUnsavedWriting(userId);
-  writeErasing(readErasing().filter((id) => id !== userId));
+  await erasing.remove(userId);
 }
 
 /** Run when the app starts. Never rejects: the next start tries again. */
 export async function finishErasing(): Promise<void> {
-  for (const userId of readErasing())
-    await eraseUnsavedWriting(userId).catch((error) =>
-      console.error("A deleted account's writing is still here", error),
-    );
+  const userIds = await erasing.list().catch((error) => {
+    reportErasing(error);
+    return [];
+  });
+  // Side by side: one that never ends must not hold up the others.
+  await Promise.all(
+    userIds.map((userId) => eraseUnsavedWriting(userId).catch(reportErasing)),
+  );
 }
+
+const reportErasing = (error: unknown) =>
+  console.error("A deleted account's writing may still be here", error);

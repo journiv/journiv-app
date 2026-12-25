@@ -22,7 +22,8 @@ writing is on this device, and deleting it looks again first.
 
 An unfinished voice note of a new entry gets a row of its own when no draft is
 left for it: the editor offers it only under that draft's id, so nothing else
-leads back to it. Opening the row opens the editor with that id.
+leads back to it. Opening the row opens the editor with that id, and Cancel keeps
+the voice note, as for any draft opened from here.
 
 If this browser's stored writing cannot be read, the page says so and offers a
 retry. It never shows that as "No drafts". The same goes for a failed user lookup,

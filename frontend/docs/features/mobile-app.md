@@ -87,7 +87,8 @@ clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
   copied at the next start. If the database is lost before that, the recording
   comes back incomplete, and the editor offers only to discard it.
 - Deleting an account notes that its writing has to go (`eraseUnsavedWriting`),
-  in browsers too. What fails or is cut short is finished at the next start.
+  in browsers too. What fails or is cut short is finished at the next start. The
+  app keeps the note in its own settings, which iOS doesn't clear.
 
 ## Signing in and staying signed in
 

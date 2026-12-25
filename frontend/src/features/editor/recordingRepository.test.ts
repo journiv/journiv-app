@@ -105,6 +105,13 @@ describe("recordingRepository", () => {
     expect(await add("cut-off", 0, 2)).toBe(false);
     expect(await add("missing", 3, 2)).toBe(true);
     expect(await add("empty", 0, 0)).toBe(true);
+    // Cut off, so without a count, and with a piece missing in the middle.
+    await recordingRepository.appendChunk("cut-off", 3, bytes(3));
+    expect(
+      await recordingRepository.isIncomplete(
+        session({ id: "cut-off", chunkCount: 0 }),
+      ),
+    ).toBe(true);
   });
 
   it("survives a simulated reload: a fresh connection still sees the session", async () => {
