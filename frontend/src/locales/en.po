@@ -2654,10 +2654,6 @@ msgstr "Delete tag…"
 msgid "Delete the Markdown copy"
 msgstr "Delete the Markdown copy"
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "Delete them from this device"
-msgstr "Delete them from this device"
-
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Delete these journals anyway"
@@ -2686,6 +2682,10 @@ msgstr "Delete this video?"
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete this voice note?"
 msgstr "Delete this voice note?"
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Delete unsaved writing from this device"
+msgstr "Delete unsaved writing from this device"
 
 #: src/features/settings/admin/DeleteUserDialog.tsx
 msgid "Delete user"
@@ -7739,6 +7739,10 @@ msgid "The video is removed from this moment and permanently deleted. The writin
 msgstr "The video is removed from this moment and permanently deleted. The writing and everything else logged here stay as they are. This cannot be undone."
 
 #: src/features/editor/DictationBar.tsx
+msgid "The voice note from {date} is missing part of its audio and can’t be recovered."
+msgstr "The voice note from {date} is missing part of its audio and can’t be recovered."
+
+#: src/features/editor/DictationBar.tsx
 msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
 msgstr "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
 
@@ -8032,6 +8036,14 @@ msgstr "This tag may have been deleted or merged."
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."
 msgstr "This voice note is larger than this server accepts. It is kept on this device."
+
+#: src/features/editor/DictationBar.tsx
+msgid "This voice note is missing part of its audio and can’t be recovered."
+msgstr "This voice note is missing part of its audio and can’t be recovered."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This voice note is only on this device and will be permanently removed. This cannot be undone."
+msgstr "This voice note is only on this device and will be permanently removed. This cannot be undone."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
@@ -8554,6 +8566,7 @@ msgstr "Views"
 msgid "Violet"
 msgstr "Violet"
 
+#: src/features/drafts/DraftsPage.tsx
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EditorToolbar.tsx
 msgid "Voice note"

@@ -93,6 +93,20 @@ describe("recordingRepository", () => {
     expect(await recordingRepository.assemble(s)).toBeNull();
   });
 
+  it("knows which recordings can't be assembled", async () => {
+    const add = async (id: string, chunkCount: number, chunks: number) => {
+      const s = session({ id, chunkCount });
+      await recordingRepository.createSession(s);
+      for (let index = 0; index < chunks; index += 1)
+        await recordingRepository.appendChunk(id, index, bytes(index));
+      return recordingRepository.isIncomplete(s);
+    };
+    expect(await add("whole", 2, 2)).toBe(false);
+    expect(await add("cut-off", 0, 2)).toBe(false);
+    expect(await add("missing", 3, 2)).toBe(true);
+    expect(await add("empty", 0, 0)).toBe(true);
+  });
+
   it("survives a simulated reload: a fresh connection still sees the session", async () => {
     const s = session();
     await recordingRepository.createSession(s);

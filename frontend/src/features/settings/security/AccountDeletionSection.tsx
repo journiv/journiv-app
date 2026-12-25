@@ -10,7 +10,7 @@ import { accountDeletionImpactQuery } from "../../../api/query/options";
 import { formatNumber } from "../../../app/i18n/i18n";
 import { STORAGE_TIMEOUT_MS, withTimeout } from "../../../lib/withTimeout";
 import { useJournalLookup } from "../../../lib/useJournalLookup";
-import { deleteUnsavedWriting } from "../../editor/unsavedWriting";
+import { eraseUnsavedWriting } from "../../editor/unsavedWriting";
 import { SharingDialog } from "../../sharing/SharingDialog";
 import {
   AppAdaptiveDialog,
@@ -75,10 +75,11 @@ export function AccountDeletionSection() {
       const userId = sessionStore.getUserId();
       await api.deleteMe(owned.length > 0 && deleteShared);
       // Nobody can sign in to see or delete it any more. The account is gone
-      // either way, so a failure here doesn't stop the sign-out.
+      // either way, so a failure here doesn't stop the sign-out: the next page
+      // load finishes it.
       if (userId)
         await withTimeout(
-          deleteUnsavedWriting(userId),
+          eraseUnsavedWriting(userId),
           STORAGE_TIMEOUT_MS,
         ).catch(() => {});
       await signOut();

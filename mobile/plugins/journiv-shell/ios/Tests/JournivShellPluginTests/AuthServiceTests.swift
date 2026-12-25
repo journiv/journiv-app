@@ -57,17 +57,22 @@ private actor MemoryStore: SecretStore {
     struct Full: Error {}
     var values: [String: String]
     let writable: Bool
+    var deletable = true
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
         self.writable = writable
     }
+    func setDeletable(_ deletable: Bool) { self.deletable = deletable }
     func read(_ key: String) -> String? { values[key] }
     func write(_ value: String, for key: String) throws {
         guard writable else { throw Full() }
         values[key] = value
     }
-    func delete(_ key: String) { values[key] = nil }
+    func delete(_ key: String) throws {
+        guard deletable else { throw Full() }
+        values[key] = nil
+    }
     func delete(_ key: String, ifStill value: String) -> Bool {
         guard values[key] == value else { return false }
         values[key] = nil
@@ -85,13 +90,17 @@ final class AuthServiceTests: XCTestCase {
     override func setUp() {
         FakeServer.requests = []
         FakeServer.reply = { _ in .http(500, "") }
+        defaults.removePersistentDomain(forName: "AuthServiceTests")
     }
+
+    private let defaults = UserDefaults(suiteName: "AuthServiceTests")!
 
     private func service(_ store: MemoryStore = MemoryStore()) -> AuthService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeServer.self]
         return AuthService(
-            client: ServerClient(appVersion: "1.2.3", configuration: configuration), tokens: store)
+            client: ServerClient(appVersion: "1.2.3", configuration: configuration), tokens: store,
+            defaults: defaults)
     }
 
     func testSignInKeepsTheRefreshTokenFromThePage() async throws {
@@ -175,6 +184,38 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(late as? [String: String], ["errorKind": "cancelled"])
         let stored = await store.values
         XCTAssertEqual(stored, [home.key: "new"])
+    }
+
+    func testASessionThatCouldntBeDeletedIsNeverUsedAgain() async throws {
+        let store = MemoryStore([home.key: "secret"])
+        await store.setDeletable(false)
+        do {
+            try await service(store).clearSession(home)
+            XCTFail("Expected an error")
+        } catch {}
+
+        // Another service, as after a restart that lost the page's storage.
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "unauthenticated"])
+        XCTAssertEqual(FakeServer.requests.count, 0)
+
+        await store.setDeletable(true)
+        _ = await service(store).refresh(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
+    func testSigningInAgainAfterAFailedSignOutKeepsTheNewSession() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        try? await service(store).clearSession(home)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await service(store).login(home, email: "a", password: "b")
+
+        FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "restored", "accessToken": "fresh"])
+        XCTAssertEqual(FakeServer.requests.last?.body, ["refresh_token": "secret"])
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

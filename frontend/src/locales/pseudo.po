@@ -2654,10 +2654,6 @@ msgstr ""
 msgid "Delete the Markdown copy"
 msgstr ""
 
-#: src/features/settings/app/ConnectedServerSection.tsx
-msgid "Delete them from this device"
-msgstr ""
-
 #: src/features/settings/admin/DeleteUserDialog.tsx
 #: src/features/settings/security/AccountDeletionSection.tsx
 msgid "Delete these journals anyway"
@@ -2685,6 +2681,10 @@ msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Delete this voice note?"
+msgstr ""
+
+#: src/features/settings/app/ConnectedServerSection.tsx
+msgid "Delete unsaved writing from this device"
 msgstr ""
 
 #: src/features/settings/admin/DeleteUserDialog.tsx
@@ -7739,6 +7739,10 @@ msgid "The video is removed from this moment and permanently deleted. The writin
 msgstr ""
 
 #: src/features/editor/DictationBar.tsx
+msgid "The voice note from {date} is missing part of its audio and can’t be recovered."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
 msgid "The voice note kept on this device will be deleted, and it was never added to your journal. This can’t be undone."
 msgstr ""
 
@@ -8031,6 +8035,14 @@ msgstr ""
 
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "This voice note is missing part of its audio and can’t be recovered."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This voice note is only on this device and will be permanently removed. This cannot be undone."
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -8554,6 +8566,7 @@ msgstr ""
 msgid "Violet"
 msgstr ""
 
+#: src/features/drafts/DraftsPage.tsx
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EditorToolbar.tsx
 msgid "Voice note"

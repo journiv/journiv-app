@@ -206,10 +206,36 @@ describe("Drafts", () => {
     remove.mockRestore();
   });
 
+  it("lists a voice note whose draft is gone, and deletes it", async () => {
+    await recordingRepository.createSession({
+      id: "lost",
+      userId: user.id,
+      draftKey: LOCAL_KEY,
+      mimeType: "audio/mp4",
+      startedAt: now,
+      updatedAt: now,
+      durationMs: 1000,
+      chunkCount: 1,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    await view();
+    const link = (await rows()).getByRole("link", { name: /Voice note/ });
+    expect(link.getAttribute("href")).toContain(`draft=${LOCAL_ID}`);
+    expect((await rows()).getByText(/Only on this device/)).toBeTruthy();
+
+    await confirmDelete("Voice note");
+    await screen.findByText("No drafts");
+    expect(await recordingRepository.listUnfinished(user.id)).toEqual([]);
+    expect(api.deleteDraftEntry).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when voice notes cannot be looked up", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
     const list = vi
       .spyOn(recordingRepository, "listUnfinished")
+      // The list itself, then the delete.
+      .mockResolvedValueOnce([])
       .mockRejectedValueOnce(new RecordingStorageError("blocked"));
     await view();
     await confirmDelete("Title a");

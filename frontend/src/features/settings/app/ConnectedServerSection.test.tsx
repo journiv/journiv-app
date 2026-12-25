@@ -136,10 +136,10 @@ it("goes on saving and counts again when only some writing was deleted", async (
   resetOfflineCacheForTests();
 });
 
-it("offers nothing to delete when all of it went before the failure", async () => {
+it("retries the deletion when only copies on the phone may be left", async () => {
   const remove = vi
     .spyOn(draftRepository, "deleteForUser")
-    .mockImplementation(async () => {
+    .mockImplementationOnce(async () => {
       await draftRepository.delete("user-1:new:1");
       throw new Error("storage");
     });
@@ -147,7 +147,14 @@ it("offers nothing to delete when all of it went before the failure", async () =
   await userEvent.click(screen.getByRole("checkbox"));
   await confirm();
   await screen.findByRole("alert");
-  await waitFor(() => expect(screen.queryByRole("checkbox")).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/1 unsaved draft/)).toBeNull());
+  expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe(
+    "true",
+  );
+
+  await confirm();
+  await waitFor(() => expect(openPageAfresh).toHaveBeenCalledWith("/connect"));
+  expect(remove).toHaveBeenCalledTimes(2);
   remove.mockRestore();
 });
 

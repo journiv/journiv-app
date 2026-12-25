@@ -301,6 +301,12 @@ export const draftRepository = {
 
 export type DraftRepository = typeof draftRepository;
 
+/** The `localDraftId` in a brand-new entry's key, or undefined for any other. */
+export const localDraftIdOf = (userId: string, key: string) =>
+  key.startsWith(`${userId}:new:`)
+    ? key.slice(`${userId}:new:`.length)
+    : undefined;
+
 /**
  * Where a draft for this editing session lives.
  *

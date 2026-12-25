@@ -20,6 +20,10 @@ succeed without its answer arriving. Those Moments are looked up before the row
 is called "Only on this device". If the lookup fails, the row says only that the
 writing is on this device, and deleting it looks again first.
 
+An unfinished voice note of a new entry gets a row of its own when no draft is
+left for it: the editor offers it only under that draft's id, so nothing else
+leads back to it. Opening the row opens the editor with that id.
+
 If this browser's stored writing cannot be read, the page says so and offers a
 retry. It never shows that as "No drafts". The same goes for a failed user lookup,
 since stored writing is filed by user.

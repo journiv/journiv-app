@@ -305,6 +305,17 @@ export const recordingRepository = {
       return buildRecordingFile(session, [...parts.entries()]);
     }),
 
+  /** Whether `assemble` would refuse it: audio is missing, for example because
+   *  its copy failed before the phone cleared the database. */
+  isIncomplete: (session: RecordingSession) =>
+    withDb("Recording could not be read", async (db) => {
+      const stored = await db.count(CHUNKS, chunkRange(session.id));
+      return (
+        stored === 0 ||
+        (session.chunkCount > 0 && stored !== session.chunkCount)
+      );
+    }),
+
   /** Removes a staged session and all its chunks. Safe to call twice. */
   deleteSession: async (id: string) => {
     await recordingCopies.restored();

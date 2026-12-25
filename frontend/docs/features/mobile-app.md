@@ -84,7 +84,10 @@ clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
   long that takes: an editor that opened earlier would replace a draft it never
   offered. Reading one file has a limit instead, so a restore can't hang.
 - Audio is copied in pieces as it is recorded. A piece whose copy failed is
-  copied at the next start.
+  copied at the next start. If the database is lost before that, the recording
+  comes back incomplete, and the editor offers only to discard it.
+- Deleting an account notes that its writing has to go (`eraseUnsavedWriting`),
+  in browsers too. What fails or is cut short is finished at the next start.
 
 ## Signing in and staying signed in
 
@@ -104,7 +107,10 @@ describes the session itself. The plugin must:
   page has its own, shorter limit only for `refresh` and `probeServer`;
 - report redirects from `probeServer` without following them;
 - run single sign-on in the phone's browser with its own PKCE verifier, opening
-  `oidcOrigin`, the address the provider returns to.
+  `oidcOrigin`, the address the provider returns to;
+- after `clearSession`, even one that failed, report `refresh` as
+  `unauthenticated` until the next sign-in, also after a restart. The page's own
+  note of a sign-out is lost when iOS clears its storage.
 
 Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps the
 session from being restored until it succeeds. Switching servers writes the

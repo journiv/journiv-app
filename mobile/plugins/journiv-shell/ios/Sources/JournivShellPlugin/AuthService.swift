@@ -10,12 +10,20 @@ typealias Answer = [String: Any]
 final class AuthService {
     private let client: ServerClient
     private let tokens: SecretStore
+    /// Remembers which servers were signed out of, in case a token can't be
+    /// deleted: the page's own note goes when iOS clears its storage.
+    private let defaults: UserDefaults
     /// How many sign-ins have started, by server key.
     private let started = OSAllocatedUnfairLock(initialState: [String: Int]())
 
-    init(client: ServerClient = ServerClient(), tokens: SecretStore = SecureStore(namespace: "refresh")) {
+    init(
+        client: ServerClient = ServerClient(),
+        tokens: SecretStore = SecureStore(namespace: "refresh"),
+        defaults: UserDefaults = .standard
+    ) {
         self.client = client
         self.tokens = tokens
+        self.defaults = defaults
     }
 
     /// `patience` is how long to wait for someone to answer iOS's question
@@ -54,6 +62,10 @@ final class AuthService {
     }
 
     func refresh(_ server: ServerAddress) async -> Answer {
+        if defaults.bool(forKey: signedOutKey(server)) {
+            try? await clearSession(server)
+            return ["status": "unauthenticated"]
+        }
         do {
             guard let token = try await tokens.read(server.key) else {
                 return ["status": "unauthenticated"]
@@ -75,7 +87,13 @@ final class AuthService {
     }
 
     func clearSession(_ server: ServerAddress) async throws {
+        defaults.set(true, forKey: signedOutKey(server))
         try await tokens.delete(server.key)
+        defaults.removeObject(forKey: signedOutKey(server))
+    }
+
+    private func signedOutKey(_ server: ServerAddress) -> String {
+        "journiv.signedOut.\(server.key)"
     }
 
     /// Throws only when the token can't be stored. One that finishes after a
@@ -107,6 +125,7 @@ final class AuthService {
             return failure(ErrorKind.cancelled)
         }
         try await tokens.write(refresh, for: server.key)
+        defaults.removeObject(forKey: signedOutKey(server))
         return ["accessToken": access, "user": user]
     }
 

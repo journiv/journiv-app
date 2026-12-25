@@ -9,8 +9,7 @@ import { WaveformBars } from "../../components/journiv/media/WaveformBars";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { formatDuration } from "./dictationFormat";
-import type { RecordingSession } from "./recordingRepository";
-import type { useDictation } from "./useDictation";
+import type { StagedRecording, useDictation } from "./useDictation";
 import "./dictation.css";
 
 export type DictationController = ReturnType<typeof useDictation>;
@@ -179,13 +178,15 @@ export function DictationBar({
               <Mic aria-hidden="true" size={16} />
               <span>{recoverPrompt(session)}</span>
               <span className="jv-dictation__actions">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void dictation.recover(session.id)}
-                >
-                  <Trans>Recover</Trans>
-                </Button>
+                {!session.incomplete && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void dictation.recover(session.id)}
+                  >
+                    <Trans>Recover</Trans>
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -315,7 +316,7 @@ function RecordingRow({
   );
 }
 
-function recoverPrompt(session: RecordingSession): string {
+function recoverPrompt(session: StagedRecording): string {
   const duration =
     session.durationMs > 0 ? formatDuration(session.durationMs) : "";
   const started = new Date(session.startedAt);
@@ -325,6 +326,14 @@ function recoverPrompt(session: RecordingSession): string {
         dateStyle: "medium",
         timeStyle: "short",
       });
+  if (session.incomplete)
+    return date
+      ? i18n._(
+          msg`The voice note from ${date} is missing part of its audio and can’t be recovered.`,
+        )
+      : i18n._(
+          msg`This voice note is missing part of its audio and can’t be recovered.`,
+        );
   if (duration && date)
     return i18n._(
       msg`Recover unfinished voice note (${duration}) from ${date}?`,
