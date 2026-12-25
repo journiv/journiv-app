@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { isNativeApp } from "../../platform/env";
+import { draftCopies } from "./draftCopies";
 import { draftRepository } from "./draftRepository";
 import { recordingRepository } from "./recordingRepository";
 import {
@@ -121,4 +122,26 @@ it("never erases an account that is signed in here", async () => {
   localStorage.removeItem("journiv.session-hint.v1");
   await finishErasing();
   expect(drafts).not.toHaveBeenCalled();
+});
+
+it("leaves an account alone that signs in while drafts are restored", async () => {
+  vi.mocked(isNativeApp).mockReturnValue(true);
+  settings.set("journiv.erasing-account.user-1", "1");
+  const deletions = [draftRepository, recordingRepository].map((repository) =>
+    vi.spyOn(repository, "deleteForUser").mockResolvedValue(),
+  );
+  let restored = () => {};
+  vi.spyOn(draftCopies, "settled").mockReturnValue(
+    new Promise((resolve) => {
+      restored = resolve;
+    }),
+  );
+  const finished = finishErasing();
+  await new Promise((resolve) => setTimeout(resolve));
+  sessionStore.adopt({ accessToken: "a", userId: "user-1" });
+  restored();
+  await finished;
+  resetSessionForTests();
+  for (const deletion of deletions) expect(deletion).not.toHaveBeenCalled();
+  expect([...settings.keys()]).toEqual([]);
 });

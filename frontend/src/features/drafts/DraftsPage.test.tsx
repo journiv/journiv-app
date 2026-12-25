@@ -115,6 +115,7 @@ async function view() {
   );
   await router.load();
   await screen.findByRole("heading", { name: "Drafts" });
+  return queryClient;
 }
 
 const rows = async () =>
@@ -215,6 +216,26 @@ describe("Drafts", () => {
     );
     list.mockRestore();
   });
+
+  it.each([
+    ["drafts", draftRepository, "listForUser"],
+    ["voice notes", recordingRepository, "listUnfinished"],
+  ] as const)(
+    "says so when %s that were read before cannot be read now",
+    async (_name, repository, method) => {
+      const queryClient = await view();
+      await screen.findByText("No drafts");
+      const list = vi
+        .spyOn(repository as typeof draftRepository, method as "listForUser")
+        .mockRejectedValueOnce(new Error("blocked"));
+      void queryClient.invalidateQueries();
+      await screen.findByText("Writing on this device could not be read");
+      expect(screen.queryByText("No drafts")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("No drafts")).toBeTruthy();
+      list.mockRestore();
+    },
+  );
 
   it("discards a draft's voice notes when no writing is stored", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);

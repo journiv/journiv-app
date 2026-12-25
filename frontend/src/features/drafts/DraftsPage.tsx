@@ -164,7 +164,7 @@ export function DraftsPage() {
   // Without the user there is no telling whose writing on this device to read.
   const userUnknown = user.isError && !userId;
   const unread = [local, recordings].filter(
-    (query) => query.isFetched && !query.data,
+    (query) => query.isError || (query.isFetched && !query.data),
   );
   const deviceUnread = userUnknown || unread.length > 0;
   const retryDevice = () => {

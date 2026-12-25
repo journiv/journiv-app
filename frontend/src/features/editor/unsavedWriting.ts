@@ -1,6 +1,8 @@
 import { sessionStore } from "../../api/auth/session";
 import { isNativeApp } from "../../platform/env";
+import { draftCopies } from "./draftCopies";
 import { draftRepository } from "./draftRepository";
+import { recordingCopies } from "./recordingCopies";
 import { recordingRepository } from "./recordingRepository";
 
 /** How many drafts and recordings one account has only on this device, or
@@ -88,6 +90,10 @@ export async function finishErasing(): Promise<void> {
     reportErasing(error);
     return [];
   });
+  if (userIds.length === 0) return;
+  // The deletions wait for this too. Here first, because someone may sign in
+  // meanwhile, and that has to be known before anything is deleted.
+  await Promise.all([draftCopies.settled(), recordingCopies.settled()]);
   // Side by side: one that never ends must not hold up the others.
   await Promise.all(
     userIds.map((userId) => finishErasingOne(userId).catch(reportErasing)),
