@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// What the page gets back: the types in frontend/src/platform/nativePlugins.ts.
 typealias Answer = [String: Any]
@@ -9,6 +10,8 @@ typealias Answer = [String: Any]
 final class AuthService {
     private let client: ServerClient
     private let tokens: SecretStore
+    /// How many sign-ins have started, by server key.
+    private let started = OSAllocatedUnfairLock(initialState: [String: Int]())
 
     init(client: ServerClient = ServerClient(), tokens: SecretStore = SecureStore(namespace: "refresh")) {
         self.client = client
@@ -75,10 +78,15 @@ final class AuthService {
         try await tokens.delete(server.key)
     }
 
-    /// Throws only when the token can't be stored.
+    /// Throws only when the token can't be stored. One that finishes after a
+    /// newer one has started is `cancelled`: its token must not replace theirs.
     private func signIn(
         _ server: ServerAddress, _ endpoint: String, _ body: [String: String], accessToken: String? = nil
     ) async throws -> Answer {
+        let attempt = started.withLock { counts in
+            counts[server.key, default: 0] += 1
+            return counts[server.key]
+        }
         let answer: ServerAnswer
         do {
             answer = try await client.post(
@@ -94,6 +102,9 @@ final class AuthService {
         else {
             // Without the body: it may hold a refresh token.
             return failure(ErrorKind.other)
+        }
+        guard started.withLock({ $0[server.key] }) == attempt else {
+            return failure(ErrorKind.cancelled)
         }
         try await tokens.write(refresh, for: server.key)
         return ["accessToken": access, "user": user]

@@ -39,9 +39,11 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
 
-  # React frontend
+  # React frontend and mobile app. Together, because Capacitor's versions must be
+  # the same in both (`npm run check` in mobile/). After updating Capacitor, also
+  # run `npm run sync:ios` in mobile/ and commit what it changes.
   - package-ecosystem: npm
-    directory: /frontend
+    directories: [/frontend, /mobile]
     schedule:
       interval: weekly
       day: monday
@@ -64,29 +66,14 @@ updates:
       react-major:
         update-types: [major]
         patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+      capacitor-major:
+        update-types: [major]
+        patterns: ["@capacitor/*"]
       vitest-major:
         update-types: [major]
         patterns: [vitest, "@vitest/*"]
       npm-security:
         applies-to: security-updates
-        update-types: [minor, patch]
-        patterns: ["*"]
-
-  # Mobile app. Capacitor's versions must match the frontend's
-  # (`npm run check` in mobile/), so update both in one pull request.
-  - package-ecosystem: npm
-    directory: /mobile
-    schedule:
-      interval: weekly
-      day: monday
-      time: "07:00"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
-    commit-message:
-      prefix: build
-    groups:
-      mobile:
         update-types: [minor, patch]
         patterns: ["*"]
 

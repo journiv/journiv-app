@@ -252,6 +252,40 @@ describe("the app's second copy of recordings", () => {
     expect(files.size).toBe(0);
   });
 
+  it("finds and discards a recording that is still being restored", async () => {
+    await restoreRecordings();
+    const made = await record();
+    await clearWebStorage();
+
+    let restoring = restoreRecordings();
+    expect(await recordingRepository.listUnfinished("user-1")).toEqual([made]);
+    await restoring;
+
+    localStorage.clear();
+    restoring = restoreRecordings();
+    await recordingRepository.deleteSession(made.id);
+    await restoring;
+    expect(await recordingRepository.listAll()).toEqual([]);
+  });
+
+  it("can still tell whose audio is left after a failed deletion", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await record();
+    await settled();
+    // Whichever of the three files comes last can't be deleted.
+    const remove = Filesystem.deleteFile.getMockImplementation();
+    Filesystem.deleteFile.mockImplementation(async (options) => {
+      if (files.size === 1) throw new Error("busy");
+      return remove?.(options);
+    });
+    await expect(recordingRepository.deleteForUser("user-1")).rejects.toThrow();
+    expect(files.size).toBe(1);
+
+    Filesystem.deleteFile.mockImplementation(remove as never);
+    await recordingRepository.deleteForUser("user-1");
+    expect(files.size).toBe(0);
+  });
+
   it("deletes what it can of an account when a copy can't be read", async () => {
     await record({ id: "a" });
     await clearWebStorage();

@@ -1,3 +1,4 @@
+import os
 import XCTest
 @testable import JournivShellPlugin
 
@@ -144,6 +145,37 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(request.body, ["current_password": "1", "new_password": "2"])
         let stored = await store.values
         XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testASignInThatFinishesLateDoesntReplaceANewerOne() async throws {
+        let store = MemoryStore()
+        let auth = service(store)
+        let newer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+        let signedIn = { (token: String) in
+            FakeServer.Reply.http(200, """
+                {"access_token":"access","refresh_token":"\(token)","user":{"id":"user-1"}}
+                """)
+        }
+        FakeServer.reply = { [home] request in
+            guard request.body["email"] == "old@example.com" else { return signedIn("new") }
+            // The newer one starts while this one waits. The fake server answers
+            // one request at a time, so it finishes after this one.
+            let starting = DispatchSemaphore(value: 0)
+            newer.withLock { task in
+                task = Task.detached {
+                    starting.signal()
+                    _ = try? await auth.login(home, email: "new@example.com", password: "pw")
+                }
+            }
+            starting.wait()
+            Thread.sleep(forTimeInterval: 0.2)
+            return signedIn("old")
+        }
+        let late = try await auth.login(home, email: "old@example.com", password: "pw")
+        XCTAssertEqual(late as? [String: String], ["errorKind": "cancelled"])
+        await newer.withLock { $0 }?.value
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "new"])
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

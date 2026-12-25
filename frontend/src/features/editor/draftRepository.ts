@@ -201,11 +201,13 @@ async function withDb<T>(
 
 export const draftRepository = {
   /** The stored draft under this key, or null when there is none. */
-  read: (key: string) =>
-    withDb("Local draft could not be read", async (db) => {
+  read: async (key: string) => {
+    await draftCopies.restored();
+    return withDb("Local draft could not be read", async (db) => {
       const record = await db.get(DRAFT_STORE, key);
       return record ?? null;
-    }),
+    });
+  },
 
   write: (record: EditorDraftV1) =>
     withDb("Local draft could not be saved", async (db) => {
@@ -219,11 +221,13 @@ export const draftRepository = {
       saveDraftCopy(record);
     }),
 
-  delete: (key: string) =>
-    withDb("Local draft could not be removed", async (db) => {
+  delete: async (key: string) => {
+    await draftCopies.restored();
+    await withDb("Local draft could not be removed", async (db) => {
       await db.delete(DRAFT_STORE, key);
       deleteDraftCopies([key]);
-    }),
+    });
+  },
 
   /** Every account's drafts. Only for keeping the app's second copies. */
   listAll: () =>
@@ -247,10 +251,12 @@ export const draftRepository = {
    * this feature exists to prevent — so isolation, not erasure, is what keeps
    * accounts apart.
    */
-  listForUser: (userId: string) =>
-    withDb("Local drafts could not be listed", (db) =>
+  listForUser: async (userId: string) => {
+    await draftCopies.restored();
+    return withDb("Local drafts could not be listed", (db) =>
       db.getAllFromIndex(DRAFT_STORE, DRAFT_USER_INDEX, userId),
-    ),
+    );
+  },
 
   /**
    * Removes unsaved edits of other people's entries in journals that are not

@@ -276,15 +276,17 @@ export const recordingRepository = {
    * Every staged session for one user. A staged session is by definition
    * unfinished: it is deleted the moment its upload succeeds. Newest first.
    */
-  listUnfinished: (userId: string) =>
-    withExistingDb<RecordingSession[]>(
+  listUnfinished: async (userId: string) => {
+    await recordingCopies.restored();
+    return withExistingDb<RecordingSession[]>(
       "Recordings could not be listed",
       [],
       async (db) => {
         const sessions = await db.getAllFromIndex(SESSIONS, "by-user", userId);
         return sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
       },
-    ),
+    );
+  },
 
   /**
    * The staged audio as one `File`. `extra` supplies chunks that never reached
@@ -304,14 +306,16 @@ export const recordingRepository = {
     }),
 
   /** Removes a staged session and all its chunks. Safe to call twice. */
-  deleteSession: (id: string) =>
-    withDb("Recording could not be removed", async (db) => {
+  deleteSession: async (id: string) => {
+    await recordingCopies.restored();
+    await withDb("Recording could not be removed", async (db) => {
       const tx = db.transaction([SESSIONS, CHUNKS], "readwrite");
       await tx.objectStore(SESSIONS).delete(id);
       await tx.objectStore(CHUNKS).delete(chunkRange(id));
       await tx.done;
       deleteSessionCopy(id);
-    }),
+    });
+  },
 
   /** Removes every staged recording of one user. Rejects if any may be left. */
   deleteForUser: async (userId: string) => {

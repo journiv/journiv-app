@@ -38,7 +38,8 @@ private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
     static let name = "journivBackground"
 
     /// A theme is a class on <html> or a stylesheet in <head>; the sign-in pages
-    /// and the journal replace each other in #root. The canvas turns any CSS
+    /// and the journal replace each other in #root, and the journal's class says
+    /// whether a list or an entry fills the screen. The canvas turns any CSS
     /// colour into plain red, green and blue.
     static let script = WKUserScript(
         source: """
@@ -48,7 +49,12 @@ private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
               const context = canvas.getContext("2d", { willReadFrequently: true });
               const root = document.getElementById("root");
               let last = "";
+              let screen = null;
               const report = () => {
+                if (screen !== root.firstElementChild) {
+                  screen = root.firstElementChild;
+                  if (screen) observer.observe(screen, { attributeFilter: ["class"] });
+                }
                 context.clearRect(0, 0, 1, 1);
                 for (const element of [document.body, root.firstElementChild]) {
                   if (!element) continue;

@@ -1,3 +1,4 @@
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../lib/withTimeout";
 import { isNativeApp } from "./env";
 import { toBase64 } from "./saveFile";
 
@@ -9,6 +10,7 @@ import { toBase64 } from "./saveFile";
 export function secondCopies(folder: string) {
   const inStepKey = `journiv.${folder}-copies.v1`;
   let queue: Promise<unknown> = Promise.resolve();
+  let restoring: Promise<unknown> | undefined;
 
   async function shell() {
     const { Directory, Encoding, Filesystem } = await import("./nativePlugins");
@@ -37,6 +39,25 @@ export function secondCopies(folder: string) {
         () => {},
       );
       return (await Filesystem.readdir({ path, directory })).files;
+    },
+
+    /** `enqueue` for the restore when the app starts. */
+    async restore(job: () => Promise<void>): Promise<void> {
+      const running = this.enqueue(job);
+      restoring = running;
+      try {
+        await running;
+      } finally {
+        if (restoring === running) restoring = undefined;
+      }
+    },
+
+    /** Resolves when no restore is running, so what is read or deleted next is
+     *  really there or really gone. Gives up on one that hangs: the app has to
+     *  stay usable. */
+    async restored(): Promise<void> {
+      if (restoring)
+        await withTimeout(restoring, STORAGE_TIMEOUT_MS).catch(() => {});
     },
 
     /** Resolves once everything asked for so far, such as a restore, is done. */

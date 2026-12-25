@@ -66,8 +66,13 @@ export async function deleteSessionCopiesOfUser(
 }
 
 async function removeSessions(parts: ReadonlySet<string>) {
-  for (const { name } of await recordingCopies.list())
-    if (parts.has(sessionPart(name))) await recordingCopies.remove(name);
+  const names = (await recordingCopies.list())
+    .map(({ name }) => name)
+    .filter((name) => parts.has(sessionPart(name)));
+  // The session last: it says whose the audio is, should this be cut short.
+  const isSession = (name: string) => Number(name.endsWith(".json"));
+  names.sort((a, b) => isSession(a) - isSession(b));
+  for (const name of names) await recordingCopies.remove(name);
 }
 
 /** Every session copy that can be read, and why another couldn't. Call from a

@@ -399,6 +399,10 @@
   .jv-shell:not(.is-detail) .jv-shell__page {
     display: none;
   }
+  /* The page fills the screen, so the strip behind the clock is its colour. */
+  .jv-shell.is-detail {
+    background: var(--card);
+  }
   .jv-shell.is-detail .jv-shell__list {
     display: none;
   }

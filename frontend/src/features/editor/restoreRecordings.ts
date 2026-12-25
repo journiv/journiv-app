@@ -16,7 +16,7 @@ import { recordingRepository } from "./recordingRepository";
 export async function restoreRecordings(): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    await recordingCopies.enqueue(async () => {
+    await recordingCopies.restore(async () => {
       // Before the question below: opening a new database changes its answer.
       await recordingRepository.listAll();
       if (!recordingCopies.isInStep()) await restoreMissing();

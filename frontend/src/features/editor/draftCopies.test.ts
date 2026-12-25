@@ -169,6 +169,38 @@ describe("the app's second copy of drafts", () => {
     expect(files.size).toBe(0);
   });
 
+  it("finds and discards a draft that is still being restored", async () => {
+    await restoreDrafts();
+    await draftRepository.write(draft());
+    await clearWebStorage();
+
+    let restoring = restoreDrafts();
+    expect(await draftRepository.read(draft().key)).toEqual(draft());
+    await restoring;
+
+    // One that was restored already, by a restore that was then cut short.
+    localStorage.clear();
+    restoring = restoreDrafts();
+    await draftRepository.delete(draft().key);
+    await restoring;
+    expect(await draftRepository.listAll()).toEqual([]);
+  });
+
+  it("doesn't wait forever for a restore", async () => {
+    await draftRepository.write(draft());
+    await settled();
+    localStorage.clear();
+    let answer = () => {};
+    Filesystem.readdir.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ files: [] });
+      }),
+    );
+    void restoreDrafts();
+    expect(await draftRepository.read(draft().key)).toEqual(draft());
+    answer();
+  }, 10_000);
+
   it("deletes edits in lost journals also while they are being restored", async () => {
     await restoreDrafts();
     await draftRepository.write(

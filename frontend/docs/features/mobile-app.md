@@ -79,6 +79,8 @@ clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
   that the database doesn't know was finished, and it is deleted. A copy that was
   cut off is skipped. If one can't be read at all, the others are restored,
   nothing is deleted, and the next start tries again.
+- The first screen waits at most two seconds for them. Reading, listing or
+  deleting drafts and recordings waits for the rest.
 - Audio is copied in pieces as it is recorded. A piece whose copy failed is
   copied at the next start.
 
@@ -123,6 +125,7 @@ The iOS app places the page below the clock and, in landscape, beside the notch.
 It colours the strips around it with the background of the first element in
 `#root`, or of `body` if that has none, and picks a light or dark clock to match.
 So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
+On a phone that differs between a list and an entry (`.jv-shell.is-detail`).
 The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
 
 Opening the app again retries the server if the page is showing offline content
@@ -132,8 +135,10 @@ Opening the app again retries the server if the page is showing offline content
 
 Going to the background and returning fires `visibilitychange`, also in the iOS
 app, so TanStack Query refetches what is on screen once it is older than its
-`staleTime`. Signed media URLs last at least 5 minutes: keep `staleTime` well
-below that for any query that returns them. Code that keeps signed URLs outside
+`staleTime`. Signed media URLs last 5 minutes by default, and a server can
+shorten that (`MEDIA_SIGNED_URL_TTL_SECONDS`). Keep `staleTime` well below the
+default for any query that returns them, and where the answer says when they
+expire, go by that. Code that keeps signed URLs outside
 a query has to renew them on `visibilitychange` itself
 (`useSignedThumbnails.ts`).
 

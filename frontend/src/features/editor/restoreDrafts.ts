@@ -17,7 +17,7 @@ import { draftRepository } from "./draftRepository";
 export async function restoreDrafts(): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    await draftCopies.enqueue(async () => {
+    await draftCopies.restore(async () => {
       // Before the question below: opening a new database changes its answer.
       let records = await draftRepository.listAll();
       if (!draftCopies.isInStep()) {
