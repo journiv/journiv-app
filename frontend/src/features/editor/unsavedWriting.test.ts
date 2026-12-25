@@ -124,6 +124,17 @@ it("never erases an account that is signed in here", async () => {
   expect(drafts).not.toHaveBeenCalled();
 });
 
+it("deletes without a wait after checking who is signed in", async () => {
+  vi.mocked(isNativeApp).mockReturnValue(true);
+  settings.set("journiv.erasing-account.user-1", "1");
+  const note = vi.spyOn(settings, "set");
+  vi.spyOn(draftRepository, "deleteForUser").mockResolvedValue();
+  vi.spyOn(recordingRepository, "deleteForUser").mockResolvedValue();
+  await finishErasing();
+  expect(note).not.toHaveBeenCalled();
+  expect([...settings.keys()]).toEqual([]);
+});
+
 it("leaves an account alone that signs in while drafts are restored", async () => {
   vi.mocked(isNativeApp).mockReturnValue(true);
   settings.set("journiv.erasing-account.user-1", "1");

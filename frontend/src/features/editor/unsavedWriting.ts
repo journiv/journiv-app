@@ -80,7 +80,9 @@ async function finishErasingOne(userId: string): Promise<void> {
     return erasing.remove(userId);
   // Offline: the server hasn't said yet whether it still exists.
   if (sessionStore.readHint()?.userId === userId) return;
-  return eraseUnsavedWriting(userId);
+  // At once: another wait would leave time to sign in.
+  await deleteUnsavedWriting(userId);
+  await erasing.remove(userId);
 }
 
 /** Run when the app starts, once the session is restored. Never rejects: the

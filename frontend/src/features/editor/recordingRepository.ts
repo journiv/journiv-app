@@ -1,6 +1,11 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { type DictationAnchor, extensionForMime } from "./dictationFormat";
 import {
+  holdRecording,
+  recordedElsewhere,
+  releaseRecording,
+} from "./recordingLocks";
+import {
   deleteSessionCopiesOfUser,
   deleteSessionCopy,
   recordingCopies,
@@ -236,7 +241,13 @@ const chunkRange = (sessionId: string) =>
 export const recordingRepository = {
   createSession: (session: RecordingSession) =>
     withDb("Recording could not be staged", async (db) => {
-      await db.put(SESSIONS, session);
+      if (session.status === "recording") holdRecording(session.id);
+      try {
+        await db.put(SESSIONS, session);
+      } catch (error) {
+        releaseRecording(session.id);
+        throw error;
+      }
       saveSessionCopy(session);
     }),
 
@@ -265,6 +276,7 @@ export const recordingRepository = {
       if (next) await tx.store.put(next);
       await tx.done;
       if (next) saveSessionCopy(next);
+      if (changes.status === "stopped") releaseRecording(id);
     }),
 
   readSession: (id: string) =>
@@ -275,8 +287,16 @@ export const recordingRepository = {
   /**
    * Every staged session for one user. A staged session is by definition
    * unfinished: it is deleted the moment its upload succeeds. Newest first.
+   * Leaves out what another tab is recording right now.
    */
   listUnfinished: async (userId: string) => {
+    const sessions = await recordingRepository.listStaged(userId);
+    const elsewhere = await recordedElsewhere();
+    return sessions.filter(({ id }) => !elsewhere(id));
+  },
+
+  /** `listUnfinished` with those too. Only for deleting everything. */
+  listStaged: async (userId: string) => {
     await recordingCopies.restored();
     return withExistingDb<RecordingSession[]>(
       "Recordings could not be listed",
@@ -326,6 +346,7 @@ export const recordingRepository = {
       await tx.objectStore(CHUNKS).delete(chunkRange(id));
       await tx.done;
       deleteSessionCopy(id);
+      releaseRecording(id);
     });
   },
 
@@ -333,7 +354,7 @@ export const recordingRepository = {
   deleteForUser: async (userId: string) => {
     // A restore still under way would bring some of them back.
     await recordingCopies.settled();
-    const sessions = await recordingRepository.listUnfinished(userId);
+    const sessions = await recordingRepository.listStaged(userId);
     const ids = sessions.map(({ id }) => id);
     for (const id of ids) await recordingRepository.deleteSession(id);
     await deleteSessionCopiesOfUser(userId, ids);

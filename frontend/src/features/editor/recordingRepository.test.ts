@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ANCHOR_PRUNE_GRACE_MS,
   blobToArrayBuffer,
@@ -112,6 +112,51 @@ describe("recordingRepository", () => {
         session({ id: "cut-off", chunkCount: 0 }),
       ),
     ).toBe(true);
+  });
+
+  it("leaves a recording alone while another tab is making it", async () => {
+    const held = new Set<string>();
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, {
+        locks: {
+          value: {
+            request: async (name: string, hold: () => Promise<void>) => {
+              held.add(name);
+              await hold();
+              held.delete(name);
+            },
+            query: async () => ({ held: [...held].map((name) => ({ name })) }),
+          },
+        },
+      }),
+    );
+    try {
+      const listed = async () =>
+        (await recordingRepository.listUnfinished("user-1")).map((s) => s.id);
+
+      await recordingRepository.createSession(session({ id: "own" }));
+      expect(held.size).toBe(1);
+      // Its own tab goes on seeing it.
+      expect(await listed()).toEqual(["own"]);
+      await recordingRepository.updateSession("own", { status: "stopped" });
+      expect(held.size).toBe(0);
+      await recordingRepository.createSession(session({ id: "own" }));
+      await recordingRepository.deleteSession("own");
+      await vi.waitFor(() => expect(held.size).toBe(0));
+
+      await recordingRepository.createSession(session({ id: "theirs" }));
+      const [name] = held;
+      await recordingRepository.updateSession("theirs", { status: "stopped" });
+      held.add(name); // As if another tab had made it, and still was.
+      expect(await listed()).toEqual([]);
+
+      await recordingRepository.deleteForUser("user-1");
+      held.clear(); // That tab is gone, and so is the recording.
+      expect(await listed()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("survives a simulated reload: a fresh connection still sees the session", async () => {
