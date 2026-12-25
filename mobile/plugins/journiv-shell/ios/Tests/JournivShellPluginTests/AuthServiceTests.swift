@@ -58,22 +58,27 @@ private actor MemoryStore: SecretStore {
     var values: [String: String]
     let writable: Bool
     var deletable = true
+    /// Runs once a token is stored, before the one who stored it goes on.
+    var afterWrite: (@Sendable () async -> Void)?
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
         self.writable = writable
     }
     func setDeletable(_ deletable: Bool) { self.deletable = deletable }
+    func setAfterWrite(_ run: @escaping @Sendable () async -> Void) { afterWrite = run }
     func read(_ key: String) -> String? { values[key] }
-    func write(_ value: String, for key: String) throws {
+    func write(_ value: String, for key: String) async throws {
         guard writable else { throw Full() }
         values[key] = value
+        await afterWrite?()
     }
     func delete(_ key: String) throws {
         guard deletable else { throw Full() }
         values[key] = nil
     }
-    func delete(_ key: String, ifStill value: String) -> Bool {
+    func delete(_ key: String, ifStill value: String) throws -> Bool {
+        guard deletable else { throw Full() }
         guard values[key] == value else { return false }
         values[key] = nil
         return true
@@ -216,6 +221,20 @@ final class AuthServiceTests: XCTestCase {
         let answer = await service(store).refresh(home)
         XCTAssertEqual(answer as? [String: String], ["status": "restored", "accessToken": "fresh"])
         XCTAssertEqual(FakeServer.requests.last?.body, ["refresh_token": "secret"])
+    }
+
+    func testCleaningUpAfterASignOutLeavesTheTokenOfANewSignIn() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        let auth = service(store)
+        try? await auth.clearSession(home)
+        await store.setDeletable(true)
+
+        await store.setAfterWrite { [home] in _ = await auth.refresh(home) }
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await auth.login(home, email: "a", password: "b")
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "secret"])
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

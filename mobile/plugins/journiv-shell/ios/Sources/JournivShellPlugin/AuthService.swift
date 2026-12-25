@@ -63,7 +63,7 @@ final class AuthService {
 
     func refresh(_ server: ServerAddress) async -> Answer {
         if defaults.bool(forKey: signedOutKey(server)) {
-            try? await clearSession(server)
+            try? await deleteSignedOutToken(server)
             return ["status": "unauthenticated"]
         }
         do {
@@ -89,6 +89,16 @@ final class AuthService {
     func clearSession(_ server: ServerAddress) async throws {
         defaults.set(true, forKey: signedOutKey(server))
         try await tokens.delete(server.key)
+        defaults.removeObject(forKey: signedOutKey(server))
+    }
+
+    /// Finishes a `clearSession` that failed. Leaves the token alone once a
+    /// sign-in has started: it may be the new one, and otherwise gets replaced.
+    private func deleteSignedOutToken(_ server: ServerAddress) async throws {
+        guard let token = try await tokens.read(server.key),
+              started.withLock({ $0[server.key] }) == nil,
+              try await tokens.delete(server.key, ifStill: token)
+        else { return }
         defaults.removeObject(forKey: signedOutKey(server))
     }
 
