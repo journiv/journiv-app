@@ -62,6 +62,12 @@ export async function deleteSessionCopiesOfUser(
       .map(({ id }) => id);
     await removeSessions(new Set([...ids, ...theirs].map(hex)));
     if (failure) throw failure;
+    // Without a readable session nothing says whose audio is. It isn't deleted,
+    // as it may be someone else's: the next start cleans it up.
+    const known = new Set(sessions.map(({ id }) => hex(id)));
+    for (const { name } of await recordingCopies.list())
+      if (!known.has(sessionPart(name)))
+        throw new Error("A recording is left whose owner is unknown");
   });
 }
 

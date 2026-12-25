@@ -39,9 +39,7 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
 
-  # React frontend and mobile app. Together, because Capacitor's versions must be
-  # the same in both (`npm run check` in mobile/). After updating Capacitor, also
-  # run `npm run sync:ios` in mobile/ and commit what it changes.
+  # React frontend and mobile app
   - package-ecosystem: npm
     directories: [/frontend, /mobile]
     schedule:
@@ -58,6 +56,15 @@ updates:
     ignore:
       - dependency-name: "@biomejs/biome"
         versions: [">=2.6.0"]
+      # Updated by hand, as Dependabot opens one pull request per folder and
+      # these versions must be the same in both: update both, run
+      # `npm run sync:ios` in mobile/ and commit what it changes. Security
+      # updates still come; do the same for them.
+      - dependency-name: "@capacitor/*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     groups:
       npm:
         update-types: [minor, patch]
@@ -66,9 +73,6 @@ updates:
       react-major:
         update-types: [major]
         patterns: [react, react-dom, "@types/react", "@types/react-dom"]
-      capacitor-major:
-        update-types: [major]
-        patterns: ["@capacitor/*"]
       vitest-major:
         update-types: [major]
         patterns: [vitest, "@vitest/*"]

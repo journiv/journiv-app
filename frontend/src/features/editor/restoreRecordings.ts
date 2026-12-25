@@ -16,10 +16,7 @@ import { recordingRepository } from "./recordingRepository";
 export async function restoreRecordings(): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    await recordingCopies.restore(async () => {
-      // Before the question below: opening a new database changes its answer.
-      await recordingRepository.listAll();
-      if (!recordingCopies.isInStep()) await restoreMissing();
+    await recordingCopies.restore(bringBack, async () => {
       await replaceCopies();
       recordingCopies.setInStep(true);
     });
@@ -31,7 +28,10 @@ export async function restoreRecordings(): Promise<void> {
   }
 }
 
-async function restoreMissing() {
+async function bringBack() {
+  // Before the question below: opening a new database changes its answer.
+  await recordingRepository.listAll();
+  if (recordingCopies.isInStep()) return;
   const files = await recordingCopies.list();
   const copies = await readSessionCopies();
   let { failure } = copies;

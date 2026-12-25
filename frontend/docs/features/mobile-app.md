@@ -80,7 +80,9 @@ clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
   cut off is skipped. If one can't be read at all, the others are restored,
   nothing is deleted, and the next start tries again.
 - The first screen waits at most two seconds for them. Reading, listing or
-  deleting drafts and recordings waits for the rest.
+  deleting drafts and recordings waits until everything is brought back, however
+  long that takes: an editor that opened earlier would replace a draft it never
+  offered. Reading one file has a limit instead, so a restore can't hang.
 - Audio is copied in pieces as it is recorded. A piece whose copy failed is
   copied at the next start.
 

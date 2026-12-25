@@ -10,7 +10,7 @@ import { toBase64 } from "./saveFile";
 export function secondCopies(folder: string) {
   const inStepKey = `journiv.${folder}-copies.v1`;
   let queue: Promise<unknown> = Promise.resolve();
-  let restoring: Promise<unknown> | undefined;
+  let broughtBack: Promise<void> = Promise.resolve();
 
   async function shell() {
     const { Directory, Encoding, Filesystem } = await import("./nativePlugins");
@@ -35,30 +35,37 @@ export function secondCopies(folder: string) {
       const { Filesystem, directory } = await shell();
       const path = folder;
       // Rejects when the folder is there already.
-      await Filesystem.mkdir({ path, directory, recursive: true }).catch(
-        () => {},
-      );
-      return (await Filesystem.readdir({ path, directory })).files;
+      const folderReady = Filesystem.mkdir({
+        path,
+        directory,
+        recursive: true,
+      });
+      await withTimeout(folderReady, STORAGE_TIMEOUT_MS).catch(() => {});
+      const listing = Filesystem.readdir({ path, directory });
+      return (await withTimeout(listing, STORAGE_TIMEOUT_MS)).files;
     },
 
-    /** `enqueue` for the restore when the app starts. */
-    async restore(job: () => Promise<void>): Promise<void> {
-      const running = this.enqueue(job);
-      restoring = running;
-      try {
-        await running;
-      } finally {
-        if (restoring === running) restoring = undefined;
-      }
+    /** Run once, when the app starts. `bringBack` fills the database from the
+     *  copies; `putInStep` then makes the copies match it. */
+    restore(
+      bringBack: () => Promise<void>,
+      putInStep: () => Promise<void>,
+    ): Promise<void> {
+      // At once, not when the job starts: someone may ask before that.
+      let finished = () => {};
+      broughtBack = new Promise((resolve) => {
+        finished = resolve;
+      });
+      return this.enqueue(async () => {
+        await bringBack().finally(finished);
+        await putInStep();
+      });
     },
 
-    /** Resolves when no restore is running, so what is read or deleted next is
-     *  really there or really gone. Gives up on one that hangs: the app has to
-     *  stay usable. */
-    async restored(): Promise<void> {
-      if (restoring)
-        await withTimeout(restoring, STORAGE_TIMEOUT_MS).catch(() => {});
-    },
+    /** Resolves once the database holds everything a restore can bring back, so
+     *  what is read or deleted next is really there or really gone. Without a
+     *  limit of its own: `list` and `readBytes`, which could hang, have one. */
+    restored: (): Promise<void> => broughtBack,
 
     /** Resolves once everything asked for so far, such as a restore, is done. */
     async settled(): Promise<void> {
@@ -88,7 +95,8 @@ export function secondCopies(folder: string) {
 
     async readBytes(name: string): Promise<ArrayBuffer> {
       const { Filesystem, at } = await shell();
-      const { data } = await Filesystem.readFile(at(name));
+      const reading = Filesystem.readFile(at(name));
+      const { data } = await withTimeout(reading, STORAGE_TIMEOUT_MS);
       return Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0)).buffer;
     },
 

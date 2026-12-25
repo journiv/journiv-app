@@ -1,4 +1,3 @@
-import os
 import XCTest
 @testable import JournivShellPlugin
 
@@ -35,7 +34,13 @@ private final class FakeServer: URLProtocol {
             headers: request.allHTTPHeaderFields ?? [:],
             body: (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:])
         Self.requests.append(seen)
-        switch Self.reply(seen) {
+        // Not on this thread, which every request shares: a reply may wait for
+        // another request.
+        DispatchQueue.global().async { self.send(Self.reply(seen)) }
+    }
+
+    private func send(_ reply: Reply) {
+        switch reply {
         case .fails(let error):
             client?.urlProtocol(self, didFailWithError: error)
         case .http(let status, let body, let headers):
@@ -150,7 +155,6 @@ final class AuthServiceTests: XCTestCase {
     func testASignInThatFinishesLateDoesntReplaceANewerOne() async throws {
         let store = MemoryStore()
         let auth = service(store)
-        let newer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
         let signedIn = { (token: String) in
             FakeServer.Reply.http(200, """
                 {"access_token":"access","refresh_token":"\(token)","user":{"id":"user-1"}}
@@ -158,22 +162,17 @@ final class AuthServiceTests: XCTestCase {
         }
         FakeServer.reply = { [home] request in
             guard request.body["email"] == "old@example.com" else { return signedIn("new") }
-            // The newer one starts while this one waits. The fake server answers
-            // one request at a time, so it finishes after this one.
-            let starting = DispatchSemaphore(value: 0)
-            newer.withLock { task in
-                task = Task.detached {
-                    starting.signal()
-                    _ = try? await auth.login(home, email: "new@example.com", password: "pw")
-                }
+            // The newer one starts and finishes while this one waits.
+            let done = DispatchSemaphore(value: 0)
+            Task.detached {
+                _ = try? await auth.login(home, email: "new@example.com", password: "pw")
+                done.signal()
             }
-            starting.wait()
-            Thread.sleep(forTimeInterval: 0.2)
+            XCTAssertEqual(done.wait(timeout: .now() + 10), .success)
             return signedIn("old")
         }
         let late = try await auth.login(home, email: "old@example.com", password: "pw")
         XCTAssertEqual(late as? [String: String], ["errorKind": "cancelled"])
-        await newer.withLock { $0 }?.value
         let stored = await store.values
         XCTAssertEqual(stored, [home.key: "new"])
     }

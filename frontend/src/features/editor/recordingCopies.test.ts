@@ -71,6 +71,29 @@ async function clearWebStorage() {
   localStorage.clear();
 }
 
+/** Makes reading each copy take four seconds: a restore of two is slower than
+ *  any one file may be. */
+function readSlowly() {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const read = Filesystem.readFile.getMockImplementation();
+  Filesystem.readFile.mockImplementation(async (options) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    return read?.(options);
+  });
+}
+
+/** Lets fake time pass until `work` is done. */
+async function finish(work: Promise<unknown>) {
+  let done = false;
+  void work.finally(() => {
+    done = true;
+  });
+  while (!done) {
+    await vi.advanceTimersByTimeAsync(100);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 beforeEach(() => {
   files.clear();
   localStorage.clear();
@@ -94,6 +117,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await settled();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -266,6 +290,34 @@ describe("the app's second copy of recordings", () => {
     await recordingRepository.deleteSession(made.id);
     await restoring;
     expect(await recordingRepository.listAll()).toEqual([]);
+  });
+
+  it("waits for a slow restore before listing or deleting a recording", async () => {
+    await restoreRecordings();
+    const other = await record({ id: "a" });
+    const unwanted = await record({ id: "b" });
+    await clearWebStorage();
+    readSlowly();
+
+    const restoring = restoreRecordings();
+    const listing = recordingRepository.listUnfinished("user-1");
+    const deleting = recordingRepository.deleteSession(unwanted.id);
+    await finish(restoring);
+
+    expect(await listing).toContainEqual(other);
+    await deleting;
+    expect(await recordingRepository.listAll()).toEqual([other]);
+  });
+
+  it("doesn't call audio deleted when it can't tell whose it is", async () => {
+    await record();
+    await clearWebStorage();
+    const session = [...files.keys()].find((path) => path.endsWith(".json"));
+    files.set(session as string, Buffer.from('{"id":"cut o'));
+
+    await expect(recordingRepository.deleteForUser("user-1")).rejects.toThrow();
+    // Nor is it deleted: it may be someone else's.
+    expect(files.size).toBe(3);
   });
 
   it("can still tell whose audio is left after a failed deletion", async () => {

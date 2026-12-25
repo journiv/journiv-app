@@ -54,6 +54,29 @@ async function clearWebStorage() {
   localStorage.clear();
 }
 
+/** Makes reading each copy take four seconds: a restore of two is slower than
+ *  any one file may be. */
+function readSlowly() {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const read = Filesystem.readFile.getMockImplementation();
+  Filesystem.readFile.mockImplementation(async (options) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    return read?.(options);
+  });
+}
+
+/** Lets fake time pass until `work` is done. */
+async function finish(work: Promise<unknown>) {
+  let done = false;
+  void work.finally(() => {
+    done = true;
+  });
+  while (!done) {
+    await vi.advanceTimersByTimeAsync(100);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 beforeEach(() => {
   files.clear();
   localStorage.clear();
@@ -83,6 +106,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await settled();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -186,20 +210,37 @@ describe("the app's second copy of drafts", () => {
     expect(await draftRepository.listAll()).toEqual([]);
   });
 
+  it("waits for a slow restore before reading or deleting a draft", async () => {
+    const other = draft({ key: "user-1:entry:entry-2" });
+    await restoreDrafts();
+    await draftRepository.write(draft());
+    await draftRepository.write(other);
+    await clearWebStorage();
+    readSlowly();
+
+    const restoring = restoreDrafts();
+    const reading = draftRepository.read(other.key);
+    const deleting = draftRepository.delete(draft().key);
+    await finish(restoring);
+
+    expect(await reading).toEqual(other);
+    await deleting;
+    expect(await draftRepository.listAll()).toEqual([other]);
+  });
+
   it("doesn't wait forever for a restore", async () => {
     await draftRepository.write(draft());
     await settled();
     localStorage.clear();
-    let answer = () => {};
-    Filesystem.readdir.mockReturnValueOnce(
-      new Promise((resolve) => {
-        answer = () => resolve({ files: [] });
-      }),
-    );
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    Filesystem.readdir.mockReturnValueOnce(new Promise(() => {}));
+
     void restoreDrafts();
-    expect(await draftRepository.read(draft().key)).toEqual(draft());
-    answer();
-  }, 10_000);
+    const reading = draftRepository.read(draft().key);
+    await finish(reading);
+    expect(await reading).toEqual(draft());
+  });
 
   it("deletes edits in lost journals also while they are being restored", async () => {
     await restoreDrafts();
