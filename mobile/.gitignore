@@ -1,0 +1,5 @@
+# Dependencies, and personal Xcode files (their paths contain your user name)
+node_modules/
+.swiftpm/
+xcuserdata/
+.build/

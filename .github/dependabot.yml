@@ -39,9 +39,9 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
 
-  # React frontend
+  # React frontend and mobile app
   - package-ecosystem: npm
-    directory: /frontend
+    directories: [/frontend, /mobile]
     schedule:
       interval: weekly
       day: monday
@@ -56,6 +56,15 @@ updates:
     ignore:
       - dependency-name: "@biomejs/biome"
         versions: [">=2.6.0"]
+      # Updated by hand, as Dependabot opens one pull request per folder and
+      # these versions must be the same in both: update both, run
+      # `npm run sync:ios` in mobile/ and commit what it changes. Security
+      # updates still come; do the same for them.
+      - dependency-name: "@capacitor/*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     groups:
       npm:
         update-types: [minor, patch]

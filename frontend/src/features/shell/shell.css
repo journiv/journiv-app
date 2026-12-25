@@ -23,6 +23,9 @@
     minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   --jv-seam: color-mix(in oklab, var(--border), transparent 60%);
+  /* Behind the panes, so never seen here. The mobile app colours the strip
+     behind the phone's clock with it (docs/features/mobile-app.md). */
+  background: var(--background);
 }
 
 @supports (height: 100dvh) {
@@ -395,6 +398,10 @@
   }
   .jv-shell:not(.is-detail) .jv-shell__page {
     display: none;
+  }
+  /* The page fills the screen, so the strip behind the clock is its colour. */
+  .jv-shell.is-detail {
+    background: var(--card);
   }
   .jv-shell.is-detail .jv-shell__list {
     display: none;

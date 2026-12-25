@@ -1,0 +1,8 @@
+{
+  "name": "journiv-shell",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Journiv's own native code: sign-in, secure storage and what only the shell knows",
+  "files": ["ios/Sources", "Package.swift"],
+  "capacitor": { "ios": { "src": "ios" } }
+}

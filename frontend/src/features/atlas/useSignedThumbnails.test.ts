@@ -87,6 +87,25 @@ describe("useSignedThumbnails", () => {
     expect(api.batchSignMedia).toHaveBeenCalledTimes(2);
   });
 
+  it("renews only expired URLs when the page is shown again", async () => {
+    vi.mocked(api.batchSignMedia)
+      .mockResolvedValueOnce(signed(["old"], past()))
+      .mockResolvedValueOnce(signed(["valid"], future()))
+      .mockResolvedValueOnce(signed(["old"], future()));
+    const { result } = renderHook(() => useSignedThumbnails());
+    act(() => result.current.ensure(["old"]));
+    act(() => result.current.ensure(["valid"]));
+    await waitFor(() => expect(result.current.get("valid")).toBeTruthy());
+
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+
+    await waitFor(() => expect(result.current.get("old")).toBeTruthy());
+    expect(api.batchSignMedia).toHaveBeenCalledTimes(3);
+    expect(api.batchSignMedia).toHaveBeenLastCalledWith([
+      { id: "old", variant: "thumbnail" },
+    ]);
+  });
+
   it("splits large id sets into batches of 100", async () => {
     const ids = Array.from({ length: 230 }, (_, i) => `m${i}`);
     vi.mocked(api.batchSignMedia).mockImplementation((items) =>

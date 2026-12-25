@@ -107,18 +107,24 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("unauthenticated");
   });
 
-  it("an online event retries only for a tab showing offline content", async () => {
+  it.each([
+    ["an online event", () => window.dispatchEvent(new Event("online"))],
+    [
+      "coming back to the app",
+      () => document.dispatchEvent(new Event("visibilitychange")),
+    ],
+  ])("%s retries only for a tab showing offline content", async (_, happen) => {
     const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal("fetch", fetchMock);
 
     // A signed-out tab must not be signed in by the shared cookie.
     initBootMode("unauthenticated");
-    window.dispatchEvent(new Event("online"));
+    happen();
     expect(fetchMock).not.toHaveBeenCalled();
 
     resetBootModeForTests();
     await bootOffline();
-    window.dispatchEvent(new Event("online"));
+    happen();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
 

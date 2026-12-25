@@ -8,7 +8,7 @@ import { registerPlugin } from "@capacitor/core";
 export { App } from "@capacitor/app";
 export { Browser } from "@capacitor/browser";
 export { FileTransfer } from "@capacitor/file-transfer";
-export { Directory, Filesystem } from "@capacitor/filesystem";
+export { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 export { Preferences } from "@capacitor/preferences";
 export { Share } from "@capacitor/share";
 

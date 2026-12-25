@@ -6,8 +6,8 @@ credentials, `dist-native/`, or the app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
-to a Journiv server the user chooses. The shell itself is not in this repository
-yet.
+to a Journiv server the user chooses. The iOS shell is in
+[`../../../mobile`](../../../mobile/README.md); there is no Android shell yet.
 
 ## Telling the app from a browser
 
@@ -63,6 +63,29 @@ offline content before the new address is saved (`connectToServer()`). Unsaved
 drafts and recordings stay on the device, filed under their account. Settings →
 Server & offline says how many there are and can delete them.
 
+### The second copy of drafts and recordings
+
+iOS may clear the page's storage when the phone is almost full, and refuses
+`navigator.storage.persist()` to apps. So the app also keeps each unsent draft
+and each unfinished recording as files in `Library/NoCloud`, which iOS neither
+clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
+
+- `draftRepository` and `recordingRepository` are the source of truth and the
+  only callers that save or delete copies. Every new way to delete from them
+  must delete the copies too: they are private, and a draft can hold another
+  member's text.
+- `restoreDrafts()` and `restoreRecordings()` run at every start, before the
+  first screen. They restore copies only if the database is new. Otherwise a copy
+  that the database doesn't know was finished, and it is deleted. A copy that was
+  cut off is skipped. If one can't be read at all, the others are restored,
+  nothing is deleted, and the next start tries again.
+- The first screen waits at most two seconds for them. Reading, listing or
+  deleting drafts and recordings waits until everything is brought back, however
+  long that takes: an editor that opened earlier would replace a draft it never
+  offered. Reading one file has a limit instead, so a restore can't hang.
+- Audio is copied in pieces as it is recorded. A piece whose copy failed is
+  copied at the next start.
+
 ## Signing in and staying signed in
 
 The refresh token never reaches the page. The shell's `JournivAuth` plugin sends
@@ -97,6 +120,37 @@ client. The app never uses cookies, because servers answer its origins without
 allowing credentials. It adds `X-Journiv-App-Version`, which browsers must not
 send: a server's `CORS_ORIGINS` policy does not list it. A new header needs to be
 allowed by every supported server first (`app/core/cors.py`).
+
+## The edges of the screen
+
+The iOS app places the page below the clock and, in landscape, beside the notch.
+It colours the strips around it with the background of the first element in
+`#root`, or of `body` if that has none, and picks a light or dark clock to match.
+So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
+On a phone that differs between a list and an entry (`.jv-shell.is-detail`).
+The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
+
+Opening the app again retries the server if the page is showing offline content
+(`offlineMode.ts`): the phone may have joined a VPN without going offline.
+
+## Coming back to the app
+
+Going to the background and returning fires `visibilitychange`, also in the iOS
+app, so TanStack Query refetches what is on screen once it is older than its
+`staleTime`. Signed media URLs last 5 minutes by default, and a server can
+shorten that (`MEDIA_SIGNED_URL_TTL_SECONDS`). Keep `staleTime` well below the
+default for any query that returns them, and where the answer says when they
+expire, go by that. Code that keeps signed URLs outside
+a query has to renew them on `visibilitychange` itself
+(`useSignedThumbnails.ts`).
+
+## Press and hold
+
+In the iOS app, pressing and holding does not open Safari's link and image menus
+and does not select the text of buttons, menu items and
+rows (`base.css`). Entry text (`.jv-prose`) and the
+full-size media viewer keep the menus. Give new surfaces that show what people
+wrote one of these classes.
 
 ## Saving files
 

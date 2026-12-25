@@ -179,6 +179,14 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* A date with its time zone is wider than a phone. */
+.jv-editor__photo-suggestion-actions > * {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--space-8);
+  white-space: normal;
+  text-align: start;
+}
 
 .jv-editor__photo-suggestion-error {
   margin: 0;

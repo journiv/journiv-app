@@ -9,6 +9,7 @@ import type { UserResponse } from "../../../api/generated/types.gen";
 import { createAppQueryClient } from "../../../app/queryClient";
 import { ApiError } from "../../../api/client/errors";
 import { createAppRouter } from "../../../app/router";
+import { draftRepository } from "../../editor/draftRepository";
 import { openPageAfresh } from "../../../platform/openPage";
 
 vi.mock("../../../api/client/api", () => ({
@@ -253,6 +254,32 @@ describe("Settings · Security", () => {
       within(dialog).getByRole("button", { name: "Delete account" }),
     );
     expect(await within(dialog).findByText(text)).toBeTruthy();
+  });
+
+  it("deletes the account's unsent drafts from this device", async () => {
+    for (const userId of ["user-1", "user-2"])
+      await draftRepository.write({
+        key: `${userId}:new:1`,
+        userId,
+        title: "Unsent",
+        contentDelta: { ops: [{ insert: "\n" }] },
+      } as never);
+    const view = await renderSecurity();
+    await userEvent.click(view.getByRole("button", { name: "Delete account" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Delete your account?",
+    });
+    await userEvent.type(
+      within(dialog).getByLabelText(/Type DELETE to confirm/),
+      "DELETE",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Delete account" }),
+    );
+
+    await waitFor(() => expect(openPageAfresh).toHaveBeenCalledWith("/login"));
+    expect(await draftRepository.listForUser("user-1")).toEqual([]);
+    expect(await draftRepository.listForUser("user-2")).toHaveLength(1);
   });
 
   it("keeps the confirmation open when deletion cannot be confirmed", async () => {

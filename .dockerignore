@@ -87,6 +87,9 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/.vite/
 
+# The mobile app is not part of the server image
+mobile/
+
 # ===============================================================
 # DART MIGRATOR (bin/)
 # ===============================================================

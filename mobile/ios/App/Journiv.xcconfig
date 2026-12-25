@@ -1,0 +1,15 @@
+// Settings shared by all builds. The version follows the server's
+// (`npm run check` in mobile/ compares them).
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// sideload, appstore or play. Store builds don't offer Journiv Plus
+// (frontend/docs/features/mobile-app.md).
+JOURNIV_DISTRIBUTION_CHANNEL = sideload
+
+JOURNIV_BUNDLE_ID = com.journiv.app
+PRODUCT_BUNDLE_IDENTIFIER = $(JOURNIV_BUNDLE_ID)
+
+// Your own team and bundle ID, to run the app on a phone. Not in git: see
+// mobile/README.md.
+#include? "Local.xcconfig"

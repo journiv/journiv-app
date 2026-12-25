@@ -2,13 +2,15 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { signOut } from "../../../api/auth/session";
+import { sessionStore, signOut } from "../../../api/auth/session";
 import { api } from "../../../api/client/api";
 import { ApiError, errorCode, refusalReason } from "../../../api/client/errors";
 import type { OwnedSharedJournal } from "../../../api/generated/types.gen";
 import { accountDeletionImpactQuery } from "../../../api/query/options";
 import { formatNumber } from "../../../app/i18n/i18n";
+import { STORAGE_TIMEOUT_MS, withTimeout } from "../../../lib/withTimeout";
 import { useJournalLookup } from "../../../lib/useJournalLookup";
+import { deleteUnsavedWriting } from "../../editor/unsavedWriting";
 import { SharingDialog } from "../../sharing/SharingDialog";
 import {
   AppAdaptiveDialog,
@@ -70,7 +72,15 @@ export function AccountDeletionSection() {
     setDeleting(true);
     setFailure(undefined);
     try {
+      const userId = sessionStore.getUserId();
       await api.deleteMe(owned.length > 0 && deleteShared);
+      // Nobody can sign in to see or delete it any more. The account is gone
+      // either way, so a failure here doesn't stop the sign-out.
+      if (userId)
+        await withTimeout(
+          deleteUnsavedWriting(userId),
+          STORAGE_TIMEOUT_MS,
+        ).catch(() => {});
       await signOut();
       openPageAfresh("/login");
     } catch (caught) {

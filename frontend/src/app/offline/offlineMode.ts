@@ -95,8 +95,17 @@ export function initBootMode(restoreResult: RestoreResult) {
       if (!(await finishPendingLogout())) return;
       if (currentMode === "offline-restricted") void attemptRefresh();
     };
+    // Coming back to the app or tab: the server may be reachable again without
+    // an `online` event, for example after turning on a VPN.
+    const onReturn = () => {
+      if (document.visibilityState === "visible") void onOnline();
+    };
     window.addEventListener("online", onOnline);
-    stopOnlineRetry = () => window.removeEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onReturn);
+    stopOnlineRetry = () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
   }
 }
 
