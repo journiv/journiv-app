@@ -74,7 +74,7 @@
 }
 
 .jv-library__body {
-  padding-bottom: max(var(--space-16), env(safe-area-inset-bottom));
+  padding-bottom: max(var(--space-16), var(--pane-end-space));
 }
 
 .jv-library__body .jv-search-wrap {
@@ -509,6 +509,10 @@
   .jv-library__heading,
   .jv-library__intro {
     display: none;
+  }
+  /* A phone's first pages have no PageBar. */
+  [data-tab-page="first"] .jv-library__heading {
+    display: block;
   }
 
   .jv-library__header {

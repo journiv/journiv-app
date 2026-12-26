@@ -614,6 +614,10 @@ msgstr ""
 msgid "{invitations, plural, one {All journals, {count} invitation} other {All journals, {count} invitations}}"
 msgstr ""
 
+#: src/features/shell/TabBar.tsx
+msgid "{invitations, plural, one {Journals, {count} invitation} other {Journals, {count} invitations}}"
+msgstr ""
+
 #: src/features/shell/NavigationButton.tsx
 msgid "{invitations, plural, one {Open navigation, {count} invitation} other {Open navigation, {count} invitations}}"
 msgstr ""
@@ -1067,6 +1071,7 @@ msgstr ""
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/ActivitiesPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -1343,6 +1348,7 @@ msgstr ""
 #: src/features/atlas/AtlasFilterBar.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/momentScope.tsx
+#: src/features/timeline/PhoneListHeader.tsx
 msgid "All journals"
 msgstr ""
 
@@ -1421,6 +1427,7 @@ msgstr ""
 msgid "App"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/settingsNav.ts
 msgid "Appearance"
@@ -1548,6 +1555,8 @@ msgid "Baby"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/settings/SettingsModal.tsx
+#: src/features/shell/NavigationButton.tsx
 msgid "Back"
 msgstr ""
 
@@ -1894,6 +1903,10 @@ msgstr ""
 msgid "Choose a folder inside the sync directory."
 msgstr ""
 
+#: src/features/timeline/PhoneListHeader.tsx
+msgid "Choose a journal"
+msgstr ""
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Choose a Journal"
 msgstr ""
@@ -2017,6 +2030,10 @@ msgstr ""
 
 #: src/features/shell/AppShell.tsx
 msgid "Close navigation"
+msgstr ""
+
+#: src/features/timeline/PhoneListHeader.tsx
+msgid "Close search"
 msgstr ""
 
 #: src/features/settings/SettingsModal.tsx
@@ -2432,6 +2449,7 @@ msgstr ""
 msgid "Daily"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Dark"
 msgstr ""
@@ -2899,6 +2917,7 @@ msgid "Draft"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Drafts"
 msgstr ""
@@ -3248,6 +3267,7 @@ msgid "Favorite"
 msgstr ""
 
 #: src/features/favorites/FavoritesPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Favorites"
 msgstr ""
@@ -3421,6 +3441,10 @@ msgstr ""
 msgid "Go back to Places and choose a journal or a shorter date range."
 msgstr ""
 
+#: src/app/router/index.tsx
+msgid "Go to timeline"
+msgstr ""
+
 #: src/features/timeline/momentScope.tsx
 msgid "Goal"
 msgstr ""
@@ -3449,6 +3473,7 @@ msgid "Goal title"
 msgstr ""
 
 #: src/features/library/GoalsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/prompts/promptDisplay.ts
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -3815,7 +3840,12 @@ msgstr ""
 #: src/features/insights/InsightsPage.tsx
 #: src/features/prompts/PromptBrowser.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "Insights"
+msgstr ""
+
+#: src/features/insights/InsightsPage.tsx
+msgid "Insights need a connection"
 msgstr ""
 
 #: src/features/insights/InsightsTabs.tsx
@@ -3969,6 +3999,7 @@ msgstr ""
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "Journals"
 msgstr ""
 
@@ -4253,6 +4284,7 @@ msgstr ""
 msgid "Level {level} · {0}"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Library"
 msgstr ""
@@ -4285,6 +4317,7 @@ msgstr ""
 msgid "Lifetime"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Light"
 msgstr ""
@@ -4565,6 +4598,7 @@ msgstr ""
 msgid "Loading users"
 msgstr ""
 
+#: src/app/router/index.tsx
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/drafts/DraftsPage.tsx
@@ -4601,6 +4635,7 @@ msgstr ""
 msgid "Log moment"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Log out"
 msgstr ""
@@ -4619,6 +4654,10 @@ msgstr ""
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Love"
+msgstr ""
+
+#: src/features/shell/TabBar.tsx
+msgid "Main"
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
@@ -4686,6 +4725,7 @@ msgstr ""
 #: src/features/atlas/AtlasLocked.tsx
 #: src/features/atlas/AtlasPage.tsx
 #: src/features/atlas/AtlasViewSwitch.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr ""
@@ -4991,6 +5031,7 @@ msgid "Mood overview"
 msgstr ""
 
 #: src/features/library/MoodsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -5022,6 +5063,8 @@ msgid "Moon"
 msgstr ""
 
 #: src/components/ui/breadcrumb.tsx
+#: src/features/more/MorePage.tsx
+#: src/features/shell/TabBar.tsx
 msgid "More"
 msgstr ""
 
@@ -5111,12 +5154,14 @@ msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "New entries need a connection"
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "New entry"
 msgstr ""
 
@@ -5878,6 +5923,7 @@ msgstr ""
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/PeoplePage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/sharing/SharingDialog.tsx
@@ -6147,6 +6193,7 @@ msgstr ""
 msgid "Prompt-day streak"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/prompts/PromptBrowser.tsx
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/prompts/PromptPickerDialog.tsx
@@ -6182,6 +6229,7 @@ msgstr ""
 msgid "Queued"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/TimelinePage.tsx
@@ -6665,6 +6713,7 @@ msgid "Scope"
 msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/timeline/PhoneListHeader.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Search"
 msgstr ""
@@ -6827,9 +6876,14 @@ msgstr ""
 msgid "Server address"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Settings"
+msgstr ""
+
+#: src/features/more/MorePage.tsx
+msgid "Settings and account"
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
@@ -7269,6 +7323,7 @@ msgstr ""
 msgid "Syncing…"
 msgstr ""
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "System"
 msgstr ""
@@ -7334,6 +7389,7 @@ msgstr ""
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Tags"
@@ -7856,6 +7912,10 @@ msgid "There are no active prompts right now. Check back later."
 msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
+msgid "These are account defaults. Appearance in the More tab changes the theme on this device."
+msgstr ""
+
+#: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. The sidebar theme control remains a per-device override."
 msgstr ""
 
@@ -7871,6 +7931,10 @@ msgstr ""
 msgid "These changes couldn’t be saved. Try again."
 msgstr ""
 
+#: src/features/more/MorePage.tsx
+msgid "These need a connection to your Journiv server."
+msgstr ""
+
 #: src/features/library/TagsPage.tsx
 msgid "These tags can’t be merged — they may differ only by case."
 msgstr ""
@@ -7881,6 +7945,10 @@ msgstr ""
 
 #: src/features/sharing/sharingErrors.tsx
 msgid "They are already in this journal."
+msgstr ""
+
+#: src/features/insights/InsightsPage.tsx
+msgid "They are worked out by your Journiv server."
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
@@ -8185,6 +8253,7 @@ msgstr ""
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Timeline"
 msgstr ""
@@ -9001,6 +9070,10 @@ msgstr ""
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Your draft is safe, but its attachments need a connection"
+msgstr ""
+
+#: src/features/more/MorePage.tsx
+msgid "Your entries"
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx

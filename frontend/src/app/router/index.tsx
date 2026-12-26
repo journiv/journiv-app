@@ -5,6 +5,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   lazyRouteComponent,
   Outlet,
   type RouterHistory,
@@ -19,6 +20,7 @@ import {
   WorkspacePaneFallback,
 } from "../../components/journiv/RouteFallback";
 import { StatusView } from "../../components/journiv/StatusView";
+import { Button } from "../../components/ui/button";
 import {
   validateAtlasSearch,
   validatePlaceDetailSearch,
@@ -29,10 +31,12 @@ import { safeReturnTo } from "../../features/auth/returnTo";
 import { SignUpPage } from "../../features/auth/SignUpPage";
 import { AppShell } from "../../features/shell/AppShell";
 import { Workspace } from "../../features/shell/Workspace";
+import { usePhone } from "../../lib/usePhone";
 import { isNativeApp } from "../../platform/env";
 import { hasServer } from "../../platform/serverUrl";
 import { getBootMode } from "../offline/offlineMode";
 import { crossFadePageChanges } from "./pageTransition";
+import { type Tab, trackTabs } from "./tabs";
 
 /**
  * `lazyRouteComponent` (not plain `React.lazy`) wraps every route-level chunk:
@@ -102,6 +106,10 @@ const DraftsPage = lazyRouteComponent(
   () => import("../../features/drafts/DraftsPage"),
   "DraftsPage",
 );
+const MorePage = lazyRouteComponent(
+  () => import("../../features/more/MorePage"),
+  "MorePage",
+);
 const FavoritesPage = lazyRouteComponent(
   () => import("../../features/favorites/FavoritesPage"),
   "FavoritesPage",
@@ -155,6 +163,8 @@ JournalsIndex.preload = JournalsPage.preload;
  *  Timeline workspace and `AppShell` mounts the modal on top when a
  *  `staticData.settings` route matches. */
 function SettingsBackground() {
+  // On a phone Settings is opened from the More tab, so that is behind it.
+  if (usePhone()) return <MoreRoute />;
   return (
     <Workspace>
       <NothingSelected />
@@ -301,6 +311,8 @@ const editSearch = (
 /** Marks routes that own the detail pane. The shell reads this instead of
  *  parsing the pathname, so adding a detail route needs no shell change. */
 const detailPane = { pane: "detail" } as const;
+/** The editor also has the whole screen to itself on a phone. */
+const editorPane = { pane: "detail", tabBar: "hidden" } as const;
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -312,6 +324,15 @@ const rootRoute = createRootRoute({
         description={i18n._(
           msg`The Journiv page you requested does not exist.`,
         )}
+        action={
+          <Button
+            variant="secondary"
+            nativeButton={false}
+            render={<Link to="/timeline" search={{ q: "" }} replace />}
+          >
+            {i18n._(msg`Go to timeline`)}
+          </Button>
+        }
       />
     </main>
   ),
@@ -332,6 +353,11 @@ function offlineReadOnlyDestination(pathname: string): string | null {
   const cachedReadRoute =
     pathname === "/" ||
     pathname === "/timeline" ||
+    // The phone's other tabs open and say what needs a connection: a tab that
+    // leads somewhere else looks broken.
+    pathname === "/journals" ||
+    pathname === "/insights" ||
+    pathname === "/more" ||
     /^\/timeline\/[^/]+$/.test(pathname) ||
     /^\/journals\/[^/]+$/.test(pathname) ||
     /^\/journals\/[^/]+\/[^/]+$/.test(pathname);
@@ -429,14 +455,14 @@ const timelineNewRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/timeline/new",
   validateSearch: editorSearch,
-  staticData: detailPane,
+  staticData: editorPane,
   component: EditorDetail,
 });
 const timelineEditRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/timeline/$momentId/edit",
   validateSearch: editSearch,
-  staticData: detailPane,
+  staticData: editorPane,
   component: EditorDetail,
 });
 const timelineMomentRoute = createRoute({
@@ -591,6 +617,22 @@ const favoritesRoute = createRoute({
   path: "/favorites",
   validateSearch: timelineSearch,
   component: FavoritesRoute,
+});
+/** The last of the phone's tabs: everything that has no tab of its own. Wider
+ *  screens have the sidebar for that and don't link here. */
+function MoreRoute() {
+  const { t } = useLingui();
+  return (
+    <Suspense fallback={<WorkspacePaneFallback label={t`Loading…`} />}>
+      <MorePage />
+    </Suspense>
+  );
+}
+MoreRoute.preload = MorePage.preload;
+const moreRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/more",
+  component: MoreRoute,
 });
 /** Insights is a wide analysis workspace like Library, but read-only: one
  *  component, no detail pane, no `Workspace`. `tab` selects the Overview / Mood /
@@ -825,14 +867,14 @@ const journalNewRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/journals/$journalId/new",
   validateSearch: editorSearch,
-  staticData: detailPane,
+  staticData: editorPane,
   component: EditorDetail,
 });
 const journalEditRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/journals/$journalId/$momentId/edit",
   validateSearch: editSearch,
-  staticData: detailPane,
+  staticData: editorPane,
   component: EditorDetail,
 });
 const journalMomentRoute = createRoute({
@@ -869,6 +911,7 @@ const routeTree = rootRoute.addChildren([
     atlasPlaceRoute,
     favoritesRoute,
     draftsRoute,
+    moreRoute,
     settingsPeopleRoute,
     settingsMoodsRoute,
     settingsActivitiesRoute,
@@ -893,6 +936,7 @@ export function createAppRouter(history?: RouterHistory) {
     defaultPreload: "intent",
     ...(history ? { history } : {}),
   });
+  trackTabs(router.history);
   crossFadePageChanges(router);
   return router;
 }
@@ -904,6 +948,8 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     pane?: "detail";
+    /** On a phone, hides the tab bar while this route is open. */
+    tabBar?: "hidden";
     /** Which Settings surface this route shows. `AppShell` reads it to mount
      *  the Settings modal without parsing the pathname (docs/features/settings.md). */
     settings?:
@@ -926,5 +972,10 @@ declare module "@tanstack/react-router" {
      *  there. Absent on a direct deep link — close then falls back to
      *  `/timeline`. */
     settingsFrom?: string;
+    /** The phone tab a page is opened in, when it isn't the current one
+     *  (tabs.ts). */
+    tab?: Tab;
+    /** Set when a tab was switched, which happens at once, without a fade. */
+    tabSwitch?: boolean;
   }
 }

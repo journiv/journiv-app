@@ -1,13 +1,8 @@
 import { Dialog } from "@base-ui/react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Link,
-  useMatchRoute,
-  useNavigate,
-  useRouter,
-} from "@tanstack/react-router";
-import { ChevronLeft, X } from "lucide-react";
+import { useMatchRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import {
   createContext,
   type MutableRefObject,
@@ -19,10 +14,13 @@ import {
   useState,
 } from "react";
 import { currentUserQuery, instanceConfigQuery } from "../../api/query/options";
+import { goUp, returnTo } from "../../app/router/tabs";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
+import { usePhone } from "../../lib/usePhone";
 import { type LeaveAttempt, useLeaveGuard } from "../../lib/useLeaveGuard";
+import { BackIcon } from "../shell/NavigationButton";
 import { UpdatesLicensePage } from "./admin/UpdatesLicensePage";
 import { UsersPage } from "./admin/UsersPage";
 import { AppSettingsPage } from "./app/AppSettingsPage";
@@ -131,6 +129,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
   const router = useRouter();
   const navigate = useNavigate();
   const matchRoute = useMatchRoute();
+  const phone = usePhone();
   const onIntegrationsDetail = Boolean(
     matchRoute({ to: "/settings/integrations/$provider" }),
   );
@@ -165,7 +164,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
   const settingsFrom = router.state.location.state.settingsFrom;
 
   const close = useCallback(() => {
-    if (settingsFrom) router.history.replace(settingsFrom);
+    if (settingsFrom) returnTo(router.history, settingsFrom);
     else navigate({ to: "/timeline", search: { q: "" } });
   }, [settingsFrom, router, navigate]);
 
@@ -231,25 +230,24 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
                 {section !== "index" && (
                   <IconButton
                     label={
-                      onIntegrationsDetail
-                        ? t`Back to integrations`
-                        : t`Back to settings`
+                      // A phone's More tab also leads straight to a section.
+                      phone
+                        ? t`Back`
+                        : onIntegrationsDetail
+                          ? t`Back to integrations`
+                          : t`Back to settings`
                     }
                     className="jv-settings__back"
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to={
-                          onIntegrationsDetail
-                            ? "/settings/integrations"
-                            : "/settings"
-                        }
-                        search={{ q: "" }}
-                        state={(prev) => prev}
-                      />
-                    }
+                    onClick={() => {
+                      const parent = onIntegrationsDetail
+                        ? "/settings/integrations"
+                        : "/settings";
+                      goUp(router.history, parent, {
+                        state: { settingsFrom },
+                      });
+                    }}
                   >
-                    <ChevronLeft aria-hidden="true" size={18} />
+                    <BackIcon />
                   </IconButton>
                 )}
                 <span className="jv-settings__title jv-desktop-only">

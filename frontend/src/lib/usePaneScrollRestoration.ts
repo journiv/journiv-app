@@ -6,6 +6,27 @@ const scrollPositions = new Map<string, number>();
  *  than yanking them back to where they were last time. */
 const USER_GESTURES = ["wheel", "touchstart", "keydown"] as const;
 
+/** Marks the element that scrolls a page, for `scrollPaneToTop`. */
+const PANE_ATTRIBUTE = "data-scroll-pane";
+export const scrollPane = { [PANE_ATTRIBUTE]: "" };
+
+/** Scrolls the page on screen back to its top. False when it is there already,
+ *  or has nothing to scroll. */
+export function scrollPaneToTop(): boolean {
+  let moved = false;
+  for (const pane of document.querySelectorAll(`[${PANE_ATTRIBUTE}]`)) {
+    if (pane.clientHeight === 0 || pane.scrollTop <= 0) continue;
+    pane.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+    moved = true;
+  }
+  return moved;
+}
+
 /**
  * Restores a pane's own scroll position across an unmount/remount caused by
  * navigating away and back. Timeline, Journals, Media, Calendar and each
@@ -33,6 +54,7 @@ export function usePaneScrollRestoration<T extends HTMLElement>(
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.setAttribute(PANE_ATTRIBUTE, "");
 
     // Read once, up front. `scrollTop` clamps to whatever content exists at
     // this instant, and the browser fires a real `scroll` event for that

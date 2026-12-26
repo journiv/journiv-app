@@ -21,6 +21,10 @@
   .jv-journals__heading {
     display: none;
   }
+  /* A phone's first pages have no PageBar. */
+  [data-tab-page="first"] .jv-journals__heading {
+    display: block;
+  }
 }
 
 /* The single scroll owner for this pane. */
@@ -34,7 +38,7 @@
 
 @media (max-width: 860px) {
   .jv-journals__scroll {
-    padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
+    padding-bottom: var(--pane-end-space);
   }
 }
 

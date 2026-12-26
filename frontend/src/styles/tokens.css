@@ -91,6 +91,10 @@
      name `--shadow-*`, so declaring them in both places would be circular.
      They are still `var(--shadow-xs)` … `var(--shadow-xl)` in scoped CSS. */
 
+  /* Under the phone's New entry button, the one control that floats over
+     content. It has to separate from photos as well as from the page. */
+  --shadow-floating: 0 4px 12px oklch(0 0 0 / 0.22);
+
   /* ---- Journiv derived roles ----------------------------------------- */
   /* Only what the stock set does not name. Each is a `color-mix` of a stock
      token, so an imported user theme flows through it for free. Hover uses
@@ -153,6 +157,11 @@
   --library-measure: 52rem;
   --reader-gutter: clamp(24px, 5vw, 64px);
   --tap-target: 44px;
+  /* Free space after the last row of a list, so it scrolls clear of the home
+     indicator. More where a button floats above the list (tabBar.css). */
+  /* The phone's tab bar, measured by TabBar.tsx while there is one. */
+  --tab-bar-height: 0px;
+  --pane-end-space: max(var(--space-8), env(safe-area-inset-bottom));
   /* Tallest an adaptive dialog may grow (DESIGN.md, "Adaptive overlays").
      `svh`, not `vh`: on iOS Safari `vh` measures the *largest* viewport, so a
      `vh`-tall dialog puts its footer under the browser chrome. */

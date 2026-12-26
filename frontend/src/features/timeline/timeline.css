@@ -23,6 +23,15 @@
   flex: 1;
 }
 
+/* On a phone, what a view has below the shared header. */
+.jv-list-header.jv-list-header--below {
+  padding-top: 0;
+}
+
+.jv-list-header--below:empty {
+  display: none;
+}
+
 /* The switch keeps its place when the large heading is hidden below 1100px. */
 .jv-list-header__switch {
   flex: 0 0 auto;
@@ -222,7 +231,7 @@
   }
   .jv-list {
     padding-inline: var(--space-2);
-    padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
+    padding-bottom: var(--pane-end-space);
   }
   .jv-moment__media {
     width: 80px;

@@ -28,6 +28,7 @@ import { cx } from "../../lib/cx";
 import { todayInTimezone } from "../../lib/datetime";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
+import { usePhone } from "../../lib/usePhone";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
 import { mediaBackgroundImage } from "../../lib/mediaUrl";
@@ -41,6 +42,7 @@ import {
   scopeSearchFrom,
   useMomentScope,
 } from "../timeline/momentScope";
+import { PhoneListHeader } from "../timeline/PhoneListHeader";
 import { CalendarDayImmichStrip } from "./CalendarDayImmichStrip";
 import {
   buildMonthGrid,
@@ -79,6 +81,7 @@ export function CalendarPane() {
   // The same scope as the list beside it: a journal, or a person / tag /
   // activity / mood / goal carried in the URL (docs/domain/moments.md).
   const scope = useMomentScope();
+  const phone = usePhone();
   const scopeSearch = scopeSearchFrom(search);
   const timezone = viewerTimezone();
   const today = todayInTimezone(timezone);
@@ -124,25 +127,35 @@ export function CalendarPane() {
 
   return (
     <section className="jv-shell__list" aria-label={t`Calendar`}>
-      <PageBar
-        className="jv-page-bar--compact-only"
-        leading={<NavigationButton />}
-        title={<span className="jv-label jv-truncate">{scope.title}</span>}
-      />
+      {phone ? (
+        <PhoneListHeader scope={scope} search={search} />
+      ) : (
+        <PageBar
+          className="jv-page-bar--compact-only"
+          leading={<NavigationButton />}
+          title={<span className="jv-label jv-truncate">{scope.title}</span>}
+        />
+      )}
 
-      <header className="jv-list-header">
-        {isEntityScope(scope) && (
-          <ScopeClearLink view="calendar" month={month} />
+      <header
+        className={cx("jv-list-header", phone && "jv-list-header--below")}
+      >
+        {!phone && (
+          <>
+            {isEntityScope(scope) && (
+              <ScopeClearLink view="calendar" month={month} />
+            )}
+            <div className="jv-list-header__row">
+              <h1 className="jv-display jv-list-header__title">
+                {isEntityScope(scope) && scope.glyph}
+                <span className="jv-truncate">
+                  {isEntityScope(scope) ? scope.title : t`Calendar`}
+                </span>
+              </h1>
+              <ListViewSwitch className="jv-list-header__switch" />
+            </div>
+          </>
         )}
-        <div className="jv-list-header__row">
-          <h1 className="jv-display jv-list-header__title">
-            {isEntityScope(scope) && scope.glyph}
-            <span className="jv-truncate">
-              {isEntityScope(scope) ? scope.title : t`Calendar`}
-            </span>
-          </h1>
-          <ListViewSwitch className="jv-list-header__switch" />
-        </div>
         <div className="jv-calendar__nav">
           <IconButton
             label={t`Previous month`}

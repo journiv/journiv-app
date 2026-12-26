@@ -1,0 +1,123 @@
+/* The phone's More tab: grouped rows on the canvas, like a phone's own
+   settings. */
+
+.jv-more {
+  grid-row: 2;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+}
+
+@media (max-width: 860px) {
+  .jv-more {
+    grid-column: span 1;
+  }
+}
+
+/* The single scroll owner for this page. */
+.jv-more__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) var(--pane-end-space);
+}
+
+.jv-more__scroll > * {
+  max-width: var(--library-measure);
+  margin-inline: auto;
+}
+
+.jv-more__title {
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.jv-more__heading {
+  margin-block: var(--space-6) var(--space-2);
+  padding-inline: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.jv-more__offline {
+  margin-block: 0 var(--space-4);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.jv-more__group {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--background), var(--muted) 70%);
+}
+
+.jv-more__group + .jv-more__group {
+  margin-top: var(--space-4);
+}
+
+.jv-more__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 1rem;
+  text-align: start;
+  text-decoration: none;
+}
+
+.jv-more__row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Lines up with the labels, not the icons. */
+.jv-more__row + .jv-more__row::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--space-4) auto calc(var(--space-4) + 20px + var(--space-3));
+  border-top: 1px solid var(--border);
+}
+
+.jv-more__row.is-disabled {
+  opacity: 0.5;
+}
+
+.jv-more__icon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.jv-more__label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jv-more__account,
+.jv-more__value {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.jv-more__value {
+  flex: none;
+}
+
+.jv-more__chevron {
+  flex: none;
+  margin-inline-end: -4px;
+  color: var(--muted-foreground);
+}

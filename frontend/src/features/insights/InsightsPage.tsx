@@ -1,6 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { WifiOff } from "lucide-react";
 import { useMemo } from "react";
+import { useBootMode } from "../../app/offline/offlineMode";
+import { StatusView } from "../../components/journiv/StatusView";
 import {
   browserTimeZone,
   shiftIsoDate,
@@ -30,6 +33,7 @@ export function InsightsPage() {
   };
   const navigate = useNavigate({ from: "/insights" });
 
+  const offline = useBootMode() === "offline-restricted";
   const shared = useHasSharedJournals();
   const setTab = (next: InsightsTab) =>
     navigate({ search: (prev) => ({ ...prev, tab: next }) });
@@ -50,17 +54,25 @@ export function InsightsPage() {
           : t`How your journaling is going — writing rhythm, streaks and mood over time.`
       }
     >
-      <div className="jv-insights">
-        <SummaryStrip />
-        <InsightsTabs
-          tab={tab}
-          period={period}
-          onTabChange={setTab}
-          onPeriodChange={setPeriod}
-          moodStart={moodStart}
-          moodEnd={moodEnd}
+      {offline ? (
+        <StatusView
+          icon={<WifiOff size={20} />}
+          title={t`Insights need a connection`}
+          description={t`They are worked out by your Journiv server.`}
         />
-      </div>
+      ) : (
+        <div className="jv-insights">
+          <SummaryStrip />
+          <InsightsTabs
+            tab={tab}
+            period={period}
+            onTabChange={setTab}
+            onPeriodChange={setPeriod}
+            moodStart={moodStart}
+            moodEnd={moodEnd}
+          />
+        </div>
+      )}
     </LibraryWorkspace>
   );
 }

@@ -68,6 +68,7 @@ function countsLine(journal: JournalResponse): string {
 export function JournalRow({
   journal,
   search,
+  readOnly = false,
   canMoveUp,
   canMoveDown,
   onRename,
@@ -81,6 +82,8 @@ export function JournalRow({
 }: {
   journal: JournalResponse;
   search: string;
+  /** Nothing about the journal can be changed now. */
+  readOnly?: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onRename: (journal: JournalResponse) => void;
@@ -217,39 +220,41 @@ export function JournalRow({
         </span>
       </Link>
 
-      <div className="jv-jrow__actions">
-        {archived ? (
-          <IconButton
-            label={t`Unarchive ${journal.title}`}
-            onClick={() => onSetArchived(journal.id, false)}
-          >
-            <ArchiveRestore aria-hidden="true" size={16} />
-          </IconButton>
-        ) : (
-          <IconButton
-            label={
-              journal.is_favorite
-                ? t`Remove ${journal.title} from favourites`
-                : t`Add ${journal.title} to favourites`
-            }
-            aria-pressed={journal.is_favorite}
-            className={journal.is_favorite ? "is-active" : undefined}
-            onClick={() => onToggleFavorite(journal)}
-          >
-            <Star
-              aria-hidden="true"
-              size={16}
-              fill={journal.is_favorite ? "currentColor" : "none"}
-            />
-          </IconButton>
-        )}
+      {!readOnly && (
+        <div className="jv-jrow__actions">
+          {archived ? (
+            <IconButton
+              label={t`Unarchive ${journal.title}`}
+              onClick={() => onSetArchived(journal.id, false)}
+            >
+              <ArchiveRestore aria-hidden="true" size={16} />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={
+                journal.is_favorite
+                  ? t`Remove ${journal.title} from favourites`
+                  : t`Add ${journal.title} to favourites`
+              }
+              aria-pressed={journal.is_favorite}
+              className={journal.is_favorite ? "is-active" : undefined}
+              onClick={() => onToggleFavorite(journal)}
+            >
+              <Star
+                aria-hidden="true"
+                size={16}
+                fill={journal.is_favorite ? "currentColor" : "none"}
+              />
+            </IconButton>
+          )}
 
-        <AppAdaptiveMenu
-          label={t`Actions for ${journal.title}`}
-          align="end"
-          actions={menuActions}
-        />
-      </div>
+          <AppAdaptiveMenu
+            label={t`Actions for ${journal.title}`}
+            align="end"
+            actions={menuActions}
+          />
+        </div>
+      )}
     </li>
   );
 }

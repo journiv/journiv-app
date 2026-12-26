@@ -1,23 +1,11 @@
 import { i18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { FilePen, Trash2, TriangleAlert } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { isNotFound } from "../../api/client/errors";
+import { useRef, useState } from "react";
 import { queryKeys } from "../../api/query/keys";
-import {
-  currentUserQuery,
-  draftsQuery,
-  momentQuery,
-} from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { JournalDot } from "../../components/journiv/JournalBadge";
@@ -30,11 +18,8 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { formatDateMedium } from "../../lib/datetime";
 import { truncate } from "../../lib/moment";
 import { useJournalLookup } from "../../lib/useJournalLookup";
-import { DraftStorageError, draftRepository } from "../editor/draftRepository";
-import {
-  RecordingStorageError,
-  recordingRepository,
-} from "../editor/recordingRepository";
+import { DraftStorageError } from "../editor/draftRepository";
+import { RecordingStorageError } from "../editor/recordingRepository";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
 import {
   DeleteAllDraftsError,
@@ -42,12 +27,8 @@ import {
   deleteAllDrafts,
   deleteDraft,
 } from "./deleteDraft";
-import {
-  buildDraftList,
-  type DraftItem,
-  type ServerDraft,
-  unresolvedMomentIds,
-} from "./draftList";
+import type { DraftItem } from "./draftList";
+import { useDraftList } from "./useDraftList";
 import "./drafts.css";
 
 function draftName(item: DraftItem) {
@@ -140,37 +121,8 @@ export function DraftsPage() {
   const queryClient = useQueryClient();
   const offline = useBootMode() === "offline-restricted";
   const journals = useJournalLookup();
-  const user = useQuery(currentUserQuery());
-  const userId = user.data?.id;
-  const drafts = useInfiniteQuery(draftsQuery());
-  const local = useQuery({
-    queryKey: queryKeys.localDrafts(userId ?? ""),
-    queryFn: () => draftRepository.listForUser(userId ?? ""),
-    enabled: Boolean(userId),
-    networkMode: "always",
-    retry: false,
-    staleTime: 0,
-  });
-  // For voice notes whose draft is gone. A database of its own, so it can fail
-  // when the drafts can be read.
-  const recordings = useQuery({
-    queryKey: queryKeys.localRecordings(userId ?? ""),
-    queryFn: () => recordingRepository.listUnfinished(userId ?? ""),
-    enabled: Boolean(userId),
-    networkMode: "always",
-    retry: false,
-    staleTime: 0,
-  });
-  // Without the user there is no telling whose writing on this device to read.
-  const userUnknown = user.isError && !userId;
-  const unread = [local, recordings].filter(
-    (query) => query.isError || (query.isFetched && !query.data),
-  );
-  const deviceUnread = userUnknown || unread.length > 0;
-  const retryDevice = () => {
-    if (userUnknown) void user.refetch();
-    else for (const query of unread) void query.refetch();
-  };
+  const { items, loading, drafts, userId, deviceUnread, retryDevice } =
+    useDraftList();
   const [target, setTarget] = useState<DraftItem>();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   /**
@@ -179,35 +131,6 @@ export function DraftsPage() {
    * draft record has disappeared from the refreshed list.
    */
   const [retryBatch, setRetryBatch] = useState<DraftItem[] | null>(null);
-
-  const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
-  // Not while a failed read of this device is tried again: what could be read
-  // stays, and so does the message.
-  const settled =
-    !drafts.isLoading &&
-    !user.isLoading &&
-    [local, recordings].every((query) => query.isFetched || !query.isLoading);
-  const momentIds = useMemo(
-    () => (settled ? unresolvedMomentIds(entries, local.data ?? []) : []),
-    [settled, entries, local.data],
-  );
-  const moments = useQueries({
-    queries: momentIds.map((id) => ({ ...momentQuery(id), staleTime: 0 })),
-  });
-  const items = buildDraftList(
-    entries,
-    local.data ?? [],
-    new Map(
-      momentIds.map((id, index): [string, ServerDraft | null | undefined] => {
-        const { data, error } = moments[index];
-        return [id, isNotFound(error) ? null : data && (data.entry ?? null)];
-      }),
-    ),
-    // Without the drafts there is no telling which voice notes lost theirs.
-    local.data ? recordings.data : [],
-  );
-  // Every side settles first, so a draft never shows as empty and then fills in.
-  const loading = !settled || moments.some((moment) => moment.isLoading);
 
   /** For a delete that has to be retried; see `deleteDraft`. */
   const resolvedEntries = useRef(new Map<string, string>());

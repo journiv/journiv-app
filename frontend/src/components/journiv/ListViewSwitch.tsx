@@ -54,7 +54,14 @@ const OPTIONS: Array<{
  * is pressed — one of three destinations is *current*, which is `aria-current`
  * (DESIGN.md).
  */
-export function ListViewSwitch({ className }: { className?: string }) {
+export function ListViewSwitch({
+  className,
+  raised = false,
+}: {
+  className?: string;
+  /** The phone's look: the current view stands out of a track. */
+  raised?: boolean;
+}) {
   const { t } = useLingui();
   const { view } = useSearch({ strict: false }) as {
     view?: "calendar" | "media";
@@ -62,7 +69,11 @@ export function ListViewSwitch({ className }: { className?: string }) {
   const current: ViewMode = view ?? "list";
   return (
     <ButtonGroup
-      className={cx("jv-view-switch", className)}
+      className={cx(
+        "jv-view-switch",
+        raised && "jv-view-switch--raised",
+        className,
+      )}
       aria-label={t`List view`}
     >
       {OPTIONS.map((option) => {
@@ -82,6 +93,9 @@ export function ListViewSwitch({ className }: { className?: string }) {
               // The selected day only makes sense inside the calendar.
               date: option.mode === "calendar" ? prev.date : undefined,
             })}
+            // Without it the list's link, whose `view` is absent, also counts as
+            // current in the calendar, and the router marks both.
+            activeOptions={{ explicitUndefined: true }}
             replace
           >
             {option.icon}

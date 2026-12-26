@@ -24,6 +24,7 @@ import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { isOfflineReadingEnabled } from "../../app/offline/offlineCache";
+import { goUp } from "../../app/router/tabs";
 import { useBootMode } from "../../app/offline/offlineMode";
 import {
   AppAdaptiveMenu,
@@ -53,6 +54,7 @@ import { isUploadBusy } from "../../lib/uploadStatus";
 import { isNativeApp } from "../../platform/env";
 import { saveBlobInApp, safeName } from "../../platform/saveFile";
 import { useJournalLookup } from "../../lib/useJournalLookup";
+import { scrollPane } from "../../lib/usePaneScrollRestoration";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
@@ -260,16 +262,16 @@ export function ReaderPage() {
     }
   }, [mediaParam, mediaSettled, viewerItems, setMediaParam]);
 
+  /** Back to where the entry was opened from, which keeps its place. */
   const goBack = () => {
-    if (journalId) {
-      void navigate({
-        to: "/journals/$journalId",
-        params: { journalId },
-        search: listSearch,
-      });
-    } else {
-      void navigate({ to: "/timeline", search: listSearch });
-    }
+    const list = journalId
+      ? router.buildLocation({
+          to: "/journals/$journalId",
+          params: { journalId },
+          search: listSearch,
+        })
+      : router.buildLocation({ to: "/timeline", search: listSearch });
+    goUp(router.history, list.href, { skipReaders: true });
   };
   const edit = () => {
     if (journalId) {
@@ -898,7 +900,7 @@ function ReaderSkeleton() {
   return (
     <div className="jv-reader" role="status" aria-label={t`Loading moment`}>
       <PageBar title={<Skeleton height="0.9rem" width="6rem" />} />
-      <div className="jv-reader__scroll">
+      <div className="jv-reader__scroll" {...scrollPane}>
         <div className="jv-reader__column">
           <div className="jv-entry-header">
             <Skeleton height="0.8rem" width="14rem" />

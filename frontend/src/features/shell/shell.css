@@ -21,7 +21,7 @@
     var(--nav-width)
     minmax(var(--list-width-min), var(--list-width-max))
     minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   --jv-seam: color-mix(in oklab, var(--border), transparent 60%);
   /* Behind the panes, so never seen here. The mobile app colours the strip
      behind the phone's clock with it (docs/features/mobile-app.md). */
@@ -409,6 +409,41 @@
   .jv-shell__list,
   .jv-shell__page {
     border-right: 0;
+  }
+}
+
+/* With the phone's tab bar there is one column. Named for every child, because
+   the New entry button lies over the pane in the same cell, and a pane left to
+   auto-placement would be pushed beside it. */
+.jv-shell.has-tab-bar > * {
+  grid-column: 1;
+}
+
+/* A phone on its side has its tabs in a column of their own (tabBar.css). */
+@media (orientation: landscape) and (max-height: 480px) {
+  .jv-shell.has-tab-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry) {
+    grid-column: 2;
+  }
+}
+
+/* The largest phones have room for two panes on their side. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 861px) {
+  .jv-shell.has-tab-bar {
+    grid-template-columns:
+      auto minmax(var(--list-width-min), 380px)
+      minmax(0, 1fr);
+  }
+  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry) {
+    grid-column: 2 / -1;
+  }
+  .jv-shell.has-tab-bar > .jv-shell__list {
+    grid-column: 2;
+  }
+  .jv-shell.has-tab-bar > .jv-shell__page {
+    grid-column: 3;
   }
 }
 

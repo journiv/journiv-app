@@ -18,12 +18,14 @@ import { IconButton } from "../../components/ui/icon-button";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useJournalLookup } from "../../lib/useJournalLookup";
+import { usePhone } from "../../lib/usePhone";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
 import { groupMomentsByDay } from "./dateGroups";
 import { MomentListItem } from "./MomentListItem";
+import { PhoneListHeader } from "./PhoneListHeader";
 import { ScopeClearLink, scopeSearchFrom, useMomentScope } from "./momentScope";
 import "./timeline.css";
 
@@ -40,6 +42,7 @@ export function TimelinePage() {
   const params = useParams({ strict: false }) as { momentId?: string };
   const navigate = useNavigate();
   const shell = useShell();
+  const phone = usePhone();
   const [input, setInput] = useState(search.q ?? "");
   const journals = useJournalLookup();
   const scope = useMomentScope();
@@ -93,36 +96,46 @@ export function TimelinePage() {
 
   return (
     <section className="jv-shell__list" aria-label={t`Timeline`}>
-      <PageBar
-        className="jv-page-bar--compact-only"
-        leading={<NavigationButton />}
-        title={<span className="jv-label jv-truncate">{scope.title}</span>}
-        actions={
-          QUICK_LOG_ENABLED ? (
-            <IconButton label={t`Quick log`} onClick={shell.openQuickLog}>
-              <Zap aria-hidden="true" size={19} />
-            </IconButton>
-          ) : undefined
-        }
-      />
-
-      <header className="jv-list-header">
-        {scope.kind !== "all" && <ScopeClearLink />}
-        <div className="jv-list-header__row">
-          <h1 className="jv-display jv-list-header__title">
-            {scope.glyph}
-            <span className="jv-truncate">{scope.title}</span>
-          </h1>
-          <ListViewSwitch className="jv-list-header__switch" />
-        </div>
-        <SearchInput
-          label={scope.searchLabel}
-          placeholder={t`Search`}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onClear={() => setInput("")}
+      {phone ? (
+        <PhoneListHeader
+          scope={scope}
+          search={search}
+          field={{ value: input, onChange: setInput }}
         />
-      </header>
+      ) : (
+        <>
+          <PageBar
+            className="jv-page-bar--compact-only"
+            leading={<NavigationButton />}
+            title={<span className="jv-label jv-truncate">{scope.title}</span>}
+            actions={
+              QUICK_LOG_ENABLED ? (
+                <IconButton label={t`Quick log`} onClick={shell.openQuickLog}>
+                  <Zap aria-hidden="true" size={19} />
+                </IconButton>
+              ) : undefined
+            }
+          />
+
+          <header className="jv-list-header">
+            {scope.kind !== "all" && <ScopeClearLink />}
+            <div className="jv-list-header__row">
+              <h1 className="jv-display jv-list-header__title">
+                {scope.glyph}
+                <span className="jv-truncate">{scope.title}</span>
+              </h1>
+              <ListViewSwitch className="jv-list-header__switch" />
+            </div>
+            <SearchInput
+              label={scope.searchLabel}
+              placeholder={t`Search`}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onClear={() => setInput("")}
+            />
+          </header>
+        </>
+      )}
 
       <div
         ref={scrollRef}

@@ -285,12 +285,15 @@ The app has exactly two page-layout breakpoints:
 | 861–1100px | list and page; navigation moves to its drawer |
 | 860px or less | one pane per screen; history navigates |
 
+Phones are a separate question, answered in [Phones](#phones): they are always
+in the 860px-or-less band, except the largest ones held sideways.
+
 Components may reflow at their own documented container-query width. Do not add
 page-shaped breakpoints or JS layout state. Every pane has one scroll owner;
 PageBar is its flex sibling, not a sticky layer over scrolling content.
 
-The shell is a three-row grid: an offline bar, the content row, and an update
-bar. Every pane that is a direct child of the shell must name `grid-row: 2`
+The shell is a four-row grid: an offline bar, the content row, an update bar,
+and the phone's tab bar. Every pane that is a direct child of the shell must name `grid-row: 2`
 (`.jv-shell__nav`, `.jv-shell__list`, `.jv-shell__page`, `.jv-library`); an
 unplaced pane is auto-placed into the first row, collapses to its content height
 and overlaps the navigation. `e2e/shell/pane-geometry.spec.ts` guards this at
@@ -346,6 +349,40 @@ Dismissible is presentation behaviour, not dirty-state policy. Callers own
 unsaved-change prompts and cleanup. Typed or multi-step destructive flows are
 forms and use AppAdaptiveDialog, not simple confirmation. Settings and shell navigation are documented routed-shell
 exceptions in their feature contract.
+
+### Phones
+
+A phone is a screen at most 600px wide, or one held sideways: at most 960px
+wide, at most 480px tall, and touched. `usePhone()` in
+[usePhone.ts](src/lib/usePhone.ts) is the only place that says so; CSS for a
+phone keys off what the tab bar sets on `<html>` (`data-tab-bar`,
+`data-tab-page`), and only the rail repeats a media query. It decides which
+navigation exists, never how a pane is laid out.
+
+On a phone a tab bar (`TabBar`) takes the place of the sidebar, in the browser
+and in the apps: Timeline, Journals, Insights and More, with their labels always
+showing, and a New entry button above it. Wider screens keep the sidebar.
+Something added to `AppSidebar` also needs a row in `MorePage`, unless one of
+the other tabs leads to it.
+
+- The bar stays on every list and in the reader. It is absent in the editor
+  (`tabBar: "hidden"` on the route), under the photo viewer, and while the
+  on-screen keyboard is open. It is a row of the grid, never a layer, so it
+  covers nothing. New entry does lie over the list, so lists end with
+  `--pane-end-space`.
+- A tab's first page has a large title and no PageBar. Every page further in has
+  a PageBar that starts with a Back button. `NavigationButton` draws the right
+  one of the two, or the menu on a tablet.
+- The list views share one row (`PhoneListHeader`): the title, which opens the
+  choice of journal, then search, then the raised view switch. The last two wrap
+  to a second row when the title needs the width.
+- Held sideways, the bar becomes a rail at the left, because height is scarce.
+- iPhone and browser: the current tab is brand coloured, New entry is round.
+  Android: a tinted bar, a pill behind the current icon, a rounded-square
+  button. Nothing else differs.
+
+A dot marks a waiting invitation, on the Journals tab and on the row it is
+about. The tab's accessible name says the number.
 
 ## Global component rules
 

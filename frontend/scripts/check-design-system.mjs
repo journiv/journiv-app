@@ -63,6 +63,8 @@ const ALLOWED_BREAKPOINTS = new Set([
   "860px",
   "1100px",
   "1101px", // paired with 1100px's max-width to avoid a 1-pixel overlap
+  "861px", // paired with 860px's max-width, for a phone on its side
+  "480px", // height of a phone on its side (usePhone.ts), never a width
   "620px", // settings.css row layout, users.css heading
   "520px", // tags.css stat grid
   "640px", // tags.css controls wrap

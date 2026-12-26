@@ -75,6 +75,7 @@ import { toast } from "../../components/ui/toast";
 import { locationJson } from "../../components/journiv/MomentDetailsPanel";
 import { coordinateLabel } from "../../lib/geolocation";
 import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
+import { goUp, returnTo } from "../../app/router/tabs";
 import { useLeaveGuard } from "../../lib/useLeaveGuard";
 import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
@@ -577,7 +578,7 @@ function EntryEditorForm({
 }) {
   const { t } = useLingui();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
-  const navigate = useNavigate();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const surfaceRef = useRef<QuillSurfaceHandle>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -1242,7 +1243,7 @@ function EntryEditorForm({
         : []),
     ]);
     allowNavigationRef.current = true;
-    await goToReader(moment.id);
+    goToReader(moment.id);
   }
 
   /** Keep both: save what is on screen as a new entry of your own, without
@@ -1277,7 +1278,7 @@ function EntryEditorForm({
         queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
         queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
       ]);
-      await goToReader(saved.id, saved.entry?.journal_id ?? undefined);
+      goToReader(saved.id, saved.entry?.journal_id ?? undefined);
     },
     onError: () =>
       setError(
@@ -1400,10 +1401,7 @@ function EntryEditorForm({
             ]
           : []),
       ]);
-      await goToReader(
-        savedMoment.id,
-        savedMoment.entry?.journal_id ?? journalId,
-      );
+      goToReader(savedMoment.id, savedMoment.entry?.journal_id ?? journalId);
     },
     onError: async (caught) => {
       if (isUnreachable(caught)) {
@@ -1555,34 +1553,40 @@ function EntryEditorForm({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  async function goToReader(momentId: string, savedJournalId?: string) {
-    if (routeJournalId) {
-      await navigate({
-        to: "/journals/$journalId/$momentId",
-        params: { journalId: savedJournalId ?? routeJournalId, momentId },
-        search: { q },
-      });
-    } else {
-      await navigate({
-        to: "/timeline/$momentId",
-        params: { momentId },
-        search: { q },
-      });
-    }
+  /** The editor never stays behind in the history: Back from the reader leads
+   *  to the list, not into a finished editor. */
+  function goToReader(momentId: string, savedJournalId?: string) {
+    const reader = routeJournalId
+      ? router.buildLocation({
+          to: "/journals/$journalId/$momentId",
+          params: { journalId: savedJournalId ?? routeJournalId, momentId },
+          search: { q },
+        })
+      : router.buildLocation({
+          to: "/timeline/$momentId",
+          params: { momentId },
+          search: { q },
+        });
+    returnTo(router.history, reader.href);
   }
 
   /** Where Cancel goes: the reader is for finished entries, so a draft goes
    *  back to its list. */
   const goBack = () => {
-    if (fromDrafts) void navigate({ to: "/drafts", search: { q: "" } });
-    else if (moment) void goToReader(moment.id);
-    else if (routeJournalId)
-      void navigate({
-        to: "/journals/$journalId",
-        params: { journalId: routeJournalId },
-        search: { q },
-      });
-    else void navigate({ to: "/timeline", search: { q } });
+    if (moment && !fromDrafts) {
+      goToReader(moment.id);
+      return;
+    }
+    const list = fromDrafts
+      ? router.buildLocation({ to: "/drafts", search: { q: "" } })
+      : routeJournalId
+        ? router.buildLocation({
+            to: "/journals/$journalId",
+            params: { journalId: routeJournalId },
+            search: { q },
+          })
+        : router.buildLocation({ to: "/timeline", search: { q } });
+    goUp(router.history, list.href);
   };
 
   const cancel = () => {
@@ -2438,21 +2442,20 @@ function UnsupportedEditor({
 }) {
   const { t } = useLingui();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
-  const navigate = useNavigate();
+  const router = useRouter();
   const back = () => {
-    if (routeJournalId) {
-      void navigate({
-        to: "/journals/$journalId/$momentId",
-        params: { journalId: routeJournalId, momentId },
-        search: { q },
-      });
-    } else {
-      void navigate({
-        to: "/timeline/$momentId",
-        params: { momentId },
-        search: { q },
-      });
-    }
+    const reader = routeJournalId
+      ? router.buildLocation({
+          to: "/journals/$journalId/$momentId",
+          params: { journalId: routeJournalId, momentId },
+          search: { q },
+        })
+      : router.buildLocation({
+          to: "/timeline/$momentId",
+          params: { momentId },
+          search: { q },
+        });
+    returnTo(router.history, reader.href);
   };
 
   return (

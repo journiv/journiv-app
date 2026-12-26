@@ -79,6 +79,8 @@ function InvitationRow({
   const byOwner = !item.invited_by || item.invited_by.id === item.owner.id;
   return (
     <li className="jv-invite">
+      {/* What the dot on the phone's Journals tab is about. */}
+      <span className="jv-invite__dot" aria-hidden="true" />
       <JournalDot
         journal={{
           color: (item.journal_color ?? null) as JournalColor | null,

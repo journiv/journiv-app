@@ -8,7 +8,7 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 0 var(--space-3) max(var(--space-8), env(safe-area-inset-bottom));
+  padding: 0 var(--space-3) var(--pane-end-space);
 }
 
 .jv-media-grid__group + .jv-media-grid__group {
