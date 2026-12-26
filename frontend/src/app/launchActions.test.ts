@@ -1,0 +1,89 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onVoiceNoteRequest } from "../features/editor/voiceNoteRequest";
+import { startLaunchActions } from "./launchActions";
+import type { AppRouter } from "./router";
+
+const shell = vi.hoisted(() => ({
+  takeLaunchAction: vi.fn(),
+  addListener: vi.fn(),
+}));
+vi.mock("../platform/nativePlugins", () => ({ JournivShell: shell }));
+
+/** A router at `pathname`, whose navigation ends at `leadsTo`. */
+function routerAt(pathname: string, leadsTo = "/timeline/new") {
+  const router = {
+    state: { location: { pathname } },
+    navigate: vi.fn(async () => {
+      router.state.location.pathname = leadsTo;
+    }),
+  };
+  return router as typeof router & AppRouter;
+}
+
+const record = vi.fn();
+let stop = () => {};
+
+beforeEach(() => {
+  vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+  vi.clearAllMocks();
+  shell.addListener.mockResolvedValue({});
+  stop = onVoiceNoteRequest(record);
+});
+afterEach(() => {
+  stop();
+  vi.unstubAllGlobals();
+});
+
+it("does nothing in a browser", async () => {
+  vi.unstubAllGlobals();
+  await startLaunchActions(routerAt("/timeline"));
+  expect(shell.takeLaunchAction).not.toHaveBeenCalled();
+});
+
+it("opens an empty entry, and records only when asked to", async () => {
+  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newEntry" });
+  const router = routerAt("/timeline");
+  await startLaunchActions(router);
+  expect(router.navigate).toHaveBeenCalledTimes(1);
+  expect(record).not.toHaveBeenCalled();
+});
+
+it("opens what is asked for while the app runs", async () => {
+  shell.takeLaunchAction.mockResolvedValueOnce({});
+  const router = routerAt("/timeline");
+  await startLaunchActions(router);
+  expect(router.navigate).not.toHaveBeenCalled();
+
+  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+  const [event, listener] = shell.addListener.mock.calls[0];
+  expect(event).toBe("launchAction");
+  listener();
+  await vi.waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+  expect(router.navigate).toHaveBeenCalledTimes(1);
+});
+
+it.each(["/timeline/new", "/journals/j1/new"])(
+  "records into the new entry open at %s",
+  async (pathname) => {
+    shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+    const router = routerAt(pathname);
+    await startLaunchActions(router);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("doesn’t record after a detour to the sign-in page", async () => {
+  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+  await startLaunchActions(routerAt("/timeline", "/login"));
+  expect(record).not.toHaveBeenCalled();
+});
+
+it("starts the app all the same with a shell that has no shortcuts", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  shell.takeLaunchAction.mockRejectedValueOnce(new Error("UNIMPLEMENTED"));
+  await expect(startLaunchActions(routerAt("/timeline"))).resolves.toBe(
+    undefined,
+  );
+  warn.mockRestore();
+});

@@ -897,6 +897,7 @@ export function createAppRouter(history?: RouterHistory) {
   return router;
 }
 
+export type AppRouter = ReturnType<typeof createAppRouter>;
 export const router = createAppRouter();
 declare module "@tanstack/react-router" {
   interface Register {

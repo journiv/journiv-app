@@ -7,7 +7,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "JournivShellPlugin"
     public let jsName = "JournivShell"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -19,5 +20,20 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         call.resolve(["channel": channel])
+    }
+
+    override public func load() {
+        DispatchQueue.main.async {
+            LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
+        }
+    }
+
+    /// Answers each request once. The event only says there is one: it is lost
+    /// when the page isn't running, so the page also asks when it starts.
+    @objc func takeLaunchAction(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let action = LaunchAction.take()
+            call.resolve(action.map { ["action": $0.rawValue] } ?? [:])
+        }
     }
 }

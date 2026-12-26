@@ -108,6 +108,7 @@ import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
 import { useLocalDraft } from "./useLocalDraft";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
+import { onVoiceNoteRequest } from "./voiceNoteRequest";
 import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
 import { useImmichAttachments } from "./immich/useImmichAttachments";
@@ -990,6 +991,15 @@ function EntryEditorForm({
     if (dictation.recording || dictation.starting) void dictation.stop();
     else void dictation.start();
   }, [dictation]);
+  const startDictationRef = useRef(dictation.start);
+  startDictationRef.current = dictation.start;
+  // Waits for the server's size limit, which decides how long it may record.
+  const canTakeVoiceNote = !moment && !instanceConfig.isLoading;
+  useEffect(() => {
+    if (!canTakeVoiceNote) return;
+    // Does nothing while a recording is already running.
+    return onVoiceNoteRequest(() => void startDictationRef.current());
+  }, [canTakeVoiceNote]);
 
   const openMediaPicker = useCallback(() => {
     setError("");
