@@ -422,6 +422,9 @@ export function userIdFromAuthResponse(user: {
 export const sessionStore = {
   getAccessToken: (): string | null => accessToken,
   getUserId: (): string | undefined => tabUserId,
+  /** Who used this device last, also after a restart. Nobody once they signed
+   *  out themselves. */
+  getLastAccount: (): string | undefined => readLastAccount() || undefined,
   /** True on the sign-in page when the session expired or was revoked. */
   wasEndedByServer: (): boolean => endedByServer,
   readHint,

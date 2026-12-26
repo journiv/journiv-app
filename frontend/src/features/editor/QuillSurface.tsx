@@ -56,6 +56,11 @@ export interface QuillSurfaceHandle {
     index: number,
     radius: number,
   ): { before: string; after: string };
+  /**
+   * Adds whole lines below everything written so far, and returns the index of
+   * the empty line after them.
+   */
+  appendLines(ops: QuillDelta["ops"]): number;
   /** Inserts a pending-upload placeholder on its own line. */
   insertPlaceholder(index: number, uploadId: string): void;
   /**
@@ -423,6 +428,27 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
             before: read(start, at - start),
             after: read(at, Math.min(radius, length - at)),
           };
+        },
+        appendLines: (ops) => {
+          const quill = quillRef.current;
+          if (!quill) return 0;
+          const end = quill.getLength();
+          const [lastLine] = quill.getLine(end - 1);
+          // The new lines go after the last line break, not before it: they
+          // must not become part of a list or heading the text ends with.
+          const lines = ops as InstanceType<typeof Delta>["ops"];
+          const lastLineIsFree =
+            lastLine?.length() === 1 &&
+            Object.keys(quill.getFormat(end - 1)).length === 0;
+          quill.updateContents(
+            lastLineIsFree
+              ? new Delta().retain(end - 1).concat(new Delta(lines))
+              : new Delta().retain(end).concat(new Delta(lines)).insert("\n"),
+            "user",
+          );
+          const last = quill.getLength() - 1;
+          quill.setSelection(last, 0, "silent");
+          return last;
         },
         insertPlaceholder: (index, uploadId) => {
           const quill = quillRef.current;

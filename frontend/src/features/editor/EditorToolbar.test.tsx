@@ -11,6 +11,7 @@ const editor = (): QuillSurfaceHandle => ({
   clearHistory: vi.fn(),
   getSelectedMedia: vi.fn(() => null),
   removeSelectedMedia: vi.fn(() => true),
+  appendLines: vi.fn(() => 0),
   insertPlaceholder: vi.fn(),
   seedPromptHeading: vi.fn(),
   insertMedia: vi.fn(),

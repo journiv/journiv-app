@@ -25,6 +25,20 @@
 		<string>en</string>
 		<string>de</string>
 	</array>
+	<!-- For the share sheet to open the app. The address carries nothing. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(JOURNIV_BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(JOURNIV_BUNDLE_ID)</string>
+			</array>
+		</dict>
+	</array>
+	<key>JournivAppGroup</key>
+	<string>$(JOURNIV_APP_GROUP)</string>
 	<key>JournivDistributionChannel</key>
 	<string>$(JOURNIV_DISTRIBUTION_CHANNEL)</string>
 	<key>LSRequiresIPhoneOS</key>
