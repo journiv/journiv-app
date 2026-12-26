@@ -110,8 +110,7 @@ export async function forgetSharedContent(): Promise<void> {
   returned = null;
   const discard = async () => {
     const { JournivShell } = await import("../../platform/nativePlugins");
-    await JournivShell.takeSharedContent();
-    await JournivShell.clearSharedContent();
+    await JournivShell.discardSharedContent();
   };
   const discarded = discard().catch((error) =>
     console.warn("What was shared couldn't be deleted", error),

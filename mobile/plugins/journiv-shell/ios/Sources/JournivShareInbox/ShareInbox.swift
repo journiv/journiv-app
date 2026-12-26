@@ -94,6 +94,12 @@ public struct ShareInbox {
         }
     }
 
+    /// Also what the share sheet is still copying: `add` then fails, and it asks
+    /// to share again.
+    public func removeAll() {
+        for name in names() { discard(folder.appending(path: name)) }
+    }
+
     /// Left behind when iOS stopped the share sheet. A recent one may still be
     /// copying.
     private func removeAbandoned() {

@@ -234,7 +234,9 @@ Journiv, and the app looks in the folder each time it comes to the front.
 entry, one that is already open or else an empty one. It waits there through
 signing in, or until someone who chose to stay in another entry starts a new one.
 It never waits for another account: signing out, switching servers or signing in
-as someone else deletes it. A session the server ended doesn't.
+as someone else deletes it. A session the server ended doesn't. The app
+remembers whose session that was, also after a restart. Something shared after
+signing out is for whoever signs in next.
 An entry that is being saved takes nothing: the share then waits for the next.
 The shell hands it over once, so that a file the page can't cope with doesn't
 stop the app again at every start. From then on the page must not lose it: the

@@ -1,4 +1,4 @@
-import { forgetAccounts } from "../../api/auth/session";
+import { forgetAccounts, sessionStore } from "../../api/auth/session";
 import { closeOfflineDb, offlineKv } from "../../app/offline/db";
 import { teardownOfflineCache } from "../../app/offline/offlineCache";
 import { STORAGE_TIMEOUT_MS, withTimeout } from "../../lib/withTimeout";
@@ -15,10 +15,9 @@ import { forgetSharedContent } from "../editor/sharedContent";
 export async function connectToServer(url: string): Promise<void> {
   // Also when the saved address couldn't be read: what is stored here may
   // belong to another server.
-  const previous = getServerUrl();
-  if (previous !== url) {
-    // What was shared before the first connection still waits for it.
-    if (previous)
+  if (getServerUrl() !== url) {
+    // What was shared with nobody signed in still waits for who comes next.
+    if (sessionStore.getLastAccount())
       await withTimeout(forgetSharedContent(), STORAGE_TIMEOUT_MS).catch(
         () => {},
       );

@@ -55,6 +55,9 @@ export class TestShell {
       }
       case "JournivShell.takeSharedContent":
         return { shares: this.shares.splice(0) };
+      case "JournivShell.discardSharedContent":
+        this.shares.length = 0;
+        return this.call("JournivShell.clearSharedContent", {});
       case "JournivShell.clearSharedContent":
         for (const file of this.files.keys())
           if (file.startsWith("/shares/")) this.files.delete(file);
@@ -222,6 +225,7 @@ export const SHELL_PLUGINS = {
     "takeLaunchAction",
     "takeSharedContent",
     "clearSharedContent",
+    "discardSharedContent",
     "addListener",
   ],
   JournivAuth: [

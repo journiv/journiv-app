@@ -31,7 +31,8 @@ async function open(
 
 /** What was shared waits through signing in again, but not for another account. */
 function keepSharesToTheirAccount() {
-  let account = sessionStore.getUserId();
+  // A session that ended before this start still had its account.
+  let account = sessionStore.getUserId() ?? sessionStore.getLastAccount();
   sessionStore.subscribe((accessToken) => {
     const next = accessToken ? sessionStore.getUserId() : undefined;
     // The server ended the session: the same person usually signs in again.

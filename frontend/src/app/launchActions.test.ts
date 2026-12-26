@@ -8,8 +8,7 @@ import type { AppRouter } from "./router";
 const shell = vi.hoisted(() => ({
   takeLaunchAction: vi.fn(),
   addListener: vi.fn(),
-  takeSharedContent: vi.fn(),
-  clearSharedContent: vi.fn(),
+  discardSharedContent: vi.fn(),
 }));
 vi.mock("../platform/nativePlugins", () => ({ JournivShell: shell }));
 
@@ -38,8 +37,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   shell.takeLaunchAction.mockReset().mockResolvedValue({});
   shell.addListener.mockResolvedValue({});
-  shell.takeSharedContent.mockResolvedValue({ shares: [] });
-  shell.clearSharedContent.mockResolvedValue(undefined);
+  shell.discardSharedContent.mockResolvedValue(undefined);
+  localStorage.clear();
   resetSessionForTests();
   stop = onVoiceNoteRequest(record);
 });
@@ -146,15 +145,15 @@ it("deletes waiting shares when someone signs out, not when they sign in", async
   await startLaunchActions(routerAt("/timeline"));
   signIn("robin");
   signIn("robin");
-  expect(shell.clearSharedContent).not.toHaveBeenCalled();
+  expect(shell.discardSharedContent).not.toHaveBeenCalled();
   sessionStore.clear();
   await vi.waitFor(() =>
-    expect(shell.clearSharedContent).toHaveBeenCalledTimes(1),
+    expect(shell.discardSharedContent).toHaveBeenCalledTimes(1),
   );
   // Shared after signing out: for whoever signs in next.
   signIn("sam");
   await Promise.resolve();
-  expect(shell.takeSharedContent).toHaveBeenCalledTimes(1);
+  expect(shell.discardSharedContent).toHaveBeenCalledTimes(1);
 });
 
 it("keeps shares when the server ended the session, unless someone else signs in", async () => {
@@ -167,10 +166,27 @@ it("keeps shares when the server ended the session, unless someone else signs in
   ended.mockReturnValueOnce(true);
   sessionStore.clear();
   await Promise.resolve();
-  expect(shell.takeSharedContent).not.toHaveBeenCalled();
+  expect(shell.discardSharedContent).not.toHaveBeenCalled();
   signIn("sam");
   await vi.waitFor(() =>
-    expect(shell.clearSharedContent).toHaveBeenCalledTimes(1),
+    expect(shell.discardSharedContent).toHaveBeenCalledTimes(1),
   );
   ended.mockRestore();
+});
+
+it("knows after a restart whose shares are waiting", async () => {
+  signIn("robin");
+  // The next start finds no session, but still knows who was here.
+  resetSessionForTests();
+  await startLaunchActions(routerAt("/timeline"));
+  signIn("robin");
+  await Promise.resolve();
+  expect(shell.discardSharedContent).not.toHaveBeenCalled();
+
+  resetSessionForTests();
+  await startLaunchActions(routerAt("/timeline"));
+  signIn("sam");
+  await vi.waitFor(() =>
+    expect(shell.discardSharedContent).toHaveBeenCalledTimes(1),
+  );
 });

@@ -12,7 +12,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeSharedContent", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "discardSharedContent", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -72,6 +73,12 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func clearSharedContent(_ call: CAPPluginCall) {
         try? FileManager.default.removeItem(at: taken)
         call.resolve()
+    }
+
+    /// What was shared for an account that is no longer signed in.
+    @objc func discardSharedContent(_ call: CAPPluginCall) {
+        inbox?.removeAll()
+        clearSharedContent(call)
     }
 
     /// Answers each request once. The event only says there is one: it is lost

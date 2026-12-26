@@ -70,4 +70,18 @@ final class ShareInboxTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: copying.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: abandoned.path))
     }
+
+    func testRemoveAllAlsoStopsWhatIsBeingCopied() throws {
+        let inbox = ShareInbox(folder: folder)
+        inbox.removeAll()
+        try inbox.add(SharedContent(text: "Old"), in: inbox.newShare())
+        let copying = try inbox.newShare()
+        inbox.removeAll()
+        XCTAssertEqual(inbox.waiting(), [])
+        XCTAssertThrowsError(try inbox.add(SharedContent(text: "Late"), in: copying))
+
+        let new = SharedContent(text: "New")
+        try inbox.add(new, in: inbox.newShare())
+        XCTAssertEqual(try inbox.take(into: taken), [new])
+    }
 }

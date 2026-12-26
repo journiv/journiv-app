@@ -11,6 +11,7 @@ import {
 const shell = vi.hoisted(() => ({
   takeSharedContent: vi.fn(),
   clearSharedContent: vi.fn(),
+  discardSharedContent: vi.fn(),
 }));
 vi.mock("../../platform/nativePlugins", () => ({
   Capacitor: { convertFileSrc: (path: string) => path },
@@ -22,6 +23,7 @@ const url = "https://example.com/seeds";
 beforeEach(() => {
   vi.resetAllMocks();
   shell.clearSharedContent.mockResolvedValue(undefined);
+  shell.discardSharedContent.mockResolvedValue(undefined);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -172,9 +174,7 @@ it("forgets what waits, was given back or is being read", async () => {
     incomplete: false,
   });
   await forgetSharedContent();
-  // Also what the shell still had.
-  expect(shell.takeSharedContent).toHaveBeenCalledTimes(2);
-  expect(shell.clearSharedContent).toHaveBeenCalledTimes(1);
+  expect(shell.discardSharedContent).toHaveBeenCalledTimes(1);
   finishReading(new Response("bytes"));
 
   const nothing = { ops: [], files: [], incomplete: false };
