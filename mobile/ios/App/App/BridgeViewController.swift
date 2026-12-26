@@ -29,6 +29,11 @@ final class BridgeViewController: CAPBridgeViewController {
         )
         webView?.configuration.userContentController.add(watcher, name: PageBackgroundWatcher.name)
         webView?.configuration.userContentController.addUserScript(PageBackgroundWatcher.script)
+
+        let backSwipe = BackSwipeSwitch { [weak self] allowed in
+            self?.webView?.allowsBackForwardNavigationGestures = allowed
+        }
+        webView?.configuration.userContentController.add(backSwipe, name: BackSwipeSwitch.name)
     }
 
     /// The page has its own light, dark and custom themes, so the clock's
@@ -120,6 +125,23 @@ private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
         if message.body as? String == "ready" { return onFirstScreen() }
         guard let rgba = message.body as? [Double], rgba.count == 4 else { return }
         onChange(UIColor(red: rgba[0] / 255, green: rgba[1] / 255, blue: rgba[2] / 255, alpha: 1))
+    }
+}
+
+/// The web view can go back with a swipe by itself, but would do so everywhere.
+/// The page says when it may (backSwipe.ts in the frontend).
+private final class BackSwipeSwitch: NSObject, WKScriptMessageHandler {
+    static let name = "journivBackSwipe"
+
+    private let onChange: (Bool) -> Void
+
+    init(onChange: @escaping (Bool) -> Void) {
+        self.onChange = onChange
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let allowed = message.body as? Bool else { return }
+        onChange(allowed)
     }
 }
 

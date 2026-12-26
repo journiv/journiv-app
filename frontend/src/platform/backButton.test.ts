@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { handleBackButton } from "./backButton";
+import { handleBackButton, setInAppBack } from "./backButton";
 
 const App = vi.hoisted(() => ({
   addListener: vi.fn(),
@@ -19,6 +19,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  setInAppBack(() => undefined);
   document.body.replaceChildren();
   window.history.replaceState(null, "", "/");
   vi.clearAllMocks();
@@ -62,4 +63,28 @@ it("only closes what is open on top of the page", () => {
   expect(pressed).toEqual(["Escape BUTTON"]);
   expect(goBack).not.toHaveBeenCalled();
   expect(App.minimizeApp).not.toHaveBeenCalled();
+});
+
+it("asks the phone's tabs first, and leaves the app when they have nowhere", () => {
+  window.history.replaceState(null, "", "/journals");
+  const inApp = vi.fn(() => true);
+  setInAppBack(inApp);
+  press();
+  expect(inApp).toHaveBeenCalledOnce();
+  expect(goBack).not.toHaveBeenCalled();
+  expect(App.minimizeApp).not.toHaveBeenCalled();
+  setInAppBack(() => false);
+  press();
+  expect(App.minimizeApp).toHaveBeenCalledOnce();
+});
+
+it("moves between Settings pages, but closes what is on top of them", () => {
+  const inApp = vi.fn(() => true);
+  setInAppBack(inApp);
+  document.body.innerHTML = `<div role="dialog" class="jv-settings-popup"></div>`;
+  press();
+  expect(inApp).toHaveBeenCalledOnce();
+  document.body.insertAdjacentHTML("beforeend", `<div role="dialog"></div>`);
+  press();
+  expect(inApp).toHaveBeenCalledOnce();
 });

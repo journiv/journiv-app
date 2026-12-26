@@ -233,6 +233,15 @@ export function canGoBackInTab(history: RouterHistory): boolean {
   return behind?.tab === tab;
 }
 
+/** Whether a swipe may go back one step. The editor has its own way out, and the
+ *  photo viewer uses the same swipe for its photos. */
+export function canSwipeBack(history: RouterHistory): boolean {
+  const { pathname, params } = parse(history.location.href);
+  return (
+    !EDITOR.test(pathname) && !params.has("media") && canGoBackInTab(history)
+  );
+}
+
 /** The one journal a tab was left on. It may be gone by now. */
 export function journalLeftOn(
   history: RouterHistory,
@@ -284,11 +293,11 @@ export function returnToFirstPage(history: RouterHistory): void {
 
 /**
  * Android's Back on a phone, once nothing is open on top of the page. False
- * when it should leave the app.
+ * when it should leave the app, undefined outside the tabs, before sign-in.
  */
-export function goBackOnPhone(history: RouterHistory): boolean {
+export function goBackOnPhone(history: RouterHistory): boolean | undefined {
   const { location } = history;
-  if (OUTSIDE.test(parse(location.href).pathname)) return false;
+  if (OUTSIDE.test(parse(location.href).pathname)) return undefined;
   const tab = tabOf(history, location);
   if (!isFirstPageOf(tab, location.href)) {
     if (canGoBackInTab(history)) history.back();

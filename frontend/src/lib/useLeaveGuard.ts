@@ -40,6 +40,17 @@ export function useLeaveGuard({
   const latest = useRef({ shouldAsk, onAttempt, enableBeforeUnload });
   latest.current = { shouldAsk, onAttempt, enableBeforeUnload };
 
+  // The iPhone app shows the page behind while the finger drags it into view, so
+  // it must know beforehand that this page may not let go (backSwipe.ts).
+  useEffect(() => {
+    if (!enableBeforeUnload) return;
+    const { dataset } = document.documentElement;
+    dataset.unsaved = "true";
+    return () => {
+      delete dataset.unsaved;
+    };
+  }, [enableBeforeUnload]);
+
   /** The router re-evaluates the current page after a refused Back; a second
    *  attempt before that settles replaces the first. */
   const pending = useRef(0);
