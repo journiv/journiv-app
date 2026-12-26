@@ -101,6 +101,15 @@
      blockquote rule and the reader's note rule. Nothing else. */
   --line-strong: color-mix(in oklab, var(--border), var(--foreground) 22%);
 
+  /* The edge of a control you type into or tick: inputs, text areas, selects,
+     checkboxes, radio buttons, and the track of a switch that is off. It has
+     to reach 3:1 against any surface a form sits on (WCAG 1.4.11), which the
+     stock `--input` misses by far, in Minimal Neutral as in most imported
+     themes. Mixed from the page's own text and background, so it holds in
+     those themes too (src/features/theme/fieldBorder.test.ts). `--input` stays
+     the quiet fill and divider colour, and `--border` the decorative hairline. */
+  --field-border: color-mix(in oklab, var(--foreground) 52%, var(--background));
+
   /* The destructive tint pair, matching Vega's own `bg-destructive/10` and
      `border-destructive/40` so a hand-built surface and a `Button
      variant="destructive"` cannot drift apart. */

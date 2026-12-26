@@ -66,10 +66,16 @@ touch icon, and PWA install assets; see
 [`docs/features/pwa.md`](docs/features/pwa.md) for that asset inventory and
 how to regenerate it.
 
-The only extra roles are line-strong, danger-surface, danger-border, success,
+The only extra roles are line-strong, field-border, danger-surface, danger-border, success,
 and theme-independent on-media values. They derive from semantic roles where
 possible so imported themes flow through. Journal, mood, and entity colours are
 API data and may be set at runtime; they are not stylesheet palette values.
+
+`--field-border` is the edge of a control you type into or tick, and the track
+of a switch that is off. It must reach 3:1 against every surface a form sits
+on, in both themes and in imported ones, so it is mixed from `--foreground` and
+`--background`. Don't use it for decoration: dividers and card edges stay
+`--border`, and `--input` is a quiet fill.
 
 Canonical token facts, checked by npm run lint:design:
 
