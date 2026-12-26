@@ -160,6 +160,16 @@ export function formatDateMedium(utc: string) {
   }).format(new Date(utc));
 }
 
+/** The same where there is little room ("17 Aug 2026"). */
+export function formatDateShort(utc: string) {
+  return new Intl.DateTimeFormat(formatLocale(), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: viewerTimezone(),
+  }).format(new Date(utc));
+}
+
 /** Today's calendar date (YYYY-MM-DD) in the given timezone. */
 export function todayInTimezone(timezone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
