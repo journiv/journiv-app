@@ -1,4 +1,8 @@
-import { offerSharedContent } from "../features/editor/sharedContent";
+import { sessionStore } from "../api/auth/session";
+import {
+  forgetSharedContent,
+  offerSharedContent,
+} from "../features/editor/sharedContent";
 import {
   forgetVoiceNoteRequest,
   requestVoiceNote,
@@ -25,6 +29,18 @@ async function open(
   if (action === "newVoiceNote" && writing()) requestVoiceNote(requestedAt);
 }
 
+/** What was shared waits through signing in again, but not for another account. */
+function keepSharesToTheirAccount() {
+  let account = sessionStore.getUserId();
+  sessionStore.subscribe((accessToken) => {
+    const next = accessToken ? sessionStore.getUserId() : undefined;
+    // The server ended the session: the same person usually signs in again.
+    if (!next && sessionStore.wasEndedByServer()) return;
+    if (account && account !== next) void forgetSharedContent();
+    account = next;
+  });
+}
+
 /** Opens what Siri, another shortcut or the share sheet asked for, now and while the app runs. */
 export async function startLaunchActions(router: AppRouter): Promise<void> {
   if (!isNativeApp()) return;
@@ -46,6 +62,7 @@ export async function startLaunchActions(router: AppRouter): Promise<void> {
   router.subscribe("onBeforeLoad", ({ toLocation }) => {
     if (!NEW_ENTRY.test(toLocation.pathname)) forgetVoiceNoteRequest();
   });
+  keepSharesToTheirAccount();
   void JournivShell.addListener("launchAction", () => void openRequested());
   await openRequested(true);
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  forgetSharedContent,
   offerSharedContent,
   onSharedContent,
   returnSharedContent,
@@ -146,4 +147,40 @@ it("offers what an editor gave back to the next one, once", async () => {
   expect(next).toHaveBeenCalledTimes(1);
   expect((await takeSharedContent()).files).toEqual([file]);
   expect((await takeSharedContent()).files).toEqual([]);
+});
+
+it("forgets what waits, was given back or is being read", async () => {
+  shell.takeSharedContent.mockResolvedValue({ shares: [] });
+  shell.takeSharedContent.mockResolvedValueOnce({
+    shares: [{ text: "Secret", files: [photo("a")] }],
+  });
+  let finishReading = (_: Response) => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finishReading = resolve;
+        }),
+    ),
+  );
+  const reading = takeSharedContent();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  returnSharedContent({
+    ops: [],
+    files: [new File(["bytes"], "Tree.png")],
+    incomplete: false,
+  });
+  await forgetSharedContent();
+  // Also what the shell still had.
+  expect(shell.takeSharedContent).toHaveBeenCalledTimes(2);
+  expect(shell.clearSharedContent).toHaveBeenCalledTimes(1);
+  finishReading(new Response("bytes"));
+
+  const nothing = { ops: [], files: [], incomplete: false };
+  expect(await reading).toEqual(nothing);
+  const next = vi.fn();
+  onSharedContent(next)();
+  expect(next).not.toHaveBeenCalled();
+  expect(await takeSharedContent()).toEqual(nothing);
 });

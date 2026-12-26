@@ -5,6 +5,7 @@ import { STORAGE_TIMEOUT_MS, withTimeout } from "../../lib/withTimeout";
 import { openPageAfresh } from "../../platform/openPage";
 import { getServerUrl, saveServerUrl } from "../../platform/serverUrl";
 import { oidcReturnToStore } from "../auth/oidc";
+import { forgetSharedContent } from "../editor/sharedContent";
 
 /**
  * Makes `url` the app's server and starts over on its sign-in page. The page
@@ -14,7 +15,13 @@ import { oidcReturnToStore } from "../auth/oidc";
 export async function connectToServer(url: string): Promise<void> {
   // Also when the saved address couldn't be read: what is stored here may
   // belong to another server.
-  if (getServerUrl() !== url) {
+  const previous = getServerUrl();
+  if (previous !== url) {
+    // What was shared before the first connection still waits for it.
+    if (previous)
+      await withTimeout(forgetSharedContent(), STORAGE_TIMEOUT_MS).catch(
+        () => {},
+      );
     await forgetAccounts();
     teardownOfflineCache();
     await withTimeout(offlineKv.clear(), STORAGE_TIMEOUT_MS);

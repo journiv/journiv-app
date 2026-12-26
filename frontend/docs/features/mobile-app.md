@@ -233,12 +233,14 @@ Journiv, and the app looks in the folder each time it comes to the front.
 `src/features/editor/sharedContent.ts` adds it below what is written in a new
 entry, one that is already open or else an empty one. It waits there through
 signing in, or until someone who chose to stay in another entry starts a new one.
+It never waits for another account: signing out, switching servers or signing in
+as someone else deletes it. A session the server ended doesn't.
 An entry that is being saved takes nothing: the share then waits for the next.
 The shell hands it over once, so that a file the page can't cope with doesn't
 stop the app again at every start. From then on the page must not lose it: the
 editor keeps the files until an upload has them, doesn't save before that, and
-gives them back if it is left while they are read. A share is limited to 500 MB because the page
-holds the files in memory.
+gives them back if it is left while they are read. A share is limited to 500 MB
+because the page holds the files in memory.
 
 The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
 it works, but offers no sharing.

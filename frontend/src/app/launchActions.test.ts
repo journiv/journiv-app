@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { resetSessionForTests, sessionStore } from "../api/auth/session";
 import { onSharedContent } from "../features/editor/sharedContent";
 import { onVoiceNoteRequest } from "../features/editor/voiceNoteRequest";
 import { startLaunchActions } from "./launchActions";
@@ -7,6 +8,8 @@ import type { AppRouter } from "./router";
 const shell = vi.hoisted(() => ({
   takeLaunchAction: vi.fn(),
   addListener: vi.fn(),
+  takeSharedContent: vi.fn(),
+  clearSharedContent: vi.fn(),
 }));
 vi.mock("../platform/nativePlugins", () => ({ JournivShell: shell }));
 
@@ -35,6 +38,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   shell.takeLaunchAction.mockReset().mockResolvedValue({});
   shell.addListener.mockResolvedValue({});
+  shell.takeSharedContent.mockResolvedValue({ shares: [] });
+  shell.clearSharedContent.mockResolvedValue(undefined);
+  resetSessionForTests();
   stop = onVoiceNoteRequest(record);
 });
 afterEach(() => {
@@ -131,4 +137,40 @@ it("starts the app all the same with a shell that has no shortcuts", async () =>
     undefined,
   );
   warn.mockRestore();
+});
+
+const signIn = (userId: string) =>
+  sessionStore.adopt({ accessToken: `token-${userId}`, userId });
+
+it("deletes waiting shares when someone signs out, not when they sign in", async () => {
+  await startLaunchActions(routerAt("/timeline"));
+  signIn("robin");
+  signIn("robin");
+  expect(shell.clearSharedContent).not.toHaveBeenCalled();
+  sessionStore.clear();
+  await vi.waitFor(() =>
+    expect(shell.clearSharedContent).toHaveBeenCalledTimes(1),
+  );
+  // Shared after signing out: for whoever signs in next.
+  signIn("sam");
+  await Promise.resolve();
+  expect(shell.takeSharedContent).toHaveBeenCalledTimes(1);
+});
+
+it("keeps shares when the server ended the session, unless someone else signs in", async () => {
+  await startLaunchActions(routerAt("/timeline"));
+  signIn("robin");
+  const ended = vi.spyOn(sessionStore, "wasEndedByServer");
+  ended.mockReturnValueOnce(true);
+  sessionStore.clear();
+  signIn("robin");
+  ended.mockReturnValueOnce(true);
+  sessionStore.clear();
+  await Promise.resolve();
+  expect(shell.takeSharedContent).not.toHaveBeenCalled();
+  signIn("sam");
+  await vi.waitFor(() =>
+    expect(shell.clearSharedContent).toHaveBeenCalledTimes(1),
+  );
+  ended.mockRestore();
 });

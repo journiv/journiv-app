@@ -62,8 +62,11 @@ export interface SharedContent {
 /** Taken from the shell by an editor that was left before it could use it. */
 let returned: SharedContent | null = null;
 let lastTake: Promise<unknown> = Promise.resolve();
+/** Goes up when what was shared until then must not reach an entry any more. */
+let forgotten = 0;
 
 async function readShares(): Promise<SharedContent> {
+  const before = forgotten;
   const { Capacitor, JournivShell } = await import(
     "../../platform/nativePlugins"
   );
@@ -84,7 +87,9 @@ async function readShares(): Promise<SharedContent> {
     }
   }
   await JournivShell.clearSharedContent().catch(() => {});
-  return content;
+  return before === forgotten
+    ? content
+    : { ops: [], files: [], incomplete: false };
 }
 
 /** Takes everything that was shared. The shell hands it over only once. One at a
@@ -95,6 +100,24 @@ export function takeSharedContent(): Promise<SharedContent> {
   const settled = () => {};
   lastTake = take.then(settled, settled);
   return take;
+}
+
+/** Deletes what no entry has yet, also what is being read: it was shared for the
+ *  account that was signed in, and the next one may be someone else's. */
+export async function forgetSharedContent(): Promise<void> {
+  forgotten += 1;
+  waiting = false;
+  returned = null;
+  const discard = async () => {
+    const { JournivShell } = await import("../../platform/nativePlugins");
+    await JournivShell.takeSharedContent();
+    await JournivShell.clearSharedContent();
+  };
+  const discarded = discard().catch((error) =>
+    console.warn("What was shared couldn't be deleted", error),
+  );
+  lastTake = Promise.all([lastTake, discarded]);
+  await discarded;
 }
 
 /** For an editor that was left meanwhile: the next one gets it. */
