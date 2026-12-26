@@ -1513,8 +1513,11 @@ function EntryEditorForm({
     if (needsFirstJournal) openCreateJournal();
     else mutation.mutate(false);
   };
-  const saveRef = useRef({ save, pending: mutation.isPending });
-  saveRef.current = { save, pending: mutation.isPending };
+  // A saved entry is left at once, but not in the same moment: what arrives in
+  // between would go with this editor.
+  const savedOrSaving = mutation.isPending || mutation.isSuccess;
+  const saveRef = useRef({ save, pending: savedOrSaving });
+  saveRef.current = { save, pending: savedOrSaving };
   const sharedIncomplete = t`Something you shared could not be added. Share it again.`;
   const addSharedContent = async () => {
     takingShared.current++;
@@ -1552,7 +1555,7 @@ function EntryEditorForm({
 
   // While it is being saved, a new entry takes nothing more: what was shared
   // stays with the shell, for this editor if the save fails, else for the next.
-  const canTakeShared = !moment && !mutation.isPending;
+  const canTakeShared = !moment && !savedOrSaving;
   useEffect(() => {
     if (!canTakeShared) return;
     return onSharedContent(() => void addSharedContentRef.current());

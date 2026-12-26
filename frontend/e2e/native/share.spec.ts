@@ -29,15 +29,14 @@ test("shares a photo and a link into a new entry", async ({
 
   await expect(page).toHaveURL(/\/timeline\/new/);
   const editor = page.locator(".ql-editor");
+  // The account has no journal yet: the photo waits for one.
+  const form = page.getByRole("dialog", { name: "Create your first journal" });
+  await form.getByLabel("Title").fill("Garden");
+  await form.getByRole("button", { name: "Create journal" }).click();
   await expect(editor.getByRole("link", { name: "Seed list" })).toHaveAttribute(
     "href",
     link.url,
   );
-  // The account has no journal yet: the photo waits for one.
-  await page.getByRole("button", { name: "Create a journal" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox").first().fill("Garden");
-  await dialog.getByRole("button", { name: /create/i }).click();
   await expect(editor.locator('img[src*="/media/"]')).toHaveCount(1);
   expect(shell.files.has("/shares/1.png")).toBe(false);
   await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -54,6 +53,8 @@ test("adds a share to the entry being written, or keeps it for the next", async 
   shell,
   journivUser,
 }) => {
+  const journal = await data.journal();
+  const moment = await data.moment({ journalId: journal.id });
   await signIn(page, journivUser);
   const editor = page.locator(".ql-editor");
   await page.goto("/timeline/new");
@@ -64,22 +65,27 @@ test("adds a share to the entry being written, or keeps it for the next", async 
   await expect(editor.locator("p").first()).toHaveText("A walk");
   await expect(editor.getByRole("link", { name: "Seed list" })).toBeVisible();
 
+  // Loading another page is the browser's own question.
   page.once("dialog", (dialog) => dialog.accept());
-  const journal = await data.journal();
-  const moment = await data.moment({ journalId: journal.id });
   await page.goto(`/timeline/${moment.id}/edit`);
-  await page.getByPlaceholder(/untitled/i).fill("A longer walk");
-  const question = page.waitForEvent("dialog");
+  await page.getByPlaceholder("Title").fill("A longer walk");
+  const answer = async (name: string) => {
+    const question = page.getByRole("dialog", {
+      name: "Leave without saving?",
+    });
+    await question.getByRole("button", { name }).click();
+    await expect(question).toBeHidden();
+  };
   shell.shares = [link];
   shell.launchAction = "share";
   await shellEvent(page, "JournivShell.launchAction");
-  await (await question).dismiss();
+  await answer("Keep editing");
   await expect(page).toHaveURL(/\/edit/);
   await expect(page.getByRole("link", { name: "Seed list" })).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.accept());
   shell.launchAction = "newEntry";
   await shellEvent(page, "JournivShell.launchAction");
+  await answer("Discard");
   await expect(page).toHaveURL(/\/timeline\/new/);
   await expect(editor.getByRole("link", { name: "Seed list" })).toBeVisible();
 });
@@ -116,6 +122,7 @@ test("keeps a share that arrives during a save", async ({
   await expect.poll(() => shell.launchAction).toBeUndefined();
   finishSave();
   await expect(page).not.toHaveURL(/\/new/);
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
 
   shell.launchAction = "newEntry";
   await shellEvent(page, "JournivShell.launchAction");
