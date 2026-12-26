@@ -69,13 +69,14 @@ import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { useCompactViewport } from "../../lib/useCompactViewport";
 import { uuid } from "../../lib/uuid";
+import { lightTap } from "../../platform/haptics";
 import { JournalFormDialog } from "../journals/JournalFormDialog";
 import "../journals/journals.css";
-import { toast } from "../../components/ui/toast";
+import { goUp, returnTo } from "../../app/router/tabs";
 import { locationJson } from "../../components/journiv/MomentDetailsPanel";
+import { toast } from "../../components/ui/toast";
 import { coordinateLabel } from "../../lib/geolocation";
 import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
-import { goUp, returnTo } from "../../app/router/tabs";
 import { useLeaveGuard } from "../../lib/useLeaveGuard";
 import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
@@ -89,6 +90,7 @@ import {
 } from "../sharing/permissions";
 import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
 import { useShell } from "../shell/shellContext";
+import { revealMoment } from "../timeline/revealMoment";
 import { prependPlainParagraph } from "./bodySeed";
 import { DictationBar } from "./DictationBar";
 import {
@@ -105,7 +107,6 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
-import { revealMoment } from "../timeline/revealMoment";
 import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import type { PhotoExifSuggestion } from "./exifMetadata";
@@ -1272,6 +1273,7 @@ function EntryEditorForm({
       });
     },
     onSuccess: async (saved) => {
+      lightTap();
       allowNavigationRef.current = true;
       setConflict(false);
       await localDraft.remove();

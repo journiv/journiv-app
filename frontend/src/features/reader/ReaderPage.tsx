@@ -24,8 +24,8 @@ import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { isOfflineReadingEnabled } from "../../app/offline/offlineCache";
-import { goUp } from "../../app/router/tabs";
 import { useBootMode } from "../../app/offline/offlineMode";
+import { goUp } from "../../app/router/tabs";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
@@ -51,21 +51,22 @@ import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
 import { isUploadBusy } from "../../lib/uploadStatus";
-import { isNativeApp } from "../../platform/env";
-import { saveBlobInApp, safeName } from "../../platform/saveFile";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { scrollPane } from "../../lib/usePaneScrollRestoration";
+import { isNativeApp } from "../../platform/env";
+import { lightTap } from "../../platform/haptics";
+import { safeName, saveBlobInApp } from "../../platform/saveFile";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
-import { scopeSearchFrom } from "../timeline/momentScope";
 import { Byline } from "../sharing/Byline";
+import { isSharedJournal, journalPermissions } from "../sharing/permissions";
 import {
   AuthorPhotosNotice,
   useAuthorPhotos,
 } from "../sharing/useAuthorPhotos";
-import { isSharedJournal, journalPermissions } from "../sharing/permissions";
+import { scopeSearchFrom } from "../timeline/momentScope";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
 import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import { DeleteVideoDialog } from "./DeleteVideoDialog";
@@ -342,6 +343,7 @@ export function ReaderPage() {
       entryId: string;
       isFavorite: boolean;
     }) => api.setEntryFavorite(entryId, nextFavorite),
+    onMutate: lightTap,
     onSuccess: async (updatedEntry) => {
       await queryClient.cancelQueries({
         queryKey: queryKeys.entry(updatedEntry.id),

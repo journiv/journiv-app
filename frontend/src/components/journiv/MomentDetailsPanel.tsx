@@ -30,6 +30,7 @@ import {
   normalizeTemperatureUnit,
   type TemperatureUnit,
 } from "../../lib/weather";
+import { lightTap } from "../../platform/haptics";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
@@ -277,6 +278,7 @@ function MoodSection({ moment, disabled, runWithMoment }: SectionProps) {
   const mutation = useMutation({
     mutationFn: (moodId: string | null) =>
       runWithMoment((id) => api.updateMoment(id, { primary_mood_id: moodId })),
+    onMutate: lightTap,
   });
   const current = moment?.primary_mood_id ?? null;
   const busy = disabled || mutation.isPending;
