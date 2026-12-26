@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
@@ -15,6 +15,8 @@ import type {
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { FakeRecorder } from "./dictationTestKit";
+import { requestVoiceNote } from "./voiceNoteRequest";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -99,6 +101,8 @@ beforeEach(() => {
   vi.mocked(api.updateMoment).mockResolvedValue(createdMoment);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 async function renderNewEntry() {
   const history = createMemoryHistory({ initialEntries: ["/timeline/new"] });
   const router = createAppRouter(history);
@@ -142,6 +146,31 @@ describe("EntryEditorPage when no journal exists", () => {
       expect(document.activeElement).toBe(screen.getByLabelText("Entry body")),
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  }, 45_000);
+
+  it("starts a shortcut's voice note only once there is a journal", async () => {
+    // The form covers the editor, and with it the button that stops recording.
+    const microphone = vi.fn(() => new Promise<MediaStream>(() => {}));
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    vi.stubGlobal("isSecureContext", true);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: microphone },
+    });
+    const person = userEvent.setup();
+    await renderNewEntry();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create your first journal",
+    });
+
+    act(() => requestVoiceNote(Date.now()));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(microphone).not.toHaveBeenCalled();
+
+    await person.click(
+      within(dialog).getByRole("button", { name: "Create journal" }),
+    );
+    await waitFor(() => expect(microphone).toHaveBeenCalledOnce());
   }, 45_000);
 
   it("keeps what was typed when Done leads to the first journal", async () => {

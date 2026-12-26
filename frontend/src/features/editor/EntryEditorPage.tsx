@@ -1036,8 +1036,10 @@ function EntryEditorForm({
   }, [dictation]);
   const startDictationRef = useRef(dictation.start);
   startDictationRef.current = dictation.start;
-  // Waits for the server's size limit, which decides how long it may record.
-  const canTakeVoiceNote = !moment && !instanceConfig.isLoading;
+  // Waits for the server's size limit, which decides how long it may record, and
+  // for a journal: the form for the first one would cover the Stop button.
+  const canTakeVoiceNote =
+    !moment && !instanceConfig.isLoading && !needsFirstJournal;
   useEffect(() => {
     if (!canTakeVoiceNote) return;
     return onVoiceNoteRequest(() => {

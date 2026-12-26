@@ -283,7 +283,10 @@ An entry being written is never replaced: the voice note goes into a new entry
 that is already open. The microphone must never be started by an address, only by
 such a request (`voiceNoteRequest.ts`), and not when signing in or a slow start
 came between: the shell says when the person asked, and the request expires 30
-seconds after that. It is also dropped when its entry is left, or being saved. English and German phrases are in `AppShortcuts.xcstrings`.
+seconds after that. It is also dropped when its entry is left, or being saved.
+Someone without a journal creates one first: its form covers the editor, and
+nothing may record behind it. English and German phrases are in
+`AppShortcuts.xcstrings`.
 
 ## Script rules
 
