@@ -1271,7 +1271,7 @@ msgstr ""
 msgid "Add to entry"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Add to favorites"
 msgstr ""
 
@@ -2276,7 +2276,7 @@ msgstr ""
 msgid "Couldn’t delete the voice note. Try again."
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t download PDF. Try again."
 msgstr ""
 
@@ -2325,7 +2325,7 @@ msgid "Couldn’t start a sync. Try again."
 msgstr ""
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t update favorite status. Try again."
 msgstr ""
 
@@ -2612,7 +2612,7 @@ msgstr ""
 msgid "Delete entry"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry (needs a connection)"
 msgstr ""
 
@@ -2620,7 +2620,7 @@ msgstr ""
 msgid "Delete entry?"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry…"
 msgstr ""
 
@@ -2899,7 +2899,7 @@ msgstr ""
 msgid "Download archive"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 #: src/features/settings/backup/exportLabels.ts
 msgid "Download PDF"
 msgstr ""
@@ -2908,7 +2908,7 @@ msgstr ""
 msgid "Download PDFs (.zip)"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Downloading PDF…"
 msgstr ""
 
@@ -2952,7 +2952,12 @@ msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Edit"
+msgstr ""
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Edit (needs a connection)"
 msgstr ""
 
 #. placeholder {0}: activity.name
@@ -3277,7 +3282,7 @@ msgid "Favorites could not be loaded"
 msgstr ""
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Favorites need a connection"
 msgstr ""
 
@@ -4918,6 +4923,7 @@ msgid "Mode"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Moment actions"
 msgstr ""
 
@@ -6111,7 +6117,7 @@ msgstr ""
 msgid "Preparing export"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr ""
 
@@ -6441,7 +6447,7 @@ msgstr ""
 msgid "Remove file"
 msgstr ""
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Remove from favorites"
 msgstr ""
 
@@ -6547,7 +6553,7 @@ msgstr ""
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Retry"
 msgstr ""
 
@@ -8892,7 +8898,12 @@ msgstr ""
 
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Write"
+msgstr ""
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Write (needs a connection)"
 msgstr ""
 
 #: src/features/reader/ReaderPage.tsx

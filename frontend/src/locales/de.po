@@ -1271,7 +1271,7 @@ msgstr "Füge die Discord-ID hinzu, die mit deiner Plus-Mitgliedschaft verknüpf
 msgid "Add to entry"
 msgstr "Zum Eintrag hinzufügen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Add to favorites"
 msgstr "Zu den Favoriten hinzufügen"
 
@@ -2276,7 +2276,7 @@ msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst."
 msgid "Couldn’t delete the voice note. Try again."
 msgstr "Die Sprachnotiz konnte nicht gelöscht werden. Versuch es noch einmal."
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t download PDF. Try again."
 msgstr "Das PDF konnte nicht heruntergeladen werden. Versuch es noch einmal."
 
@@ -2325,7 +2325,7 @@ msgid "Couldn’t start a sync. Try again."
 msgstr "Die Synchronisierung konnte nicht gestartet werden. Versuche es erneut."
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t update favorite status. Try again."
 msgstr "Favoritenstatus konnte nicht aktualisiert werden. Versuche es erneut."
 
@@ -2612,7 +2612,7 @@ msgstr "Entwurf löschen: {0}"
 msgid "Delete entry"
 msgstr "Eintrag löschen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry (needs a connection)"
 msgstr "Eintrag löschen (Verbindung nötig)"
 
@@ -2620,7 +2620,7 @@ msgstr "Eintrag löschen (Verbindung nötig)"
 msgid "Delete entry?"
 msgstr "Eintrag löschen?"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry…"
 msgstr "Eintrag löschen…"
 
@@ -2899,7 +2899,7 @@ msgstr "Fertig"
 msgid "Download archive"
 msgstr "Archiv herunterladen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 #: src/features/settings/backup/exportLabels.ts
 msgid "Download PDF"
 msgstr "PDF herunterladen"
@@ -2908,7 +2908,7 @@ msgstr "PDF herunterladen"
 msgid "Download PDFs (.zip)"
 msgstr "PDFs herunterladen (.zip)"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Downloading PDF…"
 msgstr "PDF wird heruntergeladen…"
 
@@ -2952,8 +2952,13 @@ msgstr "Dauer"
 
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Edit"
 msgstr "Bearbeiten"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Edit (needs a connection)"
+msgstr "Bearbeiten (Verbindung nötig)"
 
 #. placeholder {0}: activity.name
 #. placeholder {0}: goal.title
@@ -3277,7 +3282,7 @@ msgid "Favorites could not be loaded"
 msgstr "Favoriten konnten nicht geladen werden"
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Favorites need a connection"
 msgstr "Favoriten benötigen eine Verbindung"
 
@@ -4918,6 +4923,7 @@ msgid "Mode"
 msgstr "Modus"
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Moment actions"
 msgstr "Momentaktionen"
 
@@ -6111,7 +6117,7 @@ msgstr "Download wird vorbereitet…"
 msgid "Preparing export"
 msgstr "Export wird vorbereitet"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr "Dein PDF wird vorbereitet…"
 
@@ -6441,7 +6447,7 @@ msgstr "Audio entfernen"
 msgid "Remove file"
 msgstr "Datei entfernen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Remove from favorites"
 msgstr "Aus den Favoriten entfernen"
 
@@ -6547,7 +6553,7 @@ msgstr "Ergebnis"
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Retry"
 msgstr "Erneut versuchen"
 
@@ -8892,8 +8898,13 @@ msgstr "Wörter in diesem Monat"
 
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Write"
 msgstr "Schreiben"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Write (needs a connection)"
+msgstr "Schreiben (Verbindung nötig)"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Write about this moment"

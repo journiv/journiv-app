@@ -21,6 +21,7 @@ import { cx } from "../../lib/cx";
 import type { useJournalLookup } from "../../lib/useJournalLookup";
 import { savedScrollPosition } from "../../lib/usePaneScrollRestoration";
 import { groupMomentsByDay } from "./dateGroups";
+import { EntryMenu } from "./EntryMenu";
 import { drawnRows, type ListRow, rowsOf } from "./listLayout";
 import { MomentListItem } from "./MomentListItem";
 import { momentToReveal, revealed } from "./revealMoment";
@@ -203,6 +204,7 @@ export function MomentList({
     <>
       <div
         ref={listRef}
+        className="jv-list__rows"
         onFocusCapture={keepFocused}
         onBlurCapture={() => {
           focusedKey.current = undefined;
@@ -242,6 +244,7 @@ export function MomentList({
                   <div
                     key={row.key}
                     data-index={child.index}
+                    data-moment-id={moment.id}
                     ref={virtualizer.measureElement}
                   >
                     <MomentListItem
@@ -260,6 +263,13 @@ export function MomentList({
         )}
         {list.after > 0 && <div style={{ height: list.after }} />}
       </div>
+      <EntryMenu
+        listRef={listRef}
+        moments={moments}
+        journals={journals}
+        journalId={journalId}
+        search={search}
+      />
 
       {hasMore && (
         <div className="jv-list__more">
