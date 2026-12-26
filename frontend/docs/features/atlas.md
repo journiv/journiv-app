@@ -13,6 +13,8 @@ still routes to `/atlas` and shows a locked preview.
   spans the shell's two content columns (the same wide canvas Insights uses) and
   the map fills a full-bleed body. `PageBar` is the **compact-only** navigation
   sibling above it (`jv-page-bar--compact-only`).
+- The sidebar and the More tab show Map only when `plus.isSupporter`. A link or a
+  bookmark to `/atlas` still opens and explains.
 - Sidebar entry `MapNavItem` lives in the **Views** group, after Insights, as a
   standalone `<Link to="/atlas" search={{ tab: "map" }}>` with the `MapPin`
   icon and label "Map" — a plain link, because its `{ tab, journal, from, to,
@@ -60,9 +62,10 @@ component state; only a single-Moment peek (`sel`) is deep-linkable.
   (docs/features/library.md):
   - `plus.available && !isSupporter` → upsell over a static sample map, with a
     "Learn about Plus" link to `plus.upgradeUrl`.
-  - `!plus.available` → "Map is not included in this build", no call to action.
-  - Without `plus.canOffer` (App Store and Google Play builds) → "The map isn’t
-    available on this server", without mentioning Plus
+  - `!plus.available` → "The map isn’t available on this server", why, and no
+    call to action.
+  - Without `plus.canOffer` (App Store and Google Play builds) → the same title,
+    without mentioning Plus
     ([`mobile-app.md`](mobile-app.md)).
 - Supporter / Believer → the real surface.
 

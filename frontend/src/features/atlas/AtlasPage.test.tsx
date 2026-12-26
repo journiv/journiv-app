@@ -227,7 +227,7 @@ describe("AtlasPage — Plus gating", () => {
     vi.mocked(api.instanceConfig).mockResolvedValue(config(UNBUILT));
     await view();
     expect(
-      await screen.findByText("Map is not included in this build"),
+      await screen.findByText("The map isn’t available on this server"),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Learn about Plus" })).toBeNull();
   });
@@ -254,7 +254,7 @@ describe("AtlasPage — Plus gating", () => {
     );
     await view();
     const retry = await screen.findByRole("button", { name: "Try again" });
-    expect(screen.queryByText(/not included in this build/)).toBeNull();
+    expect(screen.queryByText(/isn’t available on this server/)).toBeNull();
 
     vi.mocked(api.atlasMap).mockResolvedValue({
       generated_at: now,

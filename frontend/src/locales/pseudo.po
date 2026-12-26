@@ -3976,6 +3976,10 @@ msgstr ""
 msgid "It may have changed since this link was made, or the filters don’t match."
 msgstr ""
 
+#: src/features/atlas/AtlasLocked.tsx
+msgid "It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there."
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Italic"
 msgstr ""
@@ -4748,10 +4752,6 @@ msgstr ""
 #: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
-msgstr ""
-
-#: src/features/atlas/AtlasLocked.tsx
-msgid "Map is not included in this build"
 msgstr ""
 
 #: src/features/atlas/AtlasLocked.tsx
@@ -6117,6 +6117,10 @@ msgstr ""
 
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Places is unavailable"
+msgstr ""
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Places you add to your entries are kept, and you still see them there."
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -8179,7 +8183,6 @@ msgstr ""
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr ""
 
-#: src/features/atlas/AtlasLocked.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "This Journiv instance was built without the Plus features module."
 msgstr ""

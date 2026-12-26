@@ -46,11 +46,15 @@ vi.mock("./shellContext", () => ({
 function view({
   collapsed = true,
   invitations = [] as InvitationResponse[],
+  tier = "supporter",
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(queryKeys.invitations, invitations);
+  client.setQueryData(queryKeys.instanceConfig, {
+    plus: { available: true, tier, upgrade_url: "https://example.com" },
+  });
   return render(
     <QueryClientProvider client={client}>
       <AppSidebar
@@ -95,6 +99,14 @@ describe("AppSidebar collapsed rail", () => {
     expect(
       screen.getByRole("link", { name: "Favoriten" }).getAttribute("title"),
     ).toBe("Favoriten");
+  });
+});
+
+describe("AppSidebar Map", () => {
+  it("is left out where the server doesn't have it", () => {
+    view({ tier: "member" });
+    expect(screen.queryByRole("link", { name: "Map" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Insights" })).toBeTruthy();
   });
 });
 

@@ -3976,6 +3976,10 @@ msgstr "Er wurde vielleicht gelöscht, oder der Link ist veraltet."
 msgid "It may have changed since this link was made, or the filters don’t match."
 msgstr "Er hat sich vielleicht geändert, seit dieser Link erstellt wurde, oder die Filter passen nicht."
 
+#: src/features/atlas/AtlasLocked.tsx
+msgid "It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there."
+msgstr "Dafür braucht der Server die Version mit Journiv Plus. Orte, die du zu Einträgen hinzufügst, bleiben erhalten, und du siehst sie dort weiterhin."
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Italic"
 msgstr "Kursiv"
@@ -4749,10 +4753,6 @@ msgstr "Manueller Fortschritt"
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr "Karte"
-
-#: src/features/atlas/AtlasLocked.tsx
-msgid "Map is not included in this build"
-msgstr "Die Karte ist in diesem Build nicht enthalten"
 
 #: src/features/atlas/AtlasLocked.tsx
 msgid "Map is part of Journiv Plus"
@@ -6118,6 +6118,10 @@ msgstr "Orte konnten nicht geladen werden"
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Places is unavailable"
 msgstr "Orte ist nicht verfügbar"
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Places you add to your entries are kept, and you still see them there."
+msgstr "Orte, die du zu Einträgen hinzufügst, bleiben erhalten, und du siehst sie dort weiterhin."
 
 #: src/lib/journalIcons.ts
 msgid "Plane"
@@ -8179,7 +8183,6 @@ msgstr "Diese Journiv-Instanz nutzt Single Sign-on. Fahre mit deinem Identitäts
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr "Diese Journiv-Instanz nutzt Single Sign-on. Dein Administrator legt fest, ob mit deinem Konto beim Identitätsanbieter ein neues Journiv-Konto erstellt werden kann."
 
-#: src/features/atlas/AtlasLocked.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "This Journiv instance was built without the Plus features module."
 msgstr "Diese Journiv-Instanz wurde ohne das Modul für Plus-Funktionen gebaut."

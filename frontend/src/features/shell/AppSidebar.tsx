@@ -57,6 +57,7 @@ import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
 import "./shell.css";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
+import { usePlusCapability } from "../plus/usePlusCapability";
 
 /** Most journals the rail shows before it defers the rest to "All journals". */
 const SIDEBAR_MAX = 8;
@@ -457,8 +458,11 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
  *  Insights — it is a small standalone link. */
 function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useLingui();
+  const plus = usePlusCapability();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/atlas", fuzzy: true }));
+  // Only where the server has it, as in the More tab. A link still explains.
+  if (!plus.isSupporter) return null;
   return (
     <Link
       to="/atlas"

@@ -3976,6 +3976,10 @@ msgstr "It may have been deleted, or the link may be out of date."
 msgid "It may have changed since this link was made, or the filters don’t match."
 msgstr "It may have changed since this link was made, or the filters don’t match."
 
+#: src/features/atlas/AtlasLocked.tsx
+msgid "It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there."
+msgstr "It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there."
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Italic"
 msgstr "Italic"
@@ -4749,10 +4753,6 @@ msgstr "Manual progress"
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr "Map"
-
-#: src/features/atlas/AtlasLocked.tsx
-msgid "Map is not included in this build"
-msgstr "Map is not included in this build"
 
 #: src/features/atlas/AtlasLocked.tsx
 msgid "Map is part of Journiv Plus"
@@ -6118,6 +6118,10 @@ msgstr "Places could not be loaded"
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Places is unavailable"
 msgstr "Places is unavailable"
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Places you add to your entries are kept, and you still see them there."
+msgstr "Places you add to your entries are kept, and you still see them there."
 
 #: src/lib/journalIcons.ts
 msgid "Plane"
@@ -8179,7 +8183,6 @@ msgstr "This Journiv instance uses single sign-on. Continue with your identity p
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 
-#: src/features/atlas/AtlasLocked.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "This Journiv instance was built without the Plus features module."
 msgstr "This Journiv instance was built without the Plus features module."

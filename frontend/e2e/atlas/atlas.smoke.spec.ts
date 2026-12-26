@@ -38,7 +38,7 @@ test.describe("Atlas", { tag: "@smoke" }, () => {
       atlas.getByText(
         available
           ? "Map is part of Journiv Plus"
-          : "Map is not included in this build",
+          : "The map isn’t available on this server",
       ),
     ).toBeVisible();
     await expect(
