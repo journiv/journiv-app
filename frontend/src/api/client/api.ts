@@ -79,6 +79,7 @@ import {
   getMomentApiV1MomentsMomentIdGet,
   getMomentCalendarApiV1MomentsCalendarGet,
   getMomentMediaApiV1MomentsMomentIdMediaGet,
+  getMemoriesApiV1MomentsMemoriesGet,
   getMomentsApiV1MomentsGet,
   getMomentsByTagApiV1TagsTagIdMomentsGet,
   getMoodGroupsApiV1MoodsGroupsGet,
@@ -182,6 +183,7 @@ import type {
   GetAtlasPlacesApiV1PlusAtlasPlacesGetData,
   GetMediaLibraryApiV1MediaGetData,
   GetMomentCalendarApiV1MomentsCalendarGetData,
+  GetMemoriesApiV1MomentsMemoriesGetData,
   GetMomentsApiV1MomentsGetData,
   GetSystemPromptsApiV1PromptsGetData,
   GoalCategoryCreate,
@@ -1262,6 +1264,9 @@ export const api = {
     data(fetchWeatherApiV1WeatherFetchPost({ ...options(), body })),
   moments: (query: NonNullable<GetMomentsApiV1MomentsGetData["query"]>) =>
     data(getMomentsApiV1MomentsGet({ ...options(), query })),
+  memories: (
+    query: NonNullable<GetMemoriesApiV1MomentsMemoriesGetData["query"]>,
+  ) => data(getMemoriesApiV1MomentsMemoriesGet({ ...options(), query })),
   /** Per-day moment counts, primary mood and a thumbnail — the calendar grid. */
   momentCalendar: (
     query: NonNullable<GetMomentCalendarApiV1MomentsCalendarGetData["query"]>,

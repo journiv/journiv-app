@@ -3575,6 +3575,10 @@ msgstr "Help & feedback"
 msgid "Hide"
 msgstr "Hide"
 
+#: src/features/timeline/OnThisDay.tsx
+msgid "Hide for today"
+msgstr "Hide for today"
+
 #: src/features/journals/JournalRow.tsx
 msgid "Hide from my timeline"
 msgstr "Hide from my timeline"
@@ -5742,6 +5746,10 @@ msgstr "On iPhone or iPad: tap Share, then Add to Home Screen."
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
 msgstr "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
+
+#: src/features/timeline/OnThisDay.tsx
+msgid "On this day"
+msgstr "On this day"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "On this moment"

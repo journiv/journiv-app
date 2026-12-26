@@ -227,6 +227,10 @@ export const queryKeys = {
   prompt: (id: string) => ["prompts", "item", id] as const,
   moments: (filters: MomentFilters) =>
     ["moments", normalizeMomentFilters(filters)] as const,
+  /** What was written on `date` (`YYYY-MM-DD`) in earlier years. Nested under
+   *  `["moments"]` so whatever changes an entry refreshes it too. */
+  onThisDay: (date: string) => ["moments", "on-this-day", date] as const,
+  allOnThisDay: ["moments", "on-this-day"] as const,
   /** Atlas map points and places. Nested under `["moments"]` so the editor's
    *  post-save `invalidateQueries(["moments"])` also refreshes a newly located
    *  Moment on the map. `allAtlas` drops just the Atlas surface. */

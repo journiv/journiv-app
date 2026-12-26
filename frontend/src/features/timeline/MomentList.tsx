@@ -74,7 +74,6 @@ export function MomentList({
   selectedId,
   search,
   scopeSearch,
-  below,
   settled,
   hasMore,
   isLoadingMore,
@@ -89,8 +88,6 @@ export function MomentList({
   selectedId?: string;
   search: string;
   scopeSearch: Record<string, string>;
-  /** Whether something is shown above the rows. */
-  below: boolean;
   /** Nothing newer than these is on its way. */
   settled: boolean;
   hasMore: boolean;
@@ -112,20 +109,37 @@ export function MomentList({
   const [onScreen, setOnScreen] = useState(true);
   const focusedKey = useRef<string | undefined>(undefined);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `below` moves the list.
+  // Whatever comes, goes or grows above the rows moves them.
   useLayoutEffect(() => {
     const list = listRef.current;
     const pane = scroller();
     if (!list || !pane) return;
-    setTop(
-      Math.max(
-        0,
-        list.getBoundingClientRect().top -
-          pane.getBoundingClientRect().top +
-          pane.scrollTop,
-      ),
-    );
-  }, [below, scroller]);
+    const measure = () => {
+      if (!pane.clientHeight) return;
+      setTop(
+        Math.max(
+          0,
+          list.getBoundingClientRect().top -
+            pane.getBoundingClientRect().top +
+            pane.scrollTop,
+        ),
+      );
+    };
+    const sizes = new ResizeObserver(measure);
+    const follow = () => {
+      sizes.disconnect();
+      let above = list.previousElementSibling;
+      for (; above; above = above.previousElementSibling) sizes.observe(above);
+      measure();
+    };
+    const siblings = new MutationObserver(follow);
+    siblings.observe(pane, { childList: true });
+    follow();
+    return () => {
+      sizes.disconnect();
+      siblings.disconnect();
+    };
+  }, [scroller]);
 
   const observeRect = useCallback(
     (

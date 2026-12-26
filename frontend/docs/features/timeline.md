@@ -47,6 +47,13 @@ Actions, permissions and the question before deleting come from
 `useEntryActions` in the reader; add new ones there. Shift with a right click
 opens the browser's own menu.
 
+Above the unfiltered timeline, `OnThisDay` shows what was written on this date
+in earlier years, by the timezone in the person's settings. It is asked for after
+the timeline, and there is no row, not even an empty one, without entries. It
+must never move a list in use (`useQuietArrival.ts`): kept from last time it is
+there at once, later it opens only over an untouched list, and otherwise it takes
+its place above what is on screen. "Hide for today" is kept on the device.
+
 In the apps, pulling down at the very top refreshes the list
 (`usePullToRefresh.ts`): only its first page, the rest loads again when it is
 scrolled to. In the calendar, a sideways swipe changes the month on every touch

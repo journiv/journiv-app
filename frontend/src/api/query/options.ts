@@ -575,6 +575,28 @@ export const momentMediaQuery = (id: string) =>
   });
 export const entryQuery = (id: string) =>
   queryOptions({ queryKey: queryKeys.entry(id), queryFn: () => api.entry(id) });
+/**
+ * What this person wrote on this day in earlier years. `today` names the day the
+ * server goes by, which is the one in the timezone of their settings.
+ */
+export const onThisDayQuery = (today: string) =>
+  queryOptions({
+    queryKey: queryKeys.onThisDay(today),
+    queryFn: async () => {
+      const { items } = await api.memories({
+        filter: "last_years",
+        limit: 20,
+      });
+      // It is kept for reading offline, where signed links have long expired.
+      return {
+        items: items
+          .filter((moment) => moment.entry)
+          .map((moment) => ({ ...moment, media: [] })),
+      };
+    },
+    staleTime: 10 * 60_000,
+    retry: retryTransient,
+  });
 export const momentsQuery = (filters: MomentFilters) => {
   // `queryKeys.moments` normalises internally, so hand it the raw filters —
   // normalising twice would drop the entity-scope keys (`person_id` →
