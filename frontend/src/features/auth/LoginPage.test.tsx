@@ -11,11 +11,12 @@ import {
 } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
-import { queryKeys } from "../../api/query/keys";
 import type { InstanceConfigResponse } from "../../api/generated";
+import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import { accessTokenFor } from "../../test/accessToken";
+import { setTestViewportWidth } from "../../test/viewport";
 import { oidcReturnToStore } from "./oidc";
 
 vi.mock("../../api/client/api", () => ({
@@ -65,6 +66,20 @@ describe("LoginPage", () => {
       user: { id: "user-1" },
     } as never);
   });
+
+  it.each([
+    [1440, true],
+    [390, false],
+  ])(
+    "on a %s px wide screen, focuses the email field: %s",
+    async (width, focused) => {
+      vi.mocked(api.instanceConfig).mockResolvedValue(instanceConfig);
+      setTestViewportWidth(width);
+      await renderLogin();
+      const email = await screen.findByLabelText("Email");
+      expect(document.activeElement === email).toBe(focused);
+    },
+  );
 
   it("shows password and OIDC choices together without losing returnTo", async () => {
     vi.mocked(api.instanceConfig).mockResolvedValue({

@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { settleLogouts } from "../../api/auth/session";
+import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -27,6 +28,22 @@ export function AppOidcAction({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  /** The server's codes, from app/api/v1/endpoints/oidc.py. */
+  function explain(caught: unknown) {
+    switch (caught instanceof ApiError ? caught.message : "") {
+      case "email_not_verified":
+        return t`Your identity provider hasn’t verified your email address. Verify it there, or sign in with another account.`;
+      case "account_inactive":
+        return t`This account is inactive. Ask your administrator to activate it, or sign in with another account.`;
+      case "provisioning_denied":
+        return t`This account can’t be used on this server. Ask your administrator to add it, or sign in with another account.`;
+      case "invalid_state":
+        return t`Signing in took too long. Try again.`;
+      default:
+        return t`Single sign-on wasn’t completed. Try again.`;
+    }
+  }
+
   async function signIn() {
     setPending(true);
     setError("");
@@ -36,8 +53,7 @@ export function AppOidcAction({
         return signInWithSsoInApp(data?.oidc_origin);
       });
     } catch (caught) {
-      if (!(caught instanceof SignInCancelledError))
-        setError(t`Single sign-on wasn’t completed. Try again.`);
+      if (!(caught instanceof SignInCancelledError)) setError(explain(caught));
     } finally {
       setPending(false);
     }

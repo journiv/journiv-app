@@ -23,6 +23,12 @@ if (app !== server?.[1])
     `MARKETING_VERSION in Journiv.xcconfig is ${app}, but the server is ${server?.[1]}`,
   );
 
+// iOS shows this one, not the display name, when someone signs in with single
+// sign-on.
+const plist = read("ios/App/App/Info.plist");
+if (!/<key>CFBundleName<\/key>\s*<string>Journiv<\/string>/.test(plist))
+  problems.push("CFBundleName in Info.plist isn't Journiv");
+
 for (const [file, text] of [
   ["Journiv.xcconfig", settings],
   ["project.pbxproj", read("ios/App/App.xcodeproj/project.pbxproj")],

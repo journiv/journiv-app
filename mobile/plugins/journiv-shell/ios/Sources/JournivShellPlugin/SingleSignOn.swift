@@ -66,8 +66,9 @@ final class SignInWindow: NSObject, ASWebAuthenticationPresentationContextProvid
     }
 
     /// The address the sign-in ended on. Throws `ErrorKind.cancelled` when the
-    /// window was closed.
-    func open(_ url: URL) async throws -> URL {
+    /// window was closed. With `asksWho` the window doesn't know who the phone's
+    /// browser is signed in as.
+    func open(_ url: URL, asksWho: Bool) async throws -> URL {
         defer { session = nil }
         return try await withCheckedThrowingContinuation { continuation in
             let session = ASWebAuthenticationSession(
@@ -79,8 +80,7 @@ final class SignInWindow: NSObject, ASWebAuthenticationPresentationContextProvid
                 Task { @MainActor in self.finish(result) }
             }
             session.presentationContextProvider = self
-            // Someone already signed in at the provider needn't do it again.
-            session.prefersEphemeralWebBrowserSession = false
+            session.prefersEphemeralWebBrowserSession = asksWho
             self.session = session
             waiting = continuation
             if !session.start() { finish(.failure(ErrorKind.other)) }

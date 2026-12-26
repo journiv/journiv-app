@@ -106,6 +106,25 @@ final class AuthService {
         _ = try await tokens.delete(server.key, ifStill: token)
     }
 
+    /// Whether single sign-on must ignore who the phone's browser is signed in
+    /// as at the provider. The first sign-in in this app may use that. Later, or
+    /// after a refusal, it would bring the same person back, with no way to
+    /// choose another.
+    func asksWhoSignsIn(_ server: ServerAddress) -> Bool {
+        defaults.bool(forKey: asksKey(server))
+    }
+
+    /// `code` is the server's, from app/api/v1/endpoints/oidc.py.
+    func singleSignOnRefused(_ server: ServerAddress, code: String) {
+        // These two say nothing about the account.
+        guard !["invalid_state", "server_error"].contains(code) else { return }
+        defaults.set(true, forKey: asksKey(server))
+    }
+
+    private func asksKey(_ server: ServerAddress) -> String {
+        "journiv.asksWhoSignsIn.\(server.key)"
+    }
+
     private func signedOutKey(_ server: ServerAddress) -> String {
         "journiv.signedOut.\(server.key)"
     }
@@ -142,6 +161,7 @@ final class AuthService {
         }
         try await tokens.write(refresh, for: server.key)
         defaults.removeObject(forKey: signedOutKey(server))
+        defaults.set(true, forKey: asksKey(server))
         return ["accessToken": access, "user": user]
     }
 

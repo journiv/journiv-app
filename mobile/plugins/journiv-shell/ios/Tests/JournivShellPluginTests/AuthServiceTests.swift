@@ -279,6 +279,30 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(FakeServer.requests.count, 0)
     }
 
+    func testOnlyTheFirstSignInMayUseTheBrowsersSession() async throws {
+        let auth = service()
+        // The page does this for every server someone chooses.
+        try await auth.clearSession(home)
+        XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        FakeServer.reply = { _ in .http(200, self.signedIn) }
+        _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        try await auth.clearSession(home)
+        XCTAssertTrue(service().asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
+    func testARefusedAccountIsNotTriedAgain() {
+        let auth = service()
+        for code in ["invalid_state", "server_error"] {
+            auth.singleSignOnRefused(home, code: code)
+            XCTAssertFalse(auth.asksWhoSignsIn(home), code)
+        }
+        auth.singleSignOnRefused(home, code: "email_not_verified")
+        XCTAssertTrue(service().asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
     func testRefreshSendsATokenOnlyToItsOwnServer() async {
         let store = MemoryStore([home.key: "home-token"])
         FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
