@@ -326,19 +326,19 @@ presentation:
 | substantial form | Drawer | Dialog |
 | simple confirmation | Drawer | AlertDialog |
 | command menu | Drawer action sheet | DropdownMenu |
-| anchored picker | Popover | Popover |
+| panel of controls behind one button | Drawer | Popover |
+| short anchored picker or explanation | Popover | Popover |
 | routed application surface | route-specific | route-specific |
 
-Use AppAdaptiveDialog, AppConfirmDialog, and AppAdaptiveMenu for the first
-three rows. Feature code does not choose their branch. State lives above the
+Use AppAdaptiveDialog, AppConfirmDialog, AppAdaptiveMenu, and AppAdaptivePopover
+for the first four rows. Feature code does not choose their branch. State lives above the
 adaptive primitive, only one branch mounts, the body is the scroll owner, and
 form actions live in the fixed footer. Do not autofocus a compact-sheet text
 field; use the existing overlay autofocus helper.
 
 Dismissible is presentation behaviour, not dirty-state policy. Callers own
 unsaved-change prompts and cleanup. Typed or multi-step destructive flows are
-forms and use AppAdaptiveDialog, not simple confirmation. Popovers remain
-anchored popovers. Settings and shell navigation are documented routed-shell
+forms and use AppAdaptiveDialog, not simple confirmation. Settings and shell navigation are documented routed-shell
 exceptions in their feature contract.
 
 ## Global component rules

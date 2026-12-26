@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { setTestViewportWidth } from "../../test/viewport";
 import { EditorToolbar } from "./EditorToolbar";
 import type { EditorState, QuillSurfaceHandle } from "./QuillSurface";
 
@@ -47,6 +48,24 @@ const state = (formats: Record<string, unknown> = {}): EditorState => ({
 });
 
 describe("EditorToolbar", () => {
+  it("starts with the most used tools on a phone", () => {
+    setTestViewportWidth(390);
+    render(<EditorToolbar editor={{ current: editor() }} state={state()} />);
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names.slice(0, 5)).toEqual([
+      "Bold",
+      "Italic",
+      "Bullet list",
+      "Checklist",
+      "Heading 1",
+    ]);
+    // Everything is on the row, once.
+    expect(names).toHaveLength(15);
+    expect(new Set(names).size).toBe(15);
+  });
+
   it("reflects active formats and invokes inline, line, and history commands", async () => {
     const surface = editor();
     render(

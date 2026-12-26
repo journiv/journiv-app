@@ -16,11 +16,15 @@ prevention on toolbar buttons preserves the editor selection and must remain —
 including on the More trigger, which opens over live writing.
 
 The save status is one control (`SaveStatus`) in the PageBar at every width — an
-icon plus one word (`Saved` / `Unsaved` / `Saving…` / `No changes`), with the
-full sentence in a popover and as the button's accessible name. It folds in what
+icon plus a few words that say where the writing is (`Saved on this device` /
+`Not saved yet` / `Saved to your journal` / `Saving…` / `No changes`), with the
+full sentence in a popover and as the button's accessible name. "Saved on this
+device" appears only once a copy is stored, and then stays while newer copies are
+written, so it doesn't flicker with every pause. On compact it is a quiet line
+under the journal selector. It folds in what
 was the separate "saved on this device as you write" line; only a local-copy
 *failure* still gets a loud in-flow alert below the header (`LocalDraftStatus`).
-Tone is carried by icon and word, never colour alone.
+Tone is carried by icon and words, never colour alone.
 
 The word count is document metadata, not a toolbar control. It shares one
 bracketed footer unit (`.jv-editor__foot`) with the people and tag chips below
@@ -75,7 +79,10 @@ shrinking them is not an option. This resolves two ways by width:
 - **Compact width:** no collapse and no More popover — every control stays on the
   bar and the row scrolls horizontally, the standard mobile toolbar pattern.
   `EditorToolbar` reads `useCompactViewport()` and passes `scrollable` to
-  `toolbarPlan`, which then returns every group. The scrollbar is hidden and
+  `toolbarPlan`, which then returns every group. Controls are 44px, and the row
+  starts with the most used ones (insert, bold, italic, bullet, checklist), since
+  about seven fit at once. The row fades at an edge it continues past
+  (`useEdgeFade`). The scrollbar is hidden and
   overscroll is contained so a swipe past the end does not fire the browser back
   gesture.
 
@@ -124,7 +131,8 @@ above deliberately removed.
 search flag from Quick Log's "Continue as full entry" — see
 [quicklog.md](quicklog.md) for what it does.
 
-The editor date is EntryDateControl: a popover Calendar with native month/year
+The editor date is EntryDateControl: a Calendar in a popover, or in a bottom
+sheet on compact (`AppAdaptivePopover`), with native month/year
 selection and time field. A new Entry uses browser timezone and sends UTC plus
 that zone. Editing a Moment preserves its recorded zone and interprets picked
 wall time in that zone. Date changes on an existing Moment persist immediately,
@@ -300,8 +308,10 @@ selection order are offered separately. Accepting a suggestion is explicit and
 never silently replaces existing Moment metadata. A per-device switch is under
 Settings → Appearance → Personalize. When the photo's UTC offset matches the
 browser's time zone at capture, the suggestion uses that named zone. Otherwise
-it keeps the photo's fixed offset (for example, `+02:00`), which is shown on the
-date suggestion and stored with the entry. Immich media is outside this feature.
+it keeps the photo's fixed offset (for example, `+02:00`), which is stored with
+the entry. The date suggestion names the zone only when it isn't this device's.
+The location suggestion shows no coordinates; its place name is looked up only
+after someone accepts it, and coordinates stand in when that fails. Immich media is outside this feature.
 
 ## Voice notes
 
@@ -609,7 +619,8 @@ ApiError preserves status. Never read an unavailable request as a resource
 absence. Use the shared UUID helper rather than direct crypto.randomUUID so
 plain-HTTP self-hosting remains supported.
 
-Moment details is one popover in the toolbar. The field group itself is the
+Moment details is one control in the toolbar, opening a popover, or a bottom
+sheet on compact (`AppAdaptivePopover`). The field group itself is the
 shared `components/journiv/MomentDetailsPanel` (Quick Log is its second
 consumer — [quicklog.md](quicklog.md)); the editor keeps only the popover shell
 and injects its Immich people-suggestion strip through the panel's

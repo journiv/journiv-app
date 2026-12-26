@@ -164,6 +164,8 @@
 .jv-entry-header .jv-entry-title,
 .jv-entry-header__date + .jv-entry-title {
   margin: calc(var(--space-1) * -1) 0 0;
+  /* A title can be one long word or an address. */
+  overflow-wrap: anywhere;
 }
 
 /* When a Moment has no title the date becomes the heading, at a size that

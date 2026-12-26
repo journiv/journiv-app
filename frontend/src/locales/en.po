@@ -879,6 +879,10 @@ msgstr "A .zip archive, up to {0} MB."
 msgid "A .zip created by Journiv’s own export, containing data.json."
 msgstr "A .zip created by Journiv’s own export, containing data.json."
 
+#: src/features/editor/SaveStatus.tsx
+msgid "A copy is kept on this device as you write. Press Done to save it to your journal."
+msgstr "A copy is kept on this device as you write. Press Done to save it to your journal."
+
 #: src/features/library/ActivitiesPage.tsx
 msgid "A group is a way to file the activities in your journal together."
 msgstr "A group is a way to file the activities in your journal together."
@@ -3150,10 +3154,6 @@ msgstr "Every 5 minutes"
 msgid "Every 6 hours"
 msgstr "Every 6 hours"
 
-#: src/features/editor/SaveStatus.tsx
-msgid "Every change here is saved to your journal."
-msgstr "Every change here is saved to your journal."
-
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Every entry lives in a journal. Name this one, then start writing."
 msgstr "Every entry lives in a journal. Name this one, then start writing."
@@ -3904,8 +3904,8 @@ msgid "Inviting people to journals is turned off on this server."
 msgstr "Inviting people to journals is turned off on this server."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
-msgstr "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
+msgid "It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it."
+msgstr "It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it."
 
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/ImportPage.tsx
@@ -3920,6 +3920,10 @@ msgstr "It couldn’t be deleted. Try again."
 #: src/features/editor/EntryEditorPage.tsx
 msgid "It is in a shared journal, and your role there doesn’t let you change it."
 msgstr "It is in a shared journal, and your role there doesn’t let you change it."
+
+#: src/features/editor/SaveStatus.tsx
+msgid "It isn’t in your journal yet. Press Done to save it."
+msgstr "It isn’t in your journal yet. Press Done to save it."
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
@@ -5553,6 +5557,10 @@ msgstr "Not included"
 msgid "Not saved"
 msgstr "Not saved"
 
+#: src/features/editor/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "Not saved yet"
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Not yet synced"
 msgstr "Not yet synced"
@@ -5594,6 +5602,10 @@ msgstr "Notes skipped"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Notes written"
 msgstr "Notes written"
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Nothing here has changed since."
+msgstr "Nothing here has changed since."
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
@@ -6610,16 +6622,12 @@ msgid "Save settings"
 msgstr "Save settings"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved"
-msgstr "Saved"
+msgid "Saved on this device"
+msgstr "Saved on this device"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device as you write. Press Done to save it to your journal."
-msgstr "Saved on this device as you write. Press Done to save it to your journal."
-
-#: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device, not in your journal yet. Press Done to save it."
-msgstr "Saved on this device, not in your journal yet. Press Done to save it."
+msgid "Saved to your journal"
+msgstr "Saved to your journal"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Saves space on the same device; falls back to copying across devices. A linked photo is the same file as Journiv’s, so editing it in the vault changes it in Journiv too. Switching back to Copy replaces the links."
@@ -7970,8 +7978,8 @@ msgid "This draft has since been added to your journal, so it was not deleted. Y
 msgstr "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "This entry cannot be edited here yet"
-msgstr "This entry cannot be edited here yet"
+msgid "This entry can’t be edited here"
+msgstr "This entry can’t be edited here"
 
 #: src/features/editor/SaveUnsent.tsx
 msgid "This entry couldn’t be saved to your journal. Nothing on this page is lost."
@@ -8185,6 +8193,7 @@ msgstr "Timeline"
 msgid "Timezone"
 msgstr "Timezone"
 
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
 msgstr "Title"
@@ -8410,14 +8419,6 @@ msgstr "Unnamed locations"
 msgid "Unnamed person"
 msgstr "Unnamed person"
 
-#: src/features/editor/SaveStatus.tsx
-msgid "Unsaved"
-msgstr "Unsaved"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Untitled"
-msgstr "Untitled"
-
 #: src/features/drafts/DraftsPage.tsx
 msgid "Untitled draft"
 msgstr "Untitled draft"
@@ -8531,13 +8532,14 @@ msgstr "Use detected: {detected}"
 msgid "Use legacy interface"
 msgstr "Use legacy interface"
 
+#. placeholder {0}: photoDate(photoSuggestion.capturedAt)
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo date:"
-msgstr "Use photo date:"
+msgid "Use the photo’s date: {0}"
+msgstr "Use the photo’s date: {0}"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo location:"
-msgstr "Use photo location:"
+msgid "Use the photo’s location"
+msgstr "Use the photo’s location"
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Used for new moments unless your device reports a different one."

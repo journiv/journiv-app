@@ -211,7 +211,7 @@ describe("choosing a date for a new entry", () => {
     // save status reflecting the stored-on-device copy is the signal it landed.
     await screen.findByRole(
       "button",
-      { name: /not in your journal yet/i },
+      { name: /isn’t in your journal yet/i },
       { timeout: 4_000 },
     );
     await pickDay(user, "20");

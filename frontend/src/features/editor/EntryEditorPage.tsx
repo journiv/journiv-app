@@ -60,6 +60,7 @@ import {
   defaultUtcForDay,
   formatDayLong,
   formatTimeOfDay,
+  formatZoneName,
   isIsoDay,
   todayInTimezone,
 } from "../../lib/datetime";
@@ -71,6 +72,7 @@ import { uuid } from "../../lib/uuid";
 import { JournalFormDialog } from "../journals/JournalFormDialog";
 import "../journals/journals.css";
 import { toast } from "../../components/ui/toast";
+import { locationJson } from "../../components/journiv/MomentDetailsPanel";
 import { coordinateLabel } from "../../lib/geolocation";
 import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
 import { useLeaveGuard } from "../../lib/useLeaveGuard";
@@ -1067,14 +1069,15 @@ function EntryEditorForm({
     try {
       const id = await ensureMomentId();
       if (!id) return;
+      // Looked up only now: until someone accepts it, a place from a photo is
+      // not sent anywhere.
+      const place = await api
+        .reverseGeocode(location.latitude, location.longitude)
+        .catch(() => ({ name: coordinateLabel(location) }));
       await api.updateMoment(id, {
         latitude: location.latitude,
         longitude: location.longitude,
-        location_json: {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          name: coordinateLabel(location),
-        },
+        location_json: locationJson({ ...place, ...location }),
       });
       onDetailsSaved(id);
       setPhotoSuggestion((current) =>
@@ -1674,36 +1677,37 @@ function EntryEditorForm({
           accessible name — even if one is display:none — is a trap. */}
       <PageBar
         title={
-          needsJournalSelector ? (
-            <label
-              className="jv-editor__journal jv-meta"
-              htmlFor="entry-journal"
-            >
-              {/* Hidden on the one-pane layout to make room; the select keeps
-                  its name through aria-label there. */}
-              <span className="jv-editor__journal-label">
-                <Trans>Journal</Trans>
-              </span>
-              <select
-                id="entry-journal"
-                aria-label={t`Journal`}
-                value={journalId}
-                onChange={(event) => {
-                  setJournalId(event.target.value);
-                  keepLocally();
-                }}
-                disabled={mutation.isPending}
-                required
+          <div className="jv-editor__title-slot">
+            {needsJournalSelector && (
+              <label
+                className="jv-editor__journal jv-meta"
+                htmlFor="entry-journal"
               >
-                <option value="">{t`Choose a Journal`}</option>
-                {activeJournals.map((journal) => (
-                  <option key={journal.id} value={journal.id}>
-                    {journal.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
+                {/* Hidden on the one-pane layout to make room; the select keeps
+                  its name through aria-label there. */}
+                <span className="jv-editor__journal-label">
+                  <Trans>Journal</Trans>
+                </span>
+                <select
+                  id="entry-journal"
+                  aria-label={t`Journal`}
+                  value={journalId}
+                  onChange={(event) => {
+                    setJournalId(event.target.value);
+                    keepLocally();
+                  }}
+                  disabled={mutation.isPending}
+                  required
+                >
+                  <option value="">{t`Choose a Journal`}</option>
+                  {activeJournals.map((journal) => (
+                    <option key={journal.id} value={journal.id}>
+                      {journal.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <SaveStatus
               saving={mutation.isPending}
               dirty={dirty}
@@ -1711,22 +1715,10 @@ function EntryEditorForm({
               isDraft={reopenedDraft}
               localStatus={localDraft.status}
             />
-          )
+          </div>
         }
         actions={
           <>
-            {/* When the journal selector owns the title slot, the save status
-                moves in beside the actions — still at every width, not the
-                desktop-only text it used to be. */}
-            {needsJournalSelector && (
-              <SaveStatus
-                saving={mutation.isPending}
-                dirty={dirty}
-                hasMoment={Boolean(moment)}
-                isDraft={reopenedDraft}
-                localStatus={localDraft.status}
-              />
-            )}
             <Button
               variant="ghost"
               onClick={cancel}
@@ -1879,7 +1871,7 @@ function EntryEditorForm({
                     resizeTitle();
                     keepLocally();
                   }}
-                  placeholder={t`Untitled`}
+                  placeholder={t`Title`}
                   disabled={mutation.isPending}
                   maxLength={300}
                 />
@@ -1924,16 +1916,10 @@ function EntryEditorForm({
                         );
                       }}
                     >
-                      <Trans>Use photo date:</Trans>{" "}
-                      {formatDayLong(
-                        photoSuggestion.capturedAt.utc,
-                        photoSuggestion.capturedAt.timezone,
-                      )}{" "}
-                      {formatTimeOfDay(
-                        photoSuggestion.capturedAt.utc,
-                        photoSuggestion.capturedAt.timezone,
-                      )}{" "}
-                      ({photoSuggestion.capturedAt.timezone})
+                      <Trans>
+                        Use the photo’s date:{" "}
+                        {photoDate(photoSuggestion.capturedAt)}
+                      </Trans>
                     </Button>
                   )}
                   {photoSuggestion.location && (
@@ -1947,9 +1933,7 @@ function EntryEditorForm({
                       }
                       onClick={() => void applyPhotoLocation()}
                     >
-                      <Trans>Use photo location:</Trans>{" "}
-                      {photoSuggestion.location.latitude.toFixed(5)},{" "}
-                      {photoSuggestion.location.longitude.toFixed(5)}
+                      <Trans>Use the photo’s location</Trans>
                     </Button>
                   )}
                   <Button
@@ -2434,6 +2418,14 @@ function EditorLoadError({
   );
 }
 
+/** The zone only when it isn't the one this device is in. */
+function photoDate({ utc, timezone }: { utc: string; timezone: string }) {
+  const when = `${formatDayLong(utc, timezone)}, ${formatTimeOfDay(utc, timezone)}`;
+  return timezone === browserTimeZone()
+    ? when
+    : `${when} (${formatZoneName(utc, timezone)})`;
+}
+
 function UnsupportedEditor({
   momentId,
   routeJournalId,
@@ -2471,12 +2463,12 @@ function UnsupportedEditor({
         title={
           reason === "permission"
             ? t`You can read this entry but not edit it`
-            : t`This entry cannot be edited here yet`
+            : t`This entry can’t be edited here`
         }
         description={
           reason === "permission"
             ? t`It is in a shared journal, and your role there doesn’t let you change it.`
-            : t`It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled.`
+            : t`It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it.`
         }
         action={
           <Button variant="secondary" onClick={back}>

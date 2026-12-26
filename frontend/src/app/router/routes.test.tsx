@@ -504,7 +504,7 @@ describe("Phase B routes", () => {
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(click).toHaveBeenCalledTimes(1);
     expect((click.mock.instances[0] as HTMLAnchorElement).download).toBe(
-      "rainy-morning.pdf",
+      "2026-08-24 A rainy morning.pdf",
     );
   });
 
@@ -829,7 +829,7 @@ describe("Phase B routes", () => {
     const view = await renderRoute("/timeline/moment-1/edit?q=legacy");
 
     expect(
-      await screen.findByText(/cannot edit without losing data/i),
+      await screen.findByText(/nothing in the entry is lost/i),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Entry body")).toBeNull();
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();

@@ -120,6 +120,15 @@ export function formatTimeOfDay(utc: string, timezone: string) {
   return format(utc, timezone, { hour: "numeric", minute: "2-digit" });
 }
 
+/** What people call a time zone ("Pacific Time"), not its database name. */
+export function formatZoneName(utc: string, timezone: string) {
+  return (
+    dateTimeFormatter(timezone, { timeZoneName: "longGeneric" })
+      .formatToParts(new Date(utc))
+      .find((part) => part.type === "timeZoneName")?.value ?? timezone
+  );
+}
+
 export function formatDayLong(utc: string, timezone: string) {
   return format(utc, timezone, {
     weekday: "long",

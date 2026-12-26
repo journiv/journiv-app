@@ -17,7 +17,7 @@ test.describe("local editor drafts", () => {
 
     await expect(
       page.getByRole("button", {
-        name: /^Unsaved\. Saved on this device, not in your journal yet\./,
+        name: /^Saved on this device\. It isn’t in your journal yet\./,
       }),
     ).toBeVisible();
     await expect(page).toHaveURL((url) =>
