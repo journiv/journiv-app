@@ -19,7 +19,7 @@ one-shot route selection; all other presentation is CSS.
 
 Opening from the app records the origin href. Close, escape, and backdrop return
 there, or /timeline after a deep link. Section changes and dismissal share the
-existing unsaved-changes guard. Successful saves do not close Settings. Never
+existing unsaved-changes guard (`useLeaveGuard` with an `AppConfirmDialog`). Successful saves do not close Settings. Never
 store password or API-key fields in drafts or persistent client storage.
 
 ## Presentation

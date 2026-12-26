@@ -36,6 +36,16 @@ export interface AppConfirmDialogProps {
   /** Disables both actions and shows a spinner on the confirm. */
   pending?: boolean;
   onConfirm: () => void | Promise<void>;
+  /**
+   * A second way to answer, for a question with two real outcomes, such as
+   * keeping a draft or discarding it. It sits between the confirm and the
+   * cancel. Never a third: that is a form.
+   */
+  alternative?: {
+    label: string;
+    destructive?: boolean;
+    onSelect: () => void;
+  };
 }
 
 /**
@@ -61,8 +71,7 @@ export interface AppConfirmDialogProps {
  * the caller.
  *
  * Not for typed or multi-step destructive flows (a title to type back, an
- * acknowledgement, an "Archive instead" alternative) — those are
- * `AppAdaptiveDialog`.
+ * acknowledgement) — those are `AppAdaptiveDialog`.
  */
 export function AppConfirmDialog({
   open,
@@ -75,6 +84,7 @@ export function AppConfirmDialog({
   destructive = false,
   pending = false,
   onConfirm,
+  alternative,
 }: AppConfirmDialogProps) {
   const { t } = useLingui();
   const compact = useCompactViewport();
@@ -101,6 +111,15 @@ export function AppConfirmDialog({
   // `danger` is Journiv's destructive treatment: tinted, never filled, so a
   // destructive confirm never reads as the surface's primary action (DESIGN.md).
   const confirmVariant = destructive ? "destructive" : "default";
+  const alternativeButton = alternative && (
+    <Button
+      variant={alternative.destructive ? "destructive" : "outline"}
+      disabled={pending}
+      onClick={alternative.onSelect}
+    >
+      {alternative.label}
+    </Button>
+  );
   const body = children != null && (
     <div className="jv-overlay__body">{children}</div>
   );
@@ -136,6 +155,7 @@ export function AppConfirmDialog({
             >
               {confirmContent}
             </Button>
+            {alternativeButton}
             <Button
               variant="ghost"
               disabled={pending}
@@ -163,6 +183,7 @@ export function AppConfirmDialog({
           <AlertDialogCancel variant="ghost" disabled={pending}>
             {cancelLabel ?? t`Cancel`}
           </AlertDialogCancel>
+          {alternativeButton}
           <AlertDialogAction
             variant={confirmVariant}
             disabled={pending}

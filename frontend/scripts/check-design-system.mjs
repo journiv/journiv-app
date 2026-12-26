@@ -43,6 +43,8 @@ const RUNTIME_OR_VENDOR_VARS = new Set([
   "--journal-accent",
   "--mood-accent",
   "--entity-accent",
+  // Base UI's drawer: how much of the page the on-screen keyboard covers.
+  "--drawer-keyboard-inset",
 ]);
 
 /** `--name` prefixes that exist only to bridge tokens into Tailwind's

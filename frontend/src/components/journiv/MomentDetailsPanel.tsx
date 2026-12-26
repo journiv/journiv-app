@@ -114,7 +114,7 @@ export type MomentDetailsPanelProps = {
 export { formatWeatherSummary };
 
 /** The `location_json` the backend stores — documented keys only, no coords derived. */
-function locationJson(result: LocationResult): Record<string, unknown> {
+export function locationJson(result: LocationResult): Record<string, unknown> {
   return {
     name: result.name,
     locality: result.locality ?? null,

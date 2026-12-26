@@ -188,7 +188,7 @@ test.describe("reader media viewer", () => {
     await expect(
       page
         .getByRole("dialog", { name: "Media viewer" })
-        .getByText("second-viewer.png"),
+        .locator(`img[src*="${secondMediaId}"]`),
     ).toBeVisible();
 
     await page.keyboard.press("Escape");

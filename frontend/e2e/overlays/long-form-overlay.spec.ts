@@ -99,3 +99,40 @@ for (const name of ["mobile", "tablet"] as const) {
     });
   });
 }
+
+/**
+ * The space left on a 360×640 phone once the keyboard is open. Android shrinks
+ * the page for its keyboard, which a short viewport reproduces; iOS lays the
+ * keyboard over the page and is covered by the drawer's keyboard inset, which
+ * only a device can show.
+ */
+test.describe("sheet above the keyboard on a small phone", () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test("the field being typed in and the actions both stay visible", async ({
+    page,
+  }) => {
+    await page.goto("/journals");
+    await page
+      .getByRole("region", { name: "Journals" })
+      .getByRole("button", { name: "New journal" })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", { name: "New journal" });
+    const title = dialog.getByLabel("Title");
+    await title.click();
+    await page.setViewportSize({ width: 360, height: 330 });
+    await title.pressSequentially("Harbour notes");
+
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(
+      dialog.getByRole("button", { name: "Create journal" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport(
+      { ratio: 1 },
+    );
+    // Room for more than the one field: the footer is a single row.
+    const body = await dialog.locator(".jv-overlay__body").boundingBox();
+    expect(body?.height).toBeGreaterThan(120);
+  });
+});

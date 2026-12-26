@@ -628,7 +628,7 @@ msgstr "{inviterName} invited you to {ownerName}’s journal"
 msgid "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 msgstr "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 msgstr "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 
@@ -879,6 +879,10 @@ msgstr "A .zip archive, up to {0} MB."
 msgid "A .zip created by Journiv’s own export, containing data.json."
 msgstr "A .zip created by Journiv’s own export, containing data.json."
 
+#: src/features/editor/SaveStatus.tsx
+msgid "A copy is kept on this device as you write. Press Done to save it to your journal."
+msgstr "A copy is kept on this device as you write. Press Done to save it to your journal."
+
 #: src/features/library/ActivitiesPage.tsx
 msgid "A group is a way to file the activities in your journal together."
 msgstr "A group is a way to file the activities in your journal together."
@@ -939,11 +943,11 @@ msgstr "A secure connection couldn’t be made. The server’s certificate may b
 msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 msgstr "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 msgstr "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr "A voice note that hasn’t been added yet will be discarded."
 
@@ -1681,6 +1685,10 @@ msgstr "Camera"
 msgid "Can’t reach Immich"
 msgstr "Can’t reach Immich"
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Can’t reach your Journiv server"
+msgstr "Can’t reach your Journiv server"
+
 #: src/components/journiv/AppConfirmDialog.tsx
 #: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
@@ -2207,6 +2215,7 @@ msgid "Copy into the vault"
 msgstr "Copy into the vault"
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/SaveUnsent.tsx
 msgid "Copy my text"
 msgstr "Copy my text"
 
@@ -2286,6 +2295,14 @@ msgstr "Couldn't prepare this moment. Check your connection and retry."
 msgid "Couldn’t reach Immich"
 msgstr "Couldn’t reach Immich"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Couldn’t refresh. Showing the copy on this device."
+msgstr "Couldn’t refresh. Showing the copy on this device."
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Couldn’t refresh. Showing what was loaded before."
+msgstr "Couldn’t refresh. Showing what was loaded before."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Couldn't search for that place. Try again."
 msgstr "Couldn't search for that place. Try again."
@@ -2302,10 +2319,6 @@ msgstr "Couldn’t update favorite status. Try again."
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Create a journal"
 msgstr "Create a journal"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Create a journal first so you can save this entry."
-msgstr "Create a journal first so you can save this entry."
 
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
@@ -2370,6 +2383,10 @@ msgstr "Create user"
 #: src/features/auth/SignUpPage.tsx
 msgid "Create your account"
 msgstr "Create your account"
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Create your first journal"
+msgstr "Create your first journal"
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2779,9 +2796,14 @@ msgid "Disabled"
 msgstr "Disabled"
 
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Discard"
 msgstr "Discard"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Discard changes"
+msgstr "Discard changes"
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Discard draft"
@@ -2791,17 +2813,9 @@ msgstr "Discard draft"
 msgid "Discard quick log?"
 msgstr "Discard quick log?"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard the changes you just made? The draft itself stays in Drafts."
-msgstr "Discard the changes you just made? The draft itself stays in Drafts."
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard this entry? The writing will not be kept on this device either."
-msgstr "Discard this entry? The writing will not be kept on this device either."
-
 #: src/features/editor/DraftRecovery.tsx
-msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
-msgstr "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
+msgid "Discard this draft?"
+msgstr "Discard this draft?"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Discard this voice note?"
@@ -2812,8 +2826,8 @@ msgid "Discard voice note"
 msgstr "Discard voice note"
 
 #: src/features/settings/SettingsModal.tsx
-msgid "Discard your unsaved changes?"
-msgstr "Discard your unsaved changes?"
+msgid "Discard your changes?"
+msgstr "Discard your changes?"
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Disconnect"
@@ -3140,9 +3154,9 @@ msgstr "Every 5 minutes"
 msgid "Every 6 hours"
 msgstr "Every 6 hours"
 
-#: src/features/editor/SaveStatus.tsx
-msgid "Every change here is saved to your journal."
-msgstr "Every change here is saved to your journal."
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Every entry lives in a journal. Name this one, then start writing."
+msgstr "Every entry lives in a journal. Name this one, then start writing."
 
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
@@ -3574,6 +3588,10 @@ msgstr "I understand that others can read everything I send."
 msgid "Icon"
 msgstr "Icon"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "If you discard, a voice note that hasn’t been added yet is discarded too."
+msgstr "If you discard, a voice note that hasn’t been added yet is discarded too."
+
 #: src/features/sharing/InvitationsSection.tsx
 msgid "If you leave, your entries stay in the journal but you can no longer see them."
 msgstr "If you leave, your entries stay in the journal but you can no longer see them."
@@ -3886,8 +3904,8 @@ msgid "Inviting people to journals is turned off on this server."
 msgstr "Inviting people to journals is turned off on this server."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
-msgstr "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
+msgid "It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it."
+msgstr "It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it."
 
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/ImportPage.tsx
@@ -3902,6 +3920,10 @@ msgstr "It couldn’t be deleted. Try again."
 #: src/features/editor/EntryEditorPage.tsx
 msgid "It is in a shared journal, and your role there doesn’t let you change it."
 msgstr "It is in a shared journal, and your role there doesn’t let you change it."
+
+#: src/features/editor/SaveStatus.tsx
+msgid "It isn’t in your journal yet. Press Done to save it."
+msgstr "It isn’t in your journal yet. Press Done to save it."
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
@@ -4080,7 +4102,14 @@ msgstr "Keep a plain-Markdown copy of every Moment in a folder you can open as a
 msgid "Keep audio clip"
 msgstr "Keep audio clip"
 
+#: src/features/editor/DraftRecovery.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep draft"
+msgstr "Keep draft"
+
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
 
@@ -4091,6 +4120,10 @@ msgstr "Keep it in your Library without tracking progress."
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr "Keep recording"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
+msgstr "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
@@ -4183,6 +4216,10 @@ msgstr "Learn about Journiv Plus"
 msgid "Learn about Plus"
 msgstr "Learn about Plus"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave"
+msgstr "Leave"
+
 #: src/features/sharing/SharingDialog.tsx
 msgid "Leave “{journalTitle}”?"
 msgstr "Leave “{journalTitle}”?"
@@ -4195,9 +4232,9 @@ msgstr "Leave blank to keep the existing password."
 msgid "Leave journal"
 msgstr "Leave journal"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Leave without saving to your journal? Your writing is kept on this device."
-msgstr "Leave without saving to your journal? Your writing is kept on this device."
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave without saving?"
+msgstr "Leave without saving?"
 
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
@@ -4840,6 +4877,10 @@ msgstr "Mode"
 msgid "Moment actions"
 msgstr "Moment actions"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment could not be loaded"
+msgstr "Moment could not be loaded"
+
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
 msgstr "Moment detail"
@@ -5029,6 +5070,10 @@ msgstr "Music note"
 #: src/features/insights/InsightsPage.tsx
 msgid "My insights"
 msgstr "My insights"
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "My journal"
+msgstr "My journal"
 
 #: src/features/auth/SignUpPage.tsx
 #: src/features/library/PeoplePage.tsx
@@ -5512,6 +5557,10 @@ msgstr "Not included"
 msgid "Not saved"
 msgstr "Not saved"
 
+#: src/features/editor/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "Not saved yet"
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Not yet synced"
 msgstr "Not yet synced"
@@ -5553,6 +5602,10 @@ msgstr "Notes skipped"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Notes written"
 msgstr "Notes written"
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Nothing here has changed since."
+msgstr "Nothing here has changed since."
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
@@ -5690,6 +5743,14 @@ msgstr "Open saved version"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Open video full screen"
 msgstr "Open video full screen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server."
+msgstr "Opening it needs a connection to your Journiv server."
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
+msgstr "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Opening…"
@@ -6537,6 +6598,10 @@ msgstr "Saturday"
 msgid "Save"
 msgstr "Save"
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Save again"
+msgstr "Save again"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Save anyway"
 msgstr "Save anyway"
@@ -6557,16 +6622,12 @@ msgid "Save settings"
 msgstr "Save settings"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved"
-msgstr "Saved"
+msgid "Saved on this device"
+msgstr "Saved on this device"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device as you write. Press Done to save it to your journal."
-msgstr "Saved on this device as you write. Press Done to save it to your journal."
-
-#: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device, not in your journal yet. Press Done to save it."
-msgstr "Saved on this device, not in your journal yet. Press Done to save it."
+msgid "Saved to your journal"
+msgstr "Saved to your journal"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Saves space on the same device; falls back to copying across devices. A linked photo is the same file as Journiv’s, so editing it in the vault changes it in Journiv too. Switching back to Copy replaces the links."
@@ -7436,6 +7497,14 @@ msgstr "The calendar could not be loaded"
 msgid "The change couldn’t be saved. Try again."
 msgstr "The change couldn’t be saved. Try again."
 
+#: src/features/settings/SettingsModal.tsx
+msgid "The changes on this page aren’t saved yet."
+msgstr "The changes on this page aren’t saved yet."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "The changes you just made will be discarded. The draft itself stays in Drafts."
+msgstr "The changes you just made will be discarded. The draft itself stays in Drafts."
+
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "The connection may need reconnecting in Settings → Integrations."
 msgstr "The connection may need reconnecting in Settings → Integrations."
@@ -7722,6 +7791,10 @@ msgstr "The tags could not be cleaned up. Try again."
 msgid "The tags could not be merged. Try again."
 msgstr "The tags could not be merged. Try again."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "The text of this entry isn’t saved on this device"
+msgstr "The text of this entry isn’t saved on this device"
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr "The unsaved writing couldn’t be deleted. Try again."
@@ -7761,6 +7834,10 @@ msgstr "The writing in this draft will be permanently removed. If you added phot
 #: src/features/reader/DeleteEntryDialog.tsx
 msgid "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
 msgstr "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing kept on this device will be deleted. It was never saved to your journal."
+msgstr "The writing kept on this device will be deleted. It was never saved to your journal."
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Theme"
@@ -7901,8 +7978,12 @@ msgid "This draft has since been added to your journal, so it was not deleted. Y
 msgstr "This draft has since been added to your journal, so it was not deleted. You can find it in the Timeline."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "This entry cannot be edited here yet"
-msgstr "This entry cannot be edited here yet"
+msgid "This entry can’t be edited here"
+msgstr "This entry can’t be edited here"
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "This entry couldn’t be saved to your journal. Nothing on this page is lost."
+msgstr "This entry couldn’t be saved to your journal. Nothing on this page is lost."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "This entry has also changed somewhere else since then. Recovering replaces that newer version — the two are not combined."
@@ -7987,6 +8068,10 @@ msgstr "This moment is a note"
 msgid "This moment is no longer available."
 msgstr "This moment is no longer available."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment isn’t saved on this device"
+msgstr "This moment isn’t saved on this device"
+
 #: src/features/insights/OverviewTab.tsx
 msgid "This month"
 msgstr "This month"
@@ -8061,6 +8146,14 @@ msgstr "This voice note is only on this device and will be permanently removed. 
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
 msgstr "This writing is only on this device and will be permanently removed. This cannot be undone."
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+msgstr "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
+msgstr "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
+
 #: src/features/atlas/AtlasFilterBar.tsx
 msgid "This year"
 msgstr "This year"
@@ -8100,6 +8193,7 @@ msgstr "Timeline"
 msgid "Timezone"
 msgstr "Timezone"
 
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
 msgstr "Title"
@@ -8245,6 +8339,10 @@ msgstr "Try again"
 msgid "Try again in {0}"
 msgstr "Try again in {0}"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Try again in a moment."
+msgstr "Try again in a moment."
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Try another name, email, role or provider."
 msgstr "Try another name, email, role or provider."
@@ -8320,14 +8418,6 @@ msgstr "Unnamed locations"
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Unnamed person"
 msgstr "Unnamed person"
-
-#: src/features/editor/SaveStatus.tsx
-msgid "Unsaved"
-msgstr "Unsaved"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Untitled"
-msgstr "Untitled"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Untitled draft"
@@ -8442,13 +8532,14 @@ msgstr "Use detected: {detected}"
 msgid "Use legacy interface"
 msgstr "Use legacy interface"
 
+#. placeholder {0}: photoDate(photoSuggestion.capturedAt)
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo date:"
-msgstr "Use photo date:"
+msgid "Use the photo’s date: {0}"
+msgstr "Use the photo’s date: {0}"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo location:"
-msgstr "Use photo location:"
+msgid "Use the photo’s location"
+msgstr "Use the photo’s location"
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Used for new moments unless your device reports a different one."
@@ -8690,6 +8781,10 @@ msgstr "What to sync"
 msgid "What was imported"
 msgstr "What was imported"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "What you added isn’t in your journal yet."
+msgstr "What you added isn’t in your journal yet."
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"
 msgstr "When a Moment is deleted in Journiv"
@@ -8860,6 +8955,14 @@ msgstr "You sign in to Journiv through your identity provider. Manage your passw
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re back online"
+msgstr "You’re back online"
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re offline"
+msgstr "You’re offline"
+
 #: src/features/shell/OfflineBar.tsx
 msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
 msgstr "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
@@ -8903,6 +9006,26 @@ msgstr "Your draft is safe, but its attachments need a connection"
 #: src/features/sharing/SharingDialog.tsx
 msgid "Your entries stay in the journal, but you can no longer see them. The owner can invite you again."
 msgstr "Your entries stay in the journal, but you can no longer see them. The owner can invite you again."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device, but not in your journal yet."
+msgstr "Your entry is saved on this device, but not in your journal yet."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Save it to your journal when you’re online again."
+msgstr "Your entry is saved on this device. Save it to your journal when you’re online again."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Try again in a moment."
+msgstr "Your entry is saved on this device. Try again in a moment."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry isn’t saved, and this device couldn’t keep a copy. Stay on this page until it is saved, or copy your text."
+msgstr "Your entry isn’t saved, and this device couldn’t keep a copy. Stay on this page until it is saved, or copy your text."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your entry needs a journal to go into. What you write here is kept while you create one."
+msgstr "Your entry needs a journal to go into. What you write here is kept while you create one."
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Your export is ready — some items were skipped."

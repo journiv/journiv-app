@@ -1,8 +1,7 @@
-import { msg, plural } from "@lingui/core/macro";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  useBlocker,
   useNavigate,
   useParams,
   useRouter,
@@ -17,7 +16,12 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client/api";
-import { type ApiError, errorCode, isConflict } from "../../api/client/errors";
+import {
+  ApiError,
+  errorCode,
+  isConflict,
+  isUnreachable,
+} from "../../api/client/errors";
 import type {
   IntegrationAssetResponse,
   JournalResponse,
@@ -39,21 +43,9 @@ import {
   momentQuery,
   promptQuery,
 } from "../../api/query/options";
-import {
-  browserTimeZone,
-  defaultUtcForDay,
-  formatDayLong,
-  formatTimeOfDay,
-  isIsoDay,
-  todayInTimezone,
-} from "../../lib/datetime";
-import { defaultJournalId } from "../../lib/journalOrder";
-import { useCompactViewport } from "../../lib/useCompactViewport";
-import { mediaPath } from "../../lib/mediaUrl";
-import { uuid } from "../../lib/uuid";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
+import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { MomentChips } from "../../components/journiv/MomentChips";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -63,15 +55,38 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
+import {
+  browserTimeZone,
+  defaultUtcForDay,
+  formatDayLong,
+  formatTimeOfDay,
+  formatZoneName,
+  isIsoDay,
+  todayInTimezone,
+} from "../../lib/datetime";
+import { defaultJournalId } from "../../lib/journalOrder";
+import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
+import { useCompactViewport } from "../../lib/useCompactViewport";
+import { uuid } from "../../lib/uuid";
 import { JournalFormDialog } from "../journals/JournalFormDialog";
 import "../journals/journals.css";
-import { useJournalMutations } from "../journals/useJournalMutations";
+import { toast } from "../../components/ui/toast";
+import { locationJson } from "../../components/journiv/MomentDetailsPanel";
 import { coordinateLabel } from "../../lib/geolocation";
 import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
+import { useLeaveGuard } from "../../lib/useLeaveGuard";
+import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { PromptPickerDialog } from "../prompts/PromptPickerDialog";
 import { prependPromptHeading } from "../prompts/promptSeed";
+import { Byline } from "../sharing/Byline";
+import {
+  isSharedJournal,
+  journalPermissions,
+  personName,
+} from "../sharing/permissions";
+import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
 import { useShell } from "../shell/shellContext";
 import { prependPlainParagraph } from "./bodySeed";
 import { DictationBar } from "./DictationBar";
@@ -89,57 +104,36 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
-import { Byline } from "../sharing/Byline";
-import {
-  isSharedJournal,
-  journalPermissions,
-  personName,
-} from "../sharing/permissions";
-import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
-import { toast } from "../../components/ui/toast";
+import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import type { PhotoExifSuggestion } from "./exifMetadata";
-import { SaveStatus } from "./SaveStatus";
-import { acceptAttribute } from "./mediaUpload";
-import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
-import { useDraftRecovery } from "./useDraftRecovery";
-import { useKeyboardInset } from "./useKeyboardInset";
-import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
-import { useLocalDraft } from "./useLocalDraft";
-import { useAnchorPruning } from "./useAnchorPruning";
-import { useDictation } from "./useDictation";
-import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
-import { useImmichAttachments } from "./immich/useImmichAttachments";
-import { EditorToolbar } from "./EditorToolbar";
 import { consumePendingImmichAssets } from "./immich/pendingImmichAssets";
+import { useImmichAttachments } from "./immich/useImmichAttachments";
+import { LeaveEditorDialog } from "./LeaveEditorDialog";
+import { acceptAttribute } from "./mediaUpload";
 import {
   type EditorState,
   QuillSurface,
   type QuillSurfaceHandle,
 } from "./QuillSurface";
+import { SaveStatus } from "./SaveStatus";
+import { SaveUnsent } from "./SaveUnsent";
 import { isExplicitSaveShortcut } from "./shortcuts";
+import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
+import { useAnchorPruning } from "./useAnchorPruning";
+import { useDictation } from "./useDictation";
+import { useDraftRecovery } from "./useDraftRecovery";
+import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
+import { useKeyboardInset } from "./useKeyboardInset";
+import { type KeepResult, useLocalDraft } from "./useLocalDraft";
+import { useMediaAttachments } from "./useMediaAttachments";
 import "./editor.css";
 import { formatNumber } from "../../app/i18n/i18n";
 
 // `acceptAttribute` moved to ./mediaUpload (Quick Log shares it). Re-exported so
 // existing importers — and editorFormats.test.tsx — keep their import path.
 export { acceptAttribute } from "./mediaUpload";
-
-/**
- * Leaving the editor with writing that never reached the server.
- *
- * Two different things, and they must not share one sentence. Navigating away
- * leaves the local copy in place, so it is offered back next time. Cancel is an
- * explicit discard: it removes that copy and cleans up the draft this session
- * created. Saying "your writing is kept" on the second one would be a lie told
- * at the exact moment it matters. (These are the in-app prompts only; the
- * browser writes its own text for a reload or a closed tab.)
- */
-const LEAVE_CONFIRMATION = msg`Leave without saving to your journal? Your writing is kept on this device.`;
-const CANCEL_CONFIRMATION = msg`Discard this entry? The writing will not be kept on this device either.`;
-/** A reopened draft outlives Cancel: only this session's edits are dropped. */
-const CANCEL_DRAFT_CONFIRMATION = msg`Discard the changes you just made? The draft itself stays in Drafts.`;
 
 export const EDITOR_FORMATS = [
   ...JOURNIV_DELTA_FORMATS,
@@ -311,7 +305,9 @@ export function EntryEditorPage() {
   // would cost the editor's state.
   if (currentUser.isLoading && !opened.current) return <EditorSkeleton />;
   if (momentId && moment.isLoading) return <EditorSkeleton />;
-  if (momentId && (moment.isError || !moment.data))
+  // What is loaded stays usable when a later refresh fails: only the absence of
+  // data closes the editor, which a definite 404 also leaves behind.
+  if (momentId && !moment.data)
     return (
       <EditorLoadError
         retry={() => moment.refetch()}
@@ -319,7 +315,7 @@ export function EntryEditorPage() {
       />
     );
   if (moment.data?.entry && entry.isLoading) return <EditorSkeleton />;
-  if (moment.data?.entry && (entry.isError || !entry.data))
+  if (moment.data?.entry && !entry.data)
     return (
       <EditorLoadError
         retry={() => entry.refetch()}
@@ -327,7 +323,7 @@ export function EntryEditorPage() {
       />
     );
   if (journals.isLoading) return <EditorSkeleton />;
-  if (journals.isError || !journals.data)
+  if (!journals.data)
     return (
       <EditorLoadError
         retry={() => journals.refetch()}
@@ -644,10 +640,11 @@ function EntryEditorForm({
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
+  /** The last save got no answer, and what this device holds of the writing. */
+  const [unsent, setUnsent] = useState<KeepResult | null>(null);
   /** Cancel on a reopened draft could not put its stored copy back. */
   const [cancelFailed, setCancelFailed] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [createJournalOpen, setCreateJournalOpen] = useState(false);
   const journalMutations = useJournalMutations();
   const [photoSuggestion, setPhotoSuggestion] =
     useState<PhotoExifSuggestion | null>(null);
@@ -792,6 +789,7 @@ function EntryEditorForm({
       !moment && dateChosen.current ? draftAt.timezone : undefined,
     baseUpdatedAt: serverUpdatedAt,
     dirty,
+    startsStored: Boolean(recoveredRecord),
     // `getContents()` strips in-flight upload placeholders, so a document that
     // is mid-upload still yields something safe to keep.
     getDocument: useCallback(
@@ -839,6 +837,28 @@ function EntryEditorForm({
     editingOthers &&
     (authorMedia.size !== inlineMediaPathSet.size ||
       [...authorMedia].some((path) => !inlineMediaPathSet.has(path)));
+  // Writing needs a journal to go into. Someone without one is asked for it
+  // first, in one step, and lands back in the text.
+  const needsFirstJournal = !moment && writableJournals.length === 0;
+  const [createJournalOpen, setCreateJournalOpen] = useState(needsFirstJournal);
+  // Held from the start, so the form keeps its words while it closes.
+  const [firstJournal] = useState(journals.length === 0);
+  const openCreateJournal = () => {
+    journalMutations.create.reset();
+    setCreateJournalOpen(true);
+  };
+
+  /**
+   * Opening the editor to write puts the caret in the text. Not for an entry
+   * that already has one: opening that is as likely to be about its details,
+   * and the keyboard would cover it.
+   */
+  const startsWriting = !moment?.entry;
+  useEffect(() => {
+    if (startsWriting && !createJournalOpen) surfaceRef.current?.focusEnd();
+    // Only on opening, and again once the first journal exists.
+  }, [startsWriting, createJournalOpen]);
+
   const needsJournalSelector =
     !editingOthers &&
     (!moment ||
@@ -846,6 +866,10 @@ function EntryEditorForm({
       !activeJournals.some((journal) => journal.id === initialJournalId));
 
   const ensureMediaDraft = useCallback(async () => {
+    if (needsFirstJournal) {
+      setCreateJournalOpen(true);
+      return null;
+    }
     if (!journalId) {
       setError(t`Choose a Journal before adding media`);
       return null;
@@ -856,7 +880,7 @@ function EntryEditorForm({
       setError(t`Could not prepare this entry for media. Try again.`);
       return null;
     }
-  }, [draft, journalId, t]);
+  }, [draft, journalId, needsFirstJournal, t]);
   const onMediaDirty = useCallback(() => {
     setBodyDirty(true);
     keepLocally();
@@ -1001,6 +1025,10 @@ function EntryEditorForm({
   // new entry only creates a row once the user actually sets something.
   const ensureMomentId = useCallback(async (): Promise<string | null> => {
     if (moment) return moment.id;
+    if (needsFirstJournal) {
+      setCreateJournalOpen(true);
+      return null;
+    }
     if (!journalId) {
       setError(t`Choose a Journal before adding details`);
       return null;
@@ -1012,7 +1040,7 @@ function EntryEditorForm({
       setError(t`Could not prepare this entry for details. Try again.`);
       return null;
     }
-  }, [moment, draft, journalId, t]);
+  }, [moment, draft, journalId, needsFirstJournal, t]);
 
   const onDetailsSaved = useCallback(
     (savedMomentId: string) => {
@@ -1041,14 +1069,15 @@ function EntryEditorForm({
     try {
       const id = await ensureMomentId();
       if (!id) return;
+      // Looked up only now: until someone accepts it, a place from a photo is
+      // not sent anywhere.
+      const place = await api
+        .reverseGeocode(location.latitude, location.longitude)
+        .catch(() => ({ name: coordinateLabel(location) }));
       await api.updateMoment(id, {
         latitude: location.latitude,
         longitude: location.longitude,
-        location_json: {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          name: coordinateLabel(location),
-        },
+        location_json: locationJson({ ...place, ...location }),
       });
       onDetailsSaved(id);
       setPhotoSuggestion((current) =>
@@ -1120,30 +1149,36 @@ function EntryEditorForm({
     }
   }, [deleteVoiceNoteId, momentForDisplay?.id, queryClient, t]);
 
-  const shouldBlock = useCallback(
-    ({
-      current,
-      next,
-    }: {
-      current: { pathname: string };
-      next: { pathname: string };
-    }) => {
-      // The editor navigates to ITSELF to record the local draft id in
-      // `?draft=`. Prompting there would pop a discard dialog on the first
-      // keystroke of every new entry.
-      if (next.pathname === current.pathname) return false;
-      return (
-        !allowNavigationRef.current &&
-        dirty &&
-        !window.confirm(t(LEAVE_CONFIRMATION))
-      );
-    },
-    [dirty, t],
-  );
-  useBlocker({
-    shouldBlockFn: shouldBlock,
+  // A recording is speech that exists nowhere else until it is attached, so
+  // leaving is never silent about one.
+  const unfinishedRecordings =
+    (dictation.recording ? 1 : 0) +
+    dictation.uploads.failed.length +
+    dictation.recoverable.length;
+  const asksBeforeLeaving = dirty || unfinishedRecordings > 0;
+
+  /**
+   * The question before leaving (LeaveEditorDialog). Cancel, a link, Back and
+   * Android's Back button all ask the same one, and `leaveTo` is where the
+   * answer then goes.
+   */
+  const [leaveKeep, setLeaveKeep] = useState<KeepResult | null>(null);
+  const leaveTo = useRef<() => void>(() => {});
+  /** Where a discard that failed was going, for its retry. */
+  const failedLeaveTo = useRef<() => void>(() => {});
+  const askBeforeLeaving = async (go: () => void) => {
+    leaveTo.current = go;
+    // "Keep draft" is a promise, so it is only offered once the copy is stored.
+    setLeaveKeep(await localDraft.keep());
+  };
+  useLeaveGuard({
+    // The editor navigates to ITSELF to record the local draft id in
+    // `?draft=`. Asking there would open a dialog on the first keystroke of
+    // every new entry.
+    shouldAsk: ({ from, to }) =>
+      from !== to && !allowNavigationRef.current && asksBeforeLeaving,
+    onAttempt: ({ proceed }) => void askBeforeLeaving(proceed),
     enableBeforeUnload: dirty,
-    disabled: !dirty,
   });
 
   // The title textarea grows with its content so long titles never clip.
@@ -1251,6 +1286,8 @@ function EntryEditorForm({
   });
 
   const mutation = useMutation({
+    // Without this a save made offline waits, silently, for a connection.
+    networkMode: "always",
     /**
      * `overwrite` is the writer answering the conflict: save this, on top of
      * whatever the other device wrote. It is the only thing that drops
@@ -1258,6 +1295,7 @@ function EntryEditorForm({
      */
     mutationFn: async (overwrite: boolean = false) => {
       setError("");
+      setUnsent(null);
       setCancelFailed(false);
       const contentDelta = surfaceRef.current?.getContents();
       if (!contentDelta) throw new Error("Editor is not ready");
@@ -1367,7 +1405,13 @@ function EntryEditorForm({
         savedMoment.entry?.journal_id ?? journalId,
       );
     },
-    onError: (caught) => {
+    onError: async (caught) => {
+      if (isUnreachable(caught)) {
+        setConflict(false);
+        // Said only once it is true.
+        setUnsent(await localDraft.keep());
+        return;
+      }
       if (isConflict(caught)) {
         // Not a failure to write — a refusal to overwrite. It gets its own
         // surface, because the only useful next step is a decision.
@@ -1391,14 +1435,21 @@ function EntryEditorForm({
       }
       setConflict(false);
       setError(
-        caught instanceof Error && caught.message
+        caught instanceof Error &&
+          caught.message &&
+          !(caught instanceof ApiError && (caught.status ?? 500) >= 500)
           ? caught.message
           : t`Entry could not be saved. Your text is still here; try again.`,
       );
     },
   });
-  const mutationRef = useRef(mutation);
-  mutationRef.current = mutation;
+  /** Done, and the save shortcut. */
+  const save = () => {
+    if (needsFirstJournal) openCreateJournal();
+    else mutation.mutate(false);
+  };
+  const saveRef = useRef({ save, pending: mutation.isPending });
+  saveRef.current = { save, pending: mutation.isPending };
 
   // The word count is document metadata, shown as a quiet line below the prose
   // (docs/features/editor.md — T5), never on the toolbar. Reading time is only
@@ -1491,15 +1542,14 @@ function EntryEditorForm({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const currentMutation = mutationRef.current;
       if (
         !isExplicitSaveShortcut(event) ||
-        currentMutation.isPending ||
+        saveRef.current.pending ||
         surfaceRef.current?.isComposing()
       )
         return;
       event.preventDefault();
-      currentMutation.mutate(false);
+      saveRef.current.save();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -1521,43 +1571,39 @@ function EntryEditorForm({
     }
   }
 
+  /** Where Cancel goes: the reader is for finished entries, so a draft goes
+   *  back to its list. */
+  const goBack = () => {
+    if (fromDrafts) void navigate({ to: "/drafts", search: { q: "" } });
+    else if (moment) void goToReader(moment.id);
+    else if (routeJournalId)
+      void navigate({
+        to: "/journals/$journalId",
+        params: { journalId: routeJournalId },
+        search: { q },
+      });
+    else void navigate({ to: "/timeline", search: { q } });
+  };
+
   const cancel = () => {
-    // Files a reopened draft already had stay on it without saying so.
-    const keptMedia = moment
-      ? 0
-      : sessionMediaRef.current.length -
-        (reopened ? (recoveredMediaIds?.length ?? 0) : 0);
-    // A recording is speech that exists nowhere else until it is attached, so
-    // leaving is never silent about one. On a NEW entry its draft key is never
-    // seen again, so nothing unfinished could ever be recovered: say it goes.
-    // A draft reopened from Drafts keeps its key, and so its recordings.
-    const unfinishedRecordings =
-      (dictation.recording ? 1 : 0) +
-      dictation.uploads.failed.length +
-      dictation.recoverable.length;
-    const discardQuestion = t(
-      reopenedDraft ? CANCEL_DRAFT_CONFIRMATION : CANCEL_CONFIRMATION,
-    );
-    let question = keptMedia
-      ? `${discardQuestion} ${plural(keptMedia, {
-          one: "The file you added will stay on this moment.",
-          other: "The # files you added will stay on this moment.",
-        })}`
-      : discardQuestion;
-    if (unfinishedRecordings > 0) {
-      question += ` ${
-        moment || reopenedDraft
-          ? t`A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry.`
-          : t`A voice note that hasn’t been added yet will be discarded.`
-      }`;
-    }
-    if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
+    if (asksBeforeLeaving) {
+      void askBeforeLeaving(goBack);
       return;
+    }
+    leaveTo.current = goBack;
     void discardAndLeave();
   };
 
-  /** Cancel, once confirmed. Also its retry, which does not ask again. */
+  /** Leave with the copy on this device in place, to be offered back later. */
+  const keepAndLeave = () => {
+    setLeaveKeep(null);
+    allowNavigationRef.current = true;
+    leaveTo.current();
+  };
+
+  /** Discard, once confirmed. Also its retry, which does not ask again. */
   const discardAndLeave = async () => {
+    setLeaveKeep(null);
     // An explicit discard is one of only two things that may remove the local
     // copy. The other is a confirmed server save. A reopened draft's copy holds
     // all of its writing, so that one goes back to how it was instead — first,
@@ -1568,6 +1614,7 @@ function EntryEditorForm({
       try {
         await localDraft.restore(reopened.record);
       } catch {
+        failedLeaveTo.current = leaveTo.current;
         setCancelFailed(true);
         return;
       } finally {
@@ -1594,58 +1641,73 @@ function EntryEditorForm({
     // A draft that was already there when this session opened is not ours.
     if (!reopened?.identity)
       void draft.discard(sessionMediaRef.current.length > 0);
-    // The reader is for finished entries; a draft goes back to its list, which
-    // reads the local copies as it opens.
-    if (fromDrafts)
-      void localSettled.then(() =>
-        navigate({ to: "/drafts", search: { q: "" } }),
-      );
-    else if (moment) void goToReader(moment.id);
-    else if (routeJournalId)
-      void navigate({
-        to: "/journals/$journalId",
-        params: { journalId: routeJournalId },
-        search: { q },
-      });
-    else void navigate({ to: "/timeline", search: { q } });
+    // Drafts reads the local copies as it opens, so they are settled first.
+    await localSettled;
+    leaveTo.current();
   };
 
   return (
     <div className="jv-editor" ref={editorRootRef}>
+      <LeaveEditorDialog
+        keep={leaveKeep}
+        dirty={dirty}
+        reopenedDraft={reopenedDraft}
+        // A draft reopened from Drafts keeps its key, and so its recordings; an
+        // existing entry's are offered again the next time it is edited. A new
+        // entry that is discarded is never opened again, so they go with it.
+        recordings={
+          unfinishedRecordings === 0
+            ? "none"
+            : moment || reopenedDraft
+              ? "stay"
+              : "go"
+        }
+        // Files a reopened draft already had stay on it without saying so.
+        keptMedia={
+          moment
+            ? 0
+            : sessionMediaRef.current.length -
+              (reopened ? (recoveredMediaIds?.length ?? 0) : 0)
+        }
+        onStay={() => setLeaveKeep(null)}
+        onKeep={keepAndLeave}
+        onDiscard={() => void discardAndLeave()}
+      />
       {/* One Cancel control at every width. Two controls with the same
           accessible name — even if one is display:none — is a trap. */}
       <PageBar
         title={
-          needsJournalSelector ? (
-            <label
-              className="jv-editor__journal jv-meta"
-              htmlFor="entry-journal"
-            >
-              {/* Hidden on the one-pane layout to make room; the select keeps
-                  its name through aria-label there. */}
-              <span className="jv-editor__journal-label">
-                <Trans>Journal</Trans>
-              </span>
-              <select
-                id="entry-journal"
-                aria-label={t`Journal`}
-                value={journalId}
-                onChange={(event) => {
-                  setJournalId(event.target.value);
-                  keepLocally();
-                }}
-                disabled={mutation.isPending}
-                required
+          <div className="jv-editor__title-slot">
+            {needsJournalSelector && (
+              <label
+                className="jv-editor__journal jv-meta"
+                htmlFor="entry-journal"
               >
-                <option value="">{t`Choose a Journal`}</option>
-                {activeJournals.map((journal) => (
-                  <option key={journal.id} value={journal.id}>
-                    {journal.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
+                {/* Hidden on the one-pane layout to make room; the select keeps
+                  its name through aria-label there. */}
+                <span className="jv-editor__journal-label">
+                  <Trans>Journal</Trans>
+                </span>
+                <select
+                  id="entry-journal"
+                  aria-label={t`Journal`}
+                  value={journalId}
+                  onChange={(event) => {
+                    setJournalId(event.target.value);
+                    keepLocally();
+                  }}
+                  disabled={mutation.isPending}
+                  required
+                >
+                  <option value="">{t`Choose a Journal`}</option>
+                  {activeJournals.map((journal) => (
+                    <option key={journal.id} value={journal.id}>
+                      {journal.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <SaveStatus
               saving={mutation.isPending}
               dirty={dirty}
@@ -1653,22 +1715,10 @@ function EntryEditorForm({
               isDraft={reopenedDraft}
               localStatus={localDraft.status}
             />
-          )
+          </div>
         }
         actions={
           <>
-            {/* When the journal selector owns the title slot, the save status
-                moves in beside the actions — still at every width, not the
-                desktop-only text it used to be. */}
-            {needsJournalSelector && (
-              <SaveStatus
-                saving={mutation.isPending}
-                dirty={dirty}
-                hasMoment={Boolean(moment)}
-                isDraft={reopenedDraft}
-                localStatus={localDraft.status}
-              />
-            )}
             <Button
               variant="ghost"
               onClick={cancel}
@@ -1678,7 +1728,7 @@ function EntryEditorForm({
             </Button>
             <Button
               variant="default"
-              onClick={() => mutation.mutate(false)}
+              onClick={save}
               disabled={mutation.isPending || immichMedia.preparing > 0}
             >
               {mutation.isPending ? t`Saving…` : error ? t`Retry` : t`Done`}
@@ -1701,12 +1751,23 @@ function EntryEditorForm({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void discardAndLeave()}
+              onClick={() => {
+                leaveTo.current = failedLeaveTo.current;
+                void discardAndLeave();
+              }}
             >
               <Trans>Try again</Trans>
             </Button>
           </AlertDescription>
         </Alert>
+      )}
+
+      {unsent && !mutation.isPending && (
+        <SaveUnsent
+          kept={unsent}
+          onSaveAgain={() => mutation.mutate(false)}
+          onCopy={copyWriting}
+        />
       )}
 
       {/* Dictation: the live recording, its upload, recovery and errors. A
@@ -1810,7 +1871,7 @@ function EntryEditorForm({
                     resizeTitle();
                     keepLocally();
                   }}
-                  placeholder={t`Untitled`}
+                  placeholder={t`Title`}
                   disabled={mutation.isPending}
                   maxLength={300}
                 />
@@ -1855,16 +1916,10 @@ function EntryEditorForm({
                         );
                       }}
                     >
-                      <Trans>Use photo date:</Trans>{" "}
-                      {formatDayLong(
-                        photoSuggestion.capturedAt.utc,
-                        photoSuggestion.capturedAt.timezone,
-                      )}{" "}
-                      {formatTimeOfDay(
-                        photoSuggestion.capturedAt.utc,
-                        photoSuggestion.capturedAt.timezone,
-                      )}{" "}
-                      ({photoSuggestion.capturedAt.timezone})
+                      <Trans>
+                        Use the photo’s date:{" "}
+                        {photoDate(photoSuggestion.capturedAt)}
+                      </Trans>
                     </Button>
                   )}
                   {photoSuggestion.location && (
@@ -1878,9 +1933,7 @@ function EntryEditorForm({
                       }
                       onClick={() => void applyPhotoLocation()}
                     >
-                      <Trans>Use photo location:</Trans>{" "}
-                      {photoSuggestion.location.latitude.toFixed(5)},{" "}
-                      {photoSuggestion.location.longitude.toFixed(5)}
+                      <Trans>Use the photo’s location</Trans>
                     </Button>
                   )}
                   <Button
@@ -2160,32 +2213,33 @@ function EntryEditorForm({
               savingAsNew={saveAsNew.isPending}
             />
           )}
-          {(activeJournals.length === 0 || error) && (
-            <div
-              className="jv-editor__error flex items-center justify-between gap-3"
-              role={error ? "alert" : "status"}
-            >
+          {error && (
+            <p className="jv-editor__error" role="alert">
+              {error}
+            </p>
+          )}
+          {activeJournals.length === 0 && (
+            <div className="jv-editor__next-step" role="status">
               <span>
-                {error || t`Create a journal first so you can save this entry.`}
+                <Trans>
+                  Your entry needs a journal to go into. What you write here is
+                  kept while you create one.
+                </Trans>
               </span>
-              {activeJournals.length === 0 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    journalMutations.create.reset();
-                    setCreateJournalOpen(true);
-                  }}
-                >
-                  <Trans>Create a journal</Trans>
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={openCreateJournal}
+              >
+                <Trans>Create a journal</Trans>
+              </Button>
             </div>
           )}
           <JournalFormDialog
             open={createJournalOpen}
             onOpenChange={setCreateJournalOpen}
+            first={firstJournal}
             submitting={journalMutations.create.isPending}
             failed={journalMutations.create.isError}
             onSubmit={async (values) => {
@@ -2364,6 +2418,14 @@ function EditorLoadError({
   );
 }
 
+/** The zone only when it isn't the one this device is in. */
+function photoDate({ utc, timezone }: { utc: string; timezone: string }) {
+  const when = `${formatDayLong(utc, timezone)}, ${formatTimeOfDay(utc, timezone)}`;
+  return timezone === browserTimeZone()
+    ? when
+    : `${when} (${formatZoneName(utc, timezone)})`;
+}
+
 function UnsupportedEditor({
   momentId,
   routeJournalId,
@@ -2401,12 +2463,12 @@ function UnsupportedEditor({
         title={
           reason === "permission"
             ? t`You can read this entry but not edit it`
-            : t`This entry cannot be edited here yet`
+            : t`This entry can’t be edited here`
         }
         description={
           reason === "permission"
             ? t`It is in a shared journal, and your role there doesn’t let you change it.`
-            : t`It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled.`
+            : t`It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it.`
         }
         action={
           <Button variant="secondary" onClick={back}>

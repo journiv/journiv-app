@@ -38,7 +38,6 @@ test("a voice note is offered to other tabs once its editor is closed", async ({
     navigator.mediaDevices.getUserMedia = async () =>
       new AudioContext().createMediaStreamDestination().stream;
   });
-  page.on("dialog", (dialog) => dialog.accept());
   const edit = `/timeline/${moment.id}/edit`;
   await page.goto(edit);
   await page.getByRole("button", { name: "Voice note" }).click();
@@ -49,6 +48,7 @@ test("a voice note is offered to other tabs once its editor is closed", async ({
 
   // Cancel keeps what was recorded for the next time this entry is edited.
   await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Leave" }).click();
   await expect(page).not.toHaveURL(/edit/);
   await expect.poll(locks).toBe(0);
   const other = await context.newPage();

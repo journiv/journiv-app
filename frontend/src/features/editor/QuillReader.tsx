@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { QuillDelta } from "../../api/generated/types.gen";
 import {
   hasUnsupportedEmbed,
@@ -7,6 +7,7 @@ import {
   isReaderDocumentDelta,
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
+import { mediaPath } from "../../lib/mediaUrl";
 import "./mediaBlots";
 import { QuillSurface } from "./QuillSurface";
 
@@ -38,6 +39,17 @@ export function planReaderContent(content: unknown) {
   };
 }
 
+/** The document without the signatures in its media addresses. */
+function documentKey(content: unknown): string {
+  return (
+    JSON.stringify(content, (key, value) =>
+      typeof value === "string" && ["image", "video", "audio"].includes(key)
+        ? mediaPath(value)
+        : value,
+    ) ?? ""
+  );
+}
+
 export function QuillReader({
   content,
   entryId,
@@ -65,13 +77,25 @@ export function QuillReader({
   onImageActivate?: (src: string) => void;
 }) {
   const { t } = useLingui();
-  const plan = planReaderContent(content);
+  const [shown, setShown] = useState(content);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  // Every answer from the server signs the media anew. Redrawing for that alone
+  // would reload every photo, so only a changed document is drawn again, or one
+  // whose media had failed.
+  if (
+    content !== shown &&
+    (mediaFailed || documentKey(content) !== documentKey(shown))
+  ) {
+    setShown(content);
+  }
+  const plan = useMemo(() => planReaderContent(shown), [shown]);
   const hostRef = useRef<HTMLDivElement>(null);
   const reported = useRef(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: entryId intentionally resets this ref for each entry.
   useEffect(() => {
     reported.current = false;
+    setMediaFailed(false);
   }, [entryId]);
 
   useEffect(() => {
@@ -82,6 +106,7 @@ export function QuillReader({
       if (!(event.target instanceof HTMLImageElement) || reported.current)
         return;
       reported.current = true;
+      setMediaFailed(true);
       onMediaError(event.target.src);
     };
     host.addEventListener("error", handle, true);

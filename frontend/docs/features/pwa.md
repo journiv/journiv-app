@@ -165,20 +165,42 @@ share. See the Voice notes section of [editor.md](editor.md).
 when its key is one of: `current-user`, `user-settings`, `instance-config`,
 `journals`, `tags`, `people`, `moods`, `activities`, `activity-groups`,
 `goals`, the *unfiltered*
-`["moments", {}]` timeline, and `["moment", id]` for an entry the user
-actually opened. Activity groups persist with activities so cached moments
+`["moments", {}]` timeline, and `["moment", id]` with `["entry", id]` (its
+text) for an entry the user actually opened. Activity groups persist with activities so cached moments
 retain their saved chip order offline. Everything else -- `["export", …]`,
 `["import", …]`,
 `["admin", …]`, `["integrations", …]`, `["prompts","library",…]`, any
 *filtered* `["moments", {...}]`, and `["moment", id, "media"]` (offline media
 viewing is out of scope) -- is excluded by construction. A query must also
-have `status: "success"` with data present and be no older than
-`MAX_AGE_MS` (7 days). A hand-maintained `CACHE_SCHEMA_VERSION` buster in
+have data and be no older than `MAX_AGE_MS` (7 days). A hand-maintained `CACHE_SCHEMA_VERSION` buster in
 `offlineCache.ts` invalidates old shapes on a format change -- never the
 build hash, which would wipe the cache on every deploy, precisely when
-offline capability matters most. A 120-query cap (`MAX_PERSISTED_QUERIES`)
+offline capability matters most. A 240-query cap (`MAX_PERSISTED_QUERIES`)
 is enforced by a custom `serialize` in the persister, the only place that
 can act across the whole dehydrated client rather than per-query.
+
+**A failed refresh keeps the copy; a definite "no" removes it.** Losing the
+connection is when the copy is needed, so a query whose last refresh failed is
+still saved, as the good copy it is. `isWithdrawn` (403, 404, 410) is the
+exception: the content is gone or no longer this person's, so
+`createAppQueryClient` drops the data at once and it is never saved again.
+Allowlisted queries also stay in memory for `MAX_AGE_MS`, because every save is
+made from memory: with the default five minutes, an entry left the saved copy
+soon after its screen closed.
+
+What takes entry texts off the device: signing out or a definite 401 (the
+in-memory cache is cleared and the stored one deleted), signing in as someone
+else (stored per user), turning offline reading off, seven days without a
+refresh, and losing access to a journal. For the last one, `dropLostContent`
+forgets its entries when a new journal list arrives, and `persistablePredicate`
+refuses to save any whose journal isn't in that list, even while one is on
+screen.
+
+**What the reader says.** "Moment not found" appears only for a 404. With no
+answer and no copy, the reader says that the moment isn't saved on this device.
+With a copy whose refresh failed, it shows the copy and one quiet line with "Try
+again"; the timeline does the same. A paused query (the browser reports no
+connection) counts as no answer, so it never looks like an empty journal.
 
 **No Cache Storage entry, ever, for `/api`, `/media`, or `/pub`** (Phase 3's
 guard). This is the IndexedDB-only alternative for offline *reading*.

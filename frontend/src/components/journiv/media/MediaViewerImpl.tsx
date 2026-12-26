@@ -14,6 +14,7 @@ import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { usePrefersReducedMotion } from "../../../features/insights/usePrefersReducedMotion";
 import { mediaPath, resolveMediaUrl } from "../../../lib/mediaUrl";
+import { isNativeApp } from "../../../platform/env";
 import { Button } from "../../ui/button";
 import { resolveFailedMediaUrl } from "./mediaViewerError";
 import type { MediaViewerItem } from "./mediaViewerItem";
@@ -129,11 +130,21 @@ export function MediaViewerImpl({
       items.map((item) => buildSlide(item, Boolean(brokenIds?.has(item.id)))),
     [items, brokenIds],
   );
+  const single = items.length === 1;
   const index = Math.max(
     0,
     items.findIndex((item) => item.id === activeId),
   );
   const open = activeId != null && items.some((item) => item.id === activeId);
+
+  // The strips beside the page (the status bar in the apps) take the colour of
+  // the page, which the apps read again when an attribute of <html> changes.
+  useEffect(() => {
+    if (!open) return;
+    const page = document.documentElement;
+    page.setAttribute("data-media-viewer", "");
+    return () => page.removeAttribute("data-media-viewer");
+  }, [open]);
 
   // Media load errors do not bubble, so catch them in the capture phase on the
   // document — the lightbox renders into a portal outside this subtree, and the
@@ -171,12 +182,8 @@ export function MediaViewerImpl({
       (slide as JvSlide).jvBroken ? (
         <ErrorSlide onRetry={onRetry} />
       ) : undefined,
-    slideFooter: ({ slide }) => {
-      const item = items.find((i) => i.id === (slide as JvSlide).jvId);
-      return item?.filename ? (
-        <div className="jv-media-viewer__footer">{item.filename}</div>
-      ) : null;
-    },
+    // Nowhere to go from a single item.
+    ...(single && { buttonPrev: () => null, buttonNext: () => null }),
   };
 
   return (
@@ -186,11 +193,17 @@ export function MediaViewerImpl({
       close={onClose}
       index={index}
       slides={slides}
-      plugins={[Zoom, Video, Counter, Fullscreen]}
+      plugins={[
+        Zoom,
+        Video,
+        ...(single ? [] : [Counter]),
+        // The app already fills the screen.
+        ...(isNativeApp() ? [] : [Fullscreen]),
+      ]}
       // A moment's media is a finite set; wrapping past the last item back to
       // the first is disorienting here.
       carousel={{ finite: true }}
-      controller={{ closeOnBackdropClick: true }}
+      controller={{ closeOnBackdropClick: true, closeOnPullDown: true }}
       video={{ controls: true, preload: "metadata", playsInline: true }}
       labels={{ Lightbox: t`Media viewer` }}
       on={{ view: handleView }}

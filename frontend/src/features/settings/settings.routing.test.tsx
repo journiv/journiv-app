@@ -402,22 +402,20 @@ describe("Settings routing and modal", () => {
     const name = await within(dialog).findByLabelText("Display name");
     await userEvent.type(name, " Jordan");
 
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Close settings" }),
-    );
-
-    expect(confirm).toHaveBeenCalledWith("Discard your unsaved changes?");
+    const close = () =>
+      userEvent.click(screen.getByRole("button", { name: "Close settings" }));
+    await close();
+    await screen.findByRole("alertdialog", { name: "Discard your changes?" });
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(view.router.state.location.pathname).toBe("/settings/profile");
 
-    confirm.mockReturnValue(true);
+    await close();
     await userEvent.click(
-      screen.getByRole("button", { name: "Close settings" }),
+      await screen.findByRole("button", { name: "Discard changes" }),
     );
     await waitFor(() =>
       expect(view.router.state.location.pathname).toBe("/timeline"),
     );
-    confirm.mockRestore();
   });
 
   it("keeps focus inside the dialog", async () => {

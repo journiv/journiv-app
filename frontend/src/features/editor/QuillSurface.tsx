@@ -109,6 +109,8 @@ export interface QuillSurfaceHandle {
   ): void;
   getLinkContext(): LinkContext;
   focus(): void;
+  /** Focus with the caret after everything already written. */
+  focusEnd(): void;
   hasFocus(): boolean;
   isComposing(): boolean;
   toggleInline(name: InlineFormat): void;
@@ -288,6 +290,17 @@ function sameEditorState(
   );
 }
 
+/** A document Quill may own. Cloned, so it can never mutate the caller's (a
+ *  query cache entry, or a recovered draft record). */
+function documentDelta(content: QuillDelta): Delta {
+  return new Delta(
+    (cloneDelta(content).ops ?? []).map((operation) => ({
+      insert: operation.insert,
+      ...(operation.attributes ? { attributes: operation.attributes } : {}),
+    })),
+  );
+}
+
 /**
  * Whether a change could have altered which media the document holds.
  *
@@ -333,6 +346,8 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
     // a full JSON round-trip of the document on every keystroke.
     const initialContentRef = useRef(initialContent);
     initialContentRef.current = initialContent;
+    /** What Quill was last given. */
+    const drawnContentRef = useRef<unknown>(undefined);
     const readOnlyRef = useRef(readOnly);
     readOnlyRef.current = readOnly;
     const ariaLabelRef = useRef(ariaLabel);
@@ -661,6 +676,12 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
           };
         },
         focus: () => quillRef.current?.focus({ preventScroll: true }),
+        focusEnd: () => {
+          const quill = quillRef.current;
+          if (!quill) return;
+          quill.focus({ preventScroll: true });
+          quill.setSelection(quill.getLength() - 1, 0, "silent");
+        },
         hasFocus: () => quillRef.current?.hasFocus() ?? false,
         isComposing: () => composingRef.current,
         toggleInline: (name) => {
@@ -796,15 +817,8 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         quill.root.setAttribute("role", "textbox");
         quill.root.setAttribute("aria-multiline", "true");
       }
-      // Cloned here, once per surface, so Quill can never mutate the caller's
-      // document (a query cache entry, or a recovered draft record).
-      const initialDelta = new Delta(
-        (cloneDelta(initialContentRef.current).ops ?? []).map((operation) => ({
-          insert: operation.insert,
-          ...(operation.attributes ? { attributes: operation.attributes } : {}),
-        })),
-      );
-      quill.setContents(initialDelta, "silent");
+      quill.setContents(documentDelta(initialContentRef.current), "silent");
+      drawnContentRef.current = initialContentRef.current;
       // Belt and braces: loading a document is not something to undo.
       quill.history.clear();
 
@@ -1092,6 +1106,16 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
         host.replaceChildren();
       };
     }, [editorId]);
+
+    // A reading surface follows its document: a saved copy is shown first and
+    // the server's answer replaces it. A writing surface never does, since the
+    // writer's own words are newer than either.
+    useEffect(() => {
+      if (!readOnlyRef.current || drawnContentRef.current === initialContent)
+        return;
+      drawnContentRef.current = initialContent;
+      quillRef.current?.setContents(documentDelta(initialContent), "silent");
+    }, [initialContent]);
 
     useEffect(() => {
       const root = quillRef.current?.root;

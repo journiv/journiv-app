@@ -82,7 +82,6 @@ const moment: MomentResponse = {
 beforeEach(async () => {
   vi.clearAllMocks();
   await draftRepository.deleteForUser(user.id);
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   sessionStore.adopt({ accessToken: "a", userId: user.id });
   vi.mocked(api.me).mockResolvedValue(user);
   vi.mocked(api.journals).mockResolvedValue([journal]);
@@ -159,6 +158,16 @@ describe("a draft reopened from Drafts", () => {
     });
   }, 25_000);
 
+  /** Answers the question asked before leaving, and returns its text. */
+  const discard = async (name = "Discard") => {
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Leave without saving?",
+    });
+    const text = dialog.textContent ?? "";
+    await userEvent.click(screen.getByRole("button", { name }));
+    return text;
+  };
+
   it("survives Cancel, which goes back to the list", async () => {
     const router = await open();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -187,11 +196,9 @@ describe("a draft reopened from Drafts", () => {
         expect((await draftRepository.read(KEY))?.title).toContain("edited"),
       );
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await discard()).toContain("stays in Drafts");
       await waitFor(() =>
         expect(router.state.location.pathname).toBe("/drafts"),
-      );
-      expect(window.confirm).toHaveBeenCalledWith(
-        expect.stringContaining("stays in Drafts"),
       );
       expect(api.deleteEntry).not.toHaveBeenCalled();
       expect(api.deleteMoment).not.toHaveBeenCalled();
@@ -219,10 +226,8 @@ describe("a draft reopened from Drafts", () => {
     );
     await screen.findByRole("button", { name: "Recover" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await discard("Leave")).toContain("stays on this device");
     await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining("stays on this device"),
-    );
     // Listed again, so it was still there when the list was read.
     expect(
       await screen.findByRole("link", { name: /Voice note/ }),
@@ -248,6 +253,7 @@ describe("a draft reopened from Drafts", () => {
       .spyOn(draftRepository, "write")
       .mockRejectedValueOnce(new DraftStorageError("full"));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await discard();
     const alert = await screen.findByText(/changes couldn’t be discarded/);
     expect(alert).toBeTruthy();
     expect(router.state.location.pathname).toBe("/timeline/new");
@@ -259,18 +265,16 @@ describe("a draft reopened from Drafts", () => {
       expect((await draftRepository.read(KEY))?.title).toContain("more"),
     );
     // ...and asks before leaving.
-    vi.mocked(window.confirm).mockClear().mockReturnValue(false);
     await userEvent.click(
       screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
     );
-    expect(window.confirm).toHaveBeenCalledOnce();
+    await discard("Keep editing");
     expect(router.state.location.pathname).toBe("/timeline/new");
 
     // Trying again does not ask twice.
-    vi.mocked(window.confirm).mockClear();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(await draftRepository.read(KEY)).toEqual(stored);
   }, 25_000);
 
@@ -278,6 +282,7 @@ describe("a draft reopened from Drafts", () => {
     await draftRepository.write(record());
     const router = await open(`/timeline/new?draft=${LOCAL_ID}`, true);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await discard();
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline"),
     );

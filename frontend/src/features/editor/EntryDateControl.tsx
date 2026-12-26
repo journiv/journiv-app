@@ -1,13 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CalendarDays } from "lucide-react";
 import { lazy, Suspense } from "react";
+import { AppAdaptivePopover } from "@/components/journiv/AppAdaptivePopover";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   browserTimeZone,
@@ -27,8 +22,8 @@ const Calendar = lazy(() =>
 );
 
 /**
- * The editor's editable version of the `EntryHeader` date line (docs/features/editor.md).
- * The reader passes nothing to `EntryHeader.dateControl` and keeps a plain
+ * The editor's editable version of the `EntryHeader` date line (docs/features/editor.md):
+ * a bottom sheet on phones, a popover next to the date otherwise. The reader passes nothing to `EntryHeader.dateControl` and keeps a plain
  * `<p>`; only the editor mounts this.
  *
  * A new entry is created in the browser's zone; editing an existing Moment
@@ -83,22 +78,25 @@ export function EntryDateControl({
   };
 
   return (
-    <Popover>
-      <PopoverTrigger
-        className="jv-date-control__trigger jv-meta"
-        aria-label={t`Change entry date and time`}
-        disabled={disabled || busy}
-      >
-        <span>
-          {dayLabel} · {timeLabel}
-        </span>
-        <CalendarDays aria-hidden="true" size={13} />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="jv-date-control__popover">
-        <PopoverTitle className="jv-section-title">
-          <Trans>Entry date &amp; time</Trans>
-        </PopoverTitle>
-
+    <AppAdaptivePopover
+      trigger={
+        <button
+          type="button"
+          className="jv-date-control__trigger jv-meta"
+          aria-label={t`Change entry date and time`}
+        >
+          <span>
+            {dayLabel} · {timeLabel}
+          </span>
+          <CalendarDays aria-hidden="true" size={13} />
+        </button>
+      }
+      disabled={disabled || busy}
+      title={<Trans>Entry date &amp; time</Trans>}
+      align="start"
+      className="jv-date-control__popover"
+    >
+      <div className="jv-date-control">
         <div className="jv-date-control__field">
           <span className="jv-label" id="entry-date-calendar-label">
             <Trans>Date</Trans>
@@ -127,7 +125,7 @@ export function EntryDateControl({
           </Suspense>
         </div>
 
-        <div className="jv-date-control__field">
+        <div className="jv-date-control__field jv-date-control__field--time">
           <label className="jv-label" htmlFor="entry-date-time">
             <Trans>Time</Trans>
           </label>
@@ -171,7 +169,7 @@ export function EntryDateControl({
             <Trans>Reset to now</Trans>
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </AppAdaptivePopover>
   );
 }

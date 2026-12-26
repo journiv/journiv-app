@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../auth/session";
 import { api } from "./api";
-import { ApiError, isConflict, isNotFound, retryTransient } from "./errors";
+import {
+  ApiError,
+  isConflict,
+  isNotFound,
+  isUnreachable,
+  retryTransient,
+} from "./errors";
 
 describe("API errors keep the status", () => {
   beforeEach(() => {
@@ -76,6 +82,16 @@ describe("API errors keep the status", () => {
     expect((caught as ApiError).status).toBeUndefined();
     expect(isNotFound(caught)).toBe(false);
     expect(isConflict(caught)).toBe(false);
+  });
+});
+
+describe("isUnreachable", () => {
+  it("is true only when Journiv itself gave no answer", () => {
+    expect(isUnreachable(new ApiError("Failed to fetch"))).toBe(true);
+    expect(isUnreachable(new ApiError("down", { status: 503 }))).toBe(true);
+    expect(isUnreachable(new ApiError("boom", { status: 500 }))).toBe(false);
+    expect(isUnreachable(new ApiError("gone", { status: 404 }))).toBe(false);
+    expect(isUnreachable(new Error("Choose a Journal"))).toBe(false);
   });
 });
 

@@ -296,10 +296,14 @@ breakpoint; the choice is remembered in `localStorage` (`journiv.sidebar`).
 Safe-area insets apply to drawers and scrolling-pane bottoms.
 
 The one sanctioned reading of `window.visualViewport` is a control that must
-clear the on-screen keyboard — currently the editor's compact formatting bar
-([docs/features/editor.md](docs/features/editor.md)). It writes the keyboard
-height to a CSS variable and offsets a fixed-height bar; it drives no reflow and
-holds no React layout state. A new such case is a bounded exception, documented
+clear the on-screen keyboard. There are two. The editor's compact formatting bar
+([docs/features/editor.md](docs/features/editor.md)) writes the keyboard height
+to a CSS variable and offsets a fixed-height bar. Every Drawer
+([drawer.tsx](src/components/ui/drawer.tsx)) sits above the keyboard and scrolls
+the focused field into view, through Base UI's `VirtualKeyboardProvider` and its
+`--drawer-keyboard-inset`; while the visible screen is under 480px tall it is
+marked `data-short`, which puts the sheet's actions in one row and hides its
+description during typing. Neither holds React layout state. A new such case is a bounded exception, documented
 in its feature contract, not a general licence to measure the viewport.
 
 The shared `.jv-desktop-only` and `.jv-compact-only` helpers must remain in
@@ -322,19 +326,19 @@ presentation:
 | substantial form | Drawer | Dialog |
 | simple confirmation | Drawer | AlertDialog |
 | command menu | Drawer action sheet | DropdownMenu |
-| anchored picker | Popover | Popover |
+| panel of controls behind one button | Drawer | Popover |
+| short anchored picker or explanation | Popover | Popover |
 | routed application surface | route-specific | route-specific |
 
-Use AppAdaptiveDialog, AppConfirmDialog, and AppAdaptiveMenu for the first
-three rows. Feature code does not choose their branch. State lives above the
+Use AppAdaptiveDialog, AppConfirmDialog, AppAdaptiveMenu, and AppAdaptivePopover
+for the first four rows. Feature code does not choose their branch. State lives above the
 adaptive primitive, only one branch mounts, the body is the scroll owner, and
 form actions live in the fixed footer. Do not autofocus a compact-sheet text
 field; use the existing overlay autofocus helper.
 
 Dismissible is presentation behaviour, not dirty-state policy. Callers own
 unsaved-change prompts and cleanup. Typed or multi-step destructive flows are
-forms and use AppAdaptiveDialog, not simple confirmation. Popovers remain
-anchored popovers. Settings and shell navigation are documented routed-shell
+forms and use AppAdaptiveDialog, not simple confirmation. Settings and shell navigation are documented routed-shell
 exceptions in their feature contract.
 
 ## Global component rules
