@@ -1,11 +1,12 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { ApiError } from "../../api/client/errors";
 import { AppShell } from "./AppShell";
 
 const mocks = vi.hoisted(() => ({
-  clearQueries: vi.fn(),
+  queryClient: { clear: vi.fn() },
+  location: { href: "/timeline" },
   router: {
     navigate: vi.fn(),
     state: { location: { href: "/timeline" } },
@@ -20,13 +21,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => mocks.query,
-  useQueryClient: () => ({ clear: mocks.clearQueries }),
+  useQueryClient: () => mocks.queryClient,
   queryOptions: (options: unknown) => options,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
   Outlet: () => null,
-  useLocation: () => ({ href: "/timeline" }),
+  useLocation: () => mocks.location,
   useMatches: () => [],
   useRouter: () => mocks.router,
 }));
@@ -39,6 +40,7 @@ describe("AppShell session handling", () => {
     localStorage.clear();
     resetSessionForTests();
     sessionStore.adopt({ accessToken: "access", userId: "user-1" });
+    mocks.location = { href: "/timeline" };
     mocks.query.error = undefined;
     mocks.query.isError = false;
   });
@@ -52,7 +54,7 @@ describe("AppShell session handling", () => {
     render(<AppShell />);
 
     await waitFor(() => expect(sessionStore.getAccessToken()).toBeNull());
-    expect(mocks.clearQueries).toHaveBeenCalledOnce();
+    expect(mocks.queryClient.clear).toHaveBeenCalledOnce();
     expect(mocks.router.navigate).toHaveBeenCalledWith({
       to: "/login",
       search: { returnTo: "/timeline" },
@@ -64,7 +66,27 @@ describe("AppShell session handling", () => {
 
     render(<AppShell />);
 
-    expect(mocks.clearQueries).toHaveBeenCalledOnce();
+    expect(mocks.queryClient.clear).toHaveBeenCalledOnce();
+    expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: "/login",
+      search: { returnTo: "/timeline" },
+    });
+  });
+
+  it("goes to the sign-in page once when a request fails after signing out", () => {
+    const shell = render(<AppShell />);
+    act(() => sessionStore.clear());
+
+    mocks.query.error = new ApiError("Not authenticated", { status: 401 });
+    mocks.query.isError = true;
+    for (const href of [
+      "/login?returnTo=/timeline",
+      "/login?returnTo=/login",
+    ]) {
+      mocks.location = { href };
+      shell.rerender(<AppShell />);
+    }
+
     expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({
       to: "/login",
       search: { returnTo: "/timeline" },

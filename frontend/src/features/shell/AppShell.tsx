@@ -91,7 +91,10 @@ export function AppShell() {
     // Only a definite "no" from a reachable server clears the session here.
     // An unanswered request (offline, DNS, timeout) is not proof of sign-out
     // — docs/architecture/frontend.md, src/api/client/errors.ts.
+    // After a sign-out it is no news: ending the session again would go to the
+    // sign-in page again, before it has loaded, and so on without end.
     if (
+      sessionStore.getUserId() !== undefined &&
       currentUser.isError &&
       currentUser.error instanceof ApiError &&
       (currentUser.error.status === 401 || currentUser.error.status === 403)
