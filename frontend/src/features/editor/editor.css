@@ -595,13 +595,26 @@
     align-items: flex-start;
     gap: 0;
   }
+  /* Two lines in the height of the bar: the selector loses its frame and lines
+     up with the words below it. */
+  .jv-editor__title-slot .jv-editor__journal {
+    max-width: 100%;
+  }
+  .jv-editor__title-slot select {
+    min-height: 24px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 500;
+  }
   .jv-editor__title-slot .jv-save-status {
     position: relative;
     gap: var(--space-1);
-    min-height: 24px;
+    min-height: 20px;
     padding: 0;
     border: 0;
     background: transparent;
+    color: var(--muted-foreground);
     font-size: 0.75rem;
   }
   /* A full-size target for a line of text. The selector above keeps its own. */
@@ -764,6 +777,7 @@
 
 .jv-date-control__trigger {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -820,6 +834,10 @@
    classes; this only supplies the frame and today/hover polish the token
    bridge cannot express through utilities. */
 .jv-date-control__calendar {
+  /* Fills a phone's sheet, for full-size days, but not a tablet's. */
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
   padding: var(--space-1) var(--space-1) 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

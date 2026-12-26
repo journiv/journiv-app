@@ -333,6 +333,11 @@
   padding-bottom: max(var(--space-4), var(--sheet-safe-bottom));
 }
 
+/* The Drawer wraps the header, body and actions in an element of its own. */
+.jv-overlay--sheet > [data-slot="drawer-content"] {
+  gap: var(--space-4);
+}
+
 .jv-overlay__body {
   min-height: 0;
   /* `overflow-y: auto` makes this a scroll container, which clips to the
@@ -375,6 +380,12 @@
 /* A short screen, which on a small phone means the keyboard is open. The field
  * being typed in matters most: the actions share one row, and while someone
  * types, the sheet's description makes way. `data-short` is set by drawer.tsx. */
+[data-slot="drawer-viewport"][data-short]
+  .jv-overlay--sheet
+  > [data-slot="drawer-content"] {
+  gap: var(--space-2);
+}
+
 [data-slot="drawer-viewport"][data-short] .jv-overlay--sheet {
   gap: var(--space-2);
   padding-block: var(--space-2) max(var(--space-2), var(--sheet-safe-bottom));
