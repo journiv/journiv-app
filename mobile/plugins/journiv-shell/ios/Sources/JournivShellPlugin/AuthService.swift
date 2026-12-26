@@ -60,7 +60,12 @@ final class AuthService {
     }
 
     func exchange(_ server: ServerAddress, ticket: String, verifier: String) async throws -> Answer {
-        try await signIn(server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
+        let answer = try await signIn(
+            server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
+        // The account became inactive after the provider's page.
+        guard answer["status"] as? Int == 401 else { return answer }
+        singleSignOnRefused(server, code: "account_inactive")
+        return ["status": 401, "body": #"{"detail":"account_inactive"}"#]
     }
 
     func refresh(_ server: ServerAddress) async -> Answer {
@@ -72,6 +77,8 @@ final class AuthService {
             guard let token = try await tokens.read(server.key) else {
                 return ["status": "unauthenticated"]
             }
+            // Versions before this setting signed in without it.
+            defaults.set(true, forKey: asksKey(server))
             let answer = try await client.post(
                 server.url("/api/v1/auth/refresh"), ["refresh_token": token])
             if answer.status == 401 {

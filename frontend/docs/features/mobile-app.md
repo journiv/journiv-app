@@ -112,7 +112,8 @@ describes the session itself. The plugin must:
   `oidcOrigin`, the address the provider returns to. The first sign-in to a
   server may use the browser's session at the provider. Later ones, and any
   after a refused account, must not: it would bring the same person back, with
-  no way to choose another. `clearSession` is no sign of a sign-out here, as the
+  no way to choose another. A 401 from the exchange is such a refusal too, and
+  reaches the page as `account_inactive`. `clearSession` is no sign of a sign-out here, as the
   page also calls it for a server someone has just chosen;
 - after `clearSession`, even one that failed, report `refresh` as
   `unauthenticated` until the next sign-in, also after a restart. The page's own
