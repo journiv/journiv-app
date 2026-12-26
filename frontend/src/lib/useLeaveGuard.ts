@@ -29,12 +29,15 @@ export function useLeaveGuard({
   shouldAsk,
   onAttempt,
   enableBeforeUnload,
+  unsaved = enableBeforeUnload,
 }: {
   /** Asked for every navigation, with the paths it goes from and to. */
   shouldAsk: (paths: { from: string; to: string }) => boolean;
   onAttempt: (attempt: LeaveAttempt) => void;
   /** Whether a reload or closed tab shows the browser's own warning. */
   enableBeforeUnload: boolean;
+  /** Whether there is something to ask about, where that differs. */
+  unsaved?: boolean;
 }) {
   const { history } = useRouter();
   const latest = useRef({ shouldAsk, onAttempt, enableBeforeUnload });
@@ -43,13 +46,13 @@ export function useLeaveGuard({
   // The iPhone app shows the page behind while the finger drags it into view, so
   // it must know beforehand that this page may not let go (backSwipe.ts).
   useEffect(() => {
-    if (!enableBeforeUnload) return;
+    if (!unsaved) return;
     const { dataset } = document.documentElement;
     dataset.unsaved = "true";
     return () => {
       delete dataset.unsaved;
     };
-  }, [enableBeforeUnload]);
+  }, [unsaved]);
 
   /** The router re-evaluates the current page after a refused Back; a second
    *  attempt before that settles replaces the first. */

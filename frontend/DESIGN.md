@@ -127,7 +127,7 @@ clipping panel, rounded within a gapped list.
 Settings is chrome, but it is not a dashboard. Its sections sit directly on one
 plain pane surface — the same colour as the modal behind them. There is no
 muted settings canvas and no raised per-section card; grouping is carried by an
-`h3` heading, an optional one-line intro, the vertical rhythm, and a hairline
+`h2` heading, an optional one-line intro, the vertical rhythm, and a hairline
 between adjacent sections. Do not wrap a settings section in `Card`. This
 applies to every Settings screen (Profile, Security, Theme & time, Providers,
 Users, Import, Export, Help, About) and is the pattern for other in-app
@@ -149,14 +149,15 @@ own this composition; feature code fills them, it does not re-skin them.
   hairline-separated from the next row
   ([settings.css](src/features/settings/settings.css)). An inline row (label
   left, control right) is only for a `Switch` or a short segmented control —
-  `SettingsRow inline`. Stacked is the default, not a universal rule: data
+  `SettingsRow inline`. Below the desktop width its control stands at the edge
+  and the whole row turns the switch. Stacked is the default, not a universal rule: data
   tables (Users, Import/Export history), the provider catalogue, and other
   specialised management content keep their own appropriate composition.
 - **Hierarchy has a visible size step.** Section title ~`1.06rem`/`640`; row
   label `text-sm` medium at full `--foreground`; help text `text-xs`
   `--muted-foreground`. The three must be distinguishable at a glance — a label
   and its help must not look identical.
-- **One primary Save, in a fixed action bar.** A settings page with an editable
+- **One primary Save, in a fixed action bar, only while something is unsaved.** A settings page with an editable
   form registers its Save through `useSettingsForm`
   ([src/features/settings/SettingsModal.tsx](src/features/settings/SettingsModal.tsx));
   the modal renders it in a fixed action bar that is a flex sibling of the
@@ -167,7 +168,9 @@ own this composition; feature code fills them, it does not re-skin them.
 - **One grammar across widths.** Desktop and compact look the same; compact
   simply drops the pane inset to 16px (`--space-4`) and runs primary buttons
   full-width — the action bar and section footers alike, a multi-button footer
-  stacking with its primary last. No separate compact layout mode.
+  stacking with its primary last. No separate compact layout mode. The first
+  page there is a list of grouped rows, the same ones the More tab has
+  (`GroupedRows`), on the same canvas.
 
 ## States and actions
 
@@ -376,6 +379,10 @@ the other tabs leads to it.
 - The list views share one row (`PhoneListHeader`): the title, which opens the
   choice of journal, then search, then the raised view switch. The last two wrap
   to a second row when the title needs the width.
+- More and the first page of Settings are built from the same rounded groups of
+  rows: [GroupedRows.tsx](src/components/journiv/GroupedRows.tsx). Settings has
+  one way out of every page, the Back arrow. It does what the iPhone's swipe and
+  Android's Back do, and there is no close button beside it.
 - Held sideways, the bar becomes a rail at the left, because height is scarce.
 - iPhone and browser: the current tab is brand coloured, New entry is round.
   Android: a tinted bar, a pill behind the current icon, a rounded-square

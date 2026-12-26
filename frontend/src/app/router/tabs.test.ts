@@ -157,6 +157,18 @@ describe("Android's Back", () => {
     expect(href()).toBe("/more");
   });
 
+  it.each([
+    ["/settings/security", ["/settings", "/more", "/timeline"]],
+    ["/settings/integrations/immich", ["/settings/integrations", "/settings"]],
+    ["/settings/journaling/people", ["/more"]],
+  ])("leads up from %s opened by a link", (link, pages) => {
+    const { history, href } = start(link);
+    for (const page of pages) {
+      goBackOnPhone(history);
+      expect(href()).toBe(page);
+    }
+  });
+
   it("clears a search before leaving", () => {
     const { history, href } = start("/timeline?q=rain");
     expect(goBackOnPhone(history)).toBe(true);

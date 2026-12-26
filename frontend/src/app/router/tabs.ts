@@ -224,6 +224,17 @@ export function returnTo(history: RouterHistory, href: string): void {
   history.replace(href);
 }
 
+/** Where a page of Settings leads when nothing is behind it, as after a link.
+ *  Its arrow and Android's Back both go there. */
+export function pageAbove(pathname: string): string | undefined {
+  if (pathname === "/settings") return "/more";
+  if (pathname.startsWith("/settings/integrations/"))
+    return "/settings/integrations";
+  // People, moods, activities and goals are pages of their own.
+  if (/^\/settings\/(?!journaling\/)/.test(pathname)) return "/settings";
+  return undefined;
+}
+
 /** Whether going back one step stays in this tab. */
 export function canGoBackInTab(history: RouterHistory): boolean {
   const { location } = history;
@@ -300,7 +311,9 @@ export function goBackOnPhone(history: RouterHistory): boolean | undefined {
   if (OUTSIDE.test(parse(location.href).pathname)) return undefined;
   const tab = tabOf(history, location);
   if (!isFirstPageOf(tab, location.href)) {
+    const above = pageAbove(parse(location.href).pathname);
     if (canGoBackInTab(history)) history.back();
+    else if (above) history.replace(above);
     else openTab(history, tab, { replace: true });
     return true;
   }

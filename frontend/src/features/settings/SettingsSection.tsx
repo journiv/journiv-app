@@ -1,12 +1,15 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import {
   Field,
   FieldDescription,
   FieldLabel,
   FieldTitle,
 } from "../../components/ui/field";
-import { Item, ItemContent, ItemActions } from "../../components/ui/item";
+import { Item, ItemActions, ItemContent } from "../../components/ui/item";
 import { cx } from "../../lib/cx";
+
+/** The title in the bar below the desktop width, where it names the page. */
+export const SettingsPageTitle = createContext<string | null>(null);
 
 /**
  * A titled group of settings on the shared Settings surface
@@ -40,17 +43,29 @@ export function SettingsSection({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const pageTitle = useContext(SettingsPageTitle);
+  const headed = title !== pageTitle || intro || action;
   return (
-    <section className="jv-settings-section">
-      <div className="jv-settings-section__head">
-        <div className="jv-settings-section__heading">
-          <h3 className="jv-settings-section__title" id={titleId}>
-            {title}
-          </h3>
-          {intro && <p className="jv-settings-section__intro">{intro}</p>}
+    <section
+      className="jv-settings-section"
+      aria-label={title === pageTitle ? title : undefined}
+    >
+      {headed && (
+        <div className="jv-settings-section__head">
+          <div className="jv-settings-section__heading">
+            {/* The bar above already says it. */}
+            {title !== pageTitle && (
+              <h2 className="jv-settings-section__title" id={titleId}>
+                {title}
+              </h2>
+            )}
+            {intro && <p className="jv-settings-section__intro">{intro}</p>}
+          </div>
+          {action && (
+            <div className="jv-settings-section__action">{action}</div>
+          )}
         </div>
-        {action && <div className="jv-settings-section__action">{action}</div>}
-      </div>
+      )}
       <div className="jv-settings-section__body">{children}</div>
       {footer && <div className="jv-settings-section__footer">{footer}</div>}
     </section>

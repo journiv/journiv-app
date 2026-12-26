@@ -418,6 +418,83 @@ describe("Settings routing and modal", () => {
     );
   });
 
+  describe("on a phone", () => {
+    beforeEach(() => setTestViewportWidth(390));
+    const titles = () =>
+      screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent);
+
+    it("has one way out of every page, which leads back to More", async () => {
+      const view = await renderRoute("/more");
+      await userEvent.click(
+        await screen.findByRole("link", { name: "Settings and account" }),
+      );
+      await screen.findByRole("dialog", { name: "Settings" });
+      expect(titles()).toEqual(["Settings"]);
+      expect(
+        screen.queryByRole("button", { name: "Close settings" }),
+      ).toBeNull();
+
+      await userEvent.click(screen.getByRole("link", { name: "Security" }));
+      await waitFor(() => expect(titles()).toEqual(["Security"]));
+      expect(
+        screen.queryByRole("button", { name: "Close settings" }),
+      ).toBeNull();
+
+      await userEvent.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() => expect(titles()).toEqual(["Settings"]));
+      await userEvent.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(view.router.state.location.pathname).toBe("/more"),
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("leads up to the list and then to More after a link", async () => {
+      const view = await renderRoute("/settings/security");
+      await screen.findByRole("dialog");
+      await userEvent.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(view.router.state.location.pathname).toBe("/settings"),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(view.router.state.location.pathname).toBe("/more"),
+      );
+    });
+
+    it("tells the iPhone app that a changed page can't be swiped away", async () => {
+      await renderRoute("/settings/profile");
+      const name = await screen.findByLabelText("Display name");
+      expect(document.documentElement.dataset.unsaved).toBeUndefined();
+      await userEvent.type(name, "x");
+      expect(document.documentElement.dataset.unsaved).toBe("true");
+      await userEvent.type(name, "{Backspace}");
+      expect(document.documentElement.dataset.unsaved).toBeUndefined();
+    });
+  });
+
+  it("shows Save only while something is unsaved", async () => {
+    await renderRoute("/settings/profile");
+    const name = await screen.findByLabelText("Display name");
+    const save = () => screen.queryByRole("button", { name: "Save changes" });
+    expect(save()).toBeNull();
+
+    await userEvent.type(name, "x");
+    expect(save()).not.toBeNull();
+    await userEvent.type(name, "{Backspace}");
+    expect(save()).toBeNull();
+
+    await userEvent.type(name, "x");
+    vi.mocked(api.updateMe).mockResolvedValue({ ...user, name: "Caseyx" });
+    vi.mocked(api.me).mockResolvedValue({ ...user, name: "Caseyx" });
+    await userEvent.click(save() as HTMLElement);
+    await waitFor(() => expect(save()).toBeNull());
+    // Pressed with the keyboard, it must not take the focus out of Settings.
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
   it("keeps focus inside the dialog", async () => {
     await renderRoute("/settings/profile");
     const dialog = await screen.findByRole("dialog");

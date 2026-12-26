@@ -108,9 +108,8 @@
 @media (hover: none) {
   :is(
     .jv-moment,
-    .jv-more__row,
+    .jv-rows__row,
     .jv-sheet-action,
-    .jv-settings-nav__item,
     .jv-atlas-peek__row,
     .jv-atlas-place-row,
     .jv-atlas-detail__row,
