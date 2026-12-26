@@ -31,7 +31,7 @@ import { safeReturnTo } from "../../features/auth/returnTo";
 import { SignUpPage } from "../../features/auth/SignUpPage";
 import { AppShell } from "../../features/shell/AppShell";
 import { Workspace } from "../../features/shell/Workspace";
-import { usePhone } from "../../lib/usePhone";
+import { isPhone, usePhone } from "../../lib/usePhone";
 import { isNativeApp } from "../../platform/env";
 import { hasServer } from "../../platform/serverUrl";
 import { getBootMode } from "../offline/offlineMode";
@@ -171,6 +171,9 @@ function SettingsBackground() {
     </Workspace>
   );
 }
+SettingsBackground.preload = async () => {
+  if (isPhone()) await MorePage.preload?.();
+};
 
 function ReaderDetail() {
   const { t } = useLingui();

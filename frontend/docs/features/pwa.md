@@ -259,8 +259,8 @@ cached read route. Normal authenticated routing and unauthenticated login
 redirects are unchanged.
 
 In offline-restricted mode, `OfflineBar` (`src/features/shell/`) states
-plainly that content is cached, with a relative timestamp from the freshest
-query in the cache. The sidebar's "New entry" action is disabled with a
+plainly that what is shown was saved on this device. Wider screens add a relative
+timestamp from the freshest query in the cache. The sidebar's "New entry" action is disabled with a
 reason rather than left to fail; controls embedded inside otherwise readable
 routes still have the narrower gap documented in `docs/known-gaps.md`.
 
