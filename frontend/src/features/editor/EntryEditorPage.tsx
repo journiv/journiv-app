@@ -631,9 +631,10 @@ function EntryEditorForm({
   });
   // An unfinished entry reopened from Drafts (docs/features/drafts.md), as
   // opposed to `draft`, which is the one THIS session creates and may clean up.
+  // Without a record it may be only a voice note, which is kept all the same.
   // Fixed at mount: a later refetch must not change who owns the draft.
   const [reopened] = useState(() =>
-    moment?.entry?.is_draft || (fromDrafts && recoveredRecord)
+    moment?.entry?.is_draft || (fromDrafts && (recoveredRecord || !moment))
       ? { record: recoveredRecord, identity: recoveredIdentity }
       : null,
   );

@@ -31,7 +31,10 @@ import { formatDateMedium } from "../../lib/datetime";
 import { truncate } from "../../lib/moment";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { DraftStorageError, draftRepository } from "../editor/draftRepository";
-import { RecordingStorageError } from "../editor/recordingRepository";
+import {
+  RecordingStorageError,
+  recordingRepository,
+} from "../editor/recordingRepository";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
 import {
   DeleteAllDraftsError,
@@ -50,7 +53,11 @@ import "./drafts.css";
 function draftName(item: DraftItem) {
   return (
     item.title ??
-    (item.text ? truncate(item.text, 80) : i18n._(msg`Untitled draft`))
+    (item.text
+      ? truncate(item.text, 80)
+      : item.voiceNote
+        ? i18n._(msg`Voice note`)
+        : i18n._(msg`Untitled draft`))
   );
 }
 
@@ -144,8 +151,26 @@ export function DraftsPage() {
     retry: false,
     staleTime: 0,
   });
+  // For voice notes whose draft is gone. A database of its own, so it can fail
+  // when the drafts can be read.
+  const recordings = useQuery({
+    queryKey: queryKeys.localRecordings(userId ?? ""),
+    queryFn: () => recordingRepository.listUnfinished(userId ?? ""),
+    enabled: Boolean(userId),
+    networkMode: "always",
+    retry: false,
+    staleTime: 0,
+  });
   // Without the user there is no telling whose writing on this device to read.
   const userUnknown = user.isError && !userId;
+  const unread = [local, recordings].filter(
+    (query) => query.isError || (query.isFetched && !query.data),
+  );
+  const deviceUnread = userUnknown || unread.length > 0;
+  const retryDevice = () => {
+    if (userUnknown) void user.refetch();
+    else for (const query of unread) void query.refetch();
+  };
   const [target, setTarget] = useState<DraftItem>();
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   /**
@@ -156,7 +181,12 @@ export function DraftsPage() {
   const [retryBatch, setRetryBatch] = useState<DraftItem[] | null>(null);
 
   const entries = useMemo(() => drafts.data?.pages.flat() ?? [], [drafts.data]);
-  const settled = !drafts.isLoading && !user.isLoading && !local.isLoading;
+  // Not while a failed read of this device is tried again: what could be read
+  // stays, and so does the message.
+  const settled =
+    !drafts.isLoading &&
+    !user.isLoading &&
+    [local, recordings].every((query) => query.isFetched || !query.isLoading);
   const momentIds = useMemo(
     () => (settled ? unresolvedMomentIds(entries, local.data ?? []) : []),
     [settled, entries, local.data],
@@ -173,6 +203,8 @@ export function DraftsPage() {
         return [id, isNotFound(error) ? null : data && (data.entry ?? null)];
       }),
     ),
+    // Without the drafts there is no telling which voice notes lost theirs.
+    local.data ? recordings.data : [],
   );
   // Every side settles first, so a draft never shows as empty and then fills in.
   const loading = !settled || moments.some((moment) => moment.isLoading);
@@ -192,6 +224,7 @@ export function DraftsPage() {
         [
           queryKeys.drafts,
           queryKeys.localDrafts(userId ?? ""),
+          queryKeys.localRecordings(userId ?? ""),
           queryKeys.allMoments,
           queryKeys.allMomentCalendars,
           queryKeys.allMediaLibraries,
@@ -227,6 +260,7 @@ export function DraftsPage() {
         [
           queryKeys.drafts,
           queryKeys.localDrafts(userId ?? ""),
+          queryKeys.localRecordings(userId ?? ""),
           queryKeys.allMoments,
           queryKeys.allMomentCalendars,
           queryKeys.allMediaLibraries,
@@ -260,6 +294,8 @@ export function DraftsPage() {
           disabled={
             offline ||
             loading ||
+            // "All" would leave out what couldn't be listed.
+            deviceUnread ||
             (items.length === 0 && !hasPendingRetry) ||
             remove.isPending ||
             removeAll.isPending
@@ -299,7 +335,7 @@ export function DraftsPage() {
         />
       )}
 
-      {!loading && (userUnknown || local.isError) && (
+      {!loading && deviceUnread && (
         <StatusView
           role="alert"
           tone="danger"
@@ -307,27 +343,20 @@ export function DraftsPage() {
           title={t`Writing on this device could not be read`}
           description={t`Drafts kept only in this browser may be missing from this list.`}
           action={
-            <Button
-              variant="secondary"
-              onClick={() => (userUnknown ? user : local).refetch()}
-            >
+            <Button variant="secondary" onClick={retryDevice}>
               <Trans>Try again</Trans>
             </Button>
           }
         />
       )}
 
-      {!loading &&
-        !drafts.isError &&
-        !userUnknown &&
-        !local.isError &&
-        items.length === 0 && (
-          <StatusView
-            icon={<FilePen size={20} />}
-            title={t`No drafts`}
-            description={t`An entry you leave before pressing Done waits for you here.`}
-          />
-        )}
+      {!loading && !drafts.isError && !deviceUnread && items.length === 0 && (
+        <StatusView
+          icon={<FilePen size={20} />}
+          title={t`No drafts`}
+          description={t`An entry you leave before pressing Done waits for you here.`}
+        />
+      )}
 
       {!loading && items.length > 0 && (
         <ul
@@ -393,7 +422,9 @@ export function DraftsPage() {
           description={
             target.server || target.unverified
               ? t`The writing in this draft will be permanently removed. If you added photos, a mood, tags or other details, they stay as a moment in your Timeline. This cannot be undone.`
-              : t`This writing is only on this device and will be permanently removed. This cannot be undone.`
+              : target.voiceNote
+                ? t`This voice note is only on this device and will be permanently removed. This cannot be undone.`
+                : t`This writing is only on this device and will be permanently removed. This cannot be undone.`
           }
           confirmLabel={remove.isPending ? t`Deleting…` : t`Delete draft`}
           destructive

@@ -57,20 +57,34 @@ private actor MemoryStore: SecretStore {
     struct Full: Error {}
     var values: [String: String]
     let writable: Bool
+    var deletable = true
+    /// Runs once a token is stored, before the one who stored it goes on.
+    var afterWrite: (@Sendable () async -> Void)?
+    /// The same for a token that was deleted because it hadn't changed.
+    var afterDelete: (@Sendable () async -> Void)?
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
         self.writable = writable
     }
+    func setDeletable(_ deletable: Bool) { self.deletable = deletable }
+    func setAfterWrite(_ run: @escaping @Sendable () async -> Void) { afterWrite = run }
+    func setAfterDelete(_ run: @escaping @Sendable () async -> Void) { afterDelete = run }
     func read(_ key: String) -> String? { values[key] }
-    func write(_ value: String, for key: String) throws {
+    func write(_ value: String, for key: String) async throws {
         guard writable else { throw Full() }
         values[key] = value
+        await afterWrite?()
     }
-    func delete(_ key: String) { values[key] = nil }
-    func delete(_ key: String, ifStill value: String) -> Bool {
+    func delete(_ key: String) throws {
+        guard deletable else { throw Full() }
+        values[key] = nil
+    }
+    func delete(_ key: String, ifStill value: String) async throws -> Bool {
+        guard deletable else { throw Full() }
         guard values[key] == value else { return false }
         values[key] = nil
+        await afterDelete?()
         return true
     }
 }
@@ -85,13 +99,17 @@ final class AuthServiceTests: XCTestCase {
     override func setUp() {
         FakeServer.requests = []
         FakeServer.reply = { _ in .http(500, "") }
+        defaults.removePersistentDomain(forName: "AuthServiceTests")
     }
+
+    private let defaults = UserDefaults(suiteName: "AuthServiceTests")!
 
     private func service(_ store: MemoryStore = MemoryStore()) -> AuthService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeServer.self]
         return AuthService(
-            client: ServerClient(appVersion: "1.2.3", configuration: configuration), tokens: store)
+            client: ServerClient(appVersion: "1.2.3", configuration: configuration), tokens: store,
+            defaults: defaults)
     }
 
     func testSignInKeepsTheRefreshTokenFromThePage() async throws {
@@ -175,6 +193,90 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(late as? [String: String], ["errorKind": "cancelled"])
         let stored = await store.values
         XCTAssertEqual(stored, [home.key: "new"])
+    }
+
+    func testASessionThatCouldntBeDeletedIsNeverUsedAgain() async throws {
+        let store = MemoryStore([home.key: "secret"])
+        await store.setDeletable(false)
+        do {
+            try await service(store).clearSession(home)
+            XCTFail("Expected an error")
+        } catch {}
+
+        // Another service, as after a restart that lost the page's storage.
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "unauthenticated"])
+        XCTAssertEqual(FakeServer.requests.count, 0)
+
+        await store.setDeletable(true)
+        _ = await service(store).refresh(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
+    func testSigningInAgainAfterAFailedSignOutKeepsTheNewSession() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        try? await service(store).clearSession(home)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await service(store).login(home, email: "a", password: "b")
+
+        FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "restored", "accessToken": "fresh"])
+        XCTAssertEqual(FakeServer.requests.last?.body, ["refresh_token": "secret"])
+    }
+
+    func testCleaningUpAfterASignOutLeavesTheTokenOfANewSignIn() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        let auth = service(store)
+        try? await auth.clearSession(home)
+        await store.setDeletable(true)
+
+        await store.setAfterWrite { [home] in _ = await auth.refresh(home) }
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await auth.login(home, email: "a", password: "b")
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {
+        let store = MemoryStore()
+        let auth = service(store)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        _ = try await auth.login(home, email: "a", password: "b")
+        await store.setDeletable(false)
+        try? await auth.clearSession(home)
+        FakeServer.reply = { _ in .http(401, "") }
+        _ = try await auth.login(home, email: "a", password: "wrong")
+
+        await store.setDeletable(true)
+        _ = await auth.refresh(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
+    func testALateCleanUpDoesntForgetANewerSignOut() async throws {
+        let store = MemoryStore([home.key: "old"])
+        await store.setDeletable(false)
+        let auth = service(store)
+        try? await auth.clearSession(home)
+        await store.setDeletable(true)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+
+        // Someone signs in and out again before the clean-up goes on.
+        await store.setAfterDelete { [home] in
+            _ = try? await auth.login(home, email: "a", password: "b")
+            await store.setDeletable(false)
+            try? await auth.clearSession(home)
+        }
+        _ = await auth.refresh(home)
+
+        FakeServer.requests = []
+        let answer = await service(store).refresh(home)
+        XCTAssertEqual(answer as? [String: String], ["status": "unauthenticated"])
+        XCTAssertEqual(FakeServer.requests.count, 0)
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

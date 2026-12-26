@@ -106,4 +106,41 @@ describe("buildDraftList", () => {
     );
     expect(items).toEqual([]);
   });
+
+  it("lists voice notes whose draft is gone, once for each entry", () => {
+    const note = (draftKey: string, updatedAt = "2026-12-03T00:00:00Z") => ({
+      userId: "user-1",
+      draftKey,
+      updatedAt,
+    });
+    const items = buildDraftList(
+      [],
+      [
+        record("Has writing", { key: "user-1:new:a", localDraftId: "a" }),
+        // May belong to an entry that isn't known to be a draft.
+        record("", { key: "user-1:new:b", localDraftId: "b", momentId: "m" }),
+        // Blank, so it isn't listed for its writing.
+        record("", { key: "user-1:new:c", localDraftId: "c" }),
+      ],
+      new Map(),
+      [
+        note("user-1:new:a"),
+        note("user-1:new:b"),
+        note("user-1:new:c"),
+        note("user-1:new:d", "2026-12-04T00:00:00Z"),
+        note("user-1:new:d", "2026-12-05T00:00:00Z"),
+        // Its entry is on the server and offers it itself.
+        note("user-1:entry:e"),
+      ],
+    );
+    expect(items.map((item) => [item.localDraftId, item.voiceNote])).toEqual([
+      ["d", true],
+      ["c", true],
+      ["a", undefined],
+    ]);
+    expect(items[0]).toMatchObject({
+      editedAt: "2026-12-05T00:00:00Z",
+      localKeys: ["user-1:new:d"],
+    });
+  });
 });

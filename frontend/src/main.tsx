@@ -18,6 +18,7 @@ import {
 } from "./features/theme/uiExperiment";
 import { restoreDrafts } from "./features/editor/restoreDrafts";
 import { restoreRecordings } from "./features/editor/restoreRecordings";
+import { finishErasing } from "./features/editor/unsavedWriting";
 import { retireRootFlutterWorker } from "./app/retireRootFlutterWorker";
 import {
   hydrateOfflineCache,
@@ -108,6 +109,8 @@ async function boot() {
       new Promise((resolve) => setTimeout(resolve, RESTORE_TIMEOUT_MS)),
     ]),
   ]);
+  // Waits for the rest of the restore itself.
+  void finishErasing();
   initBootMode(restoreResult);
   // An authenticated boot must use IndexedDB as stale-while-revalidate, not
   // as a second source of truth. Mark only the allowlisted persisted queries

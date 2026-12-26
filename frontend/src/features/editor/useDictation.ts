@@ -12,6 +12,7 @@ import {
 import { uuid } from "../../lib/uuid";
 import { ANCHOR_CONTEXT_CHARS, type DictationAnchor } from "./dictationFormat";
 import type { QuillSurfaceHandle } from "./QuillSurface";
+import { releaseRecordings } from "./recordingLocks";
 import {
   blobToArrayBuffer,
   buildRecordingFile,
@@ -48,6 +49,9 @@ export type DictationPhase =
   | "stopping"
   | "uploading";
 
+/** `incomplete` when audio is missing, so it can only be discarded. */
+export type StagedRecording = RecordingSession & { incomplete: boolean };
+
 type ActiveSession = {
   id: string;
   anchor: DictationAnchor;
@@ -79,7 +83,7 @@ export function useDictation({
   const active = useRef<ActiveSession | null>(null);
   /** Whether the current recording is being kept safely as it is made. */
   const [crashSafe, setCrashSafe] = useState<boolean | null>(null);
-  const [staged, setStaged] = useState<RecordingSession[]>([]);
+  const [staged, setStaged] = useState<StagedRecording[]>([]);
   const [notice, setNotice] = useState("");
   const mounted = useRef(true);
   const recovering = useRef(new Set<string>());
@@ -92,6 +96,7 @@ export function useDictation({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      releaseRecordings();
     };
   }, []);
 
@@ -106,9 +111,18 @@ export function useDictation({
       }
       try {
         const all = await recordingRepository.listUnfinished(user);
-        if (mounted.current) {
-          setStaged(all.filter((session) => session.draftKey === key));
-        }
+        const found = await Promise.all(
+          all
+            .filter((session) => session.draftKey === key)
+            .map(async (session) => ({
+              ...session,
+              // Unknown counts as whole: only Recover can still save it.
+              incomplete: await recordingRepository
+                .isIncomplete(session)
+                .catch(() => false),
+            })),
+        );
+        if (mounted.current) setStaged(found);
       } catch {
         // Storage unavailable: there is nothing to recover and nothing to say.
         if (mounted.current) setStaged([]);

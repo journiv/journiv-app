@@ -1,6 +1,7 @@
 import type { EntryPreviewResponse } from "../../api/generated/types.gen";
 import { draftMediaIds, draftPlainText } from "../editor/draftCanonical";
-import type { EditorDraftV1 } from "../editor/draftRepository";
+import { type EditorDraftV1, localDraftIdOf } from "../editor/draftRepository";
+import type { RecordingSession } from "../editor/recordingRepository";
 
 /**
  * One unfinished entry, whichever side it is stored on.
@@ -35,6 +36,8 @@ export type DraftItem = {
    * draft directly would not find the writing.
    */
   localDraftId?: string;
+  /** Only an unfinished voice note is left of it, no writing. */
+  voiceNote?: true;
 };
 
 const collapse = (text?: string | null) =>
@@ -88,10 +91,49 @@ export function unresolvedMomentIds(
   ];
 }
 
+type VoiceNote = Pick<RecordingSession, "userId" | "draftKey" | "updatedAt">;
+
+/**
+ * Voice notes of new entries that no row stands for, because the draft itself
+ * was lost or never written. Nothing else leads back to them: the editor offers
+ * a voice note only under the key it was recorded for.
+ */
+function onlyVoiceNotes(
+  recordings: readonly VoiceNote[],
+  records: readonly EditorDraftV1[],
+  listed: readonly DraftItem[],
+): DraftItem[] {
+  const taken = new Set([
+    ...listed.flatMap((item) => item.localKeys),
+    // Its entry may be published already, or be on a page not loaded yet.
+    ...records.flatMap((record) =>
+      record.entryId || record.momentId ? [record.key] : [],
+    ),
+  ]);
+  const items = new Map<string, DraftItem>();
+  for (const { userId, draftKey, updatedAt } of recordings) {
+    const localDraftId = localDraftIdOf(userId, draftKey);
+    if (!localDraftId || taken.has(draftKey)) continue;
+    const earlier = items.get(draftKey);
+    if (earlier && time(earlier.editedAt) >= time(updatedAt)) continue;
+    items.set(draftKey, {
+      id: draftKey,
+      title: null,
+      text: null,
+      editedAt: updatedAt,
+      localKeys: [draftKey],
+      localDraftId,
+      voiceNote: true,
+    });
+  }
+  return [...items.values()];
+}
+
 export function buildDraftList(
   loaded: readonly ServerDraft[],
   records: readonly EditorDraftV1[],
   momentEntries: MomentEntries = new Map(),
+  recordings: readonly VoiceNote[] = [],
 ): DraftItem[] {
   const ids = new Set(loaded.map((entry) => entry.id));
   // Drafts on a page not loaded yet, found through their Moment.
@@ -153,7 +195,8 @@ export function buildDraftList(
       }),
     );
 
-  return [...fromServer, ...onlyHere].sort(
+  const written = [...fromServer, ...onlyHere];
+  return [...written, ...onlyVoiceNotes(recordings, records, written)].sort(
     (a, b) => time(b.editedAt) - time(a.editedAt),
   );
 }

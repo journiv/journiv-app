@@ -115,6 +115,7 @@ async function view() {
   );
   await router.load();
   await screen.findByRole("heading", { name: "Drafts" });
+  return queryClient;
 }
 
 const rows = async () =>
@@ -187,6 +188,63 @@ describe("Drafts", () => {
     list.mockRestore();
   });
 
+  it("says so when only this device's voice notes cannot be read", async () => {
+    await writeLocal("Only here");
+    const list = vi
+      .spyOn(recordingRepository, "listUnfinished")
+      .mockRejectedValueOnce(new RecordingStorageError("blocked"));
+    await view();
+    await screen.findByText("Writing on this device could not be read");
+    let answer = (_: []) => {};
+    list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    // "All" would leave out what isn't listed.
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Delete all drafts/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    // Nothing that could be read goes away while it tries.
+    expect(screen.getByText("Only here")).toBeTruthy();
+    expect(
+      screen.getByText("Writing on this device could not be read"),
+    ).toBeTruthy();
+    answer([]);
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Writing on this device could not be read"),
+      ).toBeNull(),
+    );
+    list.mockRestore();
+  });
+
+  it.each([
+    ["drafts", draftRepository, "listForUser"],
+    ["voice notes", recordingRepository, "listUnfinished"],
+  ] as const)(
+    "says so when %s that were read before cannot be read now",
+    async (_name, repository, method) => {
+      const queryClient = await view();
+      await screen.findByText("No drafts");
+      const list = vi
+        .spyOn(repository as typeof draftRepository, method as "listForUser")
+        .mockRejectedValueOnce(new Error("blocked"));
+      void queryClient.invalidateQueries();
+      await screen.findByText("Writing on this device could not be read");
+      expect(screen.queryByText("No drafts")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("No drafts")).toBeTruthy();
+      list.mockRestore();
+    },
+  );
+
   it("discards a draft's voice notes when no writing is stored", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
     const list = vi
@@ -206,10 +264,36 @@ describe("Drafts", () => {
     remove.mockRestore();
   });
 
+  it("lists a voice note whose draft is gone, and deletes it", async () => {
+    await recordingRepository.createSession({
+      id: "lost",
+      userId: user.id,
+      draftKey: LOCAL_KEY,
+      mimeType: "audio/mp4",
+      startedAt: now,
+      updatedAt: now,
+      durationMs: 1000,
+      chunkCount: 1,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    await view();
+    const link = (await rows()).getByRole("link", { name: /Voice note/ });
+    expect(link.getAttribute("href")).toContain(`draft=${LOCAL_ID}`);
+    expect((await rows()).getByText(/Only on this device/)).toBeTruthy();
+
+    await confirmDelete("Voice note");
+    await screen.findByText("No drafts");
+    expect(await recordingRepository.listUnfinished(user.id)).toEqual([]);
+    expect(api.deleteDraftEntry).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when voice notes cannot be looked up", async () => {
     vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
     const list = vi
       .spyOn(recordingRepository, "listUnfinished")
+      // The list itself, then the delete.
+      .mockResolvedValueOnce([])
       .mockRejectedValueOnce(new RecordingStorageError("blocked"));
     await view();
     await confirmDelete("Title a");

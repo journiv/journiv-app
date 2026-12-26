@@ -1,6 +1,11 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import { type DictationAnchor, extensionForMime } from "./dictationFormat";
 import {
+  holdRecording,
+  recordedElsewhere,
+  releaseRecording,
+} from "./recordingLocks";
+import {
   deleteSessionCopiesOfUser,
   deleteSessionCopy,
   recordingCopies,
@@ -236,7 +241,13 @@ const chunkRange = (sessionId: string) =>
 export const recordingRepository = {
   createSession: (session: RecordingSession) =>
     withDb("Recording could not be staged", async (db) => {
-      await db.put(SESSIONS, session);
+      if (session.status === "recording") holdRecording(session.id);
+      try {
+        await db.put(SESSIONS, session);
+      } catch (error) {
+        releaseRecording(session.id);
+        throw error;
+      }
       saveSessionCopy(session);
     }),
 
@@ -275,8 +286,16 @@ export const recordingRepository = {
   /**
    * Every staged session for one user. A staged session is by definition
    * unfinished: it is deleted the moment its upload succeeds. Newest first.
+   * Leaves out what another tab's editor still has.
    */
   listUnfinished: async (userId: string) => {
+    const sessions = await recordingRepository.listStaged(userId);
+    const elsewhere = await recordedElsewhere();
+    return sessions.filter(({ id }) => !elsewhere(id));
+  },
+
+  /** `listUnfinished` with those too. Only for deleting everything. */
+  listStaged: async (userId: string) => {
     await recordingCopies.restored();
     return withExistingDb<RecordingSession[]>(
       "Recordings could not be listed",
@@ -305,6 +324,18 @@ export const recordingRepository = {
       return buildRecordingFile(session, [...parts.entries()]);
     }),
 
+  /** Whether `assemble` would refuse it: audio is missing, for example because
+   *  its copy failed before the phone cleared the database. */
+  isIncomplete: (session: RecordingSession) =>
+    withDb("Recording could not be read", async (db) => {
+      const stored = await db.getAllKeys(CHUNKS, chunkRange(session.id));
+      return (
+        stored.length === 0 ||
+        (session.chunkCount > 0 && stored.length !== session.chunkCount) ||
+        stored.some(([, index], position) => index !== position)
+      );
+    }),
+
   /** Removes a staged session and all its chunks. Safe to call twice. */
   deleteSession: async (id: string) => {
     await recordingCopies.restored();
@@ -314,17 +345,22 @@ export const recordingRepository = {
       await tx.objectStore(CHUNKS).delete(chunkRange(id));
       await tx.done;
       deleteSessionCopy(id);
+      releaseRecording(id);
     });
   },
 
-  /** Removes every staged recording of one user. Rejects if any may be left. */
-  deleteForUser: async (userId: string) => {
+  /** Removes every staged recording of one user. Rejects if any may be left.
+   *  Stops once `mayDelete` says no. */
+  deleteForUser: async (userId: string, mayDelete = () => true) => {
     // A restore still under way would bring some of them back.
     await recordingCopies.settled();
-    const sessions = await recordingRepository.listUnfinished(userId);
+    const sessions = await recordingRepository.listStaged(userId);
     const ids = sessions.map(({ id }) => id);
-    for (const id of ids) await recordingRepository.deleteSession(id);
-    await deleteSessionCopiesOfUser(userId, ids);
+    for (const id of ids) {
+      if (!mayDelete()) return;
+      await recordingRepository.deleteSession(id);
+    }
+    if (mayDelete()) await deleteSessionCopiesOfUser(userId, ids);
   },
 
   /** Every account's sessions. Only for keeping the app's second copies, as

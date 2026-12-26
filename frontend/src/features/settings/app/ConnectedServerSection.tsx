@@ -29,6 +29,9 @@ export function ConnectedServerSection() {
   const [open, setOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(0);
   const [deleteUnsaved, setDeleteUnsaved] = useState(false);
+  // The count doesn't include the app's second copies, so after a failure
+  // something can be left when it says there is nothing.
+  const [deletionFailed, setDeletionFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState<"unsaved" | "offline">();
   if (!serverUrl) return null;
@@ -36,6 +39,7 @@ export function ConnectedServerSection() {
   async function ask() {
     const userId = sessionStore.getUserId();
     setDeleteUnsaved(false);
+    setDeletionFailed(false);
     setFailed(undefined);
     setUnsaved((userId && (await countUnsavedWriting(userId))) || 0);
     setOpen(true);
@@ -58,11 +62,11 @@ export function ConnectedServerSection() {
       setFailed(step);
       setPending(false);
       if (step === "unsaved" && userId) {
+        setDeletionFailed(true);
         void resumeOfflineCache();
         // Some of it may be gone.
         const remaining = await countUnsavedWriting(userId);
         if (remaining !== undefined) setUnsaved(remaining);
-        if (remaining === 0) setDeleteUnsaved(false);
       }
       return;
     }
@@ -118,28 +122,26 @@ export function ConnectedServerSection() {
         }
       >
         {unsaved > 0 && (
-          <>
-            <p className="jv-body">
-              {plural(unsaved, {
-                one: "# unsaved draft or recording stays on this device for this account.",
-                other:
-                  "# unsaved drafts and recordings stay on this device for this account.",
-              })}
-            </p>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="delete-unsaved"
-                checked={deleteUnsaved}
-                disabled={pending}
-                onCheckedChange={(checked) =>
-                  setDeleteUnsaved(checked === true)
-                }
-              />
-              <FieldLabel htmlFor="delete-unsaved">
-                <Trans>Delete them from this device</Trans>
-              </FieldLabel>
-            </Field>
-          </>
+          <p className="jv-body">
+            {plural(unsaved, {
+              one: "# unsaved draft or recording stays on this device for this account.",
+              other:
+                "# unsaved drafts and recordings stay on this device for this account.",
+            })}
+          </p>
+        )}
+        {(unsaved > 0 || deletionFailed) && (
+          <Field orientation="horizontal">
+            <Checkbox
+              id="delete-unsaved"
+              checked={deleteUnsaved}
+              disabled={pending}
+              onCheckedChange={(checked) => setDeleteUnsaved(checked === true)}
+            />
+            <FieldLabel htmlFor="delete-unsaved">
+              <Trans>Delete unsaved writing from this device</Trans>
+            </FieldLabel>
+          </Field>
         )}
         {failed && (
           <p className="jv-settings__alert" role="alert">

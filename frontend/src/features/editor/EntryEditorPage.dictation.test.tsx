@@ -480,6 +480,63 @@ describe("EntryEditorPage · dictation", () => {
     expect(api.createMoment).not.toHaveBeenCalled();
   });
 
+  it("offers only to discard a voice note with missing audio", async () => {
+    const draftId = "33333333-3333-4333-8333-333333333333";
+    const startedAt = "2026-09-19T10:00:00.000Z";
+    await recordingRepository.createSession({
+      id: "incomplete-note",
+      userId: user.id,
+      draftKey: `user-1:new:${draftId}`,
+      mimeType: "audio/webm",
+      startedAt,
+      updatedAt: startedAt,
+      durationMs: 1000,
+      chunkCount: 2,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    await recordingRepository.appendChunk(
+      "incomplete-note",
+      0,
+      new Uint8Array([1, 2, 3]).buffer,
+    );
+    await openEditor(`/timeline/new?draft=${draftId}`);
+    await screen.findByText(/is missing part of its audio/);
+    expect(screen.queryByRole("button", { name: "Recover" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Discard voice note" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(/is missing part of its audio/)).toBeNull(),
+    );
+    expect(await recordingRepository.listUnfinished(user.id)).toEqual([]);
+  });
+
+  it("offers a voice note even when its audio can't be checked", async () => {
+    const draftId = "44444444-4444-4444-8444-444444444444";
+    const startedAt = "2026-09-19T10:00:00.000Z";
+    await recordingRepository.createSession({
+      id: "unchecked-note",
+      userId: user.id,
+      draftKey: `user-1:new:${draftId}`,
+      mimeType: "audio/webm",
+      startedAt,
+      updatedAt: startedAt,
+      durationMs: 1000,
+      chunkCount: 1,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    const check = vi
+      .spyOn(recordingRepository, "isIncomplete")
+      .mockRejectedValue(new Error("storage"));
+    await openEditor(`/timeline/new?draft=${draftId}`);
+    expect(await screen.findByRole("button", { name: "Recover" })).toBeTruthy();
+    check.mockRestore();
+  });
+
   it("explains why it cannot record on an insecure connection, without opening the microphone", async () => {
     Object.defineProperty(window, "isSecureContext", {
       configurable: true,

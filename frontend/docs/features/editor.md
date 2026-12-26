@@ -435,6 +435,8 @@ reliably.
   local-draft key) is offered as "Recover unfinished recording?" with Recover and
   a confirmed Discard, the same offer-never-apply stance as draft recovery. It
   attaches to the entry you are editing now; it is never applied silently.
+  One that another tab's editor still has (`recordingLocks`) is not offered.
+  One with missing audio (`isIncomplete`) says so and can only be discarded.
 - If IndexedDB is unavailable, or no signed-in user exists to key on, recording
   still works from memory and `DictationBar` says the browser cannot keep a
   safety copy. It never promises crash-safety it lacks.

@@ -19,6 +19,7 @@ import {
   draftRepository,
   type EditorDraftV1,
 } from "./draftRepository";
+import { recordingRepository } from "./recordingRepository";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -198,6 +199,37 @@ describe("a draft reopened from Drafts", () => {
     },
     25_000,
   );
+
+  it("with only a voice note left keeps it on Cancel", async () => {
+    await recordingRepository.createSession({
+      id: "only-note",
+      userId: user.id,
+      draftKey: KEY,
+      mimeType: "audio/webm",
+      startedAt: now,
+      updatedAt: now,
+      durationMs: 1000,
+      chunkCount: 1,
+      status: "stopped",
+      anchor: { index: 0, before: "", after: "" },
+    });
+    await recordingRepository.appendChunk("only-note", 0, new ArrayBuffer(3));
+    const router = await open(
+      `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
+    );
+    await screen.findByRole("button", { name: "Recover" });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining("stays on this device"),
+    );
+    // Listed again, so it was still there when the list was read.
+    expect(
+      await screen.findByRole("link", { name: /Voice note/ }),
+    ).toBeTruthy();
+    expect(await recordingRepository.listUnfinished(user.id)).toHaveLength(1);
+    await recordingRepository.deleteForUser(user.id);
+  }, 25_000);
 
   it("stays open when Cancel cannot put the stored copy back", async () => {
     const stored = record();

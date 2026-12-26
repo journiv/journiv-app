@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { releaseRecordings } from "./recordingLocks";
 import {
   ANCHOR_PRUNE_GRACE_MS,
   blobToArrayBuffer,
@@ -91,6 +92,81 @@ describe("recordingRepository", () => {
     expect(await recordingRepository.assemble(s)).toBeNull();
     await recordingRepository.appendChunk(s.id, 3, bytes(4));
     expect(await recordingRepository.assemble(s)).toBeNull();
+  });
+
+  it("knows which recordings can't be assembled", async () => {
+    const add = async (id: string, chunkCount: number, chunks: number) => {
+      const s = session({ id, chunkCount });
+      await recordingRepository.createSession(s);
+      for (let index = 0; index < chunks; index += 1)
+        await recordingRepository.appendChunk(id, index, bytes(index));
+      return recordingRepository.isIncomplete(s);
+    };
+    expect(await add("whole", 2, 2)).toBe(false);
+    expect(await add("cut-off", 0, 2)).toBe(false);
+    expect(await add("missing", 3, 2)).toBe(true);
+    expect(await add("empty", 0, 0)).toBe(true);
+    // Cut off, so without a count, and with a piece missing in the middle.
+    await recordingRepository.appendChunk("cut-off", 3, bytes(3));
+    expect(
+      await recordingRepository.isIncomplete(
+        session({ id: "cut-off", chunkCount: 0 }),
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves a recording alone while another tab is making it", async () => {
+    const held = new Set<string>();
+    const asked = new Set<string>();
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, {
+        locks: {
+          value: {
+            request: async (name: string, hold: () => Promise<void>) => {
+              held.add(name);
+              await hold();
+              held.delete(name);
+            },
+            query: async () => ({
+              held: [...held].map((name) => ({ name })),
+              pending: [...asked].map((name) => ({ name })),
+            }),
+          },
+        },
+      }),
+    );
+    try {
+      const listed = async () =>
+        (await recordingRepository.listUnfinished("user-1")).map((s) => s.id);
+
+      await recordingRepository.createSession(session({ id: "own" }));
+      expect(held.size).toBe(1);
+      // Its own tab goes on seeing it.
+      expect(await listed()).toEqual(["own"]);
+      // Still its tab's while it is being uploaded.
+      await recordingRepository.updateSession("own", { status: "stopped" });
+      expect(held.size).toBe(1);
+      await recordingRepository.deleteSession("own");
+      await vi.waitFor(() => expect(held.size).toBe(0));
+
+      await recordingRepository.createSession(session({ id: "theirs" }));
+      const [name] = held;
+      releaseRecordings();
+      await vi.waitFor(() => expect(held.size).toBe(0));
+      expect(await listed()).toEqual(["theirs"]);
+      asked.add(name); // As if another tab had made it, and still was.
+      expect(await listed()).toEqual([]);
+      asked.clear();
+      held.add(name);
+      expect(await listed()).toEqual([]);
+
+      await recordingRepository.deleteForUser("user-1");
+      held.clear(); // That tab is gone, and so is the recording.
+      expect(await listed()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("survives a simulated reload: a fresh connection still sees the session", async () => {
