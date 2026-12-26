@@ -362,10 +362,12 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertFalse(auth.asksWhoSignsIn(home))
 
         // Not from Journiv, but from something in front of it.
-        FakeServer.reply = { _ in .http(401, "Sign in to the proxy") }
-        let other = try await auth.exchange(home, ticket: "t1", verifier: "v1")
-        XCTAssertEqual(other["body"] as? String, "Sign in to the proxy")
-        XCTAssertFalse(auth.asksWhoSignsIn(home))
+        for body in ["Sign in to the proxy", #"{"detail":"No","message":"User account is inactive"}"#] {
+            FakeServer.reply = { _ in .http(401, body) }
+            let other = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+            XCTAssertEqual(other["body"] as? String, body)
+            XCTAssertFalse(auth.asksWhoSignsIn(home))
+        }
 
         FakeServer.reply = { _ in .http(401, #"{"detail":"User account is inactive"}"#) }
         let answer = try await auth.exchange(home, ticket: "t2", verifier: "v2")

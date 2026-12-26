@@ -64,7 +64,8 @@ final class AuthService {
             server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
         // The account became inactive after the provider's page.
         guard answer["status"] as? Int == 401,
-              (answer["body"] as? String)?.contains("User account is inactive") == true
+              let body = answer["body"] as? String,
+              json(Data(body.utf8))?["detail"] as? String == "User account is inactive"
         else { return answer }
         singleSignOnRefused(server, code: "account_inactive")
         return ["status": 401, "body": #"{"detail":"account_inactive"}"#]
@@ -86,7 +87,7 @@ final class AuthService {
                 let ended = try await tokens.delete(server.key, ifStill: token)
                 return ["status": ended ? "unauthenticated" : "offline"]
             }
-            guard answer.isSuccess, let accessToken = json(answer)?["access_token"] as? String else {
+            guard answer.isSuccess, let accessToken = json(answer.body)?["access_token"] as? String else {
                 return ["status": "offline"]
             }
             return ["status": "restored", "accessToken": accessToken]
@@ -165,7 +166,7 @@ final class AuthService {
             return failure(error)
         }
         guard answer.isSuccess else { return ["status": answer.status, "body": answer.text] }
-        guard let login = json(answer),
+        guard let login = json(answer.body),
               let access = login["access_token"] as? String,
               let refresh = login["refresh_token"] as? String,
               let user = login["user"] as? [String: Any]
@@ -182,8 +183,8 @@ final class AuthService {
         return ["accessToken": access, "user": user]
     }
 
-    private func json(_ answer: ServerAnswer) -> [String: Any]? {
-        try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any]
+    private func json(_ body: Data) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: body) as? [String: Any]
     }
 
     private func failure(_ error: Error) -> Answer {
