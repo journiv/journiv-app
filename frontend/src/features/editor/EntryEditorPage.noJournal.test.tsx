@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -113,6 +113,7 @@ async function renderNewEntry() {
     </StrictMode>,
   );
   await router.load();
+  return queryClient;
 }
 
 describe("EntryEditorPage when no journal exists", () => {
@@ -151,5 +152,18 @@ describe("EntryEditorPage when no journal exists", () => {
     expect(
       (screen.getByLabelText("Entry title") as HTMLTextAreaElement).value,
     ).toBe("My first drafted entry");
+  }, 45_000);
+
+  it("keeps the editor open when a refresh of the journals fails", async () => {
+    const queryClient = await renderNewEntry();
+    const title = await screen.findByLabelText("Entry title");
+
+    vi.mocked(api.journals).mockRejectedValue(new Error("offline"));
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+    );
+
+    expect(queryClient.getQueryState(queryKeys.journals)?.status).toBe("error");
+    expect(screen.getByLabelText("Entry title")).toBe(title);
   }, 45_000);
 });

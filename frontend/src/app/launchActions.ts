@@ -1,3 +1,4 @@
+import { offerSharedContent } from "../features/editor/sharedContent";
 import {
   forgetVoiceNoteRequest,
   requestVoiceNote,
@@ -14,15 +15,17 @@ async function open(
   requestedAt: number,
 ) {
   const writing = () => NEW_ENTRY.test(router.state.location.pathname);
-  // An entry already being written stays: the voice note goes into it.
+  // An entry already being written stays: the voice note or what was shared
+  // goes into it.
   if (!writing())
     await router.navigate({ to: "/timeline/new", search: { q: "" } });
+  if (action === "share") offerSharedContent();
   // Not after a detour to the sign-in page, or if the writer chose to stay in
   // the entry they were editing.
   if (action === "newVoiceNote" && writing()) requestVoiceNote(requestedAt);
 }
 
-/** Opens what Siri or another shortcut asked for, now and while the app runs. */
+/** Opens what Siri, another shortcut or the share sheet asked for, now and while the app runs. */
 export async function startLaunchActions(router: AppRouter): Promise<void> {
   if (!isNativeApp()) return;
   const { JournivShell } = await import("../platform/nativePlugins");

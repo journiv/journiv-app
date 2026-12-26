@@ -5,6 +5,7 @@ import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
  * that runs in the app: it keeps the packages out of the web app's bundle
  * (checked by scripts/build-native.mjs). Types may be imported normally.
  */
+export { Capacitor } from "@capacitor/core";
 export { App } from "@capacitor/app";
 export { Browser } from "@capacitor/browser";
 export { FileTransfer } from "@capacitor/file-transfer";
@@ -71,8 +72,18 @@ export interface JournivAuthPlugin {
 /** Where the installed build came from. */
 export type DistributionChannel = "sideload" | "appstore" | "play";
 
-/** What a shortcut outside the app, such as Siri, asked it to open. */
-export type LaunchAction = "newEntry" | "newVoiceNote";
+/** What a shortcut outside the app, such as Siri, or the share sheet asked it to
+ *  open. */
+export type LaunchAction = "newEntry" | "newVoiceNote" | "share";
+
+/** One use of the share sheet. */
+export type SharedItem = {
+  /** For a web page, its title. */
+  text?: string;
+  url?: string;
+  /** `type` is a MIME type. */
+  files: { path: string; name: string; type: string }[];
+};
 
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
@@ -83,6 +94,10 @@ export interface JournivShellPlugin {
     | { action: LaunchAction; requestedAt: number }
     | { action?: undefined; requestedAt?: undefined }
   >;
+  /** Everything shared since the last call, once. */
+  takeSharedContent(): Promise<{ shares: SharedItem[] }>;
+  /** The files have been read, so the shell can delete them. */
+  clearSharedContent(): Promise<void>;
   addListener(
     event: "launchAction",
     listener: () => void,

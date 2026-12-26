@@ -108,6 +108,7 @@ import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
 import { useLocalDraft } from "./useLocalDraft";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
+import { onSharedContent, takeSharedContent } from "./sharedContent";
 import { onVoiceNoteRequest } from "./voiceNoteRequest";
 import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
@@ -328,7 +329,7 @@ export function EntryEditorPage() {
       />
     );
   if (journals.isLoading) return <EditorSkeleton />;
-  if (journals.isError || !journals.data)
+  if (!journals.data)
     return (
       <EditorLoadError
         retry={() => journals.refetch()}
@@ -1005,6 +1006,34 @@ function EntryEditorForm({
     });
   }, [canTakeVoiceNote]);
 
+  // The shell hands shared files over only once, so they wait here for someone
+  // who has to choose or create a journal first.
+  const [sharedFiles, setSharedFiles] = useState<File[]>([]);
+  const attachRef = useRef(media.attach);
+  attachRef.current = media.attach;
+  useEffect(() => {
+    if (!journalId || !sharedFiles.length) return;
+    setSharedFiles([]);
+    setError("");
+    void attachRef.current(sharedFiles, surfaceRef.current?.appendLines([]));
+  }, [journalId, sharedFiles]);
+  const takingSharedRef = useRef(false);
+  const addSharedContent = async () => {
+    takingSharedRef.current = true;
+    try {
+      const { ops, files } = await takeSharedContent();
+      surfaceRef.current?.appendLines(ops);
+      setSharedFiles((current) => [...current, ...files]);
+      if (files.length && !journalId)
+        setError(t`Choose a Journal before adding media`);
+    } catch {
+      setError(t`What you shared could not be added. Share it again.`);
+    } finally {
+      takingSharedRef.current = false;
+    }
+  };
+  const addSharedContentRef = useRef(addSharedContent);
+  addSharedContentRef.current = addSharedContent;
   const openMediaPicker = useCallback(() => {
     setError("");
     if (immichEnabled) setImmichPickerOpen(true);
@@ -1278,7 +1307,11 @@ function EntryEditorForm({
       if (!journalId) throw new Error(t`Choose a Journal before saving`);
       if (!activeJournals.some((journal) => journal.id === journalId))
         throw new Error(t`Choose an active Journal before saving`);
-      if (media.pending > 0 || immichMedia.pending > 0)
+      if (
+        media.pending > 0 ||
+        immichMedia.pending > 0 ||
+        takingSharedRef.current
+      )
         throw new Error(t`Wait for uploads to finish before saving`);
       if (dictation.recording)
         throw new Error(t`Stop the recording before saving`);
@@ -1413,6 +1446,14 @@ function EntryEditorForm({
   });
   const mutationRef = useRef(mutation);
   mutationRef.current = mutation;
+
+  // While it is being saved, a new entry takes nothing more: what was shared
+  // stays with the shell, for this editor if the save fails, else for the next.
+  const canTakeShared = !moment && !mutation.isPending;
+  useEffect(() => {
+    if (!canTakeShared) return;
+    return onSharedContent(() => void addSharedContentRef.current());
+  }, [canTakeShared]);
 
   // The word count is document metadata, shown as a quiet line below the prose
   // (docs/features/editor.md — T5), never on the toolbar. Reading time is only

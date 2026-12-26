@@ -8690,6 +8690,10 @@ msgstr "What to sync"
 msgid "What was imported"
 msgstr "What was imported"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "What you shared could not be added. Share it again."
+msgstr "What you shared could not be added. Share it again."
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"
 msgstr "When a Moment is deleted in Journiv"

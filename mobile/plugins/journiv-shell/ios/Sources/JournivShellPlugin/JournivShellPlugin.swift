@@ -1,5 +1,7 @@
 import Capacitor
 import Foundation
+import JournivShareInbox
+import UIKit
 
 /// What only the shell knows about itself.
 @objc(JournivShellPlugin)
@@ -8,7 +10,9 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "JournivShell"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeSharedContent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -22,10 +26,45 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["channel": channel])
     }
 
+    private let inbox = ShareInbox()
+    /// Taken shares, while the page reads them.
+    private let taken = FileManager.default.temporaryDirectory
+        .appending(path: "TakenShares", directoryHint: .isDirectory)
+    /// Shares the page was told about. Each is announced once, so that someone
+    /// who stays in the entry they are writing isn't asked again and again.
+    private var announced: Set<String> = []
+
     override public func load() {
+        try? FileManager.default.removeItem(at: taken)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(announceShares),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
         DispatchQueue.main.async {
             LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
         }
+    }
+
+    @MainActor @objc private func announceShares() {
+        let new = Set(inbox?.waiting() ?? []).subtracting(announced)
+        guard !new.isEmpty else { return }
+        announced.formUnion(new)
+        LaunchAction.request(.share)
+    }
+
+    /// Hands over everything that was shared, once. The page then calls
+    /// `clearSharedContent`.
+    @objc func takeSharedContent(_ call: CAPPluginCall) {
+        do {
+            let shares = try inbox?.take(into: taken) ?? []
+            call.resolve(["shares": try shares.map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }])
+        } catch {
+            call.reject("What was shared can't be read", nil, error)
+        }
+    }
+
+    @objc func clearSharedContent(_ call: CAPPluginCall) {
+        try? FileManager.default.removeItem(at: taken)
+        call.resolve()
     }
 
     /// Answers each request once. The event only says there is one: it is lost
