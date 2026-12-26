@@ -23,6 +23,7 @@ import {
 import { restoreDrafts } from "./features/editor/restoreDrafts";
 import { restoreRecordings } from "./features/editor/restoreRecordings";
 import { finishErasing } from "./features/editor/unsavedWriting";
+import { startLaunchActions } from "./app/launchActions";
 import { retireRootFlutterWorker } from "./app/retireRootFlutterWorker";
 import {
   hydrateOfflineCache,
@@ -163,6 +164,8 @@ async function boot() {
       </I18nProvider>
     </StrictMode>,
   );
+
+  void startLaunchActions(router);
 
   // After first render, not before: a registration competing with the boot
   // restore request above would slow down the launch the user sees.

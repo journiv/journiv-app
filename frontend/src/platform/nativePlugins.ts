@@ -1,4 +1,4 @@
-import { registerPlugin } from "@capacitor/core";
+import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 
 /**
  * The mobile app's native features. Import this only with `import()` from code
@@ -72,6 +72,9 @@ export interface JournivAuthPlugin {
 /** Where the installed build came from. */
 export type DistributionChannel = "sideload" | "appstore" | "play";
 
+/** What a shortcut outside the app, such as Siri, asked it to open. */
+export type LaunchAction = "newEntry" | "newVoiceNote";
+
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
@@ -81,6 +84,16 @@ export interface JournivShellPlugin {
     path: string;
     changes: { at: number; data?: string; length?: number }[];
   }): Promise<void>;
+  /** Each request is answered once. The event only says there is one.
+   *  `requestedAt` is when the person asked, in milliseconds since 1970. */
+  takeLaunchAction(): Promise<
+    | { action: LaunchAction; requestedAt: number }
+    | { action?: undefined; requestedAt?: undefined }
+  >;
+  addListener(
+    event: "launchAction",
+    listener: () => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 export const JournivShell = registerPlugin<JournivShellPlugin>("JournivShell");

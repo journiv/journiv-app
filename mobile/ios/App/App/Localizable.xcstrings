@@ -1,0 +1,46 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "New Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Eintrag"
+          }
+        }
+      }
+    },
+    "New Voice Note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Sprachnotiz"
+          }
+        }
+      }
+    },
+    "Opens Journiv with an empty entry and starts recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet Journiv mit einem leeren Eintrag und startet die Aufnahme."
+          }
+        }
+      }
+    },
+    "Opens Journiv with an empty entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet Journiv mit einem leeren Eintrag."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

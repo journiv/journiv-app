@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "New entry in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Neuer Eintrag in ${applicationName}",
+              "Neuer ${applicationName}-Eintrag",
+              "Schreibe in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "New entry in ${applicationName}",
+              "New ${applicationName} entry",
+              "Write in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "New voice note in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Neue Sprachnotiz in ${applicationName}",
+              "Nimm eine Sprachnotiz in ${applicationName} auf",
+              "Starte eine Sprachnotiz in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "New voice note in ${applicationName}",
+              "Record a voice note in ${applicationName}",
+              "Start a voice note in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -8,7 +8,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "JournivShell"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "overwriteSavedFile", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "overwriteSavedFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -49,5 +50,24 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         guard let length = value["length"] as? NSNumber else { return nil }
         return .init(at: at.int64Value, content: .zeros(length.int64Value))
+    }
+
+    override public func load() {
+        DispatchQueue.main.async {
+            LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
+        }
+    }
+
+    /// Answers each request once. The event only says there is one: it is lost
+    /// when the page isn't running, so the page also asks when it starts.
+    @objc func takeLaunchAction(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let (action, requestedAt) = LaunchAction.take() else {
+                call.resolve([:])
+                return
+            }
+            // As JavaScript counts time: a voice note must not start long after.
+            call.resolve(["action": action.rawValue, "requestedAt": requestedAt.timeIntervalSince1970 * 1000])
+        }
     }
 }

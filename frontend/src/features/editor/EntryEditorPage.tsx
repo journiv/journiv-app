@@ -132,6 +132,7 @@ import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { type KeepResult, useLocalDraft } from "./useLocalDraft";
 import { useMediaAttachments } from "./useMediaAttachments";
+import { onVoiceNoteRequest } from "./voiceNoteRequest";
 import "./editor.css";
 import { formatNumber } from "../../app/i18n/i18n";
 
@@ -1033,6 +1034,19 @@ function EntryEditorForm({
     if (dictation.recording || dictation.starting) void dictation.stop();
     else void dictation.start();
   }, [dictation]);
+  const startDictationRef = useRef(dictation.start);
+  startDictationRef.current = dictation.start;
+  // Waits for the server's size limit, which decides how long it may record.
+  const canTakeVoiceNote = !moment && !instanceConfig.isLoading;
+  useEffect(() => {
+    if (!canTakeVoiceNote) return;
+    return onVoiceNoteRequest(() => {
+      // As in the toolbar: a save leaves the editor, and would drop it.
+      if (saveRef.current.pending) return;
+      // Does nothing while a recording is already running.
+      void startDictationRef.current();
+    });
+  }, [canTakeVoiceNote]);
 
   const openMediaPicker = useCallback(() => {
     setError("");
