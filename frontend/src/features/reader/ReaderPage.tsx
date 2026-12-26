@@ -179,10 +179,13 @@ export function ReaderPage() {
   }, [viewerItems]);
   // The media list is settled once its query has succeeded, or once we know the
   // moment has no media at all (the query never runs). Only then is an unknown
-  // `?media=` id genuinely stale rather than not-loaded-yet.
+  // `?media=` id genuinely stale rather than not-loaded-yet. A saved copy from
+  // before the photo was added says "no media" too, so its refresh has to end.
   const mediaSettled =
     (media.isSuccess ||
-      (moment.isSuccess && (moment.data.media_count ?? 0) === 0)) &&
+      (moment.isSuccess &&
+        !moment.isFetching &&
+        (moment.data.media_count ?? 0) === 0)) &&
     !media.isFetching;
   const activeViewerId =
     mediaParam && viewerItems.some((item) => item.id === mediaParam)
