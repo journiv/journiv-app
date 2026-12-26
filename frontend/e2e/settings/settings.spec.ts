@@ -14,7 +14,8 @@ test.describe("settings", () => {
 
     await expect(page).toHaveURL((url) => url.pathname === "/settings/profile");
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-    await expect(timeline).toBeVisible();
+    // Still seen behind the dialog, though a screen reader is kept inside it.
+    await expect(page.locator(".jv-shell__list")).toBeVisible();
 
     await page.getByRole("button", { name: "Close settings" }).click();
 

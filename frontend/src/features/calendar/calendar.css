@@ -77,15 +77,17 @@
 /* ---- day contents (declared before the cell modifiers that target them) --- */
 
 .jv-calendar__day {
+  grid-area: 1 / 1;
   position: relative;
   z-index: 1;
-  line-height: 1.35rem;
+  line-height: 1.66;
 }
 
 .jv-calendar__count {
+  grid-area: 2 / 1;
   position: relative;
   z-index: 1;
-  line-height: 1.1rem;
+  line-height: 1.6;
   font-size: 0.6875rem;
   font-weight: 600;
   color: var(--muted-foreground);
@@ -103,21 +105,28 @@
 
 .jv-calendar__cell {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  row-gap: 2px;
+  justify-items: start;
   padding: var(--space-1);
   border-radius: var(--radius-sm);
   overflow: clip;
-  /* The day, the count and the space around them. With a width of its own, or a
-     taller cell would also become wider. */
-  width: 100%;
-  min-height: calc(2.45rem + var(--space-1) * 2 + 2px);
   color: var(--muted-foreground);
   text-decoration: none;
   font-size: 0.8125rem;
+}
+
+/* Keeps the cell square until its text needs more height. `aspect-ratio` on the
+   cell itself would cut the text instead. Android enlarges only the text, so
+   nothing in a cell has a height in rem. */
+.jv-calendar__cell::after {
+  content: "";
+  grid-area: 1 / 1 / 4 / 2;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
 }
 
 .jv-calendar__cell.is-outside {
@@ -165,8 +174,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
+  min-width: 1.66em;
   border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);

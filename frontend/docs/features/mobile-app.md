@@ -156,6 +156,9 @@ It colours the strips around it with the background of the first element in
 `#root`, or of `body` if that has none, and picks a light or dark clock to match.
 So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
 On a phone that differs between a list and an entry (`.jv-shell.is-detail`).
+What dims or covers the page (`[data-slot$="-overlay"]`, the photo viewer) is
+added to that colour, frame by frame while it fades. A new kind of overlay needs
+such a `data-slot`, or the strips stay bright.
 The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`. On
 Android with a WebView older than 140, which reports that edge wrongly, the shell
 keeps the page above it and the keyboard, and the value is 0.
@@ -182,12 +185,24 @@ words per line. iOS itself goes up to 310%. Android's web view follows the syste
 by itself, and enlarges only text. So don't fix the height of anything that
 holds text, and let text wrap.
 
-## Android's back button
+## Going back
 
-`backButton.ts` closes the topmost dialog, drawer or menu by sending it Escape,
-and otherwise goes back in the history. On the sign-in page and on the timeline
+Android's back button (`backButton.ts`) closes the topmost dialog, drawer or menu
+by sending it Escape, and otherwise goes one page up. From the first page of
+another tab it goes to the timeline. On the sign-in page and on the timeline
 without a filter it leaves the app, which stays open in the background. An overlay
 that doesn't close on Escape would not close on Back either.
+
+On iPhone a swipe from the left edge goes back (`backSwipe.ts`). It is the web
+view's own gesture, so it follows the finger. The web view has to be told
+beforehand when it may: not on a tab's first page, under a sheet, or while an
+entry has unsaved changes (`data-unsaved` on `<html>`, set by `useLeaveGuard`),
+because it would leave without asking.
+
+## Touch feedback
+
+`lightTap()` (`haptics.ts`) gives a light tap for saving, favoriting and choosing
+a mood, and for nothing else. The phone's own setting turns it off.
 
 ## Coming back to the app
 
