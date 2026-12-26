@@ -148,8 +148,10 @@
   color: var(--brand);
 }
 
-.jv-insights__journal-link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .jv-insights__journal-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .jv-insights__delta--up {

@@ -109,8 +109,10 @@
   transition: background var(--duration-fast);
 }
 
-.jv-save-status:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-save-status:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-save-status > svg {
@@ -780,10 +782,16 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-date-control__trigger:hover,
 .jv-date-control__trigger[data-popup-open] {
   background: var(--muted);
   color: var(--foreground);
+}
+
+@media (hover: hover) {
+  .jv-date-control__trigger:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
 }
 
 .jv-date-control__trigger:disabled {

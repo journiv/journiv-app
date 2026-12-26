@@ -233,8 +233,10 @@
    anywhere on the row — including the trailing `⋯` and any control that wraps
    onto its own line at narrow widths — highlights the whole row, so the
    affordance always matches the hit area (DESIGN.md, "Rows"). */
-.jv-lib-row--link:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-lib-row--link:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-lib-row__hit {
@@ -448,8 +450,10 @@
   color: var(--destructive);
 }
 
-.jv-sheet-action--destructive:hover:not(:disabled) {
-  background: var(--danger-surface);
+@media (hover: hover) {
+  .jv-sheet-action--destructive:hover:not(:disabled) {
+    background: var(--danger-surface);
+  }
 }
 
 /* A hairline above an action that opens a new group. */

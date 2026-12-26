@@ -384,6 +384,20 @@ the other tabs leads to it.
 A dot marks a waiting invitation, on the Journals tab and on the row it is
 about. The tab's accessible name says the number.
 
+### Touch
+
+- Hover styles go inside `@media (hover: hover)`: a touched element keeps
+  `:hover` until something else is touched. `npm run lint:design` checks our
+  CSS, and Tailwind's `hover:` does it by itself.
+- [touch.css](src/styles/touch.css) gives every link and button a short pressed
+  state: rows fill with `--accent`, everything else dims. Don't add one per
+  feature; add a new kind of row to its list.
+- Where the pointer is a finger, every control answers in an area of at least
+  `--tap-target`, larger than it looks. Shared buttons, toggles, tabs and
+  switches have it already; `.jv-hit` gives it to anything else without an
+  `::after` of its own. Fields are really that tall. Neighbours need 44px
+  between their centres, or one takes part of the other's area.
+
 ## Global component rules
 
 Use Base Vega compositions for generic arrangements: Card for a group that must

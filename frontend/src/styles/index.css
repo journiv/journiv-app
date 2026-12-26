@@ -17,6 +17,7 @@
    selection role — unlayered on purpose so it beats the Tailwind utility
    layer without `!important`. Must stay after the Tailwind import. */
 @import "./selection.css";
+@import "./touch.css";
 @import "../components/journiv/journiv.css";
 
 /* Dark mode is the `.dark` class on <html>, set by src/app/theme.ts. */

@@ -92,8 +92,10 @@
   text-decoration-color: color-mix(in oklab, var(--brand) 45%, transparent);
 }
 
-.jv-prose.jv-prose a:hover {
-  text-decoration-color: var(--brand);
+@media (hover: hover) {
+  .jv-prose.jv-prose a:hover {
+    text-decoration-color: var(--brand);
+  }
 }
 
 /* Inline media. Never cropped, for the same reason as the gallery: there is no

@@ -411,6 +411,44 @@ function checkBreakpoints() {
   );
 }
 
+/** A touched element keeps `:hover` until something else is touched, so a hover
+ *  style outside this query leaves a patch behind on every phone. */
+function checkHoverIsForHovering() {
+  const violations = [];
+  for (const file of cssFiles) {
+    let depth = 0;
+    let hoverDepth = null;
+    let selector = "";
+    withoutComments(readFileSync(file, "utf8"))
+      .split("\n")
+      .forEach((text, index) => {
+        for (const char of text) {
+          if (char === "{") {
+            depth += 1;
+            if (/@media[^{]*\(hover: hover\)/.test(selector)) {
+              hoverDepth ??= depth;
+            } else if (/:hover/.test(selector) && hoverDepth === null) {
+              violations.push(`${file}:${index + 1}  ${selector.trim()}`);
+            }
+            selector = "";
+          } else if (char === "}") {
+            if (depth === hoverDepth) hoverDepth = null;
+            depth -= 1;
+            selector = "";
+          } else if (char === ";") selector = "";
+          else selector += char;
+        }
+        selector += " ";
+      });
+  }
+  return report(
+    "hover style that a touch screen would keep",
+    violations,
+    `Put it inside @media (hover: hover). For touch, src/styles/touch.css\n` +
+      `already gives every control a pressed state.`,
+  );
+}
+
 /** Cross-checks a handful of literal values DESIGN.md documents in prose
  *  (the radius scale, layout constants) against their tokens.css definition,
  *  so a token change and its documentation cannot silently drift apart — the
@@ -517,6 +555,7 @@ failed += checkDeadTokens();
 failed += checkVisibilityHelpersAreUnlayered();
 failed += checkDesignMdLinks();
 failed += checkBreakpoints();
+failed += checkHoverIsForHovering();
 failed += checkTokenFacts();
 
 if (failed) {

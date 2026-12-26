@@ -51,8 +51,10 @@
   object-fit: cover;
 }
 
-.jv-media-tile:hover img {
-  opacity: 0.9;
+@media (hover: hover) {
+  .jv-media-tile:hover img {
+    opacity: 0.9;
+  }
 }
 
 .jv-media-tile.is-selected {

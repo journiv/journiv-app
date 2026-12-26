@@ -60,9 +60,11 @@
   transform: translate(-50%, -50%);
 }
 
-.jv-integrations-row__guide:hover {
-  background: var(--muted);
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-integrations-row__guide:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
 }
 
 /* The "more coming" row is informational — no hover affordance, quieter text. */
@@ -71,8 +73,10 @@
   font-weight: 500;
 }
 
-.jv-integrations-row--soon:hover {
-  background: transparent;
+@media (hover: hover) {
+  .jv-integrations-row--soon:hover {
+    background: transparent;
+  }
 }
 
 /* Narrow: let the status pill + info control drop onto their own line below the
@@ -114,6 +118,8 @@
   text-decoration: none;
 }
 
-.jv-integrations__back:hover {
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-integrations__back:hover {
+    color: var(--foreground);
+  }
 }

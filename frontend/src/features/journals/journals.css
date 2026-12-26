@@ -61,8 +61,10 @@
   border-radius: var(--radius-md);
 }
 
-.jv-jrow:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-jrow:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-jrow__link {

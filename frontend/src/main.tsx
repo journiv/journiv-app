@@ -51,6 +51,9 @@ import {
 
 markNativeDocument();
 
+// iOS shows `:active` only on a page that listens for touches (touch.css).
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing application root");
 const root = createRoot(rootElement);

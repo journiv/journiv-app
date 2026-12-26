@@ -71,10 +71,15 @@
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.jv-shell__resizer:hover::after,
 .jv-shell__resizer:focus-visible::after,
 .is-nav-resizing .jv-shell__resizer::after {
   background: var(--brand);
+}
+
+@media (hover: hover) {
+  .jv-shell__resizer:hover::after {
+    background: var(--brand);
+  }
 }
 
 .jv-shell__resizer:focus-visible {
@@ -171,9 +176,11 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-nav__item:hover {
-  color: var(--foreground);
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-nav__item:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
 }
 
 /* Selection is carried by surface AND a rail, never by colour alone. */

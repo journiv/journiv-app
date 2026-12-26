@@ -214,9 +214,11 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-settings-nav__item:hover {
-  color: var(--foreground);
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-settings-nav__item:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
 }
 
 .jv-settings-nav__item.is-selected {
@@ -601,8 +603,10 @@
   transition: transform var(--duration-fast, 110ms) ease;
 }
 
-.jv-personalize__swatch:hover::before {
-  transform: scale(1.08);
+@media (hover: hover) {
+  .jv-personalize__swatch:hover::before {
+    transform: scale(1.08);
+  }
 }
 
 .jv-personalize__swatch[aria-pressed="true"]::before {

@@ -171,8 +171,10 @@
   cursor: pointer;
 }
 
-.jv-lib-section__toggle:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-lib-section__toggle:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-lib-section__chevron {
@@ -355,8 +357,10 @@
   border-radius: var(--radius-sm);
 }
 
-.jv-library-checklist [data-slot="field"]:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-library-checklist [data-slot="field"]:hover {
+    background: var(--muted);
+  }
 }
 
 /* The dialog body already scrolls. A second, capped scroller inside it cut the
