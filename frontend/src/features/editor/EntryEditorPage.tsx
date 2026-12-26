@@ -389,6 +389,18 @@ export function EntryEditorPage() {
     }
     if (recovery.state.phase === "offer") {
       const offer = recovery.state;
+      // Tapped in Drafts: that is the answer already. Asked all the same when
+      // opening it has a cost the list doesn't show: a newer version elsewhere,
+      // or files that won't come back.
+      if (
+        fromDrafts &&
+        !offer.serverChanged &&
+        offer.unresolvedMediaCount === 0 &&
+        !offer.draft.omittedTransientUploads
+      ) {
+        setChoice("draft");
+        return <EditorSkeleton />;
+      }
       return (
         <DraftRecoveryPrompt
           draft={offer.draft}
@@ -503,8 +515,9 @@ export function EntryEditorPage() {
         (!momentId && recovered?.draft.loggedTimezone) || undefined
       }
       initialDate={!momentId && isIsoDay(dateParam) ? dateParam : undefined}
-      // Content the reader chose to bring back is unsaved by definition.
-      startsDirty={choice === "draft"}
+      // Writing brought back after a reload is unsaved. A draft opened from
+      // Drafts is where it was, so leaving it alone needs no question.
+      startsDirty={choice === "draft" && !fromDrafts}
       fromDrafts={fromDrafts || Boolean(entry.data?.is_draft)}
       recoveredRecord={recovered?.draft}
       onDraftStored={rememberDraftInUrl}
@@ -791,7 +804,9 @@ function EntryEditorForm({
     loggedTimezone:
       !moment && dateChosen.current ? draftAt.timezone : undefined,
     baseUpdatedAt: serverUpdatedAt,
-    dirty,
+    // The writing of an opened draft is only here, changed or not: undoing an
+    // edit must be stored like the edit was.
+    dirty: dirty || Boolean(recoveredRecord),
     startsStored: Boolean(recoveredRecord),
     // `getContents()` strips in-flight upload placeholders, so a document that
     // is mid-upload still yields something safe to keep.

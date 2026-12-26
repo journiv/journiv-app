@@ -305,8 +305,13 @@ const editorSearch = (
  */
 const editSearch = (
   search: Record<string, unknown>,
-): ReturnType<typeof timelineSearch> & { seedNote?: boolean } => ({
+): ReturnType<typeof timelineSearch> & {
+  seedNote?: boolean;
+  fromDrafts?: true;
+} => ({
   ...timelineSearch(search),
+  // Opened from Drafts, as in `editorSearch`.
+  fromDrafts: search.fromDrafts === true || undefined,
   seedNote:
     search.seedNote === true || search.seedNote === "true" ? true : undefined,
 });

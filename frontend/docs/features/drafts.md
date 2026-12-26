@@ -31,8 +31,14 @@ since stored writing is filed by user.
 
 | The draft has | Opens |
 | --- | --- |
-| a local copy filed under a `localDraftId` | `/timeline/new?draft=…&fromDrafts=true`, which offers to recover it |
-| anything else | `/timeline/$momentId/edit` |
+| a local copy filed under a `localDraftId` | `/timeline/new?draft=…&fromDrafts=true` |
+| anything else | `/timeline/$momentId/edit?fromDrafts=true` |
+
+The tap is the answer, so `fromDrafts` opens the stored writing without asking
+"Recover or discard?". The question stays when opening has a cost: the entry has
+changed elsewhere since, or files of the draft are gone. An opened draft counts
+as unchanged, so leaving it asks nothing and leaves the stored copy as it was;
+once it is changed, leaving asks as usual, and Discard puts the copy back.
 
 ## Deleting
 

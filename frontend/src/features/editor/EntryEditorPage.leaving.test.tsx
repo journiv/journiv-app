@@ -320,19 +320,15 @@ describe("leaving within the debounce", () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: "Recover" },
-        { timeout: 10_000 },
-      ),
-    );
     await screen.findByRole("button", { name: "Done" }, { timeout: 10_000 });
     act(() => {
       void router.navigate({ to: "/timeline", search: { q: "" } });
     });
-    await answer("Keep draft");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline"),
+    );
     await settle();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(await stored()).toEqual([record]);
   }, 25_000);
 });

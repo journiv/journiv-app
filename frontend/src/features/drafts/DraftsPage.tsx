@@ -55,7 +55,7 @@ function draftLink(item: DraftItem) {
     <Link
       to="/timeline/$momentId/edit"
       params={{ momentId: item.server.momentId }}
-      search={{ q: "" }}
+      search={{ q: "", fromDrafts: true }}
     />
   );
 }

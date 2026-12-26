@@ -171,6 +171,8 @@ export function useLocalDraft({
    * then, so leaving a recovered draft untouched does not rewrite the copy.
    */
   const unstored = useRef(false);
+  /** Whether anything was edited in this session. */
+  const touched = useRef(false);
   /**
    * Set by `remove()`. A confirmed save and an explicit discard both delete the
    * record and then leave the editor — and leaving runs the teardown flush.
@@ -392,6 +394,8 @@ export function useLocalDraft({
 
   /** Write now. Used by every lifecycle flush point. */
   const flush = useCallback(() => {
+    // An opened draft nobody has changed is already here, with its own date.
+    if (onDevice.current && !touched.current) return;
     cancelPending();
     void write();
   }, [cancelPending, write]);
@@ -415,6 +419,7 @@ export function useLocalDraft({
   /** Write in a moment, unless something else changes first. */
   const schedule = useCallback(() => {
     retired.current = false;
+    touched.current = true;
     unstored.current = true;
     cancelPending();
     timer.current = window.setTimeout(() => {
