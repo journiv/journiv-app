@@ -798,6 +798,10 @@ msgstr ""
 msgid "{usageCount, plural, one {Written {0} time} other {Written {1} times}}"
 msgstr ""
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "{waitingFiles, plural, one {The file you shared hasn’t been added yet and is lost if you leave.} other {The # files you shared haven’t been added yet and are lost if you leave.}}"
+msgstr ""
+
 #. placeholder {0}: formatNumber(warningCount)
 #. placeholder {1}: formatNumber(warningCount)
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -7217,6 +7221,10 @@ msgstr ""
 #: src/features/settings/profile/ProfilePage.tsx
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Something went wrong reaching the server."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Something you shared could not be added. Share it again."
 msgstr ""
 
 #: src/features/atlas/AtlasPlacesView.tsx

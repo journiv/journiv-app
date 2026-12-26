@@ -23,9 +23,12 @@ const TYPES: Record<string, string> = {
  *  (`mediaBase` in src/lib/mediaUrl.ts). */
 const RELAY = `${APP_ORIGIN}/_journiv_media_/`;
 
+/** Where the shell serves the phone's files to the page. */
+const PHONE_FILES = "/_capacitor_file_";
+
 /** Serves the app's files as the shell does: any path that is not a file gets
  *  the page. */
-async function serveApp(context: BrowserContext) {
+async function serveApp(context: BrowserContext, shell: TestShell) {
   if (!existsSync(path.join(FILES, "index.html")))
     throw new Error("dist-native/ is missing. Run `npm run build:native`.");
   await context.route(`${APP_ORIGIN}/**`, async (route) => {
@@ -35,6 +38,10 @@ async function serveApp(context: BrowserContext) {
       return route.fulfill({ response: await route.fetch({ url }) });
     }
     const { pathname } = new URL(address);
+    if (pathname.startsWith(PHONE_FILES))
+      return route.fulfill({
+        body: shell.files.get(pathname.slice(PHONE_FILES.length)),
+      });
     const file = path.join(FILES, pathname);
     const extension = path.extname(pathname);
     const found = extension !== "" && existsSync(file);
@@ -64,6 +71,8 @@ async function addShell(context: BrowserContext, shell: TestShell) {
       Capacitor: {
         isNativePlatform: () => true,
         getPlatform: () => "android",
+        convertFileSrc: (file: string) =>
+          `${location.origin}/_capacitor_file_${file}`,
         PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
           name,
           methods: methods.map((method) => ({
@@ -140,7 +149,7 @@ export const test = base.extend<{
     await use(shell);
   },
   context: async ({ context, shell }, use) => {
-    await serveApp(context);
+    await serveApp(context, shell);
     // Chromium asks before a page may reach a server on this computer.
     await context.grantPermissions(["local-network-access"], {
       origin: APP_ORIGIN,

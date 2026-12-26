@@ -117,6 +117,7 @@ async function renderNewEntry() {
     </StrictMode>,
   );
   await router.load();
+  return queryClient;
 }
 
 const bodyText = () => screen.getByLabelText("Entry body").textContent;
@@ -209,5 +210,18 @@ describe("EntryEditorPage when no journal exists", () => {
 
     await person.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(api.createMoment).toHaveBeenCalledOnce());
+  }, 45_000);
+
+  it("keeps the editor open when a refresh of the journals fails", async () => {
+    const queryClient = await renderNewEntry();
+    const title = await screen.findByLabelText("Entry title");
+
+    vi.mocked(api.journals).mockRejectedValue(new Error("offline"));
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+    );
+
+    expect(queryClient.getQueryState(queryKeys.journals)?.status).toBe("error");
+    expect(screen.getByLabelText("Entry title")).toBe(title);
   }, 45_000);
 });

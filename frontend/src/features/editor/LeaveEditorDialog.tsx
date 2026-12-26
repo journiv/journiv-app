@@ -18,6 +18,7 @@ export function LeaveEditorDialog({
   dirty,
   reopenedDraft,
   recordings,
+  waitingFiles,
   keptMedia,
   onStay,
   onKeep,
@@ -31,6 +32,9 @@ export function LeaveEditorDialog({
   reopenedDraft: boolean;
   /** Voice notes not added yet, and what discarding does to them. */
   recordings: "none" | "stay" | "go";
+  /** Files shared from another app that are not uploaded yet: a draft on this
+   *  device can't hold them. */
+  waitingFiles: number;
   /** Files added this session, which stay on their moment. */
   keptMedia: number;
   onStay: () => void;
@@ -62,6 +66,14 @@ export function LeaveEditorDialog({
       );
     else sentences.push(t`What you added isn’t in your journal yet.`);
   }
+  if (waitingFiles > 0)
+    sentences.push(
+      plural(waitingFiles, {
+        one: "The file you shared hasn’t been added yet and is lost if you leave.",
+        other:
+          "The # files you shared haven’t been added yet and are lost if you leave.",
+      }),
+    );
   if (recordings === "stay")
     sentences.push(
       t`A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry.`,

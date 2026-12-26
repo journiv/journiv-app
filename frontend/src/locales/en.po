@@ -798,6 +798,10 @@ msgstr "{url} is on the public internet and doesn’t use HTTPS. Anyone along th
 msgid "{usageCount, plural, one {Written {0} time} other {Written {1} times}}"
 msgstr "{usageCount, plural, one {Written {0} time} other {Written {1} times}}"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "{waitingFiles, plural, one {The file you shared hasn’t been added yet and is lost if you leave.} other {The # files you shared haven’t been added yet and are lost if you leave.}}"
+msgstr "{waitingFiles, plural, one {The file you shared hasn’t been added yet and is lost if you leave.} other {The # files you shared haven’t been added yet and are lost if you leave.}}"
+
 #. placeholder {0}: formatNumber(warningCount)
 #. placeholder {1}: formatNumber(warningCount)
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -7218,6 +7222,10 @@ msgstr "Something in front of this server asks for its own sign-in, which the ap
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Something went wrong reaching the server."
 msgstr "Something went wrong reaching the server."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Something you shared could not be added. Share it again."
+msgstr "Something you shared could not be added. Share it again."
 
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Sort places"

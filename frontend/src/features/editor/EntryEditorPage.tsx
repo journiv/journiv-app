@@ -128,6 +128,11 @@ import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
 import { useDraftRecovery } from "./useDraftRecovery";
+import {
+  onSharedContent,
+  returnSharedContent,
+  takeSharedContent,
+} from "./sharedContent";
 import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { type KeepResult, useLocalDraft } from "./useLocalDraft";
@@ -1050,6 +1055,24 @@ function EntryEditorForm({
     });
   }, [canTakeVoiceNote]);
 
+  // The shell hands shared files over only once. They stay here until an upload
+  // has them: a journal may have to be chosen first, or the server may fail.
+  const [sharedFiles, setSharedFiles] = useState<File[]>([]);
+  const sharedFilesRef = useRef(sharedFiles);
+  const keepSharedFiles = (change: (current: File[]) => File[]) => {
+    sharedFilesRef.current = change(sharedFilesRef.current);
+    setSharedFiles(sharedFilesRef.current);
+  };
+  const takingShared = useRef(0);
+  const preparingShared = useRef(false);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const openMediaPicker = useCallback(() => {
     setError("");
     if (immichEnabled) setImmichPickerOpen(true);
@@ -1190,7 +1213,9 @@ function EntryEditorForm({
     (dictation.recording ? 1 : 0) +
     dictation.uploads.failed.length +
     dictation.recoverable.length;
-  const asksBeforeLeaving = dirty || unfinishedRecordings > 0;
+  // Files shared from another app that no upload has yet are nowhere else either.
+  const losesWork = dirty || sharedFiles.length > 0;
+  const asksBeforeLeaving = losesWork || unfinishedRecordings > 0;
 
   /**
    * The question before leaving (LeaveEditorDialog). Cancel, a link, Back and
@@ -1213,7 +1238,7 @@ function EntryEditorForm({
     shouldAsk: ({ from, to }) =>
       from !== to && !allowNavigationRef.current && asksBeforeLeaving,
     onAttempt: ({ proceed }) => void askBeforeLeaving(proceed),
-    enableBeforeUnload: dirty,
+    enableBeforeUnload: losesWork,
   });
 
   // The title textarea grows with its content so long titles never clip.
@@ -1338,7 +1363,12 @@ function EntryEditorForm({
       if (!journalId) throw new Error(t`Choose a Journal before saving`);
       if (!activeJournals.some((journal) => journal.id === journalId))
         throw new Error(t`Choose an active Journal before saving`);
-      if (media.pending > 0 || immichMedia.pending > 0)
+      if (
+        media.pending > 0 ||
+        immichMedia.pending > 0 ||
+        takingShared.current > 0 ||
+        sharedFilesRef.current.length > 0
+      )
         throw new Error(t`Wait for uploads to finish before saving`);
       if (dictation.recording)
         throw new Error(t`Stop the recording before saving`);
@@ -1485,6 +1515,55 @@ function EntryEditorForm({
   };
   const saveRef = useRef({ save, pending: mutation.isPending });
   saveRef.current = { save, pending: mutation.isPending };
+  const sharedIncomplete = t`Something you shared could not be added. Share it again.`;
+  const addSharedContent = async () => {
+    takingShared.current++;
+    try {
+      const content = await takeSharedContent();
+      if (!mountedRef.current) {
+        returnSharedContent(content);
+        return;
+      }
+      surfaceRef.current?.appendLines(content.ops);
+      keepSharedFiles((current) => [...current, ...content.files]);
+      if (content.incomplete) setError(sharedIncomplete);
+    } catch {
+      setError(sharedIncomplete);
+    } finally {
+      takingShared.current--;
+    }
+  };
+  const attachSharedFiles = async () => {
+    if (preparingShared.current) return;
+    preparingShared.current = true;
+    // Says itself what is missing.
+    const ready = await ensureMediaDraft();
+    preparingShared.current = false;
+    if (!ready || !mountedRef.current) return;
+    setError((current) => (current === sharedIncomplete ? current : ""));
+    const files = sharedFilesRef.current;
+    keepSharedFiles(() => []);
+    void media.attach(files, surfaceRef.current?.appendLines([]));
+  };
+  const addSharedContentRef = useRef(addSharedContent);
+  addSharedContentRef.current = addSharedContent;
+  const attachSharedFilesRef = useRef(attachSharedFiles);
+  attachSharedFilesRef.current = attachSharedFiles;
+
+  // While it is being saved, a new entry takes nothing more: what was shared
+  // stays with the shell, for this editor if the save fails, else for the next.
+  const canTakeShared = !moment && !mutation.isPending;
+  useEffect(() => {
+    if (!canTakeShared) return;
+    return onSharedContent(() => void addSharedContentRef.current());
+  }, [canTakeShared]);
+  // Again for another journal, and after a save that was refused because files
+  // were still waiting.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `journalId` may have been missing, `submittedAt` is the last save
+  useEffect(() => {
+    if (canTakeShared && sharedFiles.length)
+      void attachSharedFilesRef.current();
+  }, [canTakeShared, journalId, mutation.submittedAt, sharedFiles]);
 
   // The word count is document metadata, shown as a quiet line below the prose
   // (docs/features/editor.md — T5), never on the toolbar. Reading time is only
@@ -1691,7 +1770,8 @@ function EntryEditorForm({
     <div className="jv-editor" ref={editorRootRef}>
       <LeaveEditorDialog
         keep={leaveKeep}
-        dirty={dirty}
+        dirty={losesWork}
+        waitingFiles={sharedFiles.length}
         reopenedDraft={reopenedDraft}
         // A draft reopened from Drafts keeps its key, and so its recordings; an
         // existing entry's are offered again the next time it is edited. A new
