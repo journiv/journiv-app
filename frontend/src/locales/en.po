@@ -6911,6 +6911,10 @@ msgstr "Sign-up"
 msgid "Signed-in devices"
 msgstr "Signed-in devices"
 
+#: src/features/auth/AppOidcAction.tsx
+msgid "Signing in took too long. Try again."
+msgstr "Signing in took too long. Try again."
+
 #: src/features/auth/LoginPage.tsx
 msgid "Signing in…"
 msgstr "Signing in…"
@@ -7810,6 +7814,10 @@ msgstr "They lose access to “{journalTitle}”. Their entries stay in the jour
 msgid "They won’t be able to join unless you invite them again."
 msgstr "They won’t be able to join unless you invite them again."
 
+#: src/features/auth/AppOidcAction.tsx
+msgid "This account can’t be used on this server. Ask your administrator to add it, or sign in with another account."
+msgstr "This account can’t be used on this server. Ask your administrator to add it, or sign in with another account."
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "This account couldn’t be created. The email may already be in use."
 msgstr "This account couldn’t be created. The email may already be in use."
@@ -7817,6 +7825,10 @@ msgstr "This account couldn’t be created. The email may already be in use."
 #: src/features/settings/admin/UsersPage.tsx
 msgid "This account couldn’t be deleted. Try again."
 msgstr "This account couldn’t be deleted. Try again."
+
+#: src/features/auth/AppOidcAction.tsx
+msgid "This account is inactive. Ask your administrator to activate it, or sign in with another account."
+msgstr "This account is inactive. Ask your administrator to activate it, or sign in with another account."
 
 #: src/features/settings/security/SecurityPage.tsx
 msgid "This account signs in through an external identity provider, so there is no Journiv password to change."
@@ -8903,6 +8915,10 @@ msgstr "Your export is ready."
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
 msgstr "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
+
+#: src/features/auth/AppOidcAction.tsx
+msgid "Your identity provider hasn’t verified your email address. Verify it there, or sign in with another account."
+msgstr "Your identity provider hasn’t verified your email address. Verify it there, or sign in with another account."
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Your import jobs, newest first. View what each run brought in, or remove a record."

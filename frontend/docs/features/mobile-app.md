@@ -109,7 +109,12 @@ describes the session itself. The plugin must:
   page has its own, shorter limit only for `refresh` and `probeServer`;
 - report redirects from `probeServer` without following them;
 - run single sign-on in the phone's browser with its own PKCE verifier, opening
-  `oidcOrigin`, the address the provider returns to;
+  `oidcOrigin`, the address the provider returns to. The first sign-in to a
+  server may use the browser's session at the provider. Later ones, and any
+  after a refused account, must not: it would bring the same person back, with
+  no way to choose another. A 401 from the exchange is such a refusal too, and
+  reaches the page as `account_inactive`. `clearSession` is no sign of a sign-out here, as the
+  page also calls it for a server someone has just chosen;
 - after `clearSession`, even one that failed, report `refresh` as
   `unauthenticated` until the next sign-in, also after a restart. The page's own
   note of a sign-out is lost when iOS clears its storage.
@@ -118,7 +123,8 @@ Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps th
 session from being restored until it succeeds. Switching servers writes the
 tombstone too, so a session left behind by a failed sign-out is deleted if
 someone returns to that server. Single sign-out at the provider
-is not done in the app, because its page would replace the app.
+is not done in the app, because its page would replace the app; the next single
+sign-on asks who signs in instead.
 
 ## Requests
 

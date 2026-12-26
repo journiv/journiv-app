@@ -6,6 +6,7 @@ import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
+import { useOverlayAutoFocus } from "../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "../../components/ui/field";
@@ -31,6 +32,7 @@ function SessionEndedNotice() {
 
 export function LoginPage() {
   const { t } = useLingui();
+  const autoFocus = useOverlayAutoFocus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -142,7 +144,7 @@ export function LoginPage() {
               name="email"
               type="email"
               autoComplete="email"
-              autoFocus
+              autoFocus={autoFocus}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />

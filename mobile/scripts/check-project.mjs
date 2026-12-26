@@ -23,6 +23,24 @@ if (app !== server?.[1])
     `MARKETING_VERSION in Journiv.xcconfig is ${app}, but the server is ${server?.[1]}`,
   );
 
+// iOS shows this one, not the display name, when someone signs in with single
+// sign-on.
+let plist = read("ios/App/App/Info.plist")
+  .replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "")
+  .replace(/<dict\s*>/, "");
+// Leaves only the file's own keys: removes dictionaries from the inside out.
+for (let before; before !== plist; ) {
+  before = plist;
+  plist = plist.replace(/<dict\s*>(?:(?!<dict\s*>)[\s\S])*?<\/dict\s*>/g, "");
+}
+if (!/<key>CFBundleName<\/key>\s*<string>Journiv<\/string>/.test(plist))
+  problems.push("CFBundleName in Info.plist isn't Journiv");
+const names = JSON.parse(read("ios/App/App/InfoPlist.xcstrings")).strings
+  .CFBundleName?.localizations;
+for (const [language, { stringUnit }] of Object.entries(names ?? {}))
+  if (stringUnit?.value !== "Journiv")
+    problems.push(`CFBundleName in InfoPlist.xcstrings isn't Journiv (${language})`);
+
 for (const [file, text] of [
   ["Journiv.xcconfig", settings],
   ["project.pbxproj", read("ios/App/App.xcodeproj/project.pbxproj")],

@@ -6911,6 +6911,10 @@ msgstr ""
 msgid "Signed-in devices"
 msgstr ""
 
+#: src/features/auth/AppOidcAction.tsx
+msgid "Signing in took too long. Try again."
+msgstr ""
+
 #: src/features/auth/LoginPage.tsx
 msgid "Signing in…"
 msgstr ""
@@ -7810,12 +7814,20 @@ msgstr ""
 msgid "They won’t be able to join unless you invite them again."
 msgstr ""
 
+#: src/features/auth/AppOidcAction.tsx
+msgid "This account can’t be used on this server. Ask your administrator to add it, or sign in with another account."
+msgstr ""
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "This account couldn’t be created. The email may already be in use."
 msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "This account couldn’t be deleted. Try again."
+msgstr ""
+
+#: src/features/auth/AppOidcAction.tsx
+msgid "This account is inactive. Ask your administrator to activate it, or sign in with another account."
 msgstr ""
 
 #: src/features/settings/security/SecurityPage.tsx
@@ -8902,6 +8914,10 @@ msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "Your export jobs, newest first. View what each archive contains, re-download it, or remove it."
+msgstr ""
+
+#: src/features/auth/AppOidcAction.tsx
+msgid "Your identity provider hasn’t verified your email address. Verify it there, or sign in with another account."
 msgstr ""
 
 #: src/features/settings/backup/RecentJobsTable.tsx

@@ -60,7 +60,15 @@ final class AuthService {
     }
 
     func exchange(_ server: ServerAddress, ticket: String, verifier: String) async throws -> Answer {
-        try await signIn(server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
+        let answer = try await signIn(
+            server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
+        // The account became inactive after the provider's page.
+        guard answer["status"] as? Int == 401,
+              let body = answer["body"] as? String,
+              json(Data(body.utf8))?["detail"] as? String == "User account is inactive"
+        else { return answer }
+        singleSignOnRefused(server, code: "account_inactive")
+        return ["status": 401, "body": #"{"detail":"account_inactive"}"#]
     }
 
     func refresh(_ server: ServerAddress) async -> Answer {
@@ -69,7 +77,7 @@ final class AuthService {
             return ["status": "unauthenticated"]
         }
         do {
-            guard let token = try await tokens.read(server.key) else {
+            guard let token = try await storedToken(server) else {
                 return ["status": "unauthenticated"]
             }
             let answer = try await client.post(
@@ -79,7 +87,7 @@ final class AuthService {
                 let ended = try await tokens.delete(server.key, ifStill: token)
                 return ["status": ended ? "unauthenticated" : "offline"]
             }
-            guard answer.isSuccess, let accessToken = json(answer)?["access_token"] as? String else {
+            guard answer.isSuccess, let accessToken = json(answer.body)?["access_token"] as? String else {
                 return ["status": "offline"]
             }
             return ["status": "restored", "accessToken": accessToken]
@@ -92,18 +100,47 @@ final class AuthService {
         // Only the next sign-in takes this back. Doing so here, once the token is
         // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
-        try await tokens.delete(server.key)
+        try await deleteSignedOutToken(server)
     }
 
-    /// Finishes a `clearSession` that failed. The token read may be that of a
-    /// new sign-in, which is then still under way or has removed the flag. Asked
-    /// in that order, so that none can finish in between.
+    /// The token read may be that of a new sign-in, which is then still under way
+    /// or has removed the flag. Asked in that order, so that none can finish in
+    /// between. Throws while one is under way: if it fails, the old token stays,
+    /// so this must be tried again.
     private func deleteSignedOutToken(_ server: ServerAddress) async throws {
-        guard let token = try await tokens.read(server.key),
-              underWay.withLock({ $0[server.key, default: 0] }) == 0,
-              defaults.bool(forKey: signedOutKey(server))
-        else { return }
+        guard let token = try await storedToken(server) else { return }
+        guard underWay.withLock({ $0[server.key, default: 0] }) == 0 else {
+            throw CancellationError()
+        }
+        guard defaults.bool(forKey: signedOutKey(server)) else { return }
         _ = try await tokens.delete(server.key, ifStill: token)
+    }
+
+    /// One that is there means someone has signed in, also in a version of the app
+    /// that didn't note it for `asksWhoSignsIn`.
+    private func storedToken(_ server: ServerAddress) async throws -> String? {
+        let token = try await tokens.read(server.key)
+        if token != nil { defaults.set(true, forKey: asksKey(server)) }
+        return token
+    }
+
+    /// Whether single sign-on must ignore who the phone's browser is signed in
+    /// as at the provider. The first sign-in in this app may use that. Later, or
+    /// after a refusal, it would bring the same person back, with no way to
+    /// choose another.
+    func asksWhoSignsIn(_ server: ServerAddress) -> Bool {
+        defaults.bool(forKey: asksKey(server))
+    }
+
+    /// `code` is the server's, from app/api/v1/endpoints/oidc.py.
+    func singleSignOnRefused(_ server: ServerAddress, code: String) {
+        // These two say nothing about the account.
+        guard !["invalid_state", "server_error"].contains(code) else { return }
+        defaults.set(true, forKey: asksKey(server))
+    }
+
+    private func asksKey(_ server: ServerAddress) -> String {
+        "journiv.asksWhoSignsIn.\(server.key)"
     }
 
     private func signedOutKey(_ server: ServerAddress) -> String {
@@ -129,7 +166,7 @@ final class AuthService {
             return failure(error)
         }
         guard answer.isSuccess else { return ["status": answer.status, "body": answer.text] }
-        guard let login = json(answer),
+        guard let login = json(answer.body),
               let access = login["access_token"] as? String,
               let refresh = login["refresh_token"] as? String,
               let user = login["user"] as? [String: Any]
@@ -142,11 +179,12 @@ final class AuthService {
         }
         try await tokens.write(refresh, for: server.key)
         defaults.removeObject(forKey: signedOutKey(server))
+        defaults.set(true, forKey: asksKey(server))
         return ["accessToken": access, "user": user]
     }
 
-    private func json(_ answer: ServerAnswer) -> [String: Any]? {
-        try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any]
+    private func json(_ body: Data) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: body) as? [String: Any]
     }
 
     private func failure(_ error: Error) -> Answer {

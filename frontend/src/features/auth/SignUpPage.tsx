@@ -7,6 +7,7 @@ import { useId, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
+import { useOverlayAutoFocus } from "../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button, buttonVariants } from "../../components/ui/button";
 import {
@@ -49,6 +50,7 @@ export function signUpErrorMessage(error: unknown): string {
 
 export function SignUpPage() {
   const { t } = useLingui();
+  const autoFocus = useOverlayAutoFocus();
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
@@ -238,7 +240,7 @@ export function SignUpPage() {
               name="name"
               value={name}
               autoComplete="name"
-              autoFocus
+              autoFocus={autoFocus}
               aria-invalid={touched && Boolean(nameError)}
               aria-describedby={
                 touched && nameError ? `${nameId}-error` : undefined

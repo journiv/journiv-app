@@ -62,6 +62,8 @@ private actor MemoryStore: SecretStore {
     var afterWrite: (@Sendable () async -> Void)?
     /// The same for a token that was deleted because it hadn't changed.
     var afterDelete: (@Sendable () async -> Void)?
+    /// The same for a read: once before the store is asked, once after.
+    var aroundRead: (@Sendable (_ isAsked: Bool) async -> Void)?
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
@@ -70,15 +72,17 @@ private actor MemoryStore: SecretStore {
     func setDeletable(_ deletable: Bool) { self.deletable = deletable }
     func setAfterWrite(_ run: @escaping @Sendable () async -> Void) { afterWrite = run }
     func setAfterDelete(_ run: @escaping @Sendable () async -> Void) { afterDelete = run }
-    func read(_ key: String) -> String? { values[key] }
+    func setAroundRead(_ run: (@Sendable (_ isAsked: Bool) async -> Void)?) { aroundRead = run }
+    func read(_ key: String) async -> String? {
+        await aroundRead?(false)
+        let value = values[key]
+        await aroundRead?(true)
+        return value
+    }
     func write(_ value: String, for key: String) async throws {
         guard writable else { throw Full() }
         values[key] = value
         await afterWrite?()
-    }
-    func delete(_ key: String) throws {
-        guard deletable else { throw Full() }
-        values[key] = nil
     }
     func delete(_ key: String, ifStill value: String) async throws -> Bool {
         guard deletable else { throw Full() }
@@ -241,6 +245,54 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(stored, [home.key: "secret"])
     }
 
+    func testASlowSignOutLeavesTheTokenOfANewSignIn() async throws {
+        for afterTheRead in [false, true] {
+            let store = MemoryStore([home.key: "old"])
+            let auth = service(store)
+            FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+            await store.setAroundRead { [home] isAsked in
+                guard isAsked == afterTheRead else { return }
+                await store.setAroundRead(nil)
+                _ = try? await auth.login(home, email: "a", password: "b")
+            }
+            try await auth.clearSession(home)
+
+            let stored = await store.values
+            XCTAssertEqual(stored, [home.key: "secret"])
+            FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
+            let answer = await auth.refresh(home)
+            XCTAssertEqual(answer["status"] as? String, "restored")
+        }
+    }
+
+    func testASignOutDuringASignInKeepsItsTokenAndIsNotReportedAsDone() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        await store.setAfterWrite { [home] in
+            do {
+                try await auth.clearSession(home)
+                XCTFail("Expected an error")
+            } catch {}
+        }
+        _ = try await auth.login(home, email: "a", password: "b")
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testASignInThatFailsDuringASignOutDoesntKeepTheOldToken() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { _ in .http(401, "") }
+        await store.setAroundRead { [home] _ in
+            await store.setAroundRead(nil)
+            _ = try? await auth.login(home, email: "a", password: "wrong")
+        }
+        try await auth.clearSession(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
     func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {
         let store = MemoryStore()
         let auth = service(store)
@@ -277,6 +329,77 @@ final class AuthServiceTests: XCTestCase {
         let answer = await service(store).refresh(home)
         XCTAssertEqual(answer as? [String: String], ["status": "unauthenticated"])
         XCTAssertEqual(FakeServer.requests.count, 0)
+    }
+
+    func testOnlyTheFirstSignInMayUseTheBrowsersSession() async throws {
+        let auth = service()
+        // The page does this for every server someone chooses.
+        try await auth.clearSession(home)
+        XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        FakeServer.reply = { _ in .http(200, self.signedIn) }
+        _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        try await auth.clearSession(home)
+        XCTAssertTrue(service().asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
+    func testARefusedAccountIsNotTriedAgain() {
+        let auth = service()
+        for code in ["invalid_state", "server_error"] {
+            auth.singleSignOnRefused(home, code: code)
+            XCTAssertFalse(auth.asksWhoSignsIn(home), code)
+        }
+        auth.singleSignOnRefused(home, code: "email_not_verified")
+        XCTAssertTrue(service().asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
+    func testAnAccountRefusedOnlyWithItsTicketIsNotTriedAgain() async throws {
+        let auth = service()
+        FakeServer.reply = { _ in .http(400, #"{"detail":"Invalid or expired ticket"}"#) }
+        _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        // Not from Journiv, but from something in front of it.
+        for body in ["Sign in to the proxy", #"{"detail":"No","message":"User account is inactive"}"#] {
+            FakeServer.reply = { _ in .http(401, body) }
+            let other = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+            XCTAssertEqual(other["body"] as? String, body)
+            XCTAssertFalse(auth.asksWhoSignsIn(home))
+        }
+
+        FakeServer.reply = { _ in .http(401, #"{"detail":"User account is inactive"}"#) }
+        let answer = try await auth.exchange(home, ticket: "t2", verifier: "v2")
+        XCTAssertEqual(answer["status"] as? Int, 401)
+        XCTAssertEqual(answer["body"] as? String, #"{"detail":"account_inactive"}"#)
+        XCTAssertTrue(auth.asksWhoSignsIn(home))
+    }
+
+    func testASessionFromAnOlderAppCountsAsASignIn() async throws {
+        let auth = service(MemoryStore([home.key: "token"]))
+        FakeServer.reply = { _ in .fails(URLError(.timedOut)) }
+        _ = await auth.refresh(home)
+        _ = await auth.refresh(other)
+        try await auth.clearSession(home)
+        XCTAssertTrue(auth.asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
+    func testSigningOutOfASessionFromAnOlderAppCountsToo() async throws {
+        let direct = service(MemoryStore([home.key: "token"]))
+        try await direct.clearSession(home)
+        XCTAssertTrue(direct.asksWhoSignsIn(home))
+
+        // A sign-out that failed in the older app and is finished in this one.
+        let store = MemoryStore([other.key: "token"])
+        defaults.set(true, forKey: "journiv.signedOut.\(other.key)")
+        let later = service(store)
+        XCTAssertFalse(later.asksWhoSignsIn(other))
+        _ = await later.refresh(other)
+        let left = await store.read(other.key)
+        XCTAssertNil(left)
+        XCTAssertTrue(later.asksWhoSignsIn(other))
     }
 
     func testRefreshSendsATokenOnlyToItsOwnServer() async {

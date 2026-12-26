@@ -60,12 +60,14 @@ public class JournivAuthPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let origin = ServerAddress(call.getString("oidcOrigin")) else { throw InvalidCall() }
             let request = SingleSignOnRequest()
             do {
-                let callback = try await self.openSignIn(request.loginURL(origin: origin))
+                let callback = try await self.openSignIn(
+                    request.loginURL(origin: origin), asksWho: self.auth.asksWhoSignsIn(server))
                 switch request.outcome(of: callback) {
                 case .ticket(let ticket):
                     return try await self.auth.exchange(
                         server, ticket: ticket, verifier: request.verifier)
                 case .refused(let code):
+                    self.auth.singleSignOnRefused(server, code: code)
                     let body = try JSONEncoder().encode(["detail": code])
                     return ["status": 400, "body": String(decoding: body, as: UTF8.self)]
                 case .invalid:
@@ -78,9 +80,9 @@ public class JournivAuthPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor
-    private func openSignIn(_ url: URL) async throws -> URL {
+    private func openSignIn(_ url: URL, asksWho: Bool) async throws -> URL {
         guard let window = bridge?.viewController?.view.window else { throw ErrorKind.other }
-        return try await SignInWindow(anchor: window).open(url)
+        return try await SignInWindow(anchor: window).open(url, asksWho: asksWho)
     }
 
     /// Runs `work` for the call's server and sends its result to the page.
