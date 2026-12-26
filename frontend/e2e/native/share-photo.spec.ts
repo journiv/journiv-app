@@ -174,4 +174,34 @@ test.describe("sharing from the viewer", () => {
     await expect.poll(copies).toBe(kept);
     expect(shell.shared.size).toBe(0);
   });
+
+  test("opens and shares an iPhone's MOV", async ({
+    page,
+    shell,
+    data,
+    api,
+    journivUser,
+  }) => {
+    const journal = await data.journal();
+    const moment = await data.moment({ journalId: journal.id });
+    const mov = videoWithPlace();
+    mov.set(new TextEncoder().encode("qt  "), 8);
+    await upload(api, moment.id, "Waves.mov", mov, "video/quicktime");
+    await page.goto(APP_ORIGIN);
+    await signIn(page, journivUser);
+    await expect(page.locator(".jv-moment").first()).toBeVisible();
+    await page.goto(`${APP_ORIGIN}/timeline/${moment.id}`);
+    await page.getByRole("button", { name: "Open video full screen" }).click();
+
+    await expect
+      .poll(() =>
+        viewer(page)
+          .locator("video")
+          .evaluate((video: HTMLVideoElement) => video.videoWidth),
+      )
+      .toBe(32);
+    await viewer(page).getByRole("button", { name: "Share" }).click();
+    await expect.poll(() => shell.shared.has("Waves.mov")).toBe(true);
+    expect(shell.shared.get("Waves.mov")?.includes("+10.3417")).toBe(false);
+  });
 });

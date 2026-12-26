@@ -69,10 +69,10 @@ function buildSlide(item: MediaViewerItem, broken: boolean): JvSlide {
       controls: true,
       preload: "metadata",
       playsInline: true,
-      sources: [
-        { src: resolveMediaUrl(item.src), type: item.mimeType ?? "video/mp4" },
-      ],
-    } as JvSlide;
+      // Without the type the library asks for: Chromium refuses a MOV by its
+      // type, but plays it.
+      sources: [{ src: resolveMediaUrl(item.src) }],
+    } as unknown as JvSlide;
   }
   return {
     ...shared,
