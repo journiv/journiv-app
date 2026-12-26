@@ -47,6 +47,32 @@
   line-height: 1.4;
 }
 
+/* As light as the library's own icons, which have a margin inside. */
+.jv-media-viewer .yarl__toolbar .lucide {
+  padding: 4px;
+}
+
+/* What sharing has to say. */
+.jv-media-viewer__note {
+  position: absolute;
+  inset: auto var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--overlay-scrim-strong);
+  color: var(--text-on-overlay);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Not hidden: screen readers announce only what was there before its text. */
+.jv-media-viewer__note:empty {
+  padding: 0;
+}
+
 @media (pointer: coarse) {
   /* On a phone the photo has the whole screen, and it is black: nothing of the
      page shows through, and that includes what the apps colour like the page,

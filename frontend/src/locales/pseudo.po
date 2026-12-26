@@ -2894,6 +2894,10 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Download"
+msgstr ""
+
 #: src/features/settings/backup/exportLabels.ts
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Download archive"
@@ -6125,6 +6129,10 @@ msgstr ""
 msgid "Preparing export"
 msgstr ""
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Preparing the file…"
+msgstr ""
+
 #: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr ""
@@ -6922,6 +6930,10 @@ msgstr ""
 
 #: src/features/library/MoodsPage.tsx
 msgid "Shape the mood scale you use when recording your day."
+msgstr ""
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Share"
 msgstr ""
 
 #. placeholder {0}: journal.title
@@ -7937,6 +7949,10 @@ msgstr ""
 msgid "There are no active prompts right now. Check back later."
 msgstr ""
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "There is no connection to your Journiv server. Try again later."
+msgstr ""
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. Appearance in the More tab changes the theme on this device."
 msgstr ""
@@ -8091,8 +8107,20 @@ msgstr ""
 msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 msgstr ""
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be downloaded. Try again."
+msgstr ""
+
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file couldn’t be processed. Retry, or remove it from the entry."
+msgstr ""
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be shared. Try again."
+msgstr ""
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file is no longer on the server."
 msgstr ""
 
 #: src/features/editor/mediaProcessingPoll.ts

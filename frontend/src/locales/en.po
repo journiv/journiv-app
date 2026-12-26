@@ -2894,6 +2894,10 @@ msgstr "Don’t include"
 msgid "Done"
 msgstr "Done"
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Download"
+msgstr "Download"
+
 #: src/features/settings/backup/exportLabels.ts
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Download archive"
@@ -6125,6 +6129,10 @@ msgstr "Preparing download…"
 msgid "Preparing export"
 msgstr "Preparing export"
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Preparing the file…"
+msgstr "Preparing the file…"
+
 #: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr "Preparing your PDF…"
@@ -6923,6 +6931,10 @@ msgstr "Settings sections"
 #: src/features/library/MoodsPage.tsx
 msgid "Shape the mood scale you use when recording your day."
 msgstr "Shape the mood scale you use when recording your day."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Share"
+msgstr "Share"
 
 #. placeholder {0}: journal.title
 #: src/features/sharing/SharingDialog.tsx
@@ -7937,6 +7949,10 @@ msgstr "Theme applied."
 msgid "There are no active prompts right now. Check back later."
 msgstr "There are no active prompts right now. Check back later."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "There is no connection to your Journiv server. Try again later."
+msgstr "There is no connection to your Journiv server. Try again later."
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. Appearance in the More tab changes the theme on this device."
 msgstr "These are account defaults. Appearance in the More tab changes the theme on this device."
@@ -8091,9 +8107,21 @@ msgstr "This entry is no longer available."
 msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 msgstr "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be downloaded. Try again."
+msgstr "This file couldn’t be downloaded. Try again."
+
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file couldn’t be processed. Retry, or remove it from the entry."
 msgstr "This file couldn’t be processed. Retry, or remove it from the entry."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be shared. Try again."
+msgstr "This file couldn’t be shared. Try again."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file is no longer on the server."
+msgstr "This file is no longer on the server."
 
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file is still being processed. Keep writing — reload the entry later to check, or retry now."

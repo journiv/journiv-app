@@ -15,13 +15,25 @@ export class TestShell {
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
+  /** Calls that will be refused once, and in which words. */
+  readonly failing = new Map<string, string>();
+
   constructor(
     private readonly version: string,
     private readonly channel: string,
   ) {}
 
+  failNext(name: string, message: string) {
+    this.failing.set(name, message);
+  }
+
   /** Answers one plugin call, as the bridge does. */
   async call(name: string, options: Record<string, string>): Promise<unknown> {
+    const failure = this.failing.get(name);
+    if (failure) {
+      this.failing.delete(name);
+      throw new Error(failure);
+    }
     if (/^(Filesystem|FileTransfer|Share)\./.test(name))
       return this.fileCall(name, options);
     const { serverUrl } = options;

@@ -86,6 +86,27 @@ test.describe("reader media viewer", () => {
       (url) => url.searchParams.get("media") !== firstId,
     );
 
+    // Chromium takes no files here, so the photo is downloaded; where the
+    // browser does, the same button shares it.
+    const download = page.waitForEvent("download");
+    await viewer.getByRole("button", { name: "Download" }).click();
+    expect((await download).suggestedFilename()).toBe("viewer-1.png");
+    await page.evaluate(() => {
+      Object.assign(navigator, {
+        canShare: () => true,
+        share: async ({ files }: { files: File[] }) => {
+          document.title = `${files[0].name} ${files[0].size > 0}`;
+        },
+      });
+    });
+    await page.keyboard.press("ArrowLeft");
+    await viewer.getByRole("button", { name: "Share" }).click();
+    await expect(page).toHaveTitle("viewer-0.png true");
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("media") !== firstId,
+    );
+
     // One Back closes the viewer instead of stepping to the previous photo.
     await page.goBack();
     await expect(viewer).toBeHidden();

@@ -137,6 +137,7 @@ import {
   searchPeopleApiV1UsersSearchGet,
   searchTagsApiV1TagsSearchGet,
   signExportUrlApiV1ExportJobIdSignGet,
+  signMediaUrlApiV1MediaMediaIdSignGet,
   stopSharingApiV1JournalsJournalIdUnsharePost,
   syncNowApiV1SyncTargetsTargetIdSyncPost,
   toggleFavoriteApiV1JournalsJournalIdFavoritePost,
@@ -1418,6 +1419,14 @@ export const api = {
         ...options(),
         path: { entry_id },
         query: { draft_only: true },
+      }),
+    ),
+  /** A fresh address for one photo, video or recording. */
+  signMedia: (media_id: string) =>
+    data(
+      signMediaUrlApiV1MediaMediaIdSignGet({
+        ...options(),
+        path: { media_id },
       }),
     ),
   /**

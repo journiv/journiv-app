@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ImageOff } from "lucide-react";
+import { Download, ImageOff, Share, Share2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import Lightbox, {
   type Callbacks,
+  IconButton,
   type Render,
   type Slide,
 } from "yet-another-react-lightbox";
@@ -14,10 +15,11 @@ import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { usePrefersReducedMotion } from "../../../features/insights/usePrefersReducedMotion";
 import { mediaPath, resolveMediaUrl } from "../../../lib/mediaUrl";
-import { isNativeApp } from "../../../platform/env";
+import { isNativeApp, nativePlatform } from "../../../platform/env";
 import { Button } from "../../ui/button";
 import { resolveFailedMediaUrl } from "./mediaViewerError";
 import type { MediaViewerItem } from "./mediaViewerItem";
+import { useShareMedia } from "./useShareMedia";
 import "./mediaViewer.css";
 
 export type MediaViewerProps = {
@@ -137,6 +139,14 @@ export function MediaViewerImpl({
   );
   const open = activeId != null && items.some((item) => item.id === activeId);
 
+  const active = open ? items[index] : undefined;
+  const sharing = useShareMedia(active);
+  const ShareIcon = !sharing.shares
+    ? Download
+    : nativePlatform() === "ios"
+      ? Share
+      : Share2;
+
   // The strips beside the page (the status bar in the apps) take the colour of
   // the page, which the apps read again when an attribute of <html> changes.
   useEffect(() => {
@@ -182,6 +192,12 @@ export function MediaViewerImpl({
       (slide as JvSlide).jvBroken ? (
         <ErrorSlide onRetry={onRetry} />
       ) : undefined,
+    // Inside the viewer: everything outside it, messages too, is out of reach.
+    controls: () => (
+      <p className="jv-media-viewer__note" role="status">
+        {sharing.message}
+      </p>
+    ),
     // Nowhere to go from a single item.
     ...(single && { buttonPrev: () => null, buttonNext: () => null }),
   };
@@ -203,8 +219,28 @@ export function MediaViewerImpl({
       // A moment's media is a finite set; wrapping past the last item back to
       // the first is disorienting here.
       carousel={{ finite: true }}
-      controller={{ closeOnBackdropClick: true, closeOnPullDown: true }}
+      controller={{
+        // iOS passes on the tap beside its share sheet that closes the sheet.
+        closeOnBackdropClick: !sharing.busy,
+        closeOnPullDown: true,
+      }}
       video={{ controls: true, preload: "metadata", playsInline: true }}
+      toolbar={{
+        buttons: [
+          active && !brokenIds?.has(active.id) && (
+            <IconButton
+              key="share"
+              type="button"
+              // Typed as the library's own labels; any other text is kept.
+              label={sharing.label as "Close"}
+              icon={ShareIcon}
+              aria-disabled={sharing.busy}
+              onClick={() => void sharing.share()}
+            />
+          ),
+          "close",
+        ],
+      }}
       labels={{ Lightbox: t`Media viewer` }}
       on={{ view: handleView }}
       render={render}

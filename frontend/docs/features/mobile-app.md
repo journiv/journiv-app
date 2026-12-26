@@ -230,7 +230,8 @@ A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app'
 cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
-  carry its own permission, because no headers are sent. The plugin's 60-second
+  carry its own permission, because no headers are sent. The media viewer shares
+  photos and videos with it, too. The plugin's 60-second
   timeout is for silence, not for the whole download.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.

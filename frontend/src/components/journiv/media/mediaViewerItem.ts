@@ -34,6 +34,8 @@ export type MediaViewerItem = {
   /** Image alt text. Never a caption (see docs/features/reader.md). `""` when absent. */
   alt: string;
   mimeType?: string;
+  /** The name it was uploaded with. */
+  filename?: string;
   width?: number;
   height?: number;
 };
@@ -47,6 +49,7 @@ function toViewerItem(source: {
   id: string;
   media_type: string;
   mime_type?: string | null;
+  original_filename?: string | null;
   upload_status?: string | null;
   width?: number | null;
   height?: number | null;
@@ -65,6 +68,7 @@ function toViewerItem(source: {
     thumbnailSrc: source.signed_thumbnail_url ?? undefined,
     alt: source.alt_text ?? "",
     mimeType: source.mime_type ?? undefined,
+    filename: source.original_filename ?? undefined,
     width: source.width ?? undefined,
     height: source.height ?? undefined,
   };
