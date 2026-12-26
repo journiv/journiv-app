@@ -33,8 +33,6 @@ export type MediaViewerItem = {
   thumbnailSrc?: string;
   /** Image alt text. Never a caption (see docs/features/reader.md). `""` when absent. */
   alt: string;
-  /** Original filename, shown as a subtle footer label when available. */
-  filename?: string;
   mimeType?: string;
   width?: number;
   height?: number;
@@ -55,7 +53,6 @@ function toViewerItem(source: {
   alt_text?: string | null;
   signed_url?: string | null;
   signed_thumbnail_url?: string | null;
-  original_filename?: string | null;
 }): MediaViewerItem | null {
   if (source.media_type !== "image" && source.media_type !== "video") {
     return null;
@@ -67,7 +64,6 @@ function toViewerItem(source: {
     src: source.signed_url ?? "",
     thumbnailSrc: source.signed_thumbnail_url ?? undefined,
     alt: source.alt_text ?? "",
-    filename: source.original_filename ?? undefined,
     mimeType: source.mime_type ?? undefined,
     width: source.width ?? undefined,
     height: source.height ?? undefined,
@@ -89,7 +85,7 @@ export function libraryMediaToViewerItems(
   items: readonly MediaLibraryItem[] | undefined,
 ): MediaViewerItem[] {
   return (items ?? []).flatMap((item) => {
-    const viewer = toViewerItem({ ...item, original_filename: null });
+    const viewer = toViewerItem(item);
     return viewer ? [viewer] : [];
   });
 }

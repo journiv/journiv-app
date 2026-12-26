@@ -9,7 +9,7 @@ import { uuid } from "../lib/uuid";
 const FOLDER = "downloads";
 
 /** Safe as a file name on both platforms, keeping the extension. */
-function safeName(filename: string): string {
+export function safeName(filename: string): string {
   const name = filename
     // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them is the point.
     .replace(/[\u0000-\u001f\u007f<>:"/\\|?*#%]+/g, "-")

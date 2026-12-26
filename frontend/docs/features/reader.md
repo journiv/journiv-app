@@ -31,7 +31,7 @@ what is in front of them, so it is **not** entry-scoped: it appears whenever it
 has anything to hold, including on a Moment with no Entry at all. An empty menu
 renders nothing. It holds:
 
-- **Download PDF** — downloads the Entry as a PDF (`GET /entries/{entry_id}/pdf`)
+- **Download PDF** (named after the date and the title) — downloads the Entry as a PDF (`GET /entries/{entry_id}/pdf`)
   and starts a browser download. Present only when the Moment has an actual
   Entry. While the request is in flight the item is disabled; the menu closes on
   select, so pending state is carried by a transient toast. The browser starting
@@ -87,7 +87,11 @@ is read.
 
 Where media is content, show it uncropped: one column, intrinsic ratio (3:2
 fallback), object-fit contain, bounded height, and reserved layout space.
-Thumbnails may use object-fit cover because they navigate to the full Moment.
+From four photos and videos on (`GRID_FROM`), the gallery is a grid of square
+thumbnails instead, each opening the whole photo in the viewer: a column of
+twelve photos would put many screens between the title and the text. Recordings
+stay below it as rows, played in place. Thumbnails may use object-fit cover
+because they lead to the full photo or Moment.
 
 ### Audio clips and videos
 
@@ -153,6 +157,12 @@ valid deep link survives a temporarily empty list. Load failures route through
 `useMomentMedia.reportLoadFailure` (the capture-phase handler also covers the
 Video plugin's `<source>`/`<video>`, which carry no `onError`); the viewer is
 keyed by media id, so a re-signed URL reloads the slide in place.
+
+On a touch screen the viewer is fully black and has no arrows: swiping moves
+between photos, and swiping down closes. The arrows stay in the accessibility
+tree. A single photo has neither arrows nor a counter anywhere. File names are
+not shown. While it is open, `<html>` carries `data-media-viewer` and the page
+behind turns black, which is where both apps read the colour of the status bar.
 
 The library owns its own modal semantics — `role="dialog"`, `aria-modal`,
 accessible name from `labels.Lightbox`, sibling `inert`, focus-in on open and

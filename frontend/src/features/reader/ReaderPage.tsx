@@ -51,7 +51,7 @@ import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { isNativeApp } from "../../platform/env";
-import { saveBlobInApp } from "../../platform/saveFile";
+import { saveBlobInApp, safeName } from "../../platform/saveFile";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
@@ -384,15 +384,21 @@ export function ReaderPage() {
   });
   const download = useMutation({
     mutationFn: async (entryId: string) => {
-      const { blob, filename } = await api.downloadEntryPdf(entryId);
+      const { blob } = await api.downloadEntryPdf(entryId);
+      // The server names it after the entry's id, which says nothing later.
+      const filename = safeName(
+        [moment.data?.logged_date_tz, moment.data && momentTitle(moment.data)]
+          .filter(Boolean)
+          .join(" ") + ".pdf",
+      );
       if (isNativeApp()) {
-        await saveBlobInApp(blob, filename ?? "entry.pdf");
+        await saveBlobInApp(blob, filename);
         return;
       }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = filename ?? "entry.pdf";
+      anchor.download = filename;
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
@@ -760,6 +766,8 @@ export function ReaderPage() {
             loggedTimezone={data.logged_timezone}
             moment={data}
             journal={journal}
+            // The bar above names the journal at every width.
+            showJournal={false}
             kindLabel={momentKindLabel(data, kind)}
             title={
               title ? <h1 className="jv-entry-title">{title}</h1> : undefined
