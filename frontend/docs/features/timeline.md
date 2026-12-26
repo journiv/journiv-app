@@ -40,6 +40,11 @@ is what lets the list return to the exact place. Find in page (Ctrl+F) only
 finds rows that are drawn: use the app's search. After a new entry is saved,
 the list scrolls to it (`revealMoment.ts`).
 
+In the apps, pulling down at the very top refreshes the list
+(`usePullToRefresh.ts`): only its first page, the rest loads again when it is
+scrolled to. In the calendar, a sideways swipe changes the month on every touch
+screen (`useSwipeMonths.ts`).
+
 Selecting a moment keeps the list's scroll natively: `/timeline` and
 `/timeline/$momentId` both render `Workspace`, which React reconciles rather
 than remounts. Arriving back from a *sibling* route — Journals, a Library

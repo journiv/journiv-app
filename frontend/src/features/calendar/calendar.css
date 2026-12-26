@@ -3,7 +3,6 @@
 
 .jv-calendar__nav {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -11,20 +10,36 @@
 /* Month + year jump controls, mirroring EntryDateControl's dropdown caption. */
 .jv-calendar__picker {
   display: flex;
-  /* Never narrower than the month and year in it: Today goes to a second row. */
-  flex: 1 0 auto;
+  flex: 1;
+  min-width: 0;
   gap: var(--space-2);
 }
 
 /* `className` on NativeSelect styles its wrapper; the weight has to be set on
    the inner native control, which does not inherit it on every engine. */
 .jv-calendar__picker .jv-calendar__select {
-  flex: none;
   width: auto;
+  min-width: 0;
+}
+
+/* On a phone the month and year are never cut: what follows wraps instead. */
+[data-tab-bar] .jv-calendar__nav {
+  flex-wrap: wrap;
+}
+[data-tab-bar] .jv-calendar__picker {
+  flex: 1 0 auto;
+}
+[data-tab-bar] .jv-calendar__picker .jv-calendar__select {
+  flex: none;
 }
 
 .jv-calendar__picker .jv-calendar__select select {
   font-weight: 600;
+}
+
+.jv-calendar__steps {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .jv-calendar__today {
@@ -70,6 +85,7 @@
 .jv-calendar__count {
   position: relative;
   z-index: 1;
+  line-height: 1.1rem;
   font-size: 0.6875rem;
   font-weight: 600;
   color: var(--muted-foreground);
@@ -94,9 +110,11 @@
   aspect-ratio: 1;
   padding: var(--space-1);
   border-radius: var(--radius-sm);
-  /* Not `hidden`, which would also keep the cell square when large text needs
-     more height. */
   overflow: clip;
+  /* The day, the count and the space around them. With a width of its own, or a
+     taller cell would also become wider. */
+  width: 100%;
+  min-height: calc(2.45rem + var(--space-1) * 2 + 2px);
   color: var(--muted-foreground);
   text-decoration: none;
   font-size: 0.8125rem;

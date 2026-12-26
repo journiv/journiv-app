@@ -532,6 +532,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+@media (max-width: 620px) {
+  .jv-offline-bar__time {
+    display: none;
+  }
+}
+
 @media (display-mode: standalone) {
   .jv-offline-bar {
     padding-left: calc(var(--space-4) + env(safe-area-inset-left));

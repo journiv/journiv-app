@@ -130,6 +130,16 @@ export function CalendarPane() {
   const gridRef = useRef<HTMLDivElement>(null);
   useSwipeMonths(gridRef, (step) => void goToMonth(shiftMonth(month, step)));
 
+  const previousMonth = (
+    <IconButton
+      label={t`Previous month`}
+      variant="ghost"
+      onClick={() => goToMonth(shiftMonth(month, -1))}
+    >
+      <ChevronLeft aria-hidden="true" size={16} />
+    </IconButton>
+  );
+
   return (
     <section className="jv-shell__list" aria-label={t`Calendar`}>
       {phone ? (
@@ -162,13 +172,7 @@ export function CalendarPane() {
           </>
         )}
         <div className="jv-calendar__nav">
-          <IconButton
-            label={t`Previous month`}
-            variant="ghost"
-            onClick={() => goToMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft aria-hidden="true" size={16} />
-          </IconButton>
+          {!phone && previousMonth}
           <div className="jv-calendar__picker">
             <label className="sr-only" htmlFor="jv-calendar-month">
               <Trans>Month</Trans>
@@ -208,13 +212,17 @@ export function CalendarPane() {
           <span className="sr-only" role="status" aria-live="polite">
             {monthLabel(month)}
           </span>
-          <IconButton
-            label={t`Next month`}
-            variant="ghost"
-            onClick={() => goToMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight aria-hidden="true" size={16} />
-          </IconButton>
+          {/* Together on a phone, so that large text wraps them as a pair. */}
+          <span className="jv-calendar__steps">
+            {phone && previousMonth}
+            <IconButton
+              label={t`Next month`}
+              variant="ghost"
+              onClick={() => goToMonth(shiftMonth(month, 1))}
+            >
+              <ChevronRight aria-hidden="true" size={16} />
+            </IconButton>
+          </span>
           <Button
             variant="ghost"
             size="sm"

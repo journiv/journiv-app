@@ -4226,6 +4226,10 @@ msgstr "Letzter Eintrag: {0}"
 msgid "Last synced {0}"
 msgstr "Zuletzt synchronisiert: {0}"
 
+#: src/features/shell/OfflineBar.tsx
+msgid "Last updated {lastSync}."
+msgstr "Zuletzt aktualisiert: {lastSync}."
+
 #: src/features/library/TagDetailPage.tsx
 msgid "Last used"
 msgstr "Zuletzt verwendet"
@@ -5712,6 +5716,10 @@ msgstr "Offline lesen konnte nicht ausgeschaltet werden. Prüfe, ob dieser Brows
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
 msgstr "Offline lesen konnte nicht eingeschaltet werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
+
+#: src/features/shell/OfflineBar.tsx
+msgid "Offline. Showing what’s saved on this device."
+msgstr "Offline. Du siehst, was auf diesem Gerät gespeichert ist."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "oklch(0.55 0.19 269) or #4a5bd6"
@@ -9035,14 +9043,6 @@ msgstr "Du bist wieder online"
 #: src/features/editor/SaveUnsent.tsx
 msgid "You’re offline"
 msgstr "Du bist offline"
-
-#: src/features/shell/OfflineBar.tsx
-msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
-msgstr "Du bist offline. Angezeigt werden zwischengespeicherte Inhalte (Stand: {lastSync}). Neue Einträge und Änderungen sind erst wieder möglich, wenn du online bist."
-
-#: src/features/shell/OfflineBar.tsx
-msgid "You’re offline. Showing cached content. New entries and edits are unavailable until you’re back online."
-msgstr "Du bist offline. Angezeigt werden zwischengespeicherte Inhalte. Neue Einträge und Änderungen sind erst wieder möglich, wenn du online bist."
 
 #: src/features/prompts/DailyPromptCard.tsx
 msgid "You’ve started an entry from today’s prompt. A new one arrives tomorrow."

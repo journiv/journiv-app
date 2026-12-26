@@ -15,7 +15,7 @@
 }
 
 .jv-tags__search {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 

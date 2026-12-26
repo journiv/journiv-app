@@ -102,6 +102,8 @@ html[data-native="true"] :where(button, [role="button"], a:not(.jv-prose a)) {
 }
 
 .jv-moment-title {
+  /* A single long word breaks, so that the "…" of a clamped title shows. */
+  overflow-wrap: anywhere;
   font-size: 0.9375rem; /* 15px */
   font-weight: 600;
   line-height: 1.35;

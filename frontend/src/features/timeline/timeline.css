@@ -83,6 +83,7 @@
 /* Pull to refresh, in the apps (usePullToRefresh.ts): the list comes down and
    uncovers the spinner. */
 .jv-pull {
+  --pulled: 0;
   position: relative;
   height: 0;
   visibility: hidden;
@@ -99,13 +100,13 @@
   width: 1.5rem;
   height: 1.5rem;
   color: var(--muted-foreground);
-  opacity: var(--pulled, 0);
+  opacity: var(--pulled);
 }
 
 /* Turns with the finger, then by itself. */
 .jv-pull:not(.is-refreshing) > svg {
   animation: none;
-  rotate: calc(var(--pulled, 0) * 270deg);
+  rotate: calc(var(--pulled) * 270deg);
 }
 
 .jv-list.is-settling {
