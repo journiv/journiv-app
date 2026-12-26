@@ -18,7 +18,7 @@ hidden; set it to `true` to include the feature in a release.
 
 Entry points (v1):
 
-- the sidebar, as a quieter `outline` sibling under the brand "New entry" button;
+- the sidebar, as a quieter `outline` sibling under the blue "New entry" button;
 - on a phone, a row on the More tab;
 - the compact Timeline `PageBar` actions slot.
 

@@ -17,7 +17,9 @@ there still applies and can be removed.
 
 Accent is a light/dark brand plus brand-foreground pair, not one colour. The
 picker clamps each theme to a contrast-safe band and rejects values it cannot
-measure. Imported themes retain their own authored pairs. Curated presets are
+measure. Imported themes retain their own authored pairs.
+The accent also fills the main button of every surface; a theme that sets only
+`--primary` changes checkboxes, switches and badges, not buttons. Curated presets are
 tested against background, card, and foreground in both modes.
 
 System and editor font pickers are independent and use bundled fonts. Prose

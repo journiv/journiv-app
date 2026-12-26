@@ -43,10 +43,10 @@ The semantic token source is
 raw colours in product styles. Primary is neutral. Dark mode is the .dark class
 on html.
 
-Journiv's blue is brand, used only for the filled sidebar New entry action, the
-focus ring, selected-item rail, and navigational text links. It is not a
-general accent for badges, controls, charts, hover states, or selected
-backgrounds. User personalization may change the brand pair but must retain
+Journiv's blue is brand, used only for the one main button of a surface, the
+focus ring, selected-item rail, the current tab, and navigational text links. It
+is not a general accent for badges, switches, checkboxes, selected dates,
+charts, hover states, or selected backgrounds: those stay neutral. User personalization may change the brand pair but must retain
 readable light and dark foregrounds.
 
 ### The identity mark
@@ -223,10 +223,23 @@ only on fine hover pointers, must remain in the accessibility tree and tab
 order, reveal on focus, stay visible while open, and have another route to the
 same capability. A sole action is never hidden.
 
-Use explicit Base Vega button variants. There is exactly one surface-primary
-default or brand action. Brand is reserved for the sidebar New entry action;
-destructive is serious and tinted rather than another primary. Cancel and Done
-must not look identical.
+Use explicit Base Vega button variants. `default` is the main button, filled
+with brand blue, and marks the one action that completes what someone does on
+this surface: Done, Save, Create, Sign in. Never two on one surface.
+
+- A sheet or dialog is a surface of its own, and so is the sidebar. Its New entry
+  may stay blue beside a task in the pane.
+- Where New entry floats over a phone's page, it is the one blue action there.
+- A button that starts something in the header of a list, such as New journal or
+  Add person, is `secondary` at every width. In an empty library list the one in
+  the middle is `default`, because nothing else is.
+- When a second step takes over, the first steps back: once an export is ready,
+  Download is `default` and Create export is `outline`.
+- Destructive is serious and tinted rather than another primary, and Cancel is
+  quiet. Cancel and Done must not look identical.
+- Hover and pressed mix the blue with the foreground, never with transparency, so
+  the label stays above 4.5:1. `accent.test.ts` measures it for every accent. The
+  focus ring stands clear of the button, because both are blue.
 
 **An expensive-but-safe action is not destructive.** An action that destroys
 nothing but is costly to run, such as Rebuild vault rewriting every note, is
@@ -426,7 +439,7 @@ automatically a `Card` — on the Settings surface it is a heading plus a hairli
 (see "Settings and management surfaces").
 
 The durable allowed divergences are bundled DM Sans; the documented readable
-muted foreground and brand focus ring; the one brand button variant;
+muted foreground and brand focus ring; `default` buttons in brand blue;
 NativeSelect; IconButton's accessible target; coarse-pointer view-switch
 growth; visually hidden native radios where a swatch or icon is the value;
 selection as surface plus rail plus aria-current; documented Journiv extra

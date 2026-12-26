@@ -101,6 +101,12 @@ html:not([data-tab-bar]) .jv-invite__dot {
   touch-action: manipulation;
 }
 
+/* Pressed like the main button (button.tsx). */
+.jv-new-entry:active:not([aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--brand), var(--foreground) 24%);
+  opacity: 1;
+}
+
 .jv-new-entry:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;

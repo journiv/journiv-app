@@ -67,8 +67,8 @@
 
   /* ---- Journiv brand — the one identity colour ----------------------- */
   /* Hue 269, the same blue the Flutter client ships (#405DE6). Allowed in
-     exactly four places (DESIGN.md): the one filled `brand` Button, the
-     focus ring, the selection rail, and links in prose. A user's accent
+     few places (DESIGN.md): the main button of a surface, the focus ring, the
+     selection rail, the current tab, and links in prose. A user's accent
      picker rewrites these; that is the point. */
   --brand: oklch(0.545 0.192 269);
   --brand-foreground: oklch(0.985 0.003 269);

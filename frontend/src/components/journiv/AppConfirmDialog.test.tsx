@@ -114,14 +114,14 @@ describe("AppConfirmDialog", () => {
     // filled primary. Asserting the treatment, not a whole class string.
     expect(confirm.className).toContain("text-(--danger-text)");
     expect(cancel.className).not.toContain("text-(--danger-text)");
-    expect(confirm.className).not.toContain("bg-primary");
+    expect(confirm.className).not.toContain("bg-brand");
   });
 
   it("uses the primary treatment when not destructive", async () => {
     setTestViewportWidth(REGULAR);
     render(<Harness destructive={false} confirmLabel="Save" />);
     const confirm = await screen.findByRole("button", { name: "Save" });
-    expect(confirm.className).toContain("bg-primary");
+    expect(confirm.className).toContain("bg-brand");
   });
 
   it.each([
@@ -196,7 +196,7 @@ describe("AppConfirmDialog", () => {
     expect(discard.className).toContain("text-(--danger-text)");
     expect(
       screen.getByRole("button", { name: "Keep draft" }).className,
-    ).toContain("bg-primary");
+    ).toContain("bg-brand");
 
     await userEvent.click(discard);
     expect(onSelect).toHaveBeenCalledOnce();
