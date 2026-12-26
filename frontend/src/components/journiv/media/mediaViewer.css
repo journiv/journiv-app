@@ -19,6 +19,12 @@
   --yarl__slide_icon_error_color: var(--text-on-overlay);
 }
 
+/* It takes focus as it opens, and the focus style's round corners would show the
+   page behind it at the edges of the screen. */
+.jv-media-viewer .yarl__container {
+  border-radius: 0;
+}
+
 .jv-media-viewer .yarl__slide_title {
   color: var(--text-on-overlay);
 }

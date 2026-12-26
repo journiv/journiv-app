@@ -9,6 +9,7 @@ import {
 import { NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { momentsQuery } from "../../api/query/options";
+import { useBootMode } from "../../app/offline/offlineMode";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
@@ -85,6 +86,7 @@ export function TimelinePage() {
   const moments = data.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = groupMomentsByDay(moments);
   const failed = data.isError || scope.isError;
+  const offline = useBootMode() === "offline-restricted";
   // Offline, a list that was never loaded is waiting for a connection: neither
   // loading nor an error, and certainly not empty.
   const waiting = data.isPending && data.isPaused;
@@ -130,8 +132,9 @@ export function TimelinePage() {
       >
         {(data.isLoading || scope.isResolving) && <TimelineSkeleton />}
 
-        {/* A failed refresh leaves what was loaded or saved before in place. */}
-        {failed && moments.length > 0 && !data.isFetching && (
+        {/* A failed refresh leaves what was loaded or saved before in place.
+            Offline, the bar above the page says so already. */}
+        {failed && !offline && moments.length > 0 && !data.isFetching && (
           <div className="jv-stale-notice" role="status">
             <span>
               <Trans>Couldn’t refresh. Showing what was loaded before.</Trans>
