@@ -19,7 +19,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isNotFound, isUnreachable } from "../../api/client/errors";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
-import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
 import { isOfflineReadingEnabled } from "../../app/offline/offlineCache";
 import { useBootMode } from "../../app/offline/offlineMode";
