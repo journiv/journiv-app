@@ -4396,7 +4396,7 @@ msgstr "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a r
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Load more"
 msgstr "Load more"
 
@@ -4607,7 +4607,7 @@ msgstr "Loading users"
 #: src/features/media/MediaPane.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/sharing/ActivityLog.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -5716,6 +5716,10 @@ msgstr "Offline reading couldn’t be enabled. Check that this browser allows si
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "oklch(0.55 0.19 269) or #4a5bd6"
 msgstr "oklch(0.55 0.19 269) or #4a5bd6"
+
+#: src/features/timeline/MomentList.tsx
+msgid "Older moments couldn’t be loaded."
+msgstr "Older moments couldn’t be loaded."
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen."

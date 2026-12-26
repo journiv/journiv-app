@@ -4396,7 +4396,7 @@ msgstr "Lebendig behält die graue Tönung, fügt aber einen weichen Schatten un
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Load more"
 msgstr "Mehr laden"
 
@@ -4607,7 +4607,7 @@ msgstr "Benutzer werden geladen"
 #: src/features/media/MediaPane.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/sharing/ActivityLog.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Loading…"
 msgstr "Wird geladen…"
 
@@ -5716,6 +5716,10 @@ msgstr "Offline lesen konnte nicht eingeschaltet werden. Prüfe, ob dieser Brows
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "oklch(0.55 0.19 269) or #4a5bd6"
 msgstr "oklch(0.55 0.19 269) oder #4a5bd6"
+
+#: src/features/timeline/MomentList.tsx
+msgid "Older moments couldn’t be loaded."
+msgstr "Ältere Momente konnten nicht geladen werden."
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen."

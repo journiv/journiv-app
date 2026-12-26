@@ -2,6 +2,11 @@ import { useLayoutEffect, useRef } from "react";
 
 const scrollPositions = new Map<string, number>();
 
+/** Where a pane was left, for a list that draws only what is on screen. */
+export function savedScrollPosition(key: string): number {
+  return scrollPositions.get(key) ?? 0;
+}
+
 /** Gestures that mean the reader has taken over: restoration stops rather
  *  than yanking them back to where they were last time. */
 const USER_GESTURES = ["wheel", "touchstart", "keydown"] as const;
@@ -49,6 +54,7 @@ export function usePaneScrollRestoration<T extends HTMLElement>(
   key: string,
   isLoading = false,
 ) {
+  const shownKey = useRef(key);
   const ref = useRef<T | null>(null);
 
   useLayoutEffect(() => {
@@ -64,6 +70,11 @@ export function usePaneScrollRestoration<T extends HTMLElement>(
     // we are done, and is why the target lives in a local rather than being
     // re-read from the map on each attempt.
     const target = scrollPositions.get(key) ?? 0;
+    // The same pane now shows another list, which starts where it was left.
+    if (shownKey.current !== key) {
+      shownKey.current = key;
+      el.scrollTop = target;
+    }
     let restoring = target > 0;
     let observer: MutationObserver | undefined;
 

@@ -63,8 +63,10 @@
   font: inherit;
 }
 
-.jv-scope-clear:hover {
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-scope-clear:hover {
+    color: var(--foreground);
+  }
 }
 
 /* The single scroll owner for this pane. */
@@ -73,10 +75,12 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
+  /* MomentList keeps the place itself when a row's height changes. */
+  overflow-anchor: none;
   padding: 0 var(--space-2) var(--space-8);
 }
 
-.jv-list__group + .jv-list__group {
+.jv-list__group--next {
   margin-top: var(--space-4);
 }
 
@@ -106,8 +110,10 @@
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.jv-moment:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-moment:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-moment.is-selected {
@@ -221,7 +227,9 @@
 
 .jv-list__more {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-4) 0 0;
 }
 

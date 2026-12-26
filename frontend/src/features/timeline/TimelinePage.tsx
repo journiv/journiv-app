@@ -7,7 +7,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
@@ -23,8 +23,7 @@ import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
-import { groupMomentsByDay } from "./dateGroups";
-import { MomentListItem } from "./MomentListItem";
+import { MomentList } from "./MomentList";
 import { PhoneListHeader } from "./PhoneListHeader";
 import { ScopeClearLink, scopeSearchFrom, useMomentScope } from "./momentScope";
 import "./timeline.css";
@@ -82,17 +81,27 @@ export function TimelinePage() {
       search: search.q || undefined,
     }),
   );
+  // Each list its own place: a journal opened from the full timeline starts at
+  // its top, and coming back finds the timeline where it was.
+  const scrollKey = `timeline:${JSON.stringify([scope.kind, scope.id, search.q || ""])}`;
   const scrollRef = usePaneScrollRestoration<HTMLDivElement>(
-    "timeline",
+    scrollKey,
     data.isLoading || scope.isResolving,
   );
-  const moments = data.data?.pages.flatMap((page) => page.items) ?? [];
-  const groups = groupMomentsByDay(moments);
+  const pages = data.data?.pages;
+  const moments = useMemo(
+    () => pages?.flatMap((page) => page.items) ?? [],
+    [pages],
+  );
+  const { fetchNextPage } = data;
+  const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
   const failed = data.isError || scope.isError;
   const offline = useBootMode() === "offline-restricted";
   // Offline, a list that was never loaded is waiting for a connection: neither
   // loading nor an error, and certainly not empty.
   const waiting = data.isPending && data.isPaused;
+  const showStale =
+    failed && !offline && moments.length > 0 && !data.isFetching;
 
   return (
     <section className="jv-shell__list" aria-label={t`Timeline`}>
@@ -140,14 +149,13 @@ export function TimelinePage() {
       <div
         ref={scrollRef}
         className="jv-list"
-        aria-live="polite"
         aria-busy={data.isPlaceholderData || undefined}
       >
         {(data.isLoading || scope.isResolving) && <TimelineSkeleton />}
 
         {/* A failed refresh leaves what was loaded or saved before in place.
             Offline, the bar above the page says so already. */}
-        {failed && !offline && moments.length > 0 && !data.isFetching && (
+        {showStale && (
           <div className="jv-stale-notice" role="status">
             <span>
               <Trans>Couldn’t refresh. Showing what was loaded before.</Trans>
@@ -193,6 +201,7 @@ export function TimelinePage() {
           !moments.length &&
           (search.q ? (
             <StatusView
+              role="status"
               icon={<SearchX size={20} />}
               title={t`No moments match “${search.q}”`}
               description={t`Try a shorter or different search.`}
@@ -204,6 +213,7 @@ export function TimelinePage() {
             />
           ) : (
             <StatusView
+              role="status"
               icon={<NotebookPen size={20} />}
               title={scope.emptyTitle}
               description={scope.emptyDescription}
@@ -235,33 +245,22 @@ export function TimelinePage() {
             />
           ))}
 
-        {groups.map((group) => (
-          <div className="jv-list__group" key={group.key}>
-            <h2 className="jv-list__day">{group.label}</h2>
-            {group.moments.map((moment) => (
-              <MomentListItem
-                key={moment.id}
-                moment={moment}
-                journal={journals.get(moment.entry?.journal_id)}
-                journalId={scope.kind === "journal" ? scope.id : undefined}
-                scopeSearch={scopeSearch}
-                selected={moment.id === params.momentId}
-                search={search.q ?? ""}
-              />
-            ))}
-          </div>
-        ))}
-
-        {data.hasNextPage && (
-          <div className="jv-list__more">
-            <Button
-              variant="secondary"
-              onClick={() => data.fetchNextPage()}
-              disabled={data.isFetchingNextPage || data.isPlaceholderData}
-            >
-              {data.isFetchingNextPage ? t`Loading…` : t`Load more`}
-            </Button>
-          </div>
+        {moments.length > 0 && (
+          <MomentList
+            moments={moments}
+            scrollKey={scrollKey}
+            journals={journals}
+            journalId={scope.kind === "journal" ? scope.id : undefined}
+            selectedId={params.momentId}
+            search={search.q ?? ""}
+            scopeSearch={scopeSearch}
+            below={showStale}
+            settled={!data.isFetching && !data.isPlaceholderData}
+            hasMore={data.hasNextPage}
+            isLoadingMore={data.isFetchingNextPage}
+            loadMoreFailed={data.isFetchNextPageError || offline}
+            onLoadMore={loadMore}
+          />
         )}
       </div>
     </section>

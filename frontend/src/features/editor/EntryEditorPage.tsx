@@ -105,6 +105,7 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
+import { revealMoment } from "../timeline/revealMoment";
 import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import type { PhotoExifSuggestion } from "./exifMetadata";
@@ -1384,6 +1385,8 @@ function EntryEditorForm({
       // must not be able to restore a reference to a file that is now gone.
       surfaceRef.current?.clearHistory();
       queryClient.setQueryData(queryKeys.moment(savedMoment.id), savedMoment);
+      // Newly in the timeline, which shows where it went.
+      if (!moment || reopenedDraft) revealMoment(savedMoment.id);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
         queryClient.invalidateQueries({ queryKey: queryKeys.drafts }),
