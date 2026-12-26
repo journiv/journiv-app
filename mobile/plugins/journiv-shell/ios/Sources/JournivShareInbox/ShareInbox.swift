@@ -76,14 +76,15 @@ public struct ShareInbox {
     }
 
     /// Moves everything into a folder of the app's own, so that nothing is
-    /// offered twice, not even if the app can't cope with it and crashes.
+    /// offered twice, not even if the app can't cope with it and crashes. A share
+    /// that can't be moved stays, and doesn't hold up the others.
     public func take(into destination: URL) throws -> [SharedContent] {
         try files.createDirectory(at: destination, withIntermediateDirectories: true)
         removeAbandoned()
-        return try waiting().compactMap { name in
+        return waiting().compactMap { name in
             let share = destination.appending(path: name, directoryHint: .isDirectory)
-            try files.moveItem(at: folder.appending(path: name), to: share)
-            guard let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
+            guard (try? files.moveItem(at: folder.appending(path: name), to: share)) != nil,
+                  let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
                   var content = try? JSONDecoder().decode(SharedContent.self, from: data)
             else { return nil }
             for index in content.files.indices {

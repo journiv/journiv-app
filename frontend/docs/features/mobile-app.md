@@ -235,7 +235,9 @@ entry, one that is already open or else an empty one. It waits there through
 signing in, or until someone who chose to stay in another entry starts a new one.
 An entry that is being saved takes nothing: the share then waits for the next.
 The shell hands it over once, so that a file the page can't cope with doesn't
-stop the app again at every start. A share is limited to 500 MB because the page
+stop the app again at every start. From then on the page must not lose it: the
+editor keeps the files until an upload has them, doesn't save before that, and
+gives them back if it is left while they are read. A share is limited to 500 MB because the page
 holds the files in memory.
 
 The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without

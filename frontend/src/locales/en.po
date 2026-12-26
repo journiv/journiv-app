@@ -6999,6 +6999,10 @@ msgstr "Something in front of this server asks for its own sign-in, which the ap
 msgid "Something went wrong reaching the server."
 msgstr "Something went wrong reaching the server."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Something you shared could not be added. Share it again."
+msgstr "Something you shared could not be added. Share it again."
+
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Sort places"
 msgstr "Sort places"
@@ -8689,10 +8693,6 @@ msgstr "What to sync"
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "What was imported"
 msgstr "What was imported"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "What you shared could not be added. Share it again."
-msgstr "What you shared could not be added. Share it again."
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"

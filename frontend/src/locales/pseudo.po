@@ -6999,6 +6999,10 @@ msgstr ""
 msgid "Something went wrong reaching the server."
 msgstr ""
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Something you shared could not be added. Share it again."
+msgstr ""
+
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Sort places"
 msgstr ""
@@ -8688,10 +8692,6 @@ msgstr ""
 
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "What was imported"
-msgstr ""
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "What you shared could not be added. Share it again."
 msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx

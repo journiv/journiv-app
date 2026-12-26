@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   offerSharedContent,
   onSharedContent,
+  returnSharedContent,
   sharedOps,
   takeSharedContent,
 } from "./sharedContent";
@@ -17,7 +18,10 @@ vi.mock("../../platform/nativePlugins", () => ({
 
 const url = "https://example.com/seeds";
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  shell.clearSharedContent.mockResolvedValue(undefined);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 it("waits for the editor of a new entry and is delivered once", () => {
@@ -76,8 +80,70 @@ it("reads the files, then lets the shell delete them", async () => {
     ["Tree.png", "image/png", 5],
   ]);
   expect(shell.clearSharedContent).toHaveBeenCalledTimes(1);
+});
 
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("gone")));
-  await expect(takeSharedContent()).rejects.toThrow("gone");
-  expect(shell.clearSharedContent).toHaveBeenCalledTimes(2);
+const photo = (path: string) => ({ path, name: path, type: "image/png" });
+
+it("keeps the rest when one file can’t be read", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  shell.takeSharedContent.mockResolvedValue({
+    shares: [
+      { files: [photo("bad"), photo("good")] },
+      { text: "Hi", files: [] },
+    ],
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path === "bad") throw new Error("gone");
+      return new Response("bytes");
+    }),
+  );
+  const content = await takeSharedContent();
+  expect(content.files.map(({ name }) => name)).toEqual(["good"]);
+  expect(content.ops).toEqual([{ insert: "Hi\n" }]);
+  expect(content.incomplete).toBe(true);
+  warn.mockRestore();
+});
+
+it("takes one share at a time, as clearing deletes the files of all", async () => {
+  const steps: string[] = [];
+  let finishReading = () => {};
+  shell.takeSharedContent.mockImplementation(async () => {
+    steps.push("take");
+    return { shares: [{ files: [photo("a")] }] };
+  });
+  shell.clearSharedContent.mockImplementation(async () => {
+    steps.push("clear");
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      await new Promise<void>((resolve) => {
+        finishReading = resolve;
+      });
+      return new Response("bytes");
+    }),
+  );
+  const first = takeSharedContent();
+  const second = takeSharedContent();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  expect(steps).toEqual(["take"]);
+  finishReading();
+  await first;
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  finishReading();
+  await second;
+  expect(steps).toEqual(["take", "clear", "take", "clear"]);
+});
+
+it("offers what an editor gave back to the next one, once", async () => {
+  shell.takeSharedContent.mockResolvedValue({ shares: [] });
+  const file = new File(["bytes"], "Tree.png");
+  returnSharedContent({ ops: [], files: [file], incomplete: false });
+  const next = vi.fn();
+  onSharedContent(next)();
+  expect(next).toHaveBeenCalledTimes(1);
+  expect((await takeSharedContent()).files).toEqual([file]);
+  expect((await takeSharedContent()).files).toEqual([]);
 });

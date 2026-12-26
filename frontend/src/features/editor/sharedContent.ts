@@ -52,23 +52,55 @@ export function sharedOps({ text, url }: SharedItem): QuillOp[] {
     : [{ insert: `${words}\n` }, ...linkOps];
 }
 
-/** Takes everything that was shared. The shell hands it over only once. */
-export async function takeSharedContent(): Promise<{
+export interface SharedContent {
   ops: QuillOp[];
   files: File[];
-}> {
+  /** Something in it couldn't be read. */
+  incomplete: boolean;
+}
+
+/** Taken from the shell by an editor that was left before it could use it. */
+let returned: SharedContent | null = null;
+let lastTake: Promise<unknown> = Promise.resolve();
+
+async function readShares(): Promise<SharedContent> {
   const { Capacitor, JournivShell } = await import(
     "../../platform/nativePlugins"
   );
   const { shares } = await JournivShell.takeSharedContent();
-  try {
-    const files: File[] = [];
-    for (const { path, name, type } of shares.flatMap((share) => share.files)) {
+  const content: SharedContent = {
+    ops: [...(returned?.ops ?? []), ...shares.flatMap(sharedOps)],
+    files: [...(returned?.files ?? [])],
+    incomplete: returned?.incomplete ?? false,
+  };
+  returned = null;
+  for (const { path, name, type } of shares.flatMap((share) => share.files)) {
+    try {
       const response = await fetch(Capacitor.convertFileSrc(path));
-      files.push(new File([await response.blob()], name, { type }));
+      content.files.push(new File([await response.blob()], name, { type }));
+    } catch (error) {
+      console.warn("A shared file couldn't be read", error);
+      content.incomplete = true;
     }
-    return { ops: shares.flatMap(sharedOps), files };
-  } finally {
-    void JournivShell.clearSharedContent();
   }
+  await JournivShell.clearSharedContent().catch(() => {});
+  return content;
+}
+
+/** Takes everything that was shared. The shell hands it over only once. One at a
+ *  time, because `clearSharedContent` deletes the files of every take. */
+export function takeSharedContent(): Promise<SharedContent> {
+  const take = lastTake.then(readShares);
+  lastTake = take.catch(() => {});
+  return take;
+}
+
+/** For an editor that was left meanwhile: the next one gets it. */
+export function returnSharedContent(content: SharedContent) {
+  returned = {
+    ops: [...(returned?.ops ?? []), ...content.ops],
+    files: [...(returned?.files ?? []), ...content.files],
+    incomplete: content.incomplete || (returned?.incomplete ?? false),
+  };
+  offerSharedContent();
 }

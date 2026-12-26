@@ -39,6 +39,23 @@ final class ShareInboxTests: XCTestCase {
         XCTAssertEqual(try inbox.take(into: taken), [])
     }
 
+    func testAShareThatCannotBeMovedStaysAndHoldsUpNoOther() throws {
+        let inbox = ShareInbox(folder: folder)
+        for text in ["One", "Two"] {
+            try inbox.add(SharedContent(text: text), in: inbox.newShare())
+            Thread.sleep(forTimeInterval: 0.005)
+        }
+        let second = try XCTUnwrap(inbox.waiting().last)
+        // Something in the way of the second one.
+        try FileManager.default.createDirectory(
+            at: taken.appending(path: second), withIntermediateDirectories: true)
+
+        XCTAssertEqual(try inbox.take(into: taken).map(\.text), ["One"])
+        XCTAssertEqual(inbox.waiting(), [second])
+        try FileManager.default.removeItem(at: taken)
+        XCTAssertEqual(try inbox.take(into: taken).map(\.text), ["Two"])
+    }
+
     func testLeavesOutWhatCannotBeReadAndCleansUp() throws {
         let inbox = ShareInbox(folder: folder)
         try FileManager.default.createDirectory(

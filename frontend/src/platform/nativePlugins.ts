@@ -90,7 +90,10 @@ export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
   /** Each request is answered once. The event only says there is one.
    *  `requestedAt` is when the person asked, in milliseconds since 1970. */
-  takeLaunchAction(): Promise<
+  takeLaunchAction(options: {
+    /** A page that just started hasn't been told about any share yet. */
+    pageStarted: boolean;
+  }): Promise<
     | { action: LaunchAction; requestedAt: number }
     | { action?: undefined; requestedAt?: undefined }
   >;

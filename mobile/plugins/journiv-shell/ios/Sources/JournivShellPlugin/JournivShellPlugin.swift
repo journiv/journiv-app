@@ -32,7 +32,7 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         .appending(path: "TakenShares", directoryHint: .isDirectory)
     /// Shares the page was told about. Each is announced once, so that someone
     /// who stays in the entry they are writing isn't asked again and again.
-    private var announced: Set<String> = []
+    @MainActor private var announced: Set<String> = []
 
     override public func load() {
         try? FileManager.default.removeItem(at: taken)
@@ -45,10 +45,17 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor @objc private func announceShares() {
-        let new = Set(inbox?.waiting() ?? []).subtracting(announced)
-        guard !new.isEmpty else { return }
+        if !newShares().isEmpty { notifyListeners("launchAction", data: [:]) }
+    }
+
+    @MainActor private func newShares() -> Set<String> {
+        Set(inbox?.waiting() ?? []).subtracting(announced)
+    }
+
+    @MainActor private func takeNewShares() -> (action: LaunchAction, requestedAt: Date)? {
+        let new = newShares()
         announced.formUnion(new)
-        LaunchAction.request(.share)
+        return new.isEmpty ? nil : (.share, Date())
     }
 
     /// Hands over everything that was shared, once. The page then calls
@@ -71,7 +78,9 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     /// when the page isn't running, so the page also asks when it starts.
     @objc func takeLaunchAction(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let (action, requestedAt) = LaunchAction.take() else {
+            // The last page may have gone before it took what it was told about.
+            if call.getBool("pageStarted") ?? false { self.announced = [] }
+            guard let (action, requestedAt) = LaunchAction.take() ?? self.takeNewShares() else {
                 call.resolve([:])
                 return
             }

@@ -29,10 +29,14 @@ async function open(
 export async function startLaunchActions(router: AppRouter): Promise<void> {
   if (!isNativeApp()) return;
   const { JournivShell } = await import("../platform/nativePlugins");
-  const openRequested = async () => {
+  const openRequested = async (pageStarted = false) => {
     try {
-      const { action, requestedAt } = await JournivShell.takeLaunchAction();
-      if (action) await open(router, action, requestedAt);
+      // Until there is none left: a shortcut and a share can come together.
+      let next = await JournivShell.takeLaunchAction({ pageStarted });
+      while (next.action) {
+        await open(router, next.action, next.requestedAt);
+        next = await JournivShell.takeLaunchAction({ pageStarted: false });
+      }
     } catch (error) {
       // Also a shell that has no shortcuts yet.
       console.warn("A shortcut couldn't be opened", error);
@@ -43,5 +47,5 @@ export async function startLaunchActions(router: AppRouter): Promise<void> {
     if (!NEW_ENTRY.test(toLocation.pathname)) forgetVoiceNoteRequest();
   });
   void JournivShell.addListener("launchAction", () => void openRequested());
-  await openRequested();
+  await openRequested(true);
 }
