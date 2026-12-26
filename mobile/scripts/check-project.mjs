@@ -25,9 +25,15 @@ if (app !== server?.[1])
 
 // iOS shows this one, not the display name, when someone signs in with single
 // sign-on.
-const plist = read("ios/App/App/Info.plist").replace(/<!--[\s\S]*?-->/g, "");
-// One tab: not a key inside another dictionary.
-if (!/^\t<key>CFBundleName<\/key>\s*<string>Journiv<\/string>/m.test(plist))
+let plist = read("ios/App/App/Info.plist")
+  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace("<dict>", "");
+// Leaves only the file's own keys: removes dictionaries from the inside out.
+for (let before; before !== plist; ) {
+  before = plist;
+  plist = plist.replace(/<dict>(?:(?!<dict>)[\s\S])*?<\/dict>/g, "");
+}
+if (!/<key>CFBundleName<\/key>\s*<string>Journiv<\/string>/.test(plist))
   problems.push("CFBundleName in Info.plist isn't Journiv");
 const names = JSON.parse(read("ios/App/App/InfoPlist.xcstrings")).strings
   .CFBundleName?.localizations;

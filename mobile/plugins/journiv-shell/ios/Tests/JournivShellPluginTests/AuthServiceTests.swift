@@ -62,6 +62,8 @@ private actor MemoryStore: SecretStore {
     var afterWrite: (@Sendable () async -> Void)?
     /// The same for a token that was deleted because it hadn't changed.
     var afterDelete: (@Sendable () async -> Void)?
+    /// The same for a read: once before the store is asked, once after.
+    var aroundRead: (@Sendable (_ isAsked: Bool) async -> Void)?
 
     init(_ values: [String: String] = [:], writable: Bool = true) {
         self.values = values
@@ -70,15 +72,17 @@ private actor MemoryStore: SecretStore {
     func setDeletable(_ deletable: Bool) { self.deletable = deletable }
     func setAfterWrite(_ run: @escaping @Sendable () async -> Void) { afterWrite = run }
     func setAfterDelete(_ run: @escaping @Sendable () async -> Void) { afterDelete = run }
-    func read(_ key: String) -> String? { values[key] }
+    func setAroundRead(_ run: (@Sendable (_ isAsked: Bool) async -> Void)?) { aroundRead = run }
+    func read(_ key: String) async -> String? {
+        await aroundRead?(false)
+        let value = values[key]
+        await aroundRead?(true)
+        return value
+    }
     func write(_ value: String, for key: String) async throws {
         guard writable else { throw Full() }
         values[key] = value
         await afterWrite?()
-    }
-    func delete(_ key: String) throws {
-        guard deletable else { throw Full() }
-        values[key] = nil
     }
     func delete(_ key: String, ifStill value: String) async throws -> Bool {
         guard deletable else { throw Full() }
@@ -239,6 +243,26 @@ final class AuthServiceTests: XCTestCase {
         _ = try await auth.login(home, email: "a", password: "b")
         let stored = await store.values
         XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testASlowSignOutLeavesTheTokenOfANewSignIn() async throws {
+        for afterTheRead in [false, true] {
+            let store = MemoryStore([home.key: "old"])
+            let auth = service(store)
+            FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+            await store.setAroundRead { [home] isAsked in
+                guard isAsked == afterTheRead else { return }
+                await store.setAroundRead(nil)
+                _ = try? await auth.login(home, email: "a", password: "b")
+            }
+            try await auth.clearSession(home)
+
+            let stored = await store.values
+            XCTAssertEqual(stored, [home.key: "secret"])
+            FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
+            let answer = await auth.refresh(home)
+            XCTAssertEqual(answer["status"] as? String, "restored")
+        }
     }
 
     func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {

@@ -94,11 +94,16 @@ final class AuthService {
     }
 
     func clearSession(_ server: ServerAddress) async throws {
+        let signIns = started.withLock { $0[server.key] }
         // Only the next sign-in takes this back. Doing so here, once the token is
         // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
-        _ = try? await storedToken(server)
-        try await tokens.delete(server.key)
+        // The page doesn't wait for long, so someone may be signing in again by
+        // now. That replaces the token; if it fails, `refresh` deletes it.
+        guard let token = try await storedToken(server),
+              started.withLock({ $0[server.key] }) == signIns
+        else { return }
+        _ = try await tokens.delete(server.key, ifStill: token)
     }
 
     /// Finishes a `clearSession` that failed. The token read may be that of a

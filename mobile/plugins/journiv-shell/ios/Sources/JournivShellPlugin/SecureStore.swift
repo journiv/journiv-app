@@ -6,7 +6,6 @@ import UIKit
 protocol SecretStore: Sendable {
     func read(_ key: String) async throws -> String?
     func write(_ value: String, for key: String) async throws
-    func delete(_ key: String) async throws
     /// Deletes the secret only if it is still `value`, with nothing written in
     /// between. Returns whether it was.
     func delete(_ key: String, ifStill value: String) async throws -> Bool
@@ -73,7 +72,7 @@ actor SecureStore: SecretStore {
         return true
     }
 
-    func delete(_ key: String) throws {
+    private func delete(_ key: String) throws {
         let status = SecItemDelete(query(key) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError(status: status)
