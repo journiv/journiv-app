@@ -9,7 +9,6 @@ import {
 import {
   ArrowLeft,
   CloudOff,
-  Download,
   Images,
   NotebookPen,
   Pencil,
@@ -18,7 +17,6 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../../api/client/api";
 import { isNotFound, isUnreachable } from "../../api/client/errors";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
@@ -47,34 +45,26 @@ import { useMomentMedia } from "../../components/journiv/useMomentMedia";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { scrollPane } from "../../lib/usePaneScrollRestoration";
-import { isNativeApp } from "../../platform/env";
-import { lightTap } from "../../platform/haptics";
-import { safeName, saveBlobInApp } from "../../platform/saveFile";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { Byline } from "../sharing/Byline";
-import { isSharedJournal, journalPermissions } from "../sharing/permissions";
+import { isSharedJournal } from "../sharing/permissions";
 import {
   AuthorPhotosNotice,
   useAuthorPhotos,
 } from "../sharing/useAuthorPhotos";
 import { scopeSearchFrom } from "../timeline/momentScope";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
-import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import { DeleteVideoDialog } from "./DeleteVideoDialog";
+import { entryPermissions, useEntryActions } from "./useEntryActions";
 import "./reader.css";
-
-// One stable id so the pending toast can be resolved (closed) on settle rather
-// than lingering next to the outcome.
-const PDF_TOAST_ID = "reader-entry-pdf";
 
 type DeletableMediaKind = "audio" | "video";
 
@@ -116,7 +106,6 @@ export function ReaderPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const offline = useBootMode() === "offline-restricted";
   const [deleteMediaOpen, setDeleteMediaOpen] = useState(false);
   // Kept after close so the dialog keeps its title while it animates out.
@@ -125,8 +114,6 @@ export function ReaderPage() {
     kind: DeletableMediaKind;
     title: string;
   }>({ id: "", kind: "audio", title: "" });
-  const isPdfRetryInFlight = useRef(false);
-  const isFavoriteRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
   const listSearch = {
@@ -289,45 +276,7 @@ export function ReaderPage() {
       });
     }
   };
-  const remove = useMutation({
-    mutationFn: async (entryId: string) => {
-      await api.deleteEntry(entryId);
-
-      queryClient.removeQueries({ queryKey: queryKeys.entry(entryId) });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.allMomentCalendars,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.allMediaLibraries,
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.tags }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.insights }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.moment(momentId),
-          refetchType: "none",
-        }),
-      ]);
-
-      try {
-        await queryClient.fetchQuery({
-          ...momentQuery(momentId),
-          retry: false,
-          staleTime: 0,
-        });
-        return true;
-      } catch {
-        queryClient.removeQueries({ queryKey: queryKeys.moment(momentId) });
-        return false;
-      }
-    },
-    onSuccess: (momentSurvived) => {
-      setDeleteOpen(false);
-      if (!momentSurvived) goBack();
-    },
-  });
+  const entryActions = useEntryActions({ onMomentGone: goBack });
   // Deleting one attachment never prunes its Moment, so the reader stays where
   // it is and simply loses the item.
   const removeMedia = useMutation({
@@ -335,118 +284,6 @@ export function ReaderPage() {
       deleteMomentMedia(queryClient, momentId, mediaId),
     onSuccess: () => setDeleteMediaOpen(false),
   });
-  const toggleFavorite = useMutation({
-    mutationFn: ({
-      entryId,
-      isFavorite: nextFavorite,
-    }: {
-      entryId: string;
-      isFavorite: boolean;
-    }) => api.setEntryFavorite(entryId, nextFavorite),
-    onMutate: lightTap,
-    onSuccess: async (updatedEntry) => {
-      await queryClient.cancelQueries({
-        queryKey: queryKeys.entry(updatedEntry.id),
-      });
-      queryClient.setQueryData(queryKeys.entry(updatedEntry.id), updatedEntry);
-      queryClient.setQueryData(queryKeys.moment(momentId), (current) => {
-        if (!current || typeof current !== "object" || !("entry" in current)) {
-          return current;
-        }
-        const momentData = current as typeof moment.data;
-        if (!momentData?.entry || momentData.entry.id !== updatedEntry.id) {
-          return current;
-        }
-        return {
-          ...momentData,
-          entry: {
-            ...momentData.entry,
-            is_favorite: updatedEntry.is_favorite,
-          },
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.allMoments });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.moment(momentId),
-      });
-    },
-    onSettled: () => {
-      isFavoriteRetryInFlight.current = false;
-    },
-    onError: (_error, variables) => {
-      toast.add({
-        type: "error",
-        priority: "high",
-        description: t`Couldn’t update favorite status. Try again.`,
-        actionProps: {
-          children: t`Retry`,
-          onClick: () => {
-            if (isFavoriteRetryInFlight.current) return;
-            isFavoriteRetryInFlight.current = true;
-            toggleFavorite.mutate(variables);
-          },
-        },
-      });
-    },
-  });
-  const download = useMutation({
-    mutationFn: async (entryId: string) => {
-      const { blob } = await api.downloadEntryPdf(entryId);
-      // The server names it after the entry's id, which says nothing later.
-      const name = [
-        moment.data?.logged_date_tz,
-        moment.data && momentTitle(moment.data),
-      ];
-      const filename = safeName(`${name.filter(Boolean).join(" ")}.pdf`);
-      if (isNativeApp()) {
-        await saveBlobInApp(blob, filename);
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
-    },
-    onMutate: () => {
-      // The action menu closes on select, so its disabled "Downloading PDF…"
-      // item is not on screen while the PDF renders. A pending toast carries
-      // that state instead; the browser's own download is the success signal,
-      // so success just clears this toast.
-      toast.add({
-        id: PDF_TOAST_ID,
-        type: "loading",
-        description: t`Preparing your PDF…`,
-        timeout: 0,
-      });
-    },
-    onSuccess: () => {
-      toast.close(PDF_TOAST_ID);
-    },
-    onSettled: () => {
-      isPdfRetryInFlight.current = false;
-    },
-    onError: (_error, entryId) => {
-      toast.close(PDF_TOAST_ID);
-      toast.add({
-        type: "error",
-        priority: "high",
-        description: t`Couldn’t download PDF. Try again.`,
-        actionProps: {
-          children: t`Retry`,
-          onClick: () => {
-            if (isPdfRetryInFlight.current) return;
-            isPdfRetryInFlight.current = true;
-            download.mutate(entryId);
-          },
-        },
-      });
-    },
-  });
-
   if (moment.isLoading) return <ReaderSkeleton />;
   if (!moment.data) {
     // "Not found" only when the server said so. Everything else is about the
@@ -504,48 +341,15 @@ export function ReaderPage() {
     (moment.isError || (entry.isError && Boolean(entry.data))) &&
     !moment.isFetching &&
     !entry.isFetching;
-  // Shared journals: viewers read only; others edit and delete what the
-  // server allows (sharing plan §5.11, item 5). Every flag defaults to "yes",
-  // which is what a server without sharing means.
-  const perms = journalPermissions(journal);
   const momentEditable = data.can_edit ?? true;
-  // Until the entry has loaded: a viewer can't change even their own.
-  const mayWrite = momentEditable && perms.can_create_entry;
-  const canEdit = hasWriting ? (entry.data?.can_edit ?? mayWrite) : mayWrite;
-  const canDeleteEntry = entry.data?.can_delete ?? mayWrite;
+  const { canFavorite, canEdit, canDelete } = entryPermissions(
+    data,
+    journal,
+    entry.data,
+  );
+  const favorite = entryActions.favoriteAction(data, isFavorite);
   const shared = isSharedJournal(journal);
-  const entryActions: AppMenuAction[] = entryId
-    ? [
-        {
-          kind: "command",
-          id: "download-pdf",
-          label: download.isPending ? t`Downloading PDF…` : t`Download PDF`,
-          icon: Download,
-          disabled: download.isPending,
-          onSelect: () => download.mutate(entryId),
-        },
-        ...(canDeleteEntry
-          ? ([
-              {
-                kind: "command",
-                id: "delete-entry",
-                label: offline
-                  ? t`Delete entry (needs a connection)`
-                  : t`Delete entry…`,
-                icon: Trash2,
-                destructive: true,
-                separatorBefore: true,
-                disabled: offline,
-                onSelect: () => {
-                  if (offline) return;
-                  remove.reset();
-                  setDeleteOpen(true);
-                },
-              },
-            ] satisfies AppMenuAction[])
-          : []),
-      ]
-    : [];
+  const entryMenu = entryActions.menuActions(data, { canDelete });
   // Media shown inside the prose must not be repeated in the gallery.
   const readerContent = hasWriting ? planReaderContent(content) : null;
   const inlinePaths = readerContent?.inlinePaths;
@@ -612,7 +416,7 @@ export function ReaderPage() {
   const audioActions = deleteActions(
     "audio",
     galleryMediaOf("audio"),
-    entryActions.length,
+    entryMenu.length,
     (n, detail) => {
       if (n === null) {
         return {
@@ -635,7 +439,7 @@ export function ReaderPage() {
   const videoActions = deleteActions(
     "video",
     galleryMediaOf("video"),
-    entryActions.length + audioActions.length,
+    entryMenu.length + audioActions.length,
     (n, detail) => {
       if (n === null) {
         return {
@@ -655,7 +459,7 @@ export function ReaderPage() {
       };
     },
   );
-  const momentActions = [...entryActions, ...audioActions, ...videoActions];
+  const momentActions = [...entryMenu, ...audioActions, ...videoActions];
 
   return (
     <article className="jv-reader">
@@ -668,21 +472,12 @@ export function ReaderPage() {
         title={<JournalBadge journal={journal} />}
         actions={
           <>
-            {entryId && momentEditable && (
+            {canFavorite && (
               <IconButton
-                label={
-                  offline
-                    ? t`Favorites need a connection`
-                    : isFavorite
-                      ? t`Remove from favorites`
-                      : t`Add to favorites`
-                }
+                label={favorite.label}
                 aria-pressed={isFavorite}
-                disabled={offline || toggleFavorite.isPending}
-                onClick={() => {
-                  if (offline) return;
-                  toggleFavorite.mutate({ entryId, isFavorite: !isFavorite });
-                }}
+                disabled={favorite.disabled}
+                onClick={favorite.onSelect}
               >
                 <Star
                   aria-hidden="true"
@@ -719,16 +514,7 @@ export function ReaderPage() {
         }
       />
 
-      {entryId && (
-        <DeleteEntryDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          entryTitle={title}
-          deleting={remove.isPending}
-          failed={remove.isError}
-          onConfirm={() => remove.mutate(entryId)}
-        />
-      )}
+      {entryActions.deleteDialog}
 
       <DeleteAudioDialog
         open={deleteMediaOpen && mediaToDelete.kind === "audio"}
