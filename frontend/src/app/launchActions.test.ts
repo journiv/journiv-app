@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onSharedContent } from "../features/editor/sharedContent";
 import { onVoiceNoteRequest } from "../features/editor/voiceNoteRequest";
 import { startLaunchActions } from "./launchActions";
 import type { AppRouter } from "./router";
@@ -32,6 +33,7 @@ let stop = () => {};
 beforeEach(() => {
   vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
   vi.clearAllMocks();
+  shell.takeLaunchAction.mockReset().mockResolvedValue({});
   shell.addListener.mockResolvedValue({});
   stop = onVoiceNoteRequest(record);
 });
@@ -95,9 +97,24 @@ it("opens the entry but doesn’t record long after it was asked for", async () 
   expect(record).not.toHaveBeenCalled();
 });
 
+it("opens a shortcut and a share that came together", async () => {
+  const add = vi.fn();
+  const stopSharing = onSharedContent(add);
+  shell.takeLaunchAction
+    .mockResolvedValueOnce(asked("newEntry"))
+    .mockResolvedValueOnce(asked("share"));
+  await startLaunchActions(routerAt("/timeline"));
+  expect(add).toHaveBeenCalledTimes(1);
+  // Only the first question comes from a page that just started.
+  expect(shell.takeLaunchAction.mock.calls.map(([o]) => o.pageStarted)).toEqual(
+    [true, false, false],
+  );
+  stopSharing();
+});
+
 it("forgets the voice note when its entry is left before it can record", async () => {
   stop();
-  shell.takeLaunchAction.mockResolvedValue(asked("newVoiceNote"));
+  shell.takeLaunchAction.mockResolvedValueOnce(asked("newVoiceNote"));
   const router = routerAt("/timeline");
   await startLaunchActions(router);
   const [event, goTo] = router.subscribe.mock.calls[0];

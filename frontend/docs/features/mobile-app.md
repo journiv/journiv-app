@@ -221,6 +221,28 @@ such a request (`voiceNoteRequest.ts`), and not when signing in or a slow start
 came between: the shell says when the person asked, and the request expires 30
 seconds after that. It is also dropped when its entry is left, or being saved. English and German phrases are in `AppShortcuts.xcstrings`.
 
+## Sharing to Journiv
+
+`mobile/ios/App/Share/` puts Journiv in the share sheet of other apps, for up to
+20 photos, 5 videos, a link and text. It has no account and no network. It copies
+what was shared to a folder it has in common with the app (`ShareInbox.swift`)
+and opens the app, which leaves the request `share` as for a shortcut. iOS has no
+direct way for a share sheet to open its app; if that fails, it says to open
+Journiv, and the app looks in the folder each time it comes to the front.
+
+`src/features/editor/sharedContent.ts` adds it below what is written in a new
+entry, one that is already open or else an empty one. It waits there through
+signing in, or until someone who chose to stay in another entry starts a new one.
+An entry that is being saved takes nothing: the share then waits for the next.
+The shell hands it over once, so that a file the page can't cope with doesn't
+stop the app again at every start. From then on the page must not lose it: the
+editor keeps the files until an upload has them, doesn't save before that, and
+gives them back if it is left while they are read. A share is limited to 500 MB because the page
+holds the files in memory.
+
+The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
+it works, but offers no sharing.
+
 ## Script rules
 
 `npm run build:native` builds the web app and copies it to `dist-native/` with a

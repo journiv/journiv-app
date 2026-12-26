@@ -6999,6 +6999,10 @@ msgstr "Vor diesem Server verlangt etwas eine eigene Anmeldung, die die App nich
 msgid "Something went wrong reaching the server."
 msgstr "Beim Erreichen des Servers ist etwas schiefgegangen."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Something you shared could not be added. Share it again."
+msgstr "Etwas vom Geteilten konnte nicht hinzugefügt werden. Teile es erneut."
+
 #: src/features/atlas/AtlasPlacesView.tsx
 msgid "Sort places"
 msgstr "Orte sortieren"

@@ -59,6 +59,7 @@ whether Journiv may find devices on your local network; allow it.
 | `capacitor.config.ts` | App ID and web view settings. The page's address must never change: servers allow it by name, and drafts are stored under it. |
 | `plugins/journiv-shell/` | Signing in, secure storage, and where the build came from |
 | `ios/App/App/` | The app's screen, icon, launch screen and permission texts |
+| `ios/App/Share/` | "Journiv" in the share sheet of other apps |
 | `ios/App/Journiv.xcconfig` | Version, bundle ID and distribution channel |
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |
 
@@ -67,7 +68,7 @@ whether Journiv may find devices on your local network; allow it.
 ```bash
 npm run check
 cd plugins/journiv-shell
-xcodebuild test -scheme JournivShell -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme JournivShell-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
 Capacitor's versions must match the frontend's, and the app's version must match

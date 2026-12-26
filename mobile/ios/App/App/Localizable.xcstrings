@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "New Entry" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12,6 +13,7 @@
       }
     },
     "New Voice Note" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22,6 +24,7 @@
       }
     },
     "Opens Journiv with an empty entry and starts recording." : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32,6 +35,7 @@
       }
     },
     "Opens Journiv with an empty entry." : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -13,9 +13,11 @@ export class TestShell {
   /** The app's cache and its folder for draft copies: path to content. */
   readonly files = new Map<string, Buffer>();
   /** What a shortcut asked for, until the page takes it. */
-  launchAction?: "newEntry" | "newVoiceNote";
+  launchAction?: "newEntry" | "newVoiceNote" | "share";
   /** How long before the page takes it that was, in milliseconds. */
   launchActionAge = 0;
+  /** What the share sheet left. Its files are in `files`, under "/shares/". */
+  shares: object[] = [];
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
@@ -51,6 +53,12 @@ export class TestShell {
           ? { action, requestedAt: Date.now() - this.launchActionAge }
           : {};
       }
+      case "JournivShell.takeSharedContent":
+        return { shares: this.shares.splice(0) };
+      case "JournivShell.clearSharedContent":
+        for (const file of this.files.keys())
+          if (file.startsWith("/shares/")) this.files.delete(file);
+        return {};
       case "Browser.open":
         this.openedPages.push(options.url);
         return {};
@@ -209,7 +217,13 @@ export const SHELL_PLUGINS = {
     "rmdir",
   ],
   Share: ["share"],
-  JournivShell: ["getDistributionChannel", "takeLaunchAction", "addListener"],
+  JournivShell: [
+    "getDistributionChannel",
+    "takeLaunchAction",
+    "takeSharedContent",
+    "clearSharedContent",
+    "addListener",
+  ],
   JournivAuth: [
     "probeServer",
     "login",

@@ -1,5 +1,7 @@
 import Capacitor
 import Foundation
+import JournivShareInbox
+import UIKit
 
 /// What only the shell knows about itself.
 @objc(JournivShellPlugin)
@@ -8,7 +10,9 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "JournivShell"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeSharedContent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -22,17 +26,61 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["channel": channel])
     }
 
+    private let inbox = ShareInbox()
+    /// Taken shares, while the page reads them.
+    private let taken = FileManager.default.temporaryDirectory
+        .appending(path: "TakenShares", directoryHint: .isDirectory)
+    /// Shares the page was told about. Each is announced once, so that someone
+    /// who stays in the entry they are writing isn't asked again and again.
+    @MainActor private var announced: Set<String> = []
+
     override public func load() {
+        try? FileManager.default.removeItem(at: taken)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(announceShares),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
         DispatchQueue.main.async {
             LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
         }
+    }
+
+    @MainActor @objc private func announceShares() {
+        if !newShares().isEmpty { notifyListeners("launchAction", data: [:]) }
+    }
+
+    @MainActor private func newShares() -> Set<String> {
+        Set(inbox?.waiting() ?? []).subtracting(announced)
+    }
+
+    @MainActor private func takeNewShares() -> (action: LaunchAction, requestedAt: Date)? {
+        let new = newShares()
+        announced.formUnion(new)
+        return new.isEmpty ? nil : (.share, Date())
+    }
+
+    /// Hands over everything that was shared, once. The page then calls
+    /// `clearSharedContent`.
+    @objc func takeSharedContent(_ call: CAPPluginCall) {
+        do {
+            let shares = try inbox?.take(into: taken) ?? []
+            call.resolve(["shares": try shares.map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }])
+        } catch {
+            call.reject("What was shared can't be read", nil, error)
+        }
+    }
+
+    @objc func clearSharedContent(_ call: CAPPluginCall) {
+        try? FileManager.default.removeItem(at: taken)
+        call.resolve()
     }
 
     /// Answers each request once. The event only says there is one: it is lost
     /// when the page isn't running, so the page also asks when it starts.
     @objc func takeLaunchAction(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let (action, requestedAt) = LaunchAction.take() else {
+            // The last page may have gone before it took what it was told about.
+            if call.getBool("pageStarted") ?? false { self.announced = [] }
+            guard let (action, requestedAt) = LaunchAction.take() ?? self.takeNewShares() else {
                 call.resolve([:])
                 return
             }

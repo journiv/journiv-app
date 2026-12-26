@@ -1,0 +1,149 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  offerSharedContent,
+  onSharedContent,
+  returnSharedContent,
+  sharedOps,
+  takeSharedContent,
+} from "./sharedContent";
+
+const shell = vi.hoisted(() => ({
+  takeSharedContent: vi.fn(),
+  clearSharedContent: vi.fn(),
+}));
+vi.mock("../../platform/nativePlugins", () => ({
+  Capacitor: { convertFileSrc: (path: string) => path },
+  JournivShell: shell,
+}));
+
+const url = "https://example.com/seeds";
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  shell.clearSharedContent.mockResolvedValue(undefined);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it("waits for the editor of a new entry and is delivered once", () => {
+  offerSharedContent();
+  const first = vi.fn();
+  onSharedContent(first)();
+  expect(first).toHaveBeenCalledTimes(1);
+
+  const second = vi.fn();
+  const stop = onSharedContent(second);
+  expect(second).not.toHaveBeenCalled();
+  offerSharedContent();
+  expect(second).toHaveBeenCalledTimes(1);
+  stop();
+});
+
+it("shows a link by its page's title", () => {
+  expect(sharedOps({ text: "Seeds", url, files: [] })).toEqual([
+    { insert: "Seeds", attributes: { link: url } },
+    { insert: "\n" },
+  ]);
+});
+
+it("keeps other text next to the link", () => {
+  const link = [{ insert: url, attributes: { link: url } }, { insert: "\n" }];
+  expect(sharedOps({ url, files: [] })).toEqual(link);
+  expect(sharedOps({ text: url, url, files: [] })).toEqual(link);
+  expect(sharedOps({ text: "One\nTwo", url, files: [] })).toEqual([
+    { insert: "One\nTwo\n" },
+    ...link,
+  ]);
+});
+
+it("never makes a link of an unsafe address", () => {
+  const unsafe = "javascript:alert(1)";
+  expect(sharedOps({ text: "Hi", url: unsafe, files: [] })).toEqual([
+    { insert: "Hi\n" },
+  ]);
+  expect(sharedOps({ url: unsafe, files: [] })).toEqual([]);
+});
+
+it("reads the files, then lets the shell delete them", async () => {
+  shell.takeSharedContent.mockResolvedValue({
+    shares: [
+      { files: [{ path: "/a/1.png", name: "Tree.png", type: "image/png" }] },
+      { text: "Later", files: [] },
+    ],
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("bytes")),
+  );
+  const { ops, files } = await takeSharedContent();
+  expect(ops).toEqual([{ insert: "Later\n" }]);
+  expect(files.map(({ name, type, size }) => [name, type, size])).toEqual([
+    ["Tree.png", "image/png", 5],
+  ]);
+  expect(shell.clearSharedContent).toHaveBeenCalledTimes(1);
+});
+
+const photo = (path: string) => ({ path, name: path, type: "image/png" });
+
+it("keeps the rest when one file can’t be read", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  shell.takeSharedContent.mockResolvedValue({
+    shares: [
+      { files: [photo("bad"), photo("good")] },
+      { text: "Hi", files: [] },
+    ],
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path === "bad") throw new Error("gone");
+      return new Response("bytes");
+    }),
+  );
+  const content = await takeSharedContent();
+  expect(content.files.map(({ name }) => name)).toEqual(["good"]);
+  expect(content.ops).toEqual([{ insert: "Hi\n" }]);
+  expect(content.incomplete).toBe(true);
+  warn.mockRestore();
+});
+
+it("takes one share at a time, as clearing deletes the files of all", async () => {
+  const steps: string[] = [];
+  let finishReading = () => {};
+  shell.takeSharedContent.mockImplementation(async () => {
+    steps.push("take");
+    return { shares: [{ files: [photo("a")] }] };
+  });
+  shell.clearSharedContent.mockImplementation(async () => {
+    steps.push("clear");
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      await new Promise<void>((resolve) => {
+        finishReading = resolve;
+      });
+      return new Response("bytes");
+    }),
+  );
+  const first = takeSharedContent();
+  const second = takeSharedContent();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  expect(steps).toEqual(["take"]);
+  finishReading();
+  await first;
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  finishReading();
+  await second;
+  expect(steps).toEqual(["take", "clear", "take", "clear"]);
+});
+
+it("offers what an editor gave back to the next one, once", async () => {
+  shell.takeSharedContent.mockResolvedValue({ shares: [] });
+  const file = new File(["bytes"], "Tree.png");
+  returnSharedContent({ ops: [], files: [file], incomplete: false });
+  const next = vi.fn();
+  onSharedContent(next)();
+  expect(next).toHaveBeenCalledTimes(1);
+  expect((await takeSharedContent()).files).toEqual([file]);
+  expect((await takeSharedContent()).files).toEqual([]);
+});
