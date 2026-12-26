@@ -16,6 +16,9 @@
 .jv-media__frame {
   position: relative;
   display: grid;
+  /* The frame decides the size. A video's preview is square, and a row that
+     grows with it would push the player's controls out of the frame. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   border-radius: var(--radius-md);

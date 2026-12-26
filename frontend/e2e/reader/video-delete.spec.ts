@@ -160,3 +160,32 @@ test.describe("deleting a video", () => {
     expect(remaining[0].alt_text ?? null).toBeNull();
   });
 });
+
+// Proves: the player's controls, at the bottom of the video, aren't cut off.
+// The preview the server makes is square, whatever the shape of the video.
+test("a wide video fits the frame it is shown in", async ({
+  page,
+  api,
+  data,
+}) => {
+  const journal = await data.journal();
+  const moment = await data.moment({ journalId: journal.id });
+  await attachVideo(api, moment.id);
+  await page.route(`**/moments/${moment.id}/media`, async (route) => {
+    const response = await route.fetch();
+    const items: MomentMediaResponse[] = await response.json();
+    await route.fulfill({
+      response,
+      json: items.map((item) => ({ ...item, width: 1280, height: 720 })),
+    });
+  });
+
+  await page.goto(`/journals/${journal.id}/${moment.id}`);
+  const video = page.locator("video");
+  await expect(video).toHaveJSProperty("readyState", 4);
+  const { player, frame } = await video.evaluate((element) => ({
+    player: element.getBoundingClientRect().height,
+    frame: element.parentElement?.getBoundingClientRect().height,
+  }));
+  expect(player).toBeCloseTo(frame ?? 0, 0);
+});
