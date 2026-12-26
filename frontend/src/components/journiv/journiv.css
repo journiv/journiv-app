@@ -333,9 +333,12 @@
   padding-bottom: max(var(--space-4), var(--sheet-safe-bottom));
 }
 
-/* The Drawer wraps the header, body and actions in an element of its own. */
+/* The Drawer wraps the header, body and actions in an element of its own. It
+ * clips, so it reaches the sheet's edges: a focused field's ring needs room. */
 .jv-overlay--sheet > [data-slot="drawer-content"] {
   gap: var(--space-4);
+  padding-inline: var(--space-4);
+  margin-inline: calc(var(--space-4) * -1);
 }
 
 .jv-overlay__body {
@@ -370,6 +373,11 @@
 .jv-overlay__footer--sheet {
   flex-direction: column;
   justify-content: stretch;
+}
+
+/* Forms list their actions as a desktop row does, with the primary last. */
+.jv-overlay__footer--form {
+  flex-direction: column-reverse;
 }
 
 .jv-overlay__footer--sheet > * {

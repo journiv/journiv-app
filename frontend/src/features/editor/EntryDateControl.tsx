@@ -125,7 +125,7 @@ export function EntryDateControl({
           </Suspense>
         </div>
 
-        <div className="jv-date-control__field">
+        <div className="jv-date-control__field jv-date-control__field--time">
           <label className="jv-label" htmlFor="entry-date-time">
             <Trans>Time</Trans>
           </label>

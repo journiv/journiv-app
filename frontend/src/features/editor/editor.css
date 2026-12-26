@@ -23,11 +23,6 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  /* Height of the compact bottom formatting bar (30px control + var(--space-1)
-     padding either side). Used only in the compact scroll-padding below; the
-     regular-width band is a flex sibling above this scroll owner and never
-     overlaps it. */
-  --jv-bottom-bar-height: 44px;
   /* Where a caret scrolled into view is allowed to land. Both the browser's own
      caret tracking and Quill's `scrollRectIntoView` honour scroll-padding. The
      top only needs a small breathing gutter now that the toolbar no longer
@@ -633,22 +628,14 @@
   /* Compact: the formatting band re-orders below the scroll owner and docks at
      the bottom, above the on-screen keyboard. `useKeyboardInset.ts` writes the
      visual viewport to `--jv-vv-*` on `.jv-editor` (and
-     `data-kbd="open"` while a keyboard is up). The band is off-screen until the
-     prose surface holds focus or a keyboard is up, so it never covers the
-     writing while the writer is only reading back, and title editing does not
-     raise it. */
+     `data-kbd="open"` while a keyboard is up). It takes its own space rather
+     than covering the writing, and it stays while the text is not focused: a
+     photo or the Moment's details are not tied to the caret. */
   .jv-toolbar {
     order: 1;
     border-top: 1px solid var(--border);
     border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom);
-    transform: translateY(100%);
-    transition: transform var(--duration-fast);
-  }
-  .jv-editor:has(.jv-editor__surface:focus-within) .jv-toolbar,
-  .jv-toolbar:focus-within,
-  .jv-editor[data-kbd="open"] .jv-toolbar {
-    transform: none;
   }
   /* While the keyboard is up the editor is pinned to the visual viewport, so
      iOS panning the page to reveal the caret cannot scroll the header away or
@@ -711,11 +698,10 @@
   .jv-toolbar__inner::-webkit-scrollbar {
     display: none;
   }
-  /* Before the keyboard pin applies (focus lands a beat before the viewport
-     reports the keyboard) the docked band floats over the bottom of the
-     scrollport, so the caret must clear it when writing near the end. */
+  /* Little room is left above a keyboard: more would scroll the date and title
+     of a new entry away as it opens. */
   .jv-editor__scroll {
-    scroll-padding-bottom: calc(var(--jv-bottom-bar-height) + var(--space-6));
+    scroll-padding-bottom: var(--space-4);
   }
 }
 
@@ -844,11 +830,30 @@
   background: var(--card);
 }
 
+/* The day that is both today and chosen keeps round corners. */
+.jv-date-control__calendar .rdp-today {
+  border-radius: var(--radius-md);
+}
+
+/* In a phone's sheet the time comes first, on one line: below a full-width
+   calendar it would be out of sight on a small screen. */
+.jv-overlay--sheet .jv-date-control__field--time {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  order: -1;
+}
+
+.jv-overlay--sheet .jv-date-control__calendar .rdp-week {
+  margin-top: 0;
+}
+
 .jv-date-control__time {
   /* iOS gives a time field a width of its own, wider than its container, for as
      long as it draws the field natively. */
   appearance: none;
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -862,8 +867,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.jv-overlay--sheet .jv-date-control__time {
+  width: 9rem;
+}
+
 .jv-date-control__time::-webkit-date-and-time-value {
   text-align: start;
+}
+
+.jv-date-control__time::-webkit-calendar-picker-indicator {
+  margin-inline-start: auto;
 }
 
 .jv-date-control__time:focus-visible {

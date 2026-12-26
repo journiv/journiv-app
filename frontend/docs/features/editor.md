@@ -37,8 +37,8 @@ announced on every change.
 The toolbar is a non-scrolling flex sibling of the scroll owner, like PageBar —
 never a sticky layer over the prose. At the regular width it is a full-width band
 directly under PageBar; at the compact width it re-orders (CSS `order`) below the
-scroll owner and docks at the bottom, above the on-screen keyboard, and is shown
-only while the prose surface holds focus or a keyboard is up. `useKeyboardInset`
+scroll owner and docks at the bottom, above the on-screen keyboard, and stays there
+while the text has no focus, so photos and Moment details are always in reach. `useKeyboardInset`
 tracks `window.visualViewport` and writes its offset and height to `--jv-vv-top`
 / `--jv-vv-height` (and `data-kbd="open"`) on the editor root — imperatively,
 never as React state, so viewport churn cannot re-render the page. While the
@@ -52,12 +52,10 @@ otherwise read as "no keyboard". On the transition to pinned, the caret is
 scrolled back inside the (now shorter) scroll owner once. This is a bounded
 exception to DESIGN.md's "no JS layout state": it drives no React reflow.
 
-Because the band sits outside the scrollport at the regular width, its
-`scroll-padding-top` is now only a small breathing gutter. At the compact width,
-until the keyboard pin applies, the docked bar floats over the bottom of the
-scrollport, so `scroll-padding-bottom` includes the bar height. Both the browser's own caret tracking and
-Quill's `scrollRectIntoView` honour scroll-padding, so a line scrolled into view
-lands clear of the bar rather than behind it.
+Because the band sits outside the scrollport at both widths, the scroll-padding
+is only a breathing gutter, and a small one at the compact width: more would
+scroll the date and title of a new entry away when the keyboard opens. Both the
+browser's own caret tracking and Quill's `scrollRectIntoView` honour it.
 
 ### Toolbar fit
 
@@ -660,11 +658,6 @@ protects this coupling.
 
 ## Known gaps
 
-- At the compact width the docked bottom bar floats over the scrollport on iOS
-  (the layout viewport does not shrink for the keyboard there). A caret the
-  writer has themselves scrolled behind it stays there: nothing scrolls a caret
-  that is already inside the scrollport. At the regular width the band is outside
-  the scrollport, so this cannot happen.
 - The standalone export viewer (`journiv-viewer`, separate repo) has its own
   client-side Delta renderer and does not yet draw task boxes or nested lists;
   exported ZIPs carry the `checked`/`unchecked`/`indent` deltas regardless.
