@@ -109,6 +109,8 @@ export interface QuillSurfaceHandle {
   ): void;
   getLinkContext(): LinkContext;
   focus(): void;
+  /** Focus with the caret after everything already written. */
+  focusEnd(): void;
   hasFocus(): boolean;
   isComposing(): boolean;
   toggleInline(name: InlineFormat): void;
@@ -661,6 +663,12 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
           };
         },
         focus: () => quillRef.current?.focus({ preventScroll: true }),
+        focusEnd: () => {
+          const quill = quillRef.current;
+          if (!quill) return;
+          quill.focus({ preventScroll: true });
+          quill.setSelection(quill.getLength() - 1, 0, "silent");
+        },
         hasFocus: () => quillRef.current?.hasFocus() ?? false,
         isComposing: () => composingRef.current,
         toggleInline: (name) => {

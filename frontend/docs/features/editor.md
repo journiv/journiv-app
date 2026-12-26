@@ -385,8 +385,7 @@ does not warn about a recording, because there is none.
   discarded (its draft key is never seen again, so nothing staged under it could
   be recovered); on an existing entry it stays on this device and is offered
   again the next time that entry is edited. Keep draft keeps it with the
-  writing. A draft reopened from Drafts counts
-  as an existing entry here.
+  writing. A draft reopened from Drafts counts as an existing entry here.
 
 **The anchor.** When recording *starts* — before anything can steal focus — the
 caret index and 32 characters of text on each side (`getSelectionIndex`,
@@ -524,6 +523,29 @@ Server and local drafts solve different problems:
 | created on first attachment/metadata intent | debounced after meaningful editing |
 | visible across devices as draft identity | device-local |
 | finalized by Done or session discard | retired on save or explicit discard |
+
+### Starting to write
+
+Opening the editor for something that has no entry yet puts the caret in the
+text, after a seeded prompt or note. Editing an existing entry does not: that is
+as likely to be about its details, and the keyboard would cover them.
+
+Someone without a journal to write in is asked for one first. `JournalFormDialog`
+opens by itself (with a name already filled in for the very first journal), then
+the caret goes to the text. If they close it, the editor stays usable and says
+calmly what is still needed; Done opens the form again instead of failing.
+
+### Saving without a connection
+
+Done with no answer from the server (`isUnreachable`: no response, or 502, 503
+or 504 from a proxy) is a state, not an error. `SaveUnsent` appears under the
+PageBar, above the scroll area, says that the entry is saved on this device, and
+offers **Save again**; it changes its words when the connection returns. It says
+the entry is stored only after `useLocalDraft.keep()` confirmed it. When this
+device could not store a copy either, it becomes a warning and offers to copy the
+text. The save uses `networkMode: "always"`: the default would hold a save made
+offline and show "Saving…" for as long as it takes. Nothing is sent again by
+itself.
 
 ### Leaving
 

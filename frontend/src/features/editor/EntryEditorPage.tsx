@@ -16,7 +16,12 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client/api";
-import { type ApiError, errorCode, isConflict } from "../../api/client/errors";
+import {
+  ApiError,
+  errorCode,
+  isConflict,
+  isUnreachable,
+} from "../../api/client/errors";
 import type {
   IntegrationAssetResponse,
   JournalResponse,
@@ -38,21 +43,9 @@ import {
   momentQuery,
   promptQuery,
 } from "../../api/query/options";
-import {
-  browserTimeZone,
-  defaultUtcForDay,
-  formatDayLong,
-  formatTimeOfDay,
-  isIsoDay,
-  todayInTimezone,
-} from "../../lib/datetime";
-import { defaultJournalId } from "../../lib/journalOrder";
-import { useCompactViewport } from "../../lib/useCompactViewport";
-import { mediaPath } from "../../lib/mediaUrl";
-import { uuid } from "../../lib/uuid";
-import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
+import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { MomentChips } from "../../components/journiv/MomentChips";
 import { MomentMediaGallery } from "../../components/journiv/MomentMediaGallery";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -62,15 +55,36 @@ import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
+import {
+  browserTimeZone,
+  defaultUtcForDay,
+  formatDayLong,
+  formatTimeOfDay,
+  isIsoDay,
+  todayInTimezone,
+} from "../../lib/datetime";
+import { defaultJournalId } from "../../lib/journalOrder";
+import { mediaPath } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
+import { useCompactViewport } from "../../lib/useCompactViewport";
+import { uuid } from "../../lib/uuid";
 import { JournalFormDialog } from "../journals/JournalFormDialog";
 import "../journals/journals.css";
-import { useJournalMutations } from "../journals/useJournalMutations";
+import { toast } from "../../components/ui/toast";
 import { coordinateLabel } from "../../lib/geolocation";
 import { photoExifSuggestionsEnabled } from "../../lib/photoExifPreference";
+import { useLeaveGuard } from "../../lib/useLeaveGuard";
+import { useJournalMutations } from "../journals/useJournalMutations";
 import { PromptBanner } from "../prompts/PromptBanner";
 import { PromptPickerDialog } from "../prompts/PromptPickerDialog";
 import { prependPromptHeading } from "../prompts/promptSeed";
+import { Byline } from "../sharing/Byline";
+import {
+  isSharedJournal,
+  journalPermissions,
+  personName,
+} from "../sharing/permissions";
+import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
 import { useShell } from "../shell/shellContext";
 import { prependPlainParagraph } from "./bodySeed";
 import { DictationBar } from "./DictationBar";
@@ -88,38 +102,30 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { draftKeyFor, type EditorDraftV1 } from "./draftRepository";
-import { Byline } from "../sharing/Byline";
-import {
-  isSharedJournal,
-  journalPermissions,
-  personName,
-} from "../sharing/permissions";
-import { SharedJournalNotice } from "../sharing/SharedJournalNotice";
-import { toast } from "../../components/ui/toast";
+import { EditorToolbar } from "./EditorToolbar";
 import { EntryDateControl } from "./EntryDateControl";
 import type { PhotoExifSuggestion } from "./exifMetadata";
-import { SaveStatus } from "./SaveStatus";
-import { acceptAttribute } from "./mediaUpload";
-import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
-import { useDraftRecovery } from "./useDraftRecovery";
-import { useKeyboardInset } from "./useKeyboardInset";
-import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
-import { LeaveEditorDialog } from "./LeaveEditorDialog";
-import { type KeepResult, useLocalDraft } from "./useLocalDraft";
-import { useAnchorPruning } from "./useAnchorPruning";
-import { useDictation } from "./useDictation";
-import { useMediaAttachments } from "./useMediaAttachments";
 import { ImmichPickerDialog } from "./immich/ImmichPickerDialog";
-import { useImmichAttachments } from "./immich/useImmichAttachments";
-import { EditorToolbar } from "./EditorToolbar";
 import { consumePendingImmichAssets } from "./immich/pendingImmichAssets";
+import { useImmichAttachments } from "./immich/useImmichAttachments";
+import { LeaveEditorDialog } from "./LeaveEditorDialog";
+import { acceptAttribute } from "./mediaUpload";
 import {
   type EditorState,
   QuillSurface,
   type QuillSurfaceHandle,
 } from "./QuillSurface";
+import { SaveStatus } from "./SaveStatus";
+import { SaveUnsent } from "./SaveUnsent";
 import { isExplicitSaveShortcut } from "./shortcuts";
-import { useLeaveGuard } from "../../lib/useLeaveGuard";
+import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
+import { useAnchorPruning } from "./useAnchorPruning";
+import { useDictation } from "./useDictation";
+import { useDraftRecovery } from "./useDraftRecovery";
+import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
+import { useKeyboardInset } from "./useKeyboardInset";
+import { type KeepResult, useLocalDraft } from "./useLocalDraft";
+import { useMediaAttachments } from "./useMediaAttachments";
 import "./editor.css";
 import { formatNumber } from "../../app/i18n/i18n";
 
@@ -630,10 +636,11 @@ function EntryEditorForm({
   const [bodyDirty, setBodyDirty] = useState(startsDirty);
   const [metaDirty, setMetaDirty] = useState(false);
   const [error, setError] = useState("");
+  /** The last save got no answer, and what this device holds of the writing. */
+  const [unsent, setUnsent] = useState<KeepResult | null>(null);
   /** Cancel on a reopened draft could not put its stored copy back. */
   const [cancelFailed, setCancelFailed] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [createJournalOpen, setCreateJournalOpen] = useState(false);
   const journalMutations = useJournalMutations();
   const [photoSuggestion, setPhotoSuggestion] =
     useState<PhotoExifSuggestion | null>(null);
@@ -826,6 +833,28 @@ function EntryEditorForm({
     editingOthers &&
     (authorMedia.size !== inlineMediaPathSet.size ||
       [...authorMedia].some((path) => !inlineMediaPathSet.has(path)));
+  // Writing needs a journal to go into. Someone without one is asked for it
+  // first, in one step, and lands back in the text.
+  const needsFirstJournal = !moment && writableJournals.length === 0;
+  const [createJournalOpen, setCreateJournalOpen] = useState(needsFirstJournal);
+  // Held from the start, so the form keeps its words while it closes.
+  const [firstJournal] = useState(journals.length === 0);
+  const openCreateJournal = () => {
+    journalMutations.create.reset();
+    setCreateJournalOpen(true);
+  };
+
+  /**
+   * Opening the editor to write puts the caret in the text. Not for an entry
+   * that already has one: opening that is as likely to be about its details,
+   * and the keyboard would cover it.
+   */
+  const startsWriting = !moment?.entry;
+  useEffect(() => {
+    if (startsWriting && !createJournalOpen) surfaceRef.current?.focusEnd();
+    // Only on opening, and again once the first journal exists.
+  }, [startsWriting, createJournalOpen]);
+
   const needsJournalSelector =
     !editingOthers &&
     (!moment ||
@@ -833,6 +862,10 @@ function EntryEditorForm({
       !activeJournals.some((journal) => journal.id === initialJournalId));
 
   const ensureMediaDraft = useCallback(async () => {
+    if (needsFirstJournal) {
+      setCreateJournalOpen(true);
+      return null;
+    }
     if (!journalId) {
       setError(t`Choose a Journal before adding media`);
       return null;
@@ -843,7 +876,7 @@ function EntryEditorForm({
       setError(t`Could not prepare this entry for media. Try again.`);
       return null;
     }
-  }, [draft, journalId, t]);
+  }, [draft, journalId, needsFirstJournal, t]);
   const onMediaDirty = useCallback(() => {
     setBodyDirty(true);
     keepLocally();
@@ -988,6 +1021,10 @@ function EntryEditorForm({
   // new entry only creates a row once the user actually sets something.
   const ensureMomentId = useCallback(async (): Promise<string | null> => {
     if (moment) return moment.id;
+    if (needsFirstJournal) {
+      setCreateJournalOpen(true);
+      return null;
+    }
     if (!journalId) {
       setError(t`Choose a Journal before adding details`);
       return null;
@@ -999,7 +1036,7 @@ function EntryEditorForm({
       setError(t`Could not prepare this entry for details. Try again.`);
       return null;
     }
-  }, [moment, draft, journalId, t]);
+  }, [moment, draft, journalId, needsFirstJournal, t]);
 
   const onDetailsSaved = useCallback(
     (savedMomentId: string) => {
@@ -1244,6 +1281,8 @@ function EntryEditorForm({
   });
 
   const mutation = useMutation({
+    // Without this a save made offline waits, silently, for a connection.
+    networkMode: "always",
     /**
      * `overwrite` is the writer answering the conflict: save this, on top of
      * whatever the other device wrote. It is the only thing that drops
@@ -1251,6 +1290,7 @@ function EntryEditorForm({
      */
     mutationFn: async (overwrite: boolean = false) => {
       setError("");
+      setUnsent(null);
       setCancelFailed(false);
       const contentDelta = surfaceRef.current?.getContents();
       if (!contentDelta) throw new Error("Editor is not ready");
@@ -1360,7 +1400,13 @@ function EntryEditorForm({
         savedMoment.entry?.journal_id ?? journalId,
       );
     },
-    onError: (caught) => {
+    onError: async (caught) => {
+      if (isUnreachable(caught)) {
+        setConflict(false);
+        // Said only once it is true.
+        setUnsent(await localDraft.keep());
+        return;
+      }
       if (isConflict(caught)) {
         // Not a failure to write — a refusal to overwrite. It gets its own
         // surface, because the only useful next step is a decision.
@@ -1384,14 +1430,21 @@ function EntryEditorForm({
       }
       setConflict(false);
       setError(
-        caught instanceof Error && caught.message
+        caught instanceof Error &&
+          caught.message &&
+          !(caught instanceof ApiError && (caught.status ?? 500) >= 500)
           ? caught.message
           : t`Entry could not be saved. Your text is still here; try again.`,
       );
     },
   });
-  const mutationRef = useRef(mutation);
-  mutationRef.current = mutation;
+  /** Done, and the save shortcut. */
+  const save = () => {
+    if (needsFirstJournal) openCreateJournal();
+    else mutation.mutate(false);
+  };
+  const saveRef = useRef({ save, pending: mutation.isPending });
+  saveRef.current = { save, pending: mutation.isPending };
 
   // The word count is document metadata, shown as a quiet line below the prose
   // (docs/features/editor.md — T5), never on the toolbar. Reading time is only
@@ -1484,15 +1537,14 @@ function EntryEditorForm({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const currentMutation = mutationRef.current;
       if (
         !isExplicitSaveShortcut(event) ||
-        currentMutation.isPending ||
+        saveRef.current.pending ||
         surfaceRef.current?.isComposing()
       )
         return;
       event.preventDefault();
-      currentMutation.mutate(false);
+      saveRef.current.save();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -1682,7 +1734,7 @@ function EntryEditorForm({
             </Button>
             <Button
               variant="default"
-              onClick={() => mutation.mutate(false)}
+              onClick={save}
               disabled={mutation.isPending || immichMedia.preparing > 0}
             >
               {mutation.isPending ? t`Saving…` : error ? t`Retry` : t`Done`}
@@ -1714,6 +1766,14 @@ function EntryEditorForm({
             </Button>
           </AlertDescription>
         </Alert>
+      )}
+
+      {unsent && !mutation.isPending && (
+        <SaveUnsent
+          kept={unsent}
+          onSaveAgain={() => mutation.mutate(false)}
+          onCopy={copyWriting}
+        />
       )}
 
       {/* Dictation: the live recording, its upload, recovery and errors. A
@@ -2167,32 +2227,33 @@ function EntryEditorForm({
               savingAsNew={saveAsNew.isPending}
             />
           )}
-          {(activeJournals.length === 0 || error) && (
-            <div
-              className="jv-editor__error flex items-center justify-between gap-3"
-              role={error ? "alert" : "status"}
-            >
+          {error && (
+            <p className="jv-editor__error" role="alert">
+              {error}
+            </p>
+          )}
+          {activeJournals.length === 0 && (
+            <div className="jv-editor__next-step" role="status">
               <span>
-                {error || t`Create a journal first so you can save this entry.`}
+                <Trans>
+                  Your entry needs a journal to go into. What you write here is
+                  kept while you create one.
+                </Trans>
               </span>
-              {activeJournals.length === 0 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    journalMutations.create.reset();
-                    setCreateJournalOpen(true);
-                  }}
-                >
-                  <Trans>Create a journal</Trans>
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={openCreateJournal}
+              >
+                <Trans>Create a journal</Trans>
+              </Button>
             </div>
           )}
           <JournalFormDialog
             open={createJournalOpen}
             onOpenChange={setCreateJournalOpen}
+            first={firstJournal}
             submitting={journalMutations.create.isPending}
             failed={journalMutations.create.isError}
             onSubmit={async (values) => {

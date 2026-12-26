@@ -50,6 +50,18 @@ export function toApiError(caught: unknown, response?: Response): ApiError {
 }
 
 /**
+ * No answer from Journiv itself: the request never got through, or a proxy in
+ * front of it said that Journiv is not there. Nothing was decided about the
+ * request, so the same one is worth sending again.
+ */
+export function isUnreachable(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === undefined || [502, 503, 504].includes(error.status))
+  );
+}
+
+/**
  * A definite "this does not exist" from the server.
  *
  * Deliberately narrow: a thrown value with no status is NOT a 404. Every caller

@@ -20,6 +20,7 @@ const editor = (): QuillSurfaceHandle => ({
   updateMediaSourceForMediaId: vi.fn(() => true),
   hasPlaceholder: vi.fn(() => false),
   setPlaceholderState: vi.fn(),
+  focusEnd: vi.fn(),
   focus: vi.fn(),
   getContents: vi.fn(() => ({ ops: [{ insert: "Selected text\n" }] })),
   getLinkContext: vi.fn(() => ({

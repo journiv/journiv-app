@@ -153,10 +153,18 @@
   margin-top: var(--space-4);
 }
 
-.jv-editor__cancel-error {
+.jv-editor__cancel-error,
+.jv-editor__unsent {
   flex: none;
   width: auto;
   margin: var(--space-2) var(--space-4) 0;
+}
+
+.jv-editor__unsent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .jv-editor__photo-suggestions {
@@ -220,6 +228,28 @@
   background: var(--danger-surface);
   color: var(--foreground);
   font-size: 0.875rem;
+}
+
+/* What is still missing, and the button that settles it. Nothing went wrong, so
+   it does not wear the error's colours. */
+.jv-editor__next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.jv-editor__next-step > span {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 
 /* The save the server refused. Shares the danger surface with the other

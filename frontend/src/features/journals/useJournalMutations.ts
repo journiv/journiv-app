@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client/api";
-import { queryKeys } from "../../api/query/keys";
-import { invalidateSharedContent } from "../sharing/invalidateSharedContent";
 import type {
   JournalCreate,
   JournalReorderRequest,
   JournalResponse,
   JournalUpdate,
 } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
+import { invalidateSharedContent } from "../sharing/invalidateSharedContent";
 
 type List = JournalResponse[];
 
@@ -35,6 +35,9 @@ export function useJournalMutations() {
 
   const create = useMutation({
     mutationFn: (body: JournalCreate) => api.createJournal(body),
+    // Fails at once without a connection, instead of waiting silently for one
+    // behind a form that says "Saving…".
+    networkMode: "always",
     onSuccess: invalidate,
   });
 

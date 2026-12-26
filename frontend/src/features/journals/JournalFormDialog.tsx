@@ -34,6 +34,7 @@ export function JournalFormDialog({
   onSubmit,
   submitting,
   failed,
+  first = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -41,10 +42,14 @@ export function JournalFormDialog({
   onSubmit: (values: JournalFormValues) => Promise<unknown>;
   submitting: boolean;
   failed: boolean;
+  /** The first journal, made on the way to writing: it starts with a name, so
+   *  one tap is enough, and says what comes next. */
+  first?: boolean;
 }) {
   const { t } = useLingui();
   const editing = Boolean(journal);
   const autoFocusTitle = useOverlayAutoFocus();
+  const suggestedTitle = t`My journal`;
   const formId = useId();
   const titleId = useId();
   const descId = useId();
@@ -59,12 +64,12 @@ export function JournalFormDialog({
   // Seed from the journal each time the dialog opens.
   useEffect(() => {
     if (!open) return;
-    setTitle(journal?.title ?? "");
+    setTitle(journal?.title ?? (first ? suggestedTitle : ""));
     setDescription(journal?.description ?? "");
     setColor((journal?.color as JournalColor | undefined) ?? "");
     setIcon(journal?.icon ?? "");
     setTouched(false);
-  }, [open, journal]);
+  }, [open, journal, first, suggestedTitle]);
 
   const trimmed = title.trim();
   const invalid = trimmed.length === 0;
@@ -87,11 +92,19 @@ export function JournalFormDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? t`Edit journal` : t`New journal`}
+      title={
+        editing
+          ? t`Edit journal`
+          : first
+            ? t`Create your first journal`
+            : t`New journal`
+      }
       description={
         editing
           ? t`Change the name, description or appearance.`
-          : t`Journals group the moments you write.`
+          : first
+            ? t`Every entry lives in a journal. Name this one, then start writing.`
+            : t`Journals group the moments you write.`
       }
       size="md"
       footer={

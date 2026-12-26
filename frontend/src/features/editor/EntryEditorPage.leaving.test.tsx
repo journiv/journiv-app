@@ -12,6 +12,7 @@ import Quill from "quill";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import type {
   EntryResponse,
   JournalResponse,
@@ -446,5 +447,56 @@ describe("Done within the debounce", () => {
     await settle();
     expect(api.updateMoment).toHaveBeenCalledOnce();
     expect(await stored()).toEqual([]);
+  }, 25_000);
+});
+
+describe("Done without a connection", () => {
+  const online = (value: boolean) => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(value);
+    act(() => {
+      window.dispatchEvent(new Event(value ? "online" : "offline"));
+    });
+  };
+  afterEach(() => online(true));
+
+  it("says the entry is on this device, and saves it again when asked", async () => {
+    const { router } = await open(EDIT);
+    write("Written at sea. ");
+    online(false);
+    vi.mocked(api.updateMoment).mockRejectedValueOnce(
+      new ApiError("Request failed"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(await screen.findByText("You’re offline")).toBeTruthy();
+    expect(screen.getByText(/saved on this device/)).toBeTruthy();
+    expect(screen.queryByText("Request failed")).toBeNull();
+    expect(body((await stored())[0])).toContain("Written at sea.");
+
+    online(true);
+    expect(await screen.findByText("You’re back online")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save again" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline/moment-1"),
+    );
+    expect(await stored()).toEqual([]);
+  }, 25_000);
+
+  it("does not claim a copy this device could not store", async () => {
+    const failing = vi
+      .spyOn(draftRepository, "write")
+      .mockRejectedValue(new DraftStorageError("full"));
+    await open(EDIT);
+    write("Nowhere to go. ");
+    vi.mocked(api.updateMoment).mockRejectedValueOnce(
+      new ApiError("Bad gateway", { status: 502 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      await screen.findByText("Can’t reach your Journiv server"),
+    ).toBeTruthy();
+    expect(screen.getByText(/couldn’t keep a copy/)).toBeTruthy();
+    expect(quill().getText()).toContain("Nowhere to go.");
+    failing.mockRestore();
   }, 25_000);
 });

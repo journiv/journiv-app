@@ -1681,6 +1681,10 @@ msgstr ""
 msgid "Can’t reach Immich"
 msgstr ""
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Can’t reach your Journiv server"
+msgstr ""
+
 #: src/components/journiv/AppConfirmDialog.tsx
 #: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
@@ -2207,6 +2211,7 @@ msgid "Copy into the vault"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/SaveUnsent.tsx
 msgid "Copy my text"
 msgstr ""
 
@@ -2303,10 +2308,6 @@ msgstr ""
 msgid "Create a journal"
 msgstr ""
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Create a journal first so you can save this entry."
-msgstr ""
-
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
 msgstr ""
@@ -2369,6 +2370,10 @@ msgstr ""
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Create your account"
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Create your first journal"
 msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -3139,6 +3144,10 @@ msgstr ""
 
 #: src/features/editor/SaveStatus.tsx
 msgid "Every change here is saved to your journal."
+msgstr ""
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Every entry lives in a journal. Name this one, then start writing."
 msgstr ""
 
 #: src/features/journals/DeleteJournalDialog.tsx
@@ -5046,6 +5055,10 @@ msgstr ""
 msgid "My insights"
 msgstr ""
 
+#: src/features/journals/JournalFormDialog.tsx
+msgid "My journal"
+msgstr ""
+
 #: src/features/auth/SignUpPage.tsx
 #: src/features/library/PeoplePage.tsx
 msgid "Name"
@@ -6553,6 +6566,10 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Save again"
+msgstr ""
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Save anyway"
 msgstr ""
@@ -7932,6 +7949,10 @@ msgstr ""
 msgid "This entry cannot be edited here yet"
 msgstr ""
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "This entry couldn’t be saved to your journal. Nothing on this page is lost."
+msgstr ""
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "This entry has also changed somewhere else since then. Recovering replaces that newer version — the two are not combined."
 msgstr ""
@@ -8900,6 +8921,14 @@ msgstr ""
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr ""
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re back online"
+msgstr ""
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re offline"
+msgstr ""
+
 #: src/features/shell/OfflineBar.tsx
 msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
 msgstr ""
@@ -8942,6 +8971,26 @@ msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Your entries stay in the journal, but you can no longer see them. The owner can invite you again."
+msgstr ""
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device, but not in your journal yet."
+msgstr ""
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Save it to your journal when you’re online again."
+msgstr ""
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Try again in a moment."
+msgstr ""
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry isn’t saved, and this device couldn’t keep a copy. Stay on this page until it is saved, or copy your text."
+msgstr ""
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your entry needs a journal to go into. What you write here is kept while you create one."
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
