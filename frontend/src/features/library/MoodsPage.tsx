@@ -412,11 +412,11 @@ export function MoodsPage() {
           </p>
         </div>
         <div className="jv-library__actions">
-          <Button variant="secondary" onClick={() => setGroupsManager({})}>
+          <Button variant="outline" onClick={() => setGroupsManager({})}>
             <Trans>Manage groups</Trans>
           </Button>
           <Button
-            variant="default"
+            variant="secondary"
             onClick={() => openMoodForm({ mode: "create", groupIds: [] })}
           >
             <Plus aria-hidden="true" size={16} />

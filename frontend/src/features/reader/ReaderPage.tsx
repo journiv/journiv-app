@@ -490,10 +490,7 @@ export function ReaderPage() {
               </IconButton>
             )}
             {canEdit && (
-              <Button
-                variant={hasWriting ? "secondary" : "default"}
-                onClick={edit}
-              >
+              <Button variant="secondary" onClick={edit}>
                 {hasWriting ? (
                   <>
                     <Pencil aria-hidden="true" size={15} />

@@ -135,7 +135,7 @@ export function JournalsPage() {
           <Trans>Journals</Trans>
         </h1>
         {!offline && (
-          <Button variant="default" onClick={openCreate}>
+          <Button variant="secondary" onClick={openCreate}>
             <Plus aria-hidden="true" size={16} />
             <Trans>New journal</Trans>
           </Button>
@@ -206,7 +206,7 @@ export function JournalsPage() {
             title={t`No journals yet`}
             description={t`Create a journal to group the moments you write.`}
             action={
-              <Button variant="default" onClick={openCreate}>
+              <Button variant="secondary" onClick={openCreate}>
                 <Plus aria-hidden="true" size={16} />
                 <Trans>New journal</Trans>
               </Button>

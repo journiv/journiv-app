@@ -152,7 +152,7 @@ function VersionManagement() {
       intro={t`Manage release checks for this Journiv installation.`}
       footer={
         <Button
-          variant="default"
+          variant="outline"
           disabled={check.isPending || cooldown.seconds > 0}
           onClick={() => {
             setFeedback(undefined);

@@ -327,7 +327,7 @@ export function UsersPage() {
         action={
           <Button
             type="button"
-            variant="default"
+            variant="secondary"
             onClick={() => {
               setFormFailure(undefined);
               setEditor({ kind: "create" });

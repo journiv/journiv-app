@@ -411,11 +411,11 @@ export function ActivitiesPage() {
           </p>
         </div>
         <div className="jv-library__actions">
-          <Button variant="secondary" onClick={() => setGroupsManager({})}>
+          <Button variant="outline" onClick={() => setGroupsManager({})}>
             <Trans>Manage groups</Trans>
           </Button>
           <Button
-            variant="default"
+            variant="secondary"
             onClick={() => setActivityForm({ mode: "create", groupId: null })}
           >
             <Plus aria-hidden="true" size={16} />

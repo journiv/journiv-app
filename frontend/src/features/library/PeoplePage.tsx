@@ -511,18 +511,15 @@ export function PeoplePage() {
         </div>
         <div className="jv-library__actions">
           {immichConnected && (
-            <Button
-              variant="secondary"
-              onClick={() => setImmichImportOpen(true)}
-            >
+            <Button variant="outline" onClick={() => setImmichImportOpen(true)}>
               <Trans>Import from Immich</Trans>
             </Button>
           )}
-          <Button variant="secondary" onClick={() => setGroupsManager({})}>
+          <Button variant="outline" onClick={() => setGroupsManager({})}>
             <Trans>Manage groups</Trans>
           </Button>
           <Button
-            variant="default"
+            variant="secondary"
             onClick={() => setPersonForm({ mode: "create", groupIds: [] })}
           >
             <Plus aria-hidden="true" size={16} />

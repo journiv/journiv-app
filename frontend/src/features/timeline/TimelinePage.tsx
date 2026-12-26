@@ -256,8 +256,9 @@ export function TimelinePage() {
               description={scope.emptyDescription}
               action={
                 canWriteFromEmpty ? (
+                  // New entry is the blue one, always on screen beside this.
                   <Button
-                    variant="default"
+                    variant="secondary"
                     nativeButton={false}
                     render={
                       <Link
