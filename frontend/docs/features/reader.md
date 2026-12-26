@@ -162,6 +162,13 @@ valid deep link survives a temporarily empty list. Load failures route through
 Video plugin's `<source>`/`<video>`, which carry no `onError`); the viewer is
 keyed by media id, so a re-signed URL reloads the slide in place.
 
+The toolbar's share button (`shareMedia.ts`) asks for a fresh signed address and
+hands the file to the phone's share sheet in the apps, or to the browser's where
+it takes files. Otherwise, and for videos in a browser, it is a download. What
+went wrong is said inside the viewer, because everything outside it is inert. A
+photo is shared without the place it was taken (`lib/withoutPlace.ts`), which
+phones store in the file. A download and a video stay as the server has them.
+
 On a touch screen the viewer is fully black and has no arrows: swiping moves
 between photos, and swiping down closes. The arrows stay in the accessibility
 tree. A single photo has neither arrows nor a counter anywhere. File names are

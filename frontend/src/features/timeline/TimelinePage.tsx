@@ -28,6 +28,7 @@ import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
 import { MomentList } from "./MomentList";
+import { OnThisDay } from "./OnThisDay";
 import { PhoneListHeader } from "./PhoneListHeader";
 import { ScopeClearLink, scopeSearchFrom, useMomentScope } from "./momentScope";
 import { usePullToRefresh } from "./usePullToRefresh";
@@ -107,6 +108,8 @@ export function TimelinePage() {
   const showStale =
     failed && !offline && moments.length > 0 && !data.isFetching;
 
+  const showsMemories = scope.kind === "all" && !search.q && moments.length > 0;
+
   const queryClient = useQueryClient();
   const refreshSignRef = useRef<HTMLDivElement>(null);
   usePullToRefresh({
@@ -128,6 +131,7 @@ export function TimelinePage() {
       const [result] = await Promise.all([
         data.refetch(),
         queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.allOnThisDay }),
       ]);
       if (result.isError) queryClient.setQueryData(query.queryKey, before);
     },
@@ -278,6 +282,13 @@ export function TimelinePage() {
             />
           ))}
 
+        {showsMemories && (
+          <OnThisDay
+            listSettled={data.isSuccess && !data.isFetching}
+            selectedId={params.momentId}
+          />
+        )}
+
         {moments.length > 0 && (
           <MomentList
             moments={moments}
@@ -287,7 +298,6 @@ export function TimelinePage() {
             selectedId={params.momentId}
             search={search.q ?? ""}
             scopeSearch={scopeSearch}
-            below={showStale}
             settled={!data.isFetching && !data.isPlaceholderData}
             hasMore={data.hasNextPage}
             isLoadingMore={data.isFetchingNextPage}

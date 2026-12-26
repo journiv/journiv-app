@@ -201,8 +201,8 @@ because it would leave without asking.
 
 ## Touch feedback
 
-`lightTap()` (`haptics.ts`) gives a light tap for saving, favoriting and choosing
-a mood, and for nothing else. The phone's own setting turns it off.
+`lightTap()` (`haptics.ts`) gives a light tap for saving, favoriting, choosing
+a mood and opening an entry's menu by holding it, and for nothing else. The phone's own setting turns it off.
 
 ## Coming back to the app
 
@@ -220,7 +220,8 @@ a query has to renew them on `visibilitychange` itself
 In the iOS app, pressing and holding does not open Safari's link and image menus
 and in both apps it does not select the text of buttons, menu items and
 rows (`base.css`). Entry text (`.jv-prose`) and the
-full-size media viewer keep the menus. Give new surfaces that show what people
+full-size media viewer keep the menus. Rows of the timeline open a menu of their
+own ([timeline](timeline.md)), on the website too. Give new surfaces that show what people
 wrote one of these classes.
 
 ## Saving files
@@ -229,7 +230,9 @@ A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app'
 cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
-  carry its own permission, because no headers are sent. The plugin's 60-second
+  carry its own permission, because no headers are sent. The media viewer shares
+  photos and videos with it, too, and has it change photos first
+  ([reader.md](reader.md)). The plugin's 60-second
   timeout is for silence, not for the whole download.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.

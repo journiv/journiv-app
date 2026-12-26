@@ -1,7 +1,13 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { Check, MoreHorizontal } from "lucide-react";
-import { Fragment, type ReactElement, type ReactNode, useState } from "react";
+import {
+  type ComponentProps,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  useState,
+} from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,10 +66,19 @@ export interface AppAdaptiveMenuProps {
   /** Accessible name for the ⋯ trigger, e.g. `${journal.title} actions`. */
   label: string;
   actions: AppMenuAction[];
-  /** The button that opens it, when that isn't a ⋯. Names itself. */
-  trigger?: ReactElement;
+  /** The button that opens it, when that isn't a ⋯. Names itself. `null` for a
+   *  menu that something else opens, which then passes the four below. */
+  trigger?: ReactElement | null;
   /** Regular-presentation anchoring. */
   align?: "start" | "center" | "end";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Where the anchored menu opens. */
+  anchor?: ComponentProps<typeof DropdownMenuContent>["anchor"];
+  /** Gets the focus when it closes. */
+  finalFocus?: ComponentProps<typeof DrawerContent>["finalFocus"];
+  /** What the actions are for, at the top of the sheet, which covers it. */
+  heading?: string;
 }
 
 /**
@@ -86,28 +101,48 @@ export function AppAdaptiveMenu({
   actions,
   trigger: customTrigger,
   align = "end",
+  open: openProp,
+  onOpenChange,
+  anchor,
+  finalFocus,
+  heading,
 }: AppAdaptiveMenuProps) {
   const compact = useCompactViewport();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
 
   // An empty menu is a bug in the caller, not a surface worth opening.
   if (actions.length === 0) return null;
 
-  const trigger = customTrigger ?? (
-    <IconButton label={label}>
-      <MoreHorizontal aria-hidden="true" size={16} />
-    </IconButton>
-  );
+  const trigger =
+    customTrigger === undefined ? (
+      <IconButton label={label}>
+        <MoreHorizontal aria-hidden="true" size={16} />
+      </IconButton>
+    ) : (
+      customTrigger
+    );
 
   if (compact) {
     return (
       <Drawer open={open} onOpenChange={setOpen} showSwipeHandle>
-        <DrawerTrigger render={trigger} />
-        <DrawerContent className="jv-overlay jv-overlay--sheet">
+        {trigger && <DrawerTrigger render={trigger} />}
+        <DrawerContent
+          className="jv-overlay jv-overlay--sheet"
+          finalFocus={finalFocus}
+        >
           <DrawerHeader className="p-0">
             {/* The sheet's accessible name; the ⋯ label already says what it
                 is, so it does not need repeating on screen. */}
-            <DrawerTitle className="sr-only">{label}</DrawerTitle>
+            <DrawerTitle className="sr-only">
+              {heading ? `${label}: ${heading}` : label}
+            </DrawerTitle>
+            {heading && (
+              <p className="jv-meta jv-sheet-heading" aria-hidden="true">
+                {heading}
+              </p>
+            )}
           </DrawerHeader>
           <div className="jv-overlay__body jv-sheet-actions">
             {actions.map((action) => {
@@ -190,8 +225,13 @@ export function AppAdaptiveMenu({
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align={align}>
+      {trigger && <DropdownMenuTrigger render={trigger} />}
+      <DropdownMenuContent
+        align={align}
+        anchor={anchor}
+        finalFocus={finalFocus}
+        aria-label={trigger ? undefined : label}
+      >
         {actions.map((action) => {
           const Icon = action.icon;
           const item =

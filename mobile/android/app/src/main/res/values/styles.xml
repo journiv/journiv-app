@@ -4,7 +4,15 @@
         <item name="colorPrimary">@color/brand</item>
         <item name="colorAccent">@color/brand</item>
         <item name="android:windowBackground">@color/background</item>
+        <item name="android:datePickerDialogTheme">@style/PickerDialog</item>
+        <item name="android:timePickerDialogTheme">@style/PickerDialog</item>
     </style>
+
+    <!-- The web view's date and time pickers. AppCompat's are the ones of
+         Android 5; the phone's own look like the rest of the phone.
+         Not Dialog.Alert: its minimum width leaves a gap beside the date
+         picker's header. The dark one is in values-night. -->
+    <style name="PickerDialog" parent="android:Theme.DeviceDefault.Light.Dialog" />
 
     <!-- Capacitor switches to this one by name when the app has started. -->
     <style name="AppTheme.NoActionBar" />

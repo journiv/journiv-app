@@ -38,6 +38,7 @@ describe("shouldPersistQuery", () => {
       queryKeys.activityGroups,
       queryKeys.goals,
       queryKeys.moments({}),
+      queryKeys.onThisDay("2026-12-26"),
       queryKeys.moment("moment-1"),
       queryKeys.entry("entry-1"),
     ];

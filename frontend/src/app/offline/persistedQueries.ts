@@ -38,8 +38,18 @@ const STATIC_ALLOWLIST = new Set(
   ].map((key) => JSON.stringify(key)),
 );
 
+/** "On this day", which is a different list every day. */
+function isOnThisDayKey(queryKey: readonly unknown[]): boolean {
+  const [, , date] = queryKey;
+  return (
+    typeof date === "string" &&
+    JSON.stringify(queryKey) === JSON.stringify(queryKeys.onThisDay(date))
+  );
+}
+
 export function isAllowlistedKey(queryKey: readonly unknown[]): boolean {
   if (STATIC_ALLOWLIST.has(JSON.stringify(queryKey))) return true;
+  if (isOnThisDayKey(queryKey)) return true;
   // ["moment", id] and ["entry", id] -- entries the user actually opened, and
   // their text. Exactly two elements, both required: ["moment", id, "media"] (momentMedia) is
   // deliberately NOT allowlisted. Its only offline content would be a list

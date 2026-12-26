@@ -168,6 +168,22 @@
   background: var(--accent);
 }
 
+/* Its menu is open (EntryMenu). */
+.jv-moment[data-menu-open] {
+  background: var(--accent);
+}
+
+/* A finger resting on a row opens the row's menu, not the browser's: no link
+   preview, no selected text, no dragged link. */
+@media (pointer: coarse) {
+  .jv-list__rows .jv-moment {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+}
+
 .jv-moment.is-selected::before {
   content: "";
   position: absolute;

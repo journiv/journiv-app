@@ -429,6 +429,17 @@
   flex-direction: column;
 }
 
+/* Which one of a list the actions are for. */
+.jv-sheet-heading {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--muted-foreground);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .jv-sheet-action {
   min-height: var(--tap-target);
   cursor: pointer;

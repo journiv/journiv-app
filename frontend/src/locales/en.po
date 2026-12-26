@@ -1279,7 +1279,7 @@ msgstr "Add the Discord ID associated with your Plus membership, if you have one
 msgid "Add to entry"
 msgstr "Add to entry"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Add to favorites"
 msgstr "Add to favorites"
 
@@ -2289,7 +2289,7 @@ msgstr "Couldn’t copy. Select the text and copy it yourself."
 msgid "Couldn’t delete the voice note. Try again."
 msgstr "Couldn’t delete the voice note. Try again."
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t download PDF. Try again."
 msgstr "Couldn’t download PDF. Try again."
 
@@ -2338,7 +2338,7 @@ msgid "Couldn’t start a sync. Try again."
 msgstr "Couldn’t start a sync. Try again."
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t update favorite status. Try again."
 msgstr "Couldn’t update favorite status. Try again."
 
@@ -2625,7 +2625,7 @@ msgstr "Delete draft: {0}"
 msgid "Delete entry"
 msgstr "Delete entry"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry (needs a connection)"
 msgstr "Delete entry (needs a connection)"
 
@@ -2633,7 +2633,7 @@ msgstr "Delete entry (needs a connection)"
 msgid "Delete entry?"
 msgstr "Delete entry?"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry…"
 msgstr "Delete entry…"
 
@@ -2907,12 +2907,16 @@ msgstr "Don’t include"
 msgid "Done"
 msgstr "Done"
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Download"
+msgstr "Download"
+
 #: src/features/settings/backup/exportLabels.ts
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Download archive"
 msgstr "Download archive"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 #: src/features/settings/backup/exportLabels.ts
 msgid "Download PDF"
 msgstr "Download PDF"
@@ -2921,7 +2925,7 @@ msgstr "Download PDF"
 msgid "Download PDFs (.zip)"
 msgstr "Download PDFs (.zip)"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Downloading PDF…"
 msgstr "Downloading PDF…"
 
@@ -2965,8 +2969,13 @@ msgstr "Duration"
 
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Edit"
 msgstr "Edit"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Edit (needs a connection)"
+msgstr "Edit (needs a connection)"
 
 #. placeholder {0}: activity.name
 #. placeholder {0}: goal.title
@@ -3298,7 +3307,7 @@ msgid "Favorites could not be loaded"
 msgstr "Favorites could not be loaded"
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Favorites need a connection"
 msgstr "Favorites need a connection"
 
@@ -3586,6 +3595,10 @@ msgstr "Help & feedback"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Hide"
 msgstr "Hide"
+
+#: src/features/timeline/OnThisDay.tsx
+msgid "Hide for today"
+msgstr "Hide for today"
 
 #: src/features/journals/JournalRow.tsx
 msgid "Hide from my timeline"
@@ -4947,6 +4960,7 @@ msgid "Mode"
 msgstr "Mode"
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Moment actions"
 msgstr "Moment actions"
 
@@ -5779,6 +5793,10 @@ msgstr "On iPhone or iPad: tap Share, then Add to Home Screen."
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
 msgstr "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
 
+#: src/features/timeline/OnThisDay.tsx
+msgid "On this day"
+msgstr "On this day"
+
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "On this moment"
 msgstr "On this moment"
@@ -6159,7 +6177,11 @@ msgstr "Preparing download…"
 msgid "Preparing export"
 msgstr "Preparing export"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Preparing the file…"
+msgstr "Preparing the file…"
+
+#: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr "Preparing your PDF…"
 
@@ -6491,7 +6513,7 @@ msgstr "Remove audio"
 msgid "Remove file"
 msgstr "Remove file"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Remove from favorites"
 msgstr "Remove from favorites"
 
@@ -6601,7 +6623,7 @@ msgstr "Result"
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Retry"
 msgstr "Retry"
 
@@ -6967,6 +6989,10 @@ msgstr "Settings sections"
 #: src/features/library/MoodsPage.tsx
 msgid "Shape the mood scale you use when recording your day."
 msgstr "Shape the mood scale you use when recording your day."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Share"
+msgstr "Share"
 
 #. placeholder {0}: journal.title
 #: src/features/sharing/SharingDialog.tsx
@@ -7981,6 +8007,10 @@ msgstr "Theme applied."
 msgid "There are no active prompts right now. Check back later."
 msgstr "There are no active prompts right now. Check back later."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "There is no connection to your Journiv server. Try again later."
+msgstr "There is no connection to your Journiv server. Try again later."
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. Appearance in the More tab changes the theme on this device."
 msgstr "These are account defaults. Appearance in the More tab changes the theme on this device."
@@ -8165,9 +8195,21 @@ msgstr "This entry is no longer available."
 msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 msgstr "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be downloaded. Try again."
+msgstr "This file couldn’t be downloaded. Try again."
+
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file couldn’t be processed. Retry, or remove it from the entry."
 msgstr "This file couldn’t be processed. Retry, or remove it from the entry."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be shared. Try again."
+msgstr "This file couldn’t be shared. Try again."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file is no longer on the server."
+msgstr "This file is no longer on the server."
 
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file is still being processed. Keep writing — reload the entry later to check, or retry now."
@@ -8962,8 +9004,13 @@ msgstr "Words this month"
 
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Write"
 msgstr "Write"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Write (needs a connection)"
+msgstr "Write (needs a connection)"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Write about this moment"

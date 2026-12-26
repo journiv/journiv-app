@@ -165,7 +165,8 @@ share. See the Voice notes section of [editor.md](editor.md).
 when its key is one of: `current-user`, `user-settings`, `instance-config`,
 `journals`, `tags`, `people`, `moods`, `activities`, `activity-groups`,
 `goals`, the *unfiltered*
-`["moments", {}]` timeline, and `["moment", id]` with `["entry", id]` (its
+`["moments", {}]` timeline, `["moments", "on-this-day", date]` (without its
+signed links), and `["moment", id]` with `["entry", id]` (its
 text) for an entry the user actually opened. Activity groups persist with activities so cached moments
 retain their saved chip order offline. Everything else -- `["export", …]`,
 `["import", …]`,
