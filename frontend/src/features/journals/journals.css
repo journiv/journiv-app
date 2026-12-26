@@ -18,13 +18,15 @@
 }
 
 @media (max-width: 1100px) {
-  /* The PageBar already names the pane below desktop. */
-  .jv-journals__heading {
-    display: none;
-  }
-  /* A phone's first pages have no PageBar. */
-  [data-tab-page="first"] .jv-journals__heading {
-    display: block;
+  /* The PageBar already names the pane below desktop, except on a phone's first
+     pages, which have none. Screen readers get the heading everywhere. */
+  :root:not([data-tab-page="first"]) .jv-journals__heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

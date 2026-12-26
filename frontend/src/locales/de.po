@@ -652,6 +652,10 @@ msgstr "{kind, select, image {Hochladen des Fotos fehlgeschlagen} video {Hochlad
 msgid "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
 msgstr "{kind, select, image {Foto wird hochgeladen…} video {Video wird hochgeladen…} audio {Audio wird hochgeladen…} other {Datei wird hochgeladen…}}"
 
+#: src/components/journiv/mediaDescription.ts
+msgid "{kind} {number} of {count}"
+msgstr "{kind} {number} von {count}"
+
 #. placeholder {0}: formatNumber(mediaCount)
 #. placeholder {1}: formatNumber(mediaCount)
 #: src/features/settings/backup/ExportPage.tsx
@@ -806,6 +810,10 @@ msgstr "{warningCount, plural, one {{0} Warnung} other {{1} Warnungen}}"
 #: src/features/settings/backup/ImportResultSummary.tsx
 msgid "{warningCount, plural, one {View {0} warning} other {View {1} warnings}}"
 msgstr "{warningCount, plural, one {{0} Warnung ansehen} other {{1} Warnungen ansehen}}"
+
+#: src/components/journiv/mediaDescription.ts
+msgid "{what} from {origin}"
+msgstr "{what}: {origin}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
@@ -1501,6 +1509,7 @@ msgstr "Füge beim Schreiben Fotos und Videos aus deiner Immich-Bibliothek hinzu
 msgid "Attached to this moment"
 msgstr "An diesen Moment angehängt"
 
+#: src/components/journiv/mediaDescription.ts
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Attachment"
 msgstr "Anhang"
@@ -1509,10 +1518,6 @@ msgstr "Anhang"
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Attention needed"
 msgstr "Aufmerksamkeit nötig"
-
-#: src/features/media/MediaPane.tsx
-msgid "Audio clip"
-msgstr "Audioclip"
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Automatic checks are off"
@@ -2981,6 +2986,10 @@ msgstr "Aktivität bearbeiten"
 #: src/features/journals/JournalRow.tsx
 msgid "Edit appearance"
 msgstr "Aussehen bearbeiten"
+
+#: src/app/router/index.tsx
+msgid "Edit entry"
+msgstr "Eintrag bearbeiten"
 
 #: src/features/library/GoalsPage.tsx
 msgid "Edit goal"
@@ -5182,6 +5191,7 @@ msgstr "Nie angemeldet"
 msgid "New entries need a connection"
 msgstr "Neue Einträge brauchen eine Verbindung"
 
+#: src/app/router/index.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -6045,7 +6055,9 @@ msgstr "Persönliche Angaben"
 msgid "Personalize"
 msgstr "Personalisieren"
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
+#: src/features/timeline/MomentListItem.tsx
 msgid "Photo"
 msgstr "Foto"
 
@@ -6365,7 +6377,9 @@ msgstr "Kürzlich angesehene Einträge werden auf diesem Gerät behalten, damit 
 msgid "Reconnect Immich in Settings → Integrations, then try importing people again."
 msgstr "Verbinde Immich unter Einstellungen → Integrationen neu und versuch dann erneut, Personen zu importieren."
 
+#: src/components/journiv/mediaDescription.ts
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/mediaBlots.ts
 msgid "Recording"
 msgstr "Aufnahme"
 
@@ -8743,7 +8757,8 @@ msgstr "Versionsprüfung"
 msgid "Version management couldn’t be loaded. Check the connection and try again."
 msgstr "Die Versionsverwaltung konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut."
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
 msgid "Video"
 msgstr "Video"
 
@@ -8771,15 +8786,6 @@ msgstr "Exportdetails ansehen"
 msgid "View history"
 msgstr "Verlauf ansehen"
 
-#: src/features/editor/QuillReader.tsx
-msgid "View image"
-msgstr "Bild ansehen"
-
-#. placeholder {0}: img.alt
-#: src/features/editor/QuillReader.tsx
-msgid "View image: {0}"
-msgstr "Bild ansehen: {0}"
-
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "View import details"
 msgstr "Importdetails ansehen"
@@ -8787,15 +8793,6 @@ msgstr "Importdetails ansehen"
 #: src/features/library/viewMomentsAction.ts
 msgid "View moments"
 msgstr "Momente ansehen"
-
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo"
-msgstr "Foto ansehen"
-
-#. placeholder {0}: item.alt_text
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo: {0}"
-msgstr "Foto ansehen: {0}"
 
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
 msgid "View sync run details"

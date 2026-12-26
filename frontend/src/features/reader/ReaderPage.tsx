@@ -30,6 +30,7 @@ import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { mediaOrigin } from "../../components/journiv/mediaDescription";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
@@ -165,9 +166,11 @@ export function ReaderPage() {
   // Full-screen viewer. The array is the moment's ready image + video media
   // (inline and attached, in order) so prev/next walks everything; `mediaParam`
   // is the id of the open item, or absent when closed.
+  // For the descriptions of media nobody described.
+  const origin = moment.data ? mediaOrigin(moment.data) : undefined;
   const viewerItems = useMemo(
-    () => momentMediaToViewerItems(media.items),
-    [media.items],
+    () => momentMediaToViewerItems(media.items, origin),
+    [media.items, origin],
   );
   const brokenViewerIds = useMemo(
     () => new Set(Object.keys(media.broken)),
@@ -456,6 +459,7 @@ export function ReaderPage() {
     return (
       <div className="jv-pane-status">
         <StatusView
+          heading
           role="alert"
           tone={noAnswer ? "neutral" : "danger"}
           icon={noAnswer ? <CloudOff size={20} /> : <TriangleAlert size={20} />}
@@ -797,6 +801,7 @@ export function ReaderPage() {
             media={media}
             excludePaths={inlinePaths}
             onOpenItem={openViewer}
+            origin={origin}
           />
 
           {hasWriting && entry.isLoading && <ReaderBodySkeleton />}
@@ -840,6 +845,7 @@ export function ReaderPage() {
                 void authorPhotos.check(src);
               }}
               onImageActivate={openInlineImage}
+              mediaOrigin={origin}
             />
           )}
 

@@ -160,7 +160,17 @@ export function formatDateMedium(utc: string) {
   }).format(new Date(utc));
 }
 
-/** The same where there is little room ("17 Aug 2026"). */
+/** A calendar date (YYYY-MM-DD) in words, whatever zone it was in. */
+export function formatIsoDate(isoDate: string) {
+  return new Intl.DateTimeFormat(formatLocale(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+/** The same as `formatDateMedium` where there is little room ("17 Aug 2026"). */
 export function formatDateShort(utc: string) {
   return new Intl.DateTimeFormat(formatLocale(), {
     day: "numeric",

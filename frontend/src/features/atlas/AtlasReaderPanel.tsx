@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasPoint } from "../../api/generated/types.gen";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
+import { mediaOrigin } from "../../components/journiv/mediaDescription";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
 import { MomentChips } from "../../components/journiv/MomentChips";
@@ -84,9 +85,10 @@ export function AtlasReaderPanel({
   );
 
   const [viewerId, setViewerId] = useState<string | null>(null);
+  const origin = moment.data ? mediaOrigin(moment.data) : undefined;
   const viewerItems = useMemo(
-    () => momentMediaToViewerItems(media.items),
-    [media.items],
+    () => momentMediaToViewerItems(media.items, origin),
+    [media.items, origin],
   );
   const brokenViewerIds = useMemo(
     () => new Set(Object.keys(media.broken)),
@@ -220,6 +222,7 @@ export function AtlasReaderPanel({
               media={media}
               excludePaths={inlinePaths}
               onOpenItem={setViewerId}
+              origin={origin}
             />
 
             {hasWriting && entry.isLoading && (
@@ -252,6 +255,7 @@ export function AtlasReaderPanel({
                   void entry.refetch();
                   void authorPhotos.check(src);
                 }}
+                mediaOrigin={origin}
                 onImageActivate={(src) => {
                   const target = mediaPath(src);
                   const match = viewerItems.find(

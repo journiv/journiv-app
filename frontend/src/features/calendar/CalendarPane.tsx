@@ -18,6 +18,7 @@ import { useRef } from "react";
 import type { MomentCalendarItem } from "../../api/generated/types.gen";
 import { momentCalendarQuery, momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { moodColor } from "../../components/journiv/MomentMeta";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -161,12 +162,12 @@ export function CalendarPane() {
               <ScopeClearLink view="calendar" month={month} />
             )}
             <div className="jv-list-header__row">
-              <h1 className="jv-display jv-list-header__title">
+              <PaneHeading className="jv-display jv-list-header__title">
                 {isEntityScope(scope) && scope.glyph}
                 <span className="jv-truncate">
                   {isEntityScope(scope) ? scope.title : t`Calendar`}
                 </span>
-              </h1>
+              </PaneHeading>
               <ListViewSwitch className="jv-list-header__switch" />
             </div>
           </>
@@ -209,7 +210,9 @@ export function CalendarPane() {
               ))}
             </NativeSelect>
           </div>
-          <span className="sr-only" role="status" aria-live="polite">
+          {/* No `aria-live` of its own: a dialog leaves pages with one readable
+              behind it, and `status` announces all the same. */}
+          <span className="sr-only" role="status">
             {monthLabel(month)}
           </span>
           {/* Together on a phone, so that large text wraps them as a pair. */}

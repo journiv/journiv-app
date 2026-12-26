@@ -293,7 +293,7 @@ export function QuickLogSheet({
                   "jv-caption",
                   atLimit && "jv-quicklog__count--limit",
                 )}
-                aria-live="polite"
+                role="status"
               >
                 {note.length}/{NOTE_MAX}
               </span>

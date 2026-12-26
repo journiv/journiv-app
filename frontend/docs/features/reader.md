@@ -173,7 +173,9 @@ accessible name from `labels.Lightbox`, sibling `inert`, focus-in on open and
 focus-restore on close. `controller.aria` is a deprecated no-op in 3.32 and is
 not set. `carousel.finite` is deliberately `true` (no wrap past the last item).
 
-- alt_text is only image alt text, never a visible caption.
+- alt_text is only image alt text, never a visible caption. Without one, the
+  photo is named by its place and date (`mediaDescription.ts`), and so are videos
+  and recordings, inside the writing too.
 - pending or processing media has a Processing frame; failed media has an
   unavailable frame.
 - image, video and audio render inline; a `media_type` of `unknown` renders as a

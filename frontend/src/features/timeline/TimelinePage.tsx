@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { queryKeys } from "../../api/query/keys";
 import { momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
@@ -158,10 +159,10 @@ export function TimelinePage() {
           <header className="jv-list-header">
             {scope.kind !== "all" && <ScopeClearLink />}
             <div className="jv-list-header__row">
-              <h1 className="jv-display jv-list-header__title">
+              <PaneHeading className="jv-display jv-list-header__title">
                 {scope.glyph}
                 <span className="jv-truncate">{scope.title}</span>
-              </h1>
+              </PaneHeading>
               <ListViewSwitch className="jv-list-header__switch" />
             </div>
             <SearchInput

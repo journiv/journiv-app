@@ -8,6 +8,7 @@ import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
 import { JournalDot } from "../../components/journiv/JournalBadge";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { IconButton } from "../../components/ui/icon-button";
@@ -82,7 +83,7 @@ export function PhoneListHeader({
       <div className="jv-phone-header__row">
         <div className="jv-phone-header__title">
           <NavigationButton />
-          <h1 className="jv-phone-header__heading">
+          <PaneHeading className="jv-phone-header__heading">
             {isEntityScope(scope) ? (
               <span className="jv-phone-header__name">
                 {scope.glyph}
@@ -91,7 +92,7 @@ export function PhoneListHeader({
             ) : (
               <JournalChoice scope={scope} search={search} />
             )}
-          </h1>
+          </PaneHeading>
         </div>
         <div className="jv-phone-header__tools">
           <IconButton

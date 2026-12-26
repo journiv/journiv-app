@@ -13,6 +13,18 @@ import { expect, test } from "../fixtures/test";
  *  suite does. */
 test.describe("Atlas", { tag: "@smoke" }, () => {
   test("the Map nav item routes to /atlas", async ({ page }) => {
+    // Only the menu entry needs the feature; the page itself stays locked.
+    await page.route("**/api/v1/instance/config", async (route) => {
+      const response = await route.fetch();
+      const config = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...config,
+          plus: { ...config.plus, available: true, tier: "supporter" },
+        },
+      });
+    });
     await page.goto("/timeline");
 
     await page.getByRole("link", { name: "Map" }).click();
@@ -44,6 +56,14 @@ test.describe("Atlas", { tag: "@smoke" }, () => {
     await expect(
       atlas.getByRole("link", { name: "Learn about Plus" }),
     ).toHaveCount(available ? 1 : 0);
+  });
+
+  // Proves: the menu doesn't lead to a page that only says it isn't there.
+  test("the sidebar leaves Map out without the feature", async ({ page }) => {
+    await page.goto("/timeline");
+    const views = page.getByRole("navigation", { name: "Views" });
+    await expect(views.getByRole("link", { name: "Insights" })).toBeVisible();
+    await expect(views.getByRole("link", { name: "Map" })).toHaveCount(0);
   });
 
   test.describe("signed out", () => {

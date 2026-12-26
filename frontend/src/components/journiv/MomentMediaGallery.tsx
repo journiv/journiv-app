@@ -16,6 +16,7 @@ import { mediaPath, resolveMediaUrl } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
+import { describeMedia } from "./mediaDescription";
 import { WaveformPlayer } from "./media/WaveformPlayer";
 import "./momentMedia.css";
 import type { MomentMediaState } from "./useMomentMedia";
@@ -62,11 +63,23 @@ type MomentMediaGalleryProps = {
    * corner "expand" control instead, so play/seek/volume are untouched.
    */
   onOpenItem?: (id: string) => void;
+  /** Where and when the moment was (`mediaOrigin`), for the descriptions of
+   *  photos, videos and recordings that nobody described. */
+  origin?: string;
 };
 
-/** What assistive tech calls one audio item: its alt text, else just "audio". */
-const audioLabel = (item: MomentMediaResponse) =>
-  item.alt_text?.trim() || "audio";
+/** What assistive tech calls each item, among the others of its kind. */
+function descriptions(items: MomentMediaResponse[], origin?: string) {
+  return new Map(
+    items.map((item) => {
+      const alike = items.filter(
+        (other) => other.media_type === item.media_type,
+      );
+      const position = { index: alike.indexOf(item), count: alike.length };
+      return [item.id, describeMedia(item, origin, position)];
+    }),
+  );
+}
 
 export function MomentMediaGallery(props: MomentMediaGalleryProps) {
   return props.variant === "tray" ? (
@@ -92,6 +105,7 @@ function ContentGallery({
   excludePaths,
   renderItemAction,
   onOpenItem,
+  origin,
 }: MomentMediaGalleryProps) {
   const { t } = useLingui();
   if (media.isLoading) {
@@ -120,6 +134,7 @@ function ContentGallery({
   );
   if (!items.length) return null;
 
+  const labels = descriptions(items, origin);
   const visual = items.filter(isVisual);
   const asGrid = Boolean(onOpenItem) && visual.length >= GRID_FROM;
 
@@ -131,6 +146,7 @@ function ContentGallery({
             <GridTile
               key={item.id}
               item={item}
+              label={labels.get(item.id) ?? ""}
               broken={Boolean(media.broken[item.id])}
               onLoadError={media.reportLoadFailure}
               onOpen={() => onOpenItem?.(item.id)}
@@ -143,6 +159,7 @@ function ContentGallery({
           <MediaItem
             key={item.id}
             item={item}
+            label={labels.get(item.id) ?? ""}
             broken={Boolean(media.broken[item.id])}
             onLoadError={media.reportLoadFailure}
             action={renderItemAction?.(item)}
@@ -157,11 +174,13 @@ function ContentGallery({
 /** One of many: a square that opens the whole photo or video. */
 function GridTile({
   item,
+  label: description,
   broken,
   onLoadError,
   onOpen,
 }: {
   item: MomentMediaResponse;
+  label: string;
   broken: boolean;
   onLoadError: (id: string) => void;
   onOpen: () => void;
@@ -192,13 +211,7 @@ function GridTile({
         type="button"
         className="jv-media__open"
         onClick={onOpen}
-        aria-label={
-          video
-            ? t`Open video full screen`
-            : item.alt_text
-              ? t`View photo: ${item.alt_text}`
-              : t`View photo`
-        }
+        aria-label={description}
       >
         {still ? (
           <img
@@ -228,12 +241,14 @@ function GridTile({
 
 function MediaItem({
   item,
+  label,
   broken,
   onLoadError,
   action,
   onOpen,
 }: {
   item: MomentMediaResponse;
+  label: string;
   broken: boolean;
   onLoadError: (id: string) => void;
   action?: ReactNode;
@@ -299,6 +314,7 @@ function MediaItem({
           className={cx("jv-media__element", "jv-media__element--contain")}
           src={resolveMediaUrl(item.signed_url)}
           poster={resolveMediaUrl(item.signed_thumbnail_url)}
+          aria-label={label}
           controls
           preload="metadata"
           onError={() => onLoadError(item.id)}
@@ -324,7 +340,7 @@ function MediaItem({
           src={item.signed_url}
           peaks={item.waveform_peaks}
           durationHint={item.duration}
-          label={audioLabel(item)}
+          label={label}
           onLoadError={() => onLoadError(item.id)}
         />
       </div>,
@@ -349,7 +365,7 @@ function MediaItem({
     <img
       className={cx("jv-media__element", "jv-media__element--contain")}
       src={resolveMediaUrl(item.signed_url)}
-      alt={item.alt_text ?? ""}
+      alt={label}
       width={item.width ?? undefined}
       height={item.height ?? undefined}
       loading="lazy"
@@ -365,9 +381,7 @@ function MediaItem({
           type="button"
           className="jv-media__open"
           onClick={onOpen}
-          aria-label={
-            item.alt_text ? t`View photo: ${item.alt_text}` : t`View photo`
-          }
+          aria-label={label}
         >
           {picture}
         </button>
@@ -386,6 +400,7 @@ function MediaTray({
   media,
   excludePaths,
   renderItemAction,
+  origin,
 }: MomentMediaGalleryProps) {
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
@@ -431,6 +446,7 @@ function MediaTray({
 
   const items = media.items ?? [];
   if (!items.length) return null;
+  const labels = descriptions(items, origin);
 
   const isAdded = (item: MomentMediaResponse) =>
     Boolean(excludePaths?.has(mediaPath(item.signed_url ?? "")));
@@ -478,6 +494,7 @@ function MediaTray({
             <TrayTile
               key={item.id}
               item={item}
+              description={labels.get(item.id) ?? ""}
               added={added}
               broken={Boolean(media.broken[item.id])}
               onLoadError={media.reportLoadFailure}
@@ -492,12 +509,14 @@ function MediaTray({
 
 function TrayTile({
   item,
+  description,
   added,
   broken,
   onLoadError,
   action,
 }: {
   item: MomentMediaResponse;
+  description: string;
   added: boolean;
   broken: boolean;
   onLoadError: (id: string) => void;
@@ -537,7 +556,7 @@ function TrayTile({
             src={item.signed_url ?? ""}
             peaks={item.waveform_peaks}
             durationHint={item.duration}
-            label={audioLabel(item)}
+            label={description}
             onLoadError={() => onLoadError(item.id)}
           />
         )}
@@ -569,7 +588,7 @@ function TrayTile({
     body = (
       <img
         src={resolveMediaUrl(item.signed_url ?? "")}
-        alt={item.alt_text ?? ""}
+        alt={description}
         loading="lazy"
         decoding="async"
         onError={() => onLoadError(item.id)}
@@ -580,6 +599,7 @@ function TrayTile({
       <video
         src={resolveMediaUrl(item.signed_url ?? "")}
         poster={resolveMediaUrl(item.signed_thumbnail_url)}
+        aria-label={description}
         muted
         preload="metadata"
         onError={() => onLoadError(item.id)}

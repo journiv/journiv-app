@@ -173,7 +173,7 @@ describe("reader audio actions", () => {
       deleted ? { ...mediaOnly, media_count: 0 } : mediaOnly,
     );
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
     // The reported surface: the menu sits in the PageBar beside Write, which
     // was the only control there before.
     const actions = document.querySelector(
@@ -191,14 +191,16 @@ describe("reader audio actions", () => {
     );
     // The Moment is never pruned, so the reader stays and loses the clip.
     await waitFor(() =>
-      expect(screen.queryByRole("slider", { name: "Seek audio" })).toBeNull(),
+      expect(
+        screen.queryByRole("slider", { name: /^Seek Recording/ }),
+      ).toBeNull(),
     );
     expect(screen.getByRole("button", { name: "Write" })).toBeTruthy();
   });
 
   it("keeps the clip below the entry's own actions when both exist", async () => {
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Moment actions" }),
@@ -306,7 +308,7 @@ describe("reader audio actions", () => {
   it("keeps the confirmation open while the delete runs", async () => {
     vi.mocked(api.deleteMedia).mockImplementation(() => new Promise(() => {}));
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await chooseDelete();
     await screen.findByRole("button", { name: "Deleting…" });
@@ -329,7 +331,7 @@ describe("reader audio actions", () => {
       return undefined as never;
     });
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await chooseDelete();
     await waitFor(() =>
@@ -343,7 +345,9 @@ describe("reader audio actions", () => {
     await waitFor(() =>
       expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
     );
-    expect(screen.queryByRole("slider", { name: "Seek audio" })).toBeNull();
+    expect(
+      screen.queryByRole("slider", { name: /^Seek Recording/ }),
+    ).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Moment actions" }),
     );
@@ -354,7 +358,7 @@ describe("reader audio actions", () => {
 
   it("drops an open confirmation when the reader moves to another Moment", async () => {
     const { router } = await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
     await userEvent.click(
       await screen.findByRole("button", { name: "Moment actions" }),
     );
@@ -381,7 +385,7 @@ describe("reader audio actions", () => {
       throw new ApiError("Media not found", { status: 404 });
     });
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await chooseDelete();
 
@@ -389,7 +393,9 @@ describe("reader audio actions", () => {
       expect(screen.queryByText("Delete this audio clip?")).toBeNull(),
     );
     await waitFor(() =>
-      expect(screen.queryByRole("slider", { name: "Seek audio" })).toBeNull(),
+      expect(
+        screen.queryByRole("slider", { name: /^Seek Recording/ }),
+      ).toBeNull(),
     );
     expect(
       screen.queryByText(
@@ -415,7 +421,7 @@ describe("reader audio actions", () => {
   it("keeps the confirmation open with a reason when the delete fails", async () => {
     vi.mocked(api.deleteMedia).mockRejectedValue(new Error("network"));
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await chooseDelete();
 
@@ -459,7 +465,7 @@ describe("reader audio actions", () => {
   it("withholds the delete until the entry says what the prose embeds", async () => {
     vi.mocked(api.entry).mockImplementation(() => new Promise(() => {}));
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Moment actions" }),
@@ -477,7 +483,7 @@ describe("reader audio actions", () => {
       }),
     );
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Moment actions" }),
@@ -495,7 +501,7 @@ describe("reader audio actions", () => {
     );
     await bootOffline();
     await openReader();
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Moment actions" }),

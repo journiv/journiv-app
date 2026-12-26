@@ -8,8 +8,15 @@ import {
   JOURNIV_DELTA_FORMATS,
 } from "./deltaProfile";
 import { mediaPath } from "../../lib/mediaUrl";
+import { describeMedia } from "../../components/journiv/mediaDescription";
 import "./mediaBlots";
 import { QuillSurface } from "./QuillSurface";
+
+const MEDIA_TAGS = [
+  ["img", "image"],
+  ["video", "video"],
+  ["audio", "audio"],
+] as const;
 
 /** Reader profile: Gate-1 formats plus inline media. Never used for saving. */
 const READER_FORMATS = [
@@ -56,6 +63,7 @@ export function QuillReader({
   plainText,
   onMediaError,
   onImageActivate,
+  mediaOrigin,
 }: {
   content: unknown;
   entryId: string;
@@ -75,8 +83,10 @@ export function QuillReader({
    * has no expand affordance here.
    */
   onImageActivate?: (src: string) => void;
+  /** Where and when the entry's media is from (`mediaDescription.ts`). */
+  mediaOrigin?: string;
 }) {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
   const [shown, setShown] = useState(content);
   const [mediaFailed, setMediaFailed] = useState(false);
   // Every answer from the server signs the media anew. Redrawing for that alone
@@ -113,6 +123,32 @@ export function QuillReader({
     return () => host.removeEventListener("error", handle, true);
   }, [onMediaError]);
 
+  // Where each photo, video and recording is from, for screen readers. Written
+  // again when the document is drawn again and in another language.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the labels are texts in the current language.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const label = () => {
+      for (const [tag, media_type] of MEDIA_TAGS) {
+        const nodes = [...host.querySelectorAll<HTMLElement>(tag)];
+        nodes.forEach((node, index) => {
+          const text = describeMedia(
+            { media_type, alt_text: node.getAttribute("alt") },
+            mediaOrigin,
+            { index, count: nodes.length },
+          );
+          if (node.getAttribute("aria-label") !== text)
+            node.setAttribute("aria-label", text);
+        });
+      }
+    };
+    label();
+    const observer = new MutationObserver(label);
+    observer.observe(host, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mediaOrigin, i18n.locale]);
+
   // Quill renders inline images as plain <img> inside a non-editable surface, so
   // they are neither focusable nor operable by keyboard. A real <button> would
   // need a custom blot; giving the <img> button semantics + a tab stop is the
@@ -123,20 +159,10 @@ export function QuillReader({
 
     const stampImages = () => {
       for (const img of host.querySelectorAll<HTMLImageElement>("img")) {
-        if (!img.dataset.jvActivatable) {
-          img.dataset.jvActivatable = "true";
-          img.setAttribute("role", "button");
-          img.setAttribute("tabindex", "0");
-          // Only a label this effect wrote is refreshed on a language change;
-          // one the document brought with it is left alone.
-          if (!img.hasAttribute("aria-label")) img.dataset.jvOwnLabel = "true";
-        }
-        if (img.dataset.jvOwnLabel) {
-          const label = img.alt ? t`View image: ${img.alt}` : t`View image`;
-          if (img.getAttribute("aria-label") !== label) {
-            img.setAttribute("aria-label", label);
-          }
-        }
+        if (img.dataset.jvActivatable) continue;
+        img.dataset.jvActivatable = "true";
+        img.setAttribute("role", "button");
+        img.setAttribute("tabindex", "0");
       }
     };
     stampImages();
@@ -166,7 +192,7 @@ export function QuillReader({
       host.removeEventListener("click", onClick);
       host.removeEventListener("keydown", onKeyDown);
     };
-  }, [onImageActivate, t]);
+  }, [onImageActivate]);
 
   if (!plan.renderable) {
     return (

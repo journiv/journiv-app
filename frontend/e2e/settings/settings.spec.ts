@@ -1,5 +1,6 @@
 import { REFRESH_COOKIE_NAME } from "../fixtures/auth";
 import { expect, test } from "../fixtures/test";
+import { VIEWPORTS } from "../viewports";
 
 test.describe("settings", () => {
   test("settings opens as an overlay over the workspace and closes back to it", async ({
@@ -22,6 +23,82 @@ test.describe("settings", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/timeline");
     await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
     await expect(timeline).toBeVisible();
+  });
+
+  // Proves: Save is there only while something is unsaved, and leaving asks.
+  test("Save appears with a change, and goes when it is undone", async ({
+    page,
+  }) => {
+    await page.goto("/settings/profile");
+    const name = page.getByLabel("Display name");
+    const save = page.getByRole("button", { name: "Save changes" });
+    await expect(name).not.toHaveValue("");
+    await expect(save).toHaveCount(0);
+
+    const before = await name.inputValue();
+    await name.fill(`${before} and more`);
+    await expect(save).toBeVisible();
+    await page.getByRole("button", { name: "Close settings" }).click();
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(name).toHaveValue(`${before} and more`);
+
+    await name.fill(before);
+    await expect(save).toHaveCount(0);
+    await page.getByRole("button", { name: "Close settings" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/timeline");
+  });
+
+  test.describe("on a phone", () => {
+    test.use({
+      viewport: VIEWPORTS.mobile,
+      hasTouch: true,
+      isMobile: true,
+    });
+
+    // Proves: one way out of every page, for the arrow and for Back alike, and
+    // also after a link that leaves nothing to go back to.
+    test("the arrow leads out of Settings one page at a time", async ({
+      page,
+    }) => {
+      const back = page.getByRole("button", { name: "Back", exact: true });
+      await page.goto("/more");
+      await page.getByRole("link", { name: "Settings" }).click();
+      await page.getByRole("link", { name: "Security" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Security", level: 1 }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Close settings" }),
+      ).toHaveCount(0);
+      await back.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/settings");
+      await back.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/more");
+
+      await page.goto("/settings/security");
+      await back.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/settings");
+      await back.click();
+      await expect(page).toHaveURL((url) => url.pathname === "/more");
+    });
+
+    test("the last field can be reached above the Save bar", async ({
+      page,
+    }) => {
+      await page.goto("/settings/profile");
+      await page.getByLabel("Display name").fill("Someone else");
+      const save = page.getByRole("button", { name: "Save changes" });
+      await expect(save).toBeVisible();
+      const last = page
+        .getByRole("dialog", { name: "Settings" })
+        .locator("input, select, textarea")
+        .last();
+      await last.scrollIntoViewIfNeeded();
+      const [field, bar] = [await last.boundingBox(), await save.boundingBox()];
+      expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(
+        bar?.y ?? 0,
+      );
+    });
   });
 
   test("changing the display name persists across a reload", async ({

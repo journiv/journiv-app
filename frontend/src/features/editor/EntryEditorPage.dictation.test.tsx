@@ -304,7 +304,7 @@ describe("EntryEditorPage · dictation", () => {
     // …and shows up in the tray as a waveform player, with no manual poll of ours.
     const player = await screen.findByRole(
       "slider",
-      { name: "Seek audio" },
+      { name: /^Seek Recording/ },
       { timeout: 5000 },
     );
     expect(player).toBeTruthy();

@@ -39,10 +39,15 @@
 }
 
 /* Below the desktop breakpoint the PageBar already names the scope, so the
-   large heading would just repeat it. */
+   large heading would just repeat it. Screen readers still get it. */
 @media (max-width: 1100px) {
   .jv-list-header__title {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

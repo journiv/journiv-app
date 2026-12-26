@@ -65,7 +65,7 @@ test.describe("reader media viewer", () => {
       (url) => url.pathname === `/timeline/${moment.id}`,
     );
 
-    const triggers = page.getByRole("button", { name: /^View image/ });
+    const triggers = page.getByRole("button", { name: /^Photo / });
     await expect(triggers).toHaveCount(2);
 
     // Open the first photo.
@@ -167,7 +167,7 @@ test.describe("reader media viewer", () => {
     const secondMediaId = await uploadPhoto(second.id, "second-viewer.png");
 
     await page.goto(`/timeline/${first.id}`);
-    await page.getByRole("button", { name: /^View image/ }).click();
+    await page.getByRole("button", { name: /^Photo / }).click();
     await expect(
       page.getByRole("dialog", { name: "Media viewer" }),
     ).toBeVisible();

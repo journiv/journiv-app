@@ -12,6 +12,11 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaLibraryItem } from "../../api/generated/types.gen";
 import { mediaLibraryQuery } from "../../api/query/options";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
+import {
+  describeMedia,
+  mediaOrigin,
+} from "../../components/journiv/mediaDescription";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
@@ -124,12 +129,12 @@ export function MediaPane() {
           <>
             {isEntityScope(scope) && <ScopeClearLink view="media" />}
             <div className="jv-list-header__row">
-              <h1 className="jv-display jv-list-header__title">
+              <PaneHeading className="jv-display jv-list-header__title">
                 {isEntityScope(scope) && scope.glyph}
                 <span className="jv-truncate">
                   {isEntityScope(scope) ? scope.title : t`Media`}
                 </span>
-              </h1>
+              </PaneHeading>
               <ListViewSwitch className="jv-list-header__switch" />
             </div>
           </>
@@ -229,7 +234,6 @@ function MediaTile({
   broken: boolean;
   onThumbError: (id: string, src: string) => void;
 }) {
-  const { t } = useLingui();
   const className = cx("jv-media-tile", selected && "is-selected");
   const linkProps = journalId
     ? {
@@ -243,12 +247,7 @@ function MediaTile({
         search: { q, ...scopeSearch, view: "media" as const },
       };
 
-  const label =
-    item.media_type === "video"
-      ? t`Video`
-      : item.media_type === "audio"
-        ? t`Audio clip`
-        : item.alt_text || t`Photo`;
+  const label = describeMedia(item, mediaOrigin(item));
 
   let inner: React.ReactNode;
   if (item.media_type === "audio") {

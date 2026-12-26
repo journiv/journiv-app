@@ -332,7 +332,7 @@ describe("MomentMediaGallery", () => {
     const onOpenItem = vi.fn();
     renderMedia(moment(1), undefined, undefined, onOpenItem);
     const button = await screen.findByRole("button", {
-      name: "View photo: Torii gates in the rain",
+      name: "Torii gates in the rain",
     });
     fireEvent.click(button);
     expect(onOpenItem).toHaveBeenCalledWith("media-9");
@@ -501,9 +501,11 @@ describe("MomentMediaGallery audio", () => {
     vi.mocked(api.momentMedia).mockResolvedValue([recording()]);
     renderMedia(moment(1));
     expect(
-      await screen.findByRole("slider", { name: "Seek audio" }),
+      await screen.findByRole("slider", { name: /^Seek Recording/ }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Play audio" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Play Recording/ }),
+    ).toBeTruthy();
   });
 
   it("still plays audio that has no waveform yet", async () => {
@@ -524,7 +526,7 @@ describe("MomentMediaGallery audio", () => {
       <button type="button">{`Add ${item.id}`}</button>
     ));
     expect(
-      await screen.findByRole("slider", { name: "Seek audio" }),
+      await screen.findByRole("slider", { name: /^Seek Recording/ }),
     ).toBeTruthy();
     const row = container.querySelector(".jv-media__tile--audio");
     expect(row).toBeTruthy();
@@ -554,7 +556,7 @@ describe("MomentMediaGallery audio", () => {
       new Set(["/api/v1/media/audio-1/signed"]),
       (item) => <button type="button">{`Add ${item.id}`}</button>,
     );
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
     expect(
       container.querySelector(".jv-media__tile--audio.jv-media__tile--added"),
     ).toBeTruthy();
@@ -587,7 +589,9 @@ describe("many photos in the reader", () => {
       [...photos(4), image({ id: "clip", media_type: "audio" })],
       onOpenItem,
     );
-    const tiles = await screen.findAllByRole("button", { name: /View photo/ });
+    const tiles = await screen.findAllByRole("button", {
+      name: /^Photo \d/,
+    });
     expect(tiles).toHaveLength(4);
     const grid = container.querySelector(".jv-media__grid") as HTMLElement;
     expect(within(grid).getAllByRole("listitem")).toHaveLength(4);
@@ -601,7 +605,7 @@ describe("many photos in the reader", () => {
 
   it("keeps a few photos whole", async () => {
     const { container } = show(photos(3), vi.fn());
-    await screen.findAllByRole("button", { name: /View photo/ });
+    await screen.findAllByRole("button", { name: /^Photo \d/ });
     expect(container.querySelector(".jv-media__grid")).toBeNull();
   });
 });

@@ -95,6 +95,12 @@
   pointer-events: none;
 }
 
+/* The list and what is open beside it are one main area for a screen reader,
+   and two places in the shell's grid. */
+.jv-shell__panes {
+  display: contents;
+}
+
 .jv-shell__list {
   grid-row: 2;
   display: flex;
@@ -422,7 +428,8 @@
 /* With the phone's tab bar there is one column. Named for every child, because
    the New entry button lies over the pane in the same cell, and a pane left to
    auto-placement would be pushed beside it. */
-.jv-shell.has-tab-bar > * {
+.jv-shell.has-tab-bar > *,
+.jv-shell.has-tab-bar .jv-shell__panes > * {
   grid-column: 1;
 }
 
@@ -431,7 +438,8 @@
   .jv-shell.has-tab-bar {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry) {
+  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry),
+  .jv-shell.has-tab-bar .jv-shell__panes > * {
     grid-column: 2;
   }
 }
@@ -446,10 +454,10 @@
   .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry) {
     grid-column: 2 / -1;
   }
-  .jv-shell.has-tab-bar > .jv-shell__list {
+  .jv-shell.has-tab-bar .jv-shell__panes > .jv-shell__list {
     grid-column: 2;
   }
-  .jv-shell.has-tab-bar > .jv-shell__page {
+  .jv-shell.has-tab-bar .jv-shell__panes > .jv-shell__page {
     grid-column: 3;
   }
 }

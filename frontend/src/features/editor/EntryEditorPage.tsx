@@ -43,6 +43,7 @@ import {
   momentQuery,
   promptQuery,
 } from "../../api/query/options";
+import { mediaOrigin } from "../../components/journiv/mediaDescription";
 import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
@@ -2131,6 +2132,7 @@ function EntryEditorForm({
             <MomentMediaGallery
               variant="tray"
               media={momentMedia}
+              origin={momentForDisplay && mediaOrigin(momentForDisplay)}
               excludePaths={inlineMediaPathSet}
               renderItemAction={(item) => {
                 // Attached media is the author's to place or delete.

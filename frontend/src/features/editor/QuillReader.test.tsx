@@ -108,6 +108,7 @@ describe("QuillReader", () => {
       <QuillReader
         content={{ ops: [{ insert: { image: SIGNED } }, { insert: "\n" }] }}
         entryId="inline-a11y"
+        mediaOrigin="Prater, August 17, 2026"
         onImageActivate={vi.fn()}
       />,
     );
@@ -116,7 +117,9 @@ describe("QuillReader", () => {
       .querySelector("img") as HTMLImageElement;
     expect(img.getAttribute("role")).toBe("button");
     expect(img.getAttribute("tabindex")).toBe("0");
-    expect(img.getAttribute("aria-label")).toBe("View image");
+    expect(img.getAttribute("aria-label")).toBe(
+      "Photo from Prater, August 17, 2026",
+    );
   });
 
   it("activates an inline image on click, Enter and Space, suppressing the default", () => {

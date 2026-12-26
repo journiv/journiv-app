@@ -652,6 +652,10 @@ msgstr ""
 msgid "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
 msgstr ""
 
+#: src/components/journiv/mediaDescription.ts
+msgid "{kind} {number} of {count}"
+msgstr ""
+
 #. placeholder {0}: formatNumber(mediaCount)
 #. placeholder {1}: formatNumber(mediaCount)
 #: src/features/settings/backup/ExportPage.tsx
@@ -805,6 +809,10 @@ msgstr ""
 #. placeholder {1}: formatNumber(warningCount)
 #: src/features/settings/backup/ImportResultSummary.tsx
 msgid "{warningCount, plural, one {View {0} warning} other {View {1} warnings}}"
+msgstr ""
+
+#: src/components/journiv/mediaDescription.ts
+msgid "{what} from {origin}"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
@@ -1501,6 +1509,7 @@ msgstr ""
 msgid "Attached to this moment"
 msgstr ""
 
+#: src/components/journiv/mediaDescription.ts
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Attachment"
 msgstr ""
@@ -1508,10 +1517,6 @@ msgstr ""
 #: src/features/settings/integrations/IntegrationStatusPill.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Attention needed"
-msgstr ""
-
-#: src/features/media/MediaPane.tsx
-msgid "Audio clip"
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -2980,6 +2985,10 @@ msgstr ""
 
 #: src/features/journals/JournalRow.tsx
 msgid "Edit appearance"
+msgstr ""
+
+#: src/app/router/index.tsx
+msgid "Edit entry"
 msgstr ""
 
 #: src/features/library/GoalsPage.tsx
@@ -5182,6 +5191,7 @@ msgstr ""
 msgid "New entries need a connection"
 msgstr ""
 
+#: src/app/router/index.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -6045,7 +6055,9 @@ msgstr ""
 msgid "Personalize"
 msgstr ""
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
+#: src/features/timeline/MomentListItem.tsx
 msgid "Photo"
 msgstr ""
 
@@ -6365,7 +6377,9 @@ msgstr ""
 msgid "Reconnect Immich in Settings → Integrations, then try importing people again."
 msgstr ""
 
+#: src/components/journiv/mediaDescription.ts
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/mediaBlots.ts
 msgid "Recording"
 msgstr ""
 
@@ -8743,7 +8757,8 @@ msgstr ""
 msgid "Version management couldn’t be loaded. Check the connection and try again."
 msgstr ""
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
 msgid "Video"
 msgstr ""
 
@@ -8771,30 +8786,12 @@ msgstr ""
 msgid "View history"
 msgstr ""
 
-#: src/features/editor/QuillReader.tsx
-msgid "View image"
-msgstr ""
-
-#. placeholder {0}: img.alt
-#: src/features/editor/QuillReader.tsx
-msgid "View image: {0}"
-msgstr ""
-
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "View import details"
 msgstr ""
 
 #: src/features/library/viewMomentsAction.ts
 msgid "View moments"
-msgstr ""
-
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo"
-msgstr ""
-
-#. placeholder {0}: item.alt_text
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo: {0}"
 msgstr ""
 
 #: src/features/settings/markdownSync/SyncRunsTable.tsx

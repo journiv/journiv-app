@@ -271,7 +271,16 @@ animation.
 
 - Every control has visible focus.
 - Body text and new foreground/background pairs meet AA in both themes.
-- One h1 exists per screen. If a Moment has no title, its date is the heading.
+- One h1 and one main area exist per screen, at every width. If a Moment has no
+  title, its date is the heading. A list's heading (`PaneHeading`) is the h1
+  until an entry is open beside it, and then the entry's is.
+- The page behind a modal is out of reach for screen readers and the keyboard.
+  Base UI leaves anything with `aria-live` readable, and everything around it, so
+  announce with `role="status"` instead.
+- Photos, videos and recordings are named by `mediaDescription.ts`: the
+  description someone wrote, else where and when it is from. A thumbnail beside a
+  title or text stays silent, because the row already says more.
+- Red text on a red tint uses `--danger-text`; `--destructive` is too weak there.
 - Icon-only controls have labels and form controls have labels.
 - Formatting toggles expose aria-pressed.
 - Errors use role alert; loading regions use role status.

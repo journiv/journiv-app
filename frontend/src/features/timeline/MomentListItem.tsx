@@ -119,7 +119,9 @@ export function MomentListItem({
           {leadMedia.kind === "image" && leadMedia.src !== failedSrc ? (
             <img
               src={resolveMediaUrl(leadMedia.src)}
-              alt=""
+              // Silent beside words, which say more; spoken where there are
+              // none. The row already names the date and the place.
+              alt={title || lead ? "" : t`Photo`}
               loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(leadMedia.src)}

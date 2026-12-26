@@ -573,8 +573,10 @@ ended, and never for the editor's own `?draft=` navigation.
   Back the browser already shows the previous address, where an editor write to
   the URL would replace the wrong history entry.
 
-[Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
-from there is not owned by the session: Done publishes it, Discard drops only
+[Drafts](drafts.md) lists both, joined into one row per entry. A draft opened
+from there opens at once, without the recovery question, unless the entry changed
+elsewhere or a file was lost or is still uploading. Leaving it asks only after a
+change. It is not owned by the session: Done publishes it, Discard drops only
 the new edits, and Cancel returns to the list. For a local copy that means writing back
 the record the editor opened with. `fromDrafts` in the URL is what tells this
 apart from a new entry recovered after a reload, which Discard still removes.

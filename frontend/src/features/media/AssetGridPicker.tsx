@@ -208,7 +208,7 @@ export function AssetGridPickerFooter({
   const atCap = selectedCount >= maxSelection;
   return (
     <div className="jv-asset-picker__footer">
-      <div className="jv-asset-picker__count" aria-live="polite">
+      <div className="jv-asset-picker__count" role="status">
         {selectedCount > 0 ? (
           <>
             <span>

@@ -10,6 +10,7 @@ import {
   Outlet,
   type RouterHistory,
   redirect,
+  useParams,
 } from "@tanstack/react-router";
 import { BookOpenText, Compass, Library } from "lucide-react";
 import { Suspense } from "react";
@@ -137,7 +138,7 @@ function NothingSelected() {
 function JournalsIndex() {
   const { t } = useLingui();
   return (
-    <>
+    <main className="jv-shell__panes">
       <Suspense fallback={<ListPaneFallback label={t`Loading journals…`} />}>
         <JournalsPage />
       </Suspense>
@@ -150,7 +151,7 @@ function JournalsIndex() {
           />
         </div>
       </section>
-    </>
+    </main>
   );
 }
 // The route component is this wrapper, not `JournalsPage` itself — re-expose
@@ -189,8 +190,11 @@ ReaderDetail.preload = ReaderPage.preload;
 
 function EditorDetail() {
   const { t } = useLingui();
+  const { momentId } = useParams({ strict: false });
   return (
     <Workspace>
+      {/* The title on screen is a field, which is no heading. */}
+      <h1 className="sr-only">{momentId ? t`Edit entry` : t`New entry`}</h1>
       <Suspense fallback={<DetailPaneFallback label={t`Loading editor…`} />}>
         <EntryEditorPage />
       </Suspense>
@@ -327,6 +331,7 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => (
     <main className="jv-route-not-found">
       <StatusView
+        heading
         icon={<Compass size={22} />}
         title={i18n._(msg`Page not found`)}
         description={i18n._(
