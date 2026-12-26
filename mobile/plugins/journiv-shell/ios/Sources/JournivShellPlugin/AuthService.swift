@@ -63,7 +63,10 @@ final class AuthService {
         let answer = try await signIn(
             server, "oidc/exchange", ["ticket": ticket, "app_verifier": verifier])
         // The account became inactive after the provider's page.
-        guard answer["status"] as? Int == 401 else { return answer }
+        guard answer["status"] as? Int == 401,
+              let body = answer["body"] as? String,
+              json(Data(body.utf8))?["detail"] as? String == "User account is inactive"
+        else { return answer }
         singleSignOnRefused(server, code: "account_inactive")
         return ["status": 401, "body": #"{"detail":"account_inactive"}"#]
     }
@@ -84,7 +87,7 @@ final class AuthService {
                 let ended = try await tokens.delete(server.key, ifStill: token)
                 return ["status": ended ? "unauthenticated" : "offline"]
             }
-            guard answer.isSuccess, let accessToken = json(answer)?["access_token"] as? String else {
+            guard answer.isSuccess, let accessToken = json(answer.body)?["access_token"] as? String else {
                 return ["status": "offline"]
             }
             return ["status": "restored", "accessToken": accessToken]
@@ -94,26 +97,22 @@ final class AuthService {
     }
 
     func clearSession(_ server: ServerAddress) async throws {
-        let signIns = started.withLock { $0[server.key] }
         // Only the next sign-in takes this back. Doing so here, once the token is
         // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
-        // The page doesn't wait for long, so someone may be signing in again by
-        // now. That replaces the token; if it fails, `refresh` deletes it.
-        guard let token = try await storedToken(server),
-              started.withLock({ $0[server.key] }) == signIns
-        else { return }
-        _ = try await tokens.delete(server.key, ifStill: token)
+        try await deleteSignedOutToken(server)
     }
 
-    /// Finishes a `clearSession` that failed. The token read may be that of a
-    /// new sign-in, which is then still under way or has removed the flag. Asked
-    /// in that order, so that none can finish in between.
+    /// The token read may be that of a new sign-in, which is then still under way
+    /// or has removed the flag. Asked in that order, so that none can finish in
+    /// between. Throws while one is under way: if it fails, the old token stays,
+    /// so this must be tried again.
     private func deleteSignedOutToken(_ server: ServerAddress) async throws {
-        guard let token = try await storedToken(server),
-              underWay.withLock({ $0[server.key, default: 0] }) == 0,
-              defaults.bool(forKey: signedOutKey(server))
-        else { return }
+        guard let token = try await storedToken(server) else { return }
+        guard underWay.withLock({ $0[server.key, default: 0] }) == 0 else {
+            throw CancellationError()
+        }
+        guard defaults.bool(forKey: signedOutKey(server)) else { return }
         _ = try await tokens.delete(server.key, ifStill: token)
     }
 
@@ -167,7 +166,7 @@ final class AuthService {
             return failure(error)
         }
         guard answer.isSuccess else { return ["status": answer.status, "body": answer.text] }
-        guard let login = json(answer),
+        guard let login = json(answer.body),
               let access = login["access_token"] as? String,
               let refresh = login["refresh_token"] as? String,
               let user = login["user"] as? [String: Any]
@@ -184,8 +183,8 @@ final class AuthService {
         return ["accessToken": access, "user": user]
     }
 
-    private func json(_ answer: ServerAnswer) -> [String: Any]? {
-        try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any]
+    private func json(_ body: Data) -> [String: Any]? {
+        try? JSONSerialization.jsonObject(with: body) as? [String: Any]
     }
 
     private func failure(_ error: Error) -> Answer {

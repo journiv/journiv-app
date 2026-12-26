@@ -265,6 +265,34 @@ final class AuthServiceTests: XCTestCase {
         }
     }
 
+    func testASignOutDuringASignInKeepsItsTokenAndIsNotReportedAsDone() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        await store.setAfterWrite { [home] in
+            do {
+                try await auth.clearSession(home)
+                XCTFail("Expected an error")
+            } catch {}
+        }
+        _ = try await auth.login(home, email: "a", password: "b")
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testASignInThatFailsDuringASignOutDoesntKeepTheOldToken() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { _ in .http(401, "") }
+        await store.setAroundRead { [home] _ in
+            await store.setAroundRead(nil)
+            _ = try? await auth.login(home, email: "a", password: "wrong")
+        }
+        try await auth.clearSession(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
     func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {
         let store = MemoryStore()
         let auth = service(store)
@@ -332,6 +360,14 @@ final class AuthServiceTests: XCTestCase {
         FakeServer.reply = { _ in .http(400, #"{"detail":"Invalid or expired ticket"}"#) }
         _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
         XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        // Not from Journiv, but from something in front of it.
+        for body in ["Sign in to the proxy", #"{"detail":"No","message":"User account is inactive"}"#] {
+            FakeServer.reply = { _ in .http(401, body) }
+            let other = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+            XCTAssertEqual(other["body"] as? String, body)
+            XCTAssertFalse(auth.asksWhoSignsIn(home))
+        }
 
         FakeServer.reply = { _ in .http(401, #"{"detail":"User account is inactive"}"#) }
         let answer = try await auth.exchange(home, ticket: "t2", verifier: "v2")
