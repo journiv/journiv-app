@@ -131,6 +131,16 @@
   flex: none;
 }
 
+/* With large text it takes a second line rather than losing the date. */
+.jv-jrow__phone > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 [data-tab-bar] .jv-jrow__phone {
   display: flex;
 }

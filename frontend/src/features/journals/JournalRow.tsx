@@ -218,7 +218,7 @@ export function JournalRow({
           )}
           <span className="jv-jrow__phone jv-meta">
             {shared && <Users aria-hidden="true" size={12} />}
-            <span className="jv-truncate">{phoneLine(journal)}</span>
+            <span>{phoneLine(journal)}</span>
           </span>
           <span className="jv-jrow__stats jv-meta">
             {shared && (
