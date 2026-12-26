@@ -1372,14 +1372,6 @@ msgstr "Alle Texte in diesen Entwürfen liegen nur auf diesem Gerät und werden 
 msgid "All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr "Alle Texte in diesen Entwürfen werden endgültig entfernt. Fotos, Stimmungen, Tags oder andere Details bleiben als Momente in deiner Zeitleiste. Das kann nicht rückgängig gemacht werden."
 
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Return to sign in</0>"
-msgstr "Du hast schon ein Konto? <0>Zurück zur Anmeldung</0>"
-
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Sign in</0>"
-msgstr "Du hast schon ein Konto? <0>Anmelden</0>"
-
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Amber"
@@ -1791,6 +1783,10 @@ msgstr "Passwort ändern"
 #: src/features/library/PeoplePage.tsx
 msgid "Change photo"
 msgstr "Foto ändern"
+
+#: src/features/connect/ServerLine.tsx
+msgid "Change server"
+msgstr "Server ändern"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Change the name, description or appearance."
@@ -2347,6 +2343,10 @@ msgstr "Konto erstellen"
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Create accounts and manage access to this Journiv instance."
 msgstr "Lege Konten an und verwalte den Zugang zu dieser Journiv-Instanz."
+
+#: src/features/auth/LoginPage.tsx
+msgid "Create an account"
+msgstr "Konto erstellen"
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Create export"
@@ -5138,10 +5138,6 @@ msgstr "Neues Passwort"
 msgid "New tag"
 msgstr "Neuer Tag"
 
-#: src/features/auth/LoginPage.tsx
-msgid "New to Journiv? <0>Create an account</0>"
-msgstr "Neu bei Journiv? <0>Konto erstellen</0>"
-
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Next"
 msgstr "Weiter"
@@ -6831,10 +6827,6 @@ msgstr "Server & offline"
 msgid "Server address"
 msgstr "Serveradresse"
 
-#: src/features/connect/ServerLine.tsx
-msgid "Server: {server} <0>Change</0>"
-msgstr "Server: {server} <0>Ändern</0>"
-
 #: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Settings"
@@ -6902,6 +6894,10 @@ msgstr "Mehr anzeigen"
 msgid "Show older activity"
 msgstr "Ältere Aktivität zeigen"
 
+#: src/features/auth/PasswordInput.tsx
+msgid "Show password"
+msgstr "Passwort anzeigen"
+
 #. placeholder {0}: formatNumber(data?.length ?? 0)
 #: src/features/atlas/AtlasMap.tsx
 msgid "Showing your newest {0} moments. Choose a journal or date range to see older ones."
@@ -6931,6 +6927,10 @@ msgstr "Anmeldung fehlgeschlagen, weil beim Server ein Problem aufgetreten ist. 
 #: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
 msgstr "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort."
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign in instead"
+msgstr "Stattdessen anmelden"
 
 #: src/features/auth/LoginPage.tsx
 msgid "Sign in to continue to your journal."

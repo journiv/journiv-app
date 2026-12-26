@@ -1372,14 +1372,6 @@ msgstr ""
 msgid "All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr ""
 
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Return to sign in</0>"
-msgstr ""
-
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Sign in</0>"
-msgstr ""
-
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
 msgid "Amber"
@@ -1790,6 +1782,10 @@ msgstr ""
 
 #: src/features/library/PeoplePage.tsx
 msgid "Change photo"
+msgstr ""
+
+#: src/features/connect/ServerLine.tsx
+msgid "Change server"
 msgstr ""
 
 #: src/features/journals/JournalFormDialog.tsx
@@ -2346,6 +2342,10 @@ msgstr ""
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Create accounts and manage access to this Journiv instance."
+msgstr ""
+
+#: src/features/auth/LoginPage.tsx
+msgid "Create an account"
 msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
@@ -5138,10 +5138,6 @@ msgstr ""
 msgid "New tag"
 msgstr ""
 
-#: src/features/auth/LoginPage.tsx
-msgid "New to Journiv? <0>Create an account</0>"
-msgstr ""
-
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Next"
 msgstr ""
@@ -6831,10 +6827,6 @@ msgstr ""
 msgid "Server address"
 msgstr ""
 
-#: src/features/connect/ServerLine.tsx
-msgid "Server: {server} <0>Change</0>"
-msgstr ""
-
 #: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Settings"
@@ -6902,6 +6894,10 @@ msgstr ""
 msgid "Show older activity"
 msgstr ""
 
+#: src/features/auth/PasswordInput.tsx
+msgid "Show password"
+msgstr ""
+
 #. placeholder {0}: formatNumber(data?.length ?? 0)
 #: src/features/atlas/AtlasMap.tsx
 msgid "Showing your newest {0} moments. Choose a journal or date range to see older ones."
@@ -6930,6 +6926,10 @@ msgstr ""
 
 #: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
+msgstr ""
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign in instead"
 msgstr ""
 
 #: src/features/auth/LoginPage.tsx
