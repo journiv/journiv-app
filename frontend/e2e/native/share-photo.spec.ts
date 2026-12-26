@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { uploadMediaApiV1MediaUploadPost } from "@/api/generated/sdk.gen";
 import type { Client } from "@/api/generated/client";
 import { PLACE_NAMES, photoWithPlace } from "@/lib/photoWithPlace.fixture";
+import { videoWithPlace } from "@/lib/videoWithPlace.fixture";
 import { VIEWPORTS } from "../viewports";
 import { APP_ORIGIN, expect, signIn, test } from "./support";
 
@@ -30,7 +31,7 @@ async function upload(
 const viewer = (page: Page) =>
   page.getByRole("dialog", { name: "Media viewer" });
 
-test.describe("sharing a photo from the viewer", () => {
+test.describe("sharing from the viewer", () => {
   test.use({ viewport: VIEWPORTS.mobile });
 
   test("hands the file to the share sheet, and says what went wrong", async ({
@@ -108,5 +109,69 @@ test.describe("sharing a photo from the viewer", () => {
     const shared = shell.shared.get("Walk.jpg");
     expect(shared).toHaveLength(original.length);
     for (const name of PLACE_NAMES) expect(shared?.includes(name)).toBe(false);
+  });
+
+  test("leaves out where a video was taken, or asks", async ({
+    page,
+    shell,
+    data,
+    api,
+    journivUser,
+  }) => {
+    const journal = await data.journal();
+    const moment = await data.moment({ journalId: journal.id });
+    const original = videoWithPlace();
+    await upload(api, moment.id, "Waves.mp4", original, "video/mp4");
+    await page.goto(APP_ORIGIN);
+    await signIn(page, journivUser);
+    await expect(page.locator(".jv-moment").first()).toBeVisible();
+    await page.goto(`${APP_ORIGIN}/timeline/${moment.id}`);
+    await page.getByRole("button", { name: "Open video full screen" }).click();
+    const share = viewer(page).getByRole("button", { name: "Share" });
+    const copies = () =>
+      [...shell.files.keys()].filter((f) => f.startsWith("downloads/")).length;
+
+    await share.click();
+    await expect.poll(() => shell.shared.has("Waves.mp4")).toBe(true);
+    const shared = shell.shared.get("Waves.mp4");
+    expect(shared).toHaveLength(original.length);
+    expect(Buffer.from(original).includes("+10.3417")).toBe(true);
+    expect(shared?.includes("+10.3417")).toBe(false);
+    expect(shared?.includes("2024-05-01")).toBe(true);
+
+    // One it can't read: the person decides.
+    shell.shared.clear();
+    shell.answerDownloadsWith(Buffer.from("RIFF, or another kind of video"));
+    const before = copies();
+    const question = page.getByRole("alertdialog", {
+      name: "This video may say where it was taken",
+    });
+    for (const refuse of [
+      () => question.getByRole("button", { name: "Cancel" }).click(),
+      () => page.keyboard.press("Escape"),
+    ]) {
+      await share.click();
+      await expect(question.getByRole("button").first()).toBeFocused();
+      expect(copies()).toBe(before + 1);
+      await refuse();
+      await expect(question).toHaveCount(0);
+      await expect.poll(copies).toBe(before);
+      await expect(share).toBeFocused();
+      await expect(viewer(page).getByRole("status")).toBeEmpty();
+    }
+    expect(shell.shared.size).toBe(0);
+    await share.click();
+    await question.getByRole("button", { name: "Share anyway" }).click();
+    await expect.poll(() => shell.shared.has("Waves.mp4")).toBe(true);
+
+    // Closing the viewer is a no as well.
+    shell.shared.clear();
+    const kept = copies();
+    await share.click();
+    await expect(question).toBeVisible();
+    await viewer(page).getByRole("button", { name: "Close" }).click();
+    await expect(viewer(page)).toHaveCount(0);
+    await expect.poll(copies).toBe(kept);
+    expect(shell.shared.size).toBe(0);
   });
 });

@@ -73,6 +73,30 @@
   padding: 0;
 }
 
+.jv-media-viewer__question {
+  position: absolute;
+  inset: auto var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.jv-media-viewer__question-title {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+.jv-media-viewer__question-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
 @media (pointer: coarse) {
   /* On a phone the photo has the whole screen, and it is black: nothing of the
      page shows through, and that includes what the apps colour like the page,

@@ -17,7 +17,16 @@ export function useShareMedia(item: MediaViewerItem | undefined) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ShareProblem>();
   const running = useRef(false);
+  /** Set while the person is asked whether to share a video with its place. */
+  const [answer, setAnswer] = useState<(share: boolean) => void>();
   const id = item?.id;
+  const shown = useRef(id);
+  useEffect(() => {
+    shown.current = id;
+    return () => {
+      shown.current = undefined;
+    };
+  }, [id]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: it was about the photo before.
   useEffect(() => setProblem(undefined), [id]);
@@ -27,13 +36,27 @@ export function useShareMedia(item: MediaViewerItem | undefined) {
     return () => window.clearTimeout(timer);
   }, [problem]);
 
+  // Leaving the video, or the viewer, is a no.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it was about the video before.
+  useEffect(() => () => answer?.(false), [id, answer]);
+
+  const shareAnyway = (about: string) =>
+    new Promise<boolean>((resolve) => {
+      // The download took so long that the person went on.
+      if (shown.current !== about) return resolve(false);
+      setAnswer(() => (share: boolean) => {
+        setAnswer(undefined);
+        resolve(share);
+      });
+    });
+
   const share = async () => {
     if (!item || running.current) return;
     running.current = true;
     setBusy(true);
     setProblem(undefined);
     try {
-      await shareMedia(item);
+      await shareMedia(item, () => shareAnyway(item.id));
     } catch (caught) {
       setProblem(shareProblem(caught));
     } finally {
@@ -55,6 +78,7 @@ export function useShareMedia(item: MediaViewerItem | undefined) {
     shares,
     busy,
     label: shares ? t`Share` : t`Download`,
+    answer,
     message: busy ? t`Preparing the file…` : problem && messages[problem],
   };
 }

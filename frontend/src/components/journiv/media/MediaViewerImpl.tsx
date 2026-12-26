@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Download, ImageOff, Share, Share2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import Lightbox, {
   type Callbacks,
   IconButton,
@@ -100,6 +100,51 @@ function ErrorSlide({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
+/** A video that may still say where it was taken. */
+function PlaceQuestion({ onAnswer }: { onAnswer: (share: boolean) => void }) {
+  const title = useId();
+  const text = useId();
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    cancel.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement) before.focus();
+    };
+  }, []);
+  return (
+    <div
+      className="jv-media-viewer__question dark"
+      role="alertdialog"
+      aria-labelledby={title}
+      aria-describedby={text}
+      onKeyDown={(event) => {
+        // The viewer has keys of its own, to close it or show the next one.
+        event.stopPropagation();
+        if (event.key === "Escape") onAnswer(false);
+      }}
+    >
+      <p id={title} className="jv-media-viewer__question-title">
+        <Trans>This video may say where it was taken</Trans>
+      </p>
+      <p id={text}>
+        <Trans>
+          Journiv couldn’t remove the place from this file. Anyone you send it
+          to could see it.
+        </Trans>
+      </p>
+      <div className="jv-media-viewer__question-actions">
+        <Button ref={cancel} variant="ghost" onClick={() => onAnswer(false)}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button variant="secondary" onClick={() => onAnswer(true)}>
+          <Trans>Share anyway</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Full-screen media viewer, backed by `yet-another-react-lightbox` (v3.32).
  *
@@ -193,11 +238,14 @@ export function MediaViewerImpl({
         <ErrorSlide onRetry={onRetry} />
       ) : undefined,
     // Inside the viewer: everything outside it, messages too, is out of reach.
-    controls: () => (
-      <p className="jv-media-viewer__note" role="status">
-        {sharing.message}
-      </p>
-    ),
+    controls: () =>
+      sharing.answer ? (
+        <PlaceQuestion onAnswer={sharing.answer} />
+      ) : (
+        <p className="jv-media-viewer__note" role="status">
+          {sharing.message}
+        </p>
+      ),
     // Nowhere to go from a single item.
     ...(single && { buttonPrev: () => null, buttonNext: () => null }),
   };

@@ -231,9 +231,13 @@ cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
   carry its own permission, because no headers are sent. The media viewer shares
-  photos and videos with it, too, and has it change photos first
-  ([reader.md](reader.md)). The plugin's 60-second
-  timeout is for silence, not for the whole download.
+  photos and videos with it, too, and removes the place from the copy first
+  ([reader.md](reader.md)). The plugin's 60-second timeout is for silence, not
+  for the whole download.
+- `JournivShell.overwriteSavedFile()` writes over parts of a saved file, however
+  large, which Capacitor's own plugin can't. The shell must refuse paths that
+  lead out of the cache's `downloads` folder, also through `..` or a link, and
+  parts that don't fit in the file.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.
 

@@ -23,6 +23,13 @@ export class TestShell {
     private readonly channel: string,
   ) {}
 
+  private download: Buffer | undefined;
+
+  /** Every download from now on is this, whatever its address. */
+  answerDownloadsWith(content: Buffer) {
+    this.download = content;
+  }
+
   failNext(name: string, message: string) {
     this.failing.set(name, message);
   }
@@ -34,7 +41,7 @@ export class TestShell {
       this.failing.delete(name);
       throw new Error(failure);
     }
-    if (/^(Filesystem|FileTransfer|Share)\./.test(name))
+    if (/^(Filesystem|FileTransfer|Share)\.|SavedFile$/.test(name))
       return this.fileCall(name, options);
     const { serverUrl } = options;
     switch (name) {
@@ -109,6 +116,8 @@ export class TestShell {
     switch (name) {
       case "Filesystem.mkdir":
         return {};
+      case "Filesystem.stat":
+        return { size: this.files.get(path)?.length };
       case "Filesystem.getUri":
         return { uri: `file:///cache/${path}` };
       case "Filesystem.writeFile": {
@@ -116,12 +125,15 @@ export class TestShell {
         this.files.set(path, Buffer.from(String(options.data), encoding));
         return {};
       }
-      case "Filesystem.readFile":
+      case "Filesystem.readFile": {
+        const { offset = 0, length = -1 } = options as Record<string, number>;
         return {
           data: this.files
             .get(path)
-            ?.toString(options.encoding === "utf8" ? "utf8" : "base64"),
+            ?.subarray(offset, length > 0 ? offset + length : undefined)
+            .toString(options.encoding === "utf8" ? "utf8" : "base64"),
         };
+      }
       case "Filesystem.readdir":
         return {
           files: [...this.files.keys()]
@@ -141,9 +153,24 @@ export class TestShell {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         this.files.set(
           path.replace("file:///cache/", ""),
-          Buffer.from(await response.arrayBuffer()),
+          this.download ?? Buffer.from(await response.arrayBuffer()),
         );
         return { path };
+      }
+      case "JournivShell.overwriteSavedFile": {
+        const file = this.files.get(path);
+        if (!file || !path.startsWith("downloads/"))
+          throw new Error("Not a saved file");
+        for (const change of options.changes as {
+          at: number;
+          data?: string;
+          length?: number;
+        }[])
+          (change.data === undefined
+            ? Buffer.alloc(change.length ?? 0)
+            : Buffer.from(change.data, "base64")
+          ).copy(file, change.at);
+        return {};
       }
       case "Share.share":
         for (const uri of options.files as string[]) {
@@ -205,6 +232,7 @@ export const SHELL_PLUGINS = {
   Filesystem: [
     "mkdir",
     "getUri",
+    "stat",
     "writeFile",
     "readFile",
     "readdir",
@@ -212,7 +240,7 @@ export const SHELL_PLUGINS = {
     "rmdir",
   ],
   Share: ["share"],
-  JournivShell: ["getDistributionChannel"],
+  JournivShell: ["getDistributionChannel", "overwriteSavedFile"],
   JournivAuth: [
     "probeServer",
     "login",

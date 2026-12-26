@@ -11,6 +11,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.util.Base64
 
 /** What only the shell knows about itself. */
 @CapacitorPlugin(name = "JournivShell")
@@ -27,6 +28,25 @@ class JournivShellPlugin : Plugin() {
         val channel = app.metaData?.getString("com.journiv.distributionChannel")
         if (channel.isNullOrEmpty()) call.reject("This build doesn't say where it came from")
         else call.resolve(JSObject().put("channel", channel))
+    }
+
+    /** Changes parts of a file in place: Capacitor's own plugin can't. */
+    @PluginMethod
+    fun overwriteSavedFile(call: PluginCall) {
+        try {
+            val list = call.getArray("changes")
+            val changes = (0 until list.length()).map {
+                val change = list.getJSONObject(it)
+                val at = change.getLong("at")
+                if (change.has("data"))
+                    SavedFiles.Change(at, Base64.getDecoder().decode(change.getString("data")))
+                else SavedFiles.Change(at, change.getLong("length"))
+            }
+            SavedFiles(context.cacheDir).overwrite(call.getString("path")!!, changes)
+            call.resolve()
+        } catch (caught: Exception) {
+            call.reject("The file couldn't be changed")
+        }
     }
 }
 

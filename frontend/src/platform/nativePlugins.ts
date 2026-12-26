@@ -75,6 +75,12 @@ export type DistributionChannel = "sideload" | "appstore" | "play";
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
+  /** Writes over parts of a file, with `data` (Base64) or with `length` zeros.
+   *  `path` is in the cache, and refused outside its `downloads`. */
+  overwriteSavedFile(options: {
+    path: string;
+    changes: { at: number; data?: string; length?: number }[];
+  }): Promise<void>;
 }
 
 export const JournivShell = registerPlugin<JournivShellPlugin>("JournivShell");

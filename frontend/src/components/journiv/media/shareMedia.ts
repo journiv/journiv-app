@@ -5,13 +5,14 @@ import {
   toApiError,
 } from "../../../api/client/errors";
 import { resolveMediaUrl, serverAddress } from "../../../lib/mediaUrl";
+import { placeInVideo } from "../../../lib/placeInVideo";
 import {
   saveBlobInBrowser,
   saveUrlInBrowser,
 } from "../../../lib/saveInBrowser";
 import { withoutPlace } from "../../../lib/withoutPlace";
 import { isNativeApp } from "../../../platform/env";
-import { saveUrlInApp } from "../../../platform/saveFile";
+import { type SavedCopy, saveUrlInApp } from "../../../platform/saveFile";
 import type { MediaViewerItem } from "./mediaViewerItem";
 
 export type ShareProblem = "offline" | "missing" | "failed";
@@ -63,23 +64,45 @@ async function fetchFile(url: string, probe = false): Promise<Blob> {
   throw toApiError(null, response);
 }
 
+async function photoWithoutPlace(copy: SavedCopy): Promise<boolean> {
+  const before = await copy.read();
+  const after = withoutPlace(before);
+  if (after !== before) await copy.write(after);
+  return true;
+}
+
+/** Only a video's index is read, not the video. */
+async function videoWithoutPlace(
+  copy: SavedCopy,
+  shareAnyway: () => Promise<boolean>,
+): Promise<boolean> {
+  const place = await placeInVideo(await copy.size(), copy.read);
+  if (!place) return shareAnyway();
+  if (place.length) await copy.overwrite(place);
+  return true;
+}
+
 /**
  * Sends one photo or video on: to the phone's share sheet in the apps, to the
  * browser's where it takes files, and otherwise to the downloads. Closing a
  * share sheet is a choice, not a failure.
  *
- * A photo is shared without the place it was taken: the file says it, and hardly
- * anyone knows. A download is the person's own copy and stays the original, and
- * so does a video, which can be too large to read.
+ * It is shared without the place it was taken: the file says it, and hardly
+ * anyone knows. `shareAnyway` asks what to do with a video that may still say it.
+ * A download is the person's own copy and stays the original. A browser that
+ * shares videos one day has to remove the place too.
  */
-export async function shareMedia(item: MediaViewerItem): Promise<void> {
+export async function shareMedia(
+  item: MediaViewerItem,
+  shareAnyway: () => Promise<boolean>,
+): Promise<void> {
   // The address the viewer shows it from may have expired by now.
   const { signed_url } = await api.signMedia(item.id);
   if (isNativeApp())
-    return saveUrlInApp(
-      serverAddress(signed_url),
-      fileNameOf(item),
-      item.kind === "video" ? undefined : withoutPlace,
+    return saveUrlInApp(serverAddress(signed_url), fileNameOf(item), (copy) =>
+      item.kind === "video"
+        ? videoWithoutPlace(copy, shareAnyway)
+        : photoWithoutPlace(copy),
     );
 
   const url = resolveMediaUrl(signed_url);

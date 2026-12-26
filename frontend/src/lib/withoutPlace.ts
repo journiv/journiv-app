@@ -12,7 +12,8 @@ export function withoutPlace(
   return isPng(original) ? withoutPngPlace(original) : blankPlace(original);
 }
 
-function blankPlace(
+/** For anything but a PNG, which has checksums. */
+export function blankPlace(
   original: Uint8Array<ArrayBuffer>,
 ): Uint8Array<ArrayBuffer> {
   const bytes = original.slice();

@@ -86,7 +86,7 @@ app on people's phones. `npm run check` looks for them.
 | Path | Contents |
 | --- | --- |
 | `capacitor.config.ts` | App ID and web view settings. The page's address must never change: servers allow it by name, and drafts are stored under it. |
-| `plugins/journiv-shell/` | Signing in, secure storage, and where the build came from |
+| `plugins/journiv-shell/` | Signing in, secure storage, where the build came from, and changing saved files in place |
 | `ios/App/App/` | The iPhone app's screen, icon, launch screen and permission texts |
 | `ios/App/Journiv.xcconfig` | Version, bundle ID and distribution channel |
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |

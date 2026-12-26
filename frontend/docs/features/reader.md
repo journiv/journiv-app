@@ -168,7 +168,15 @@ it takes files. Otherwise, and for videos in a browser, it is a download. What
 went wrong is said inside the viewer, because everything outside it is inert. A
 photo is shared without the place it was taken (`lib/withoutPlace.ts`), which
 phones store in the file, but still says which way is up. A download and a video
-stay as the server has them.
+in a browser stay as the server has them.
+
+A video in the apps loses its place too (`lib/placeInVideo.ts`), in MP4 and MOV.
+Only its index is read, and what says the place is overwritten where it stands:
+the file keeps its size, and picture and sound are not touched. That covers the
+notes Android, Apple and 3GPP write, XMP, and positions recorded over time, as
+action cameras and drones do. For any other kind (WebM, AVI), a damaged file or
+positions that can't be reached, the viewer asks whether to share it anyway. A no,
+or leaving the video, deletes the copy.
 
 On a touch screen the viewer is fully black and has no arrows: swiping moves
 between photos, and swiping down closes. The arrows stay in the accessibility

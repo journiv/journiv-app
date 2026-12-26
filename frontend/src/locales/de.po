@@ -1696,6 +1696,7 @@ msgid "Can’t reach your Journiv server"
 msgstr "Dein Journiv-Server ist nicht erreichbar"
 
 #: src/components/journiv/AppConfirmDialog.tsx
+#: src/components/journiv/media/MediaViewerImpl.tsx
 #: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -4110,6 +4111,10 @@ msgstr "Journiv konnte keine lokale Kopie dieses Textes anlegen. Tippe auf „Fe
 #: src/features/auth/LoginPage.tsx
 msgid "Journiv couldn’t reach {serverUrl}. Check your connection, or that you’re on the right network or VPN."
 msgstr "Journiv konnte {serverUrl} nicht erreichen. Prüfe deine Verbindung und ob du im richtigen Netzwerk oder VPN bist."
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Journiv couldn’t remove the place from this file. Anyone you send it to could see it."
+msgstr "Journiv konnte den Ort nicht aus dieser Datei entfernen. Alle, denen du sie schickst, könnten ihn sehen."
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Journiv downloads a copy of each attached file into its own storage."
@@ -6999,6 +7004,10 @@ msgstr "Teilen"
 msgid "Share “{0}”"
 msgstr "„{0}“ teilen"
 
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Share anyway"
+msgstr "Trotzdem teilen"
+
 #: src/features/journals/JournalRow.tsx
 msgid "Share…"
 msgstr "Teilen…"
@@ -8338,6 +8347,10 @@ msgstr "Dieser Tag hängt an keinem Moment. Das kann nicht rückgängig gemacht 
 #: src/features/library/TagDetailPage.tsx
 msgid "This tag may have been deleted or merged."
 msgstr "Dieser Tag wurde vielleicht gelöscht oder zusammengeführt."
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "This video may say where it was taken"
+msgstr "Dieses Video verrät vielleicht, wo es aufgenommen wurde"
 
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."

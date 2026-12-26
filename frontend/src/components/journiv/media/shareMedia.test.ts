@@ -8,6 +8,10 @@ import {
 import { isNativeApp } from "../../../platform/env";
 import { saveUrlInApp } from "../../../platform/saveFile";
 import { photoWithPlace } from "../../../lib/photoWithPlace.fixture";
+import {
+  overwritten,
+  videoWithPlace,
+} from "../../../lib/videoWithPlace.fixture";
 import { withoutPlace } from "../../../lib/withoutPlace";
 import type { MediaViewerItem } from "./mediaViewerItem";
 import { canShare, fileNameOf, shareMedia, shareProblem } from "./shareMedia";
@@ -41,6 +45,7 @@ const video: MediaViewerItem = {
 };
 
 const share = vi.fn();
+const ask = vi.fn(async () => false);
 const answer = (status = 200) =>
   vi.spyOn(globalThis, "fetch").mockImplementation(
     async () =>
@@ -69,23 +74,71 @@ afterEach(() => {
 describe("shareMedia", () => {
   it("gives the app's share sheet a fresh address and the photo's own name", async () => {
     vi.mocked(isNativeApp).mockReturnValue(true);
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     expect(saveUrlInApp).toHaveBeenCalledWith(
       "https://journal.example.com/api/v1/media/p/signed?sig=new",
       "lake.jpeg",
-      withoutPlace,
+      expect.any(Function),
     );
-    await shareMedia(video);
-    expect(saveUrlInApp).toHaveBeenLastCalledWith(
-      expect.anything(),
-      "waves.mp4",
-      undefined,
+  });
+
+  /** The app's copy of a file, as `prepare` finds and leaves it. */
+  async function inApp(
+    item: MediaViewerItem,
+    original: Uint8Array<ArrayBuffer>,
+  ) {
+    vi.mocked(isNativeApp).mockReturnValue(true);
+    let bytes = original.slice();
+    const read = vi.fn(async (at = 0, length = bytes.length) =>
+      bytes.slice(at, at + length),
     );
+    let shared: boolean | undefined;
+    vi.mocked(saveUrlInApp).mockImplementation(async (_url, _name, prepare) => {
+      shared = await prepare?.({
+        size: async () => bytes.length,
+        read,
+        write: async (changed) => {
+          bytes = changed;
+        },
+        overwrite: async (changes) => {
+          bytes = overwritten(bytes, changes);
+        },
+      });
+    });
+    await shareMedia(item, ask);
+    return { shared, bytes, read };
+  }
+
+  it("removes the place from a photo and a video in the app", async () => {
+    const walk = photoWithPlace();
+    expect(await inApp(photo, walk)).toMatchObject({
+      shared: true,
+      bytes: withoutPlace(walk),
+    });
+    const { shared, bytes, read } = await inApp(video, videoWithPlace());
+    expect(shared).toBe(true);
+    expect(bytes).toHaveLength(videoWithPlace().length);
+    const text = new TextDecoder("latin1").decode(bytes);
+    expect(text).not.toContain("+10.3417");
+    // Never the whole file.
+    for (const [, length] of read.mock.calls)
+      expect(length).toBeLessThan(bytes.length);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("asks about a video it can't clean, and leaves that one as it is", async () => {
+    const other = new TextEncoder().encode("RIFF....AVI and so on");
+    expect(await inApp(video, other)).toMatchObject({ shared: false });
+    ask.mockResolvedValueOnce(true);
+    expect(await inApp(video, other)).toMatchObject({
+      shared: true,
+      bytes: other,
+    });
   });
 
   it("shares a photo as a file where the browser can", async () => {
     answer();
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     const [{ files }] = share.mock.calls[0];
     expect(files[0].name).toBe("lake.jpeg");
     expect(saveBlobInBrowser).not.toHaveBeenCalled();
@@ -98,12 +151,12 @@ describe("shareMedia", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(
       async () => new Response(original),
     );
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     const shared = await saved(share.mock.calls[0][0].files[0]);
     expect(shared).toEqual(withoutPlace(original));
     expect(shared).not.toEqual(original);
     Reflect.deleteProperty(navigator, "canShare");
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     const [blob] = vi.mocked(saveBlobInBrowser).mock.calls[0] ?? [];
     expect(await saved(blob as Blob)).toEqual(original);
   });
@@ -111,25 +164,25 @@ describe("shareMedia", () => {
   it("does nothing more when the sheet is closed", async () => {
     answer();
     share.mockRejectedValue(new DOMException("closed", "AbortError"));
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     expect(saveBlobInBrowser).not.toHaveBeenCalled();
   });
 
   it("downloads where the browser can't share, or no longer may", async () => {
     answer();
     share.mockRejectedValue(new DOMException("too late", "NotAllowedError"));
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     expect(saveBlobInBrowser).toHaveBeenCalledTimes(1);
     Reflect.deleteProperty(navigator, "canShare");
     expect(canShare(photo)).toBe(false);
-    await shareMedia(photo);
+    await shareMedia(photo, ask);
     expect(saveBlobInBrowser).toHaveBeenCalledTimes(2);
   });
 
   it("downloads a video in a browser without reading it", async () => {
     const fetched = answer();
     expect(canShare(video)).toBe(false);
-    await shareMedia(video);
+    await shareMedia(video, ask);
     expect(fetched.mock.calls[0][1]?.headers).toEqual({ Range: "bytes=0-0" });
     expect(saveUrlInBrowser).toHaveBeenCalledWith(
       expect.stringContaining("sig=new"),
@@ -139,7 +192,7 @@ describe("shareMedia", () => {
 
   it("says when the file is gone", async () => {
     answer(404);
-    const failure = await shareMedia(photo).catch(shareProblem);
+    const failure = await shareMedia(photo, ask).catch(shareProblem);
     expect(failure).toBe("missing");
   });
 });

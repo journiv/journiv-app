@@ -1696,6 +1696,7 @@ msgid "Can’t reach your Journiv server"
 msgstr ""
 
 #: src/components/journiv/AppConfirmDialog.tsx
+#: src/components/journiv/media/MediaViewerImpl.tsx
 #: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -4109,6 +4110,10 @@ msgstr ""
 
 #: src/features/auth/LoginPage.tsx
 msgid "Journiv couldn’t reach {serverUrl}. Check your connection, or that you’re on the right network or VPN."
+msgstr ""
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Journiv couldn’t remove the place from this file. Anyone you send it to could see it."
 msgstr ""
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -6999,6 +7004,10 @@ msgstr ""
 msgid "Share “{0}”"
 msgstr ""
 
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Share anyway"
+msgstr ""
+
 #: src/features/journals/JournalRow.tsx
 msgid "Share…"
 msgstr ""
@@ -8337,6 +8346,10 @@ msgstr ""
 
 #: src/features/library/TagDetailPage.tsx
 msgid "This tag may have been deleted or merged."
+msgstr ""
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "This video may say where it was taken"
 msgstr ""
 
 #: src/features/editor/useDictationAttachment.ts
