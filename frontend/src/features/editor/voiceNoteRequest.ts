@@ -18,9 +18,15 @@ function deliver() {
   if (age <= VALID_MS) listener();
 }
 
-export function requestVoiceNote() {
-  requestedAt = Date.now();
+/** `askedAt` is when the person asked, not when the page got to it. */
+export function requestVoiceNote(askedAt: number) {
+  requestedAt = askedAt;
   deliver();
+}
+
+/** The entry it was meant for was left, perhaps before it could record. */
+export function forgetVoiceNoteRequest() {
+  requestedAt = null;
 }
 
 /** For the editor of a new entry, once it can record. Returns the way out. */

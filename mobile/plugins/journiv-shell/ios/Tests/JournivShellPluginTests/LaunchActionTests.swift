@@ -9,8 +9,12 @@ final class LaunchActionTests: XCTestCase {
     }
 
     func testARequestWaitsForThePageAndIsAnsweredOnce() {
+        let before = Date()
         LaunchAction.request(.newVoiceNote)
-        XCTAssertEqual(LaunchAction.take(), .newVoiceNote)
+        let after = Date()
+        let taken = LaunchAction.take()
+        XCTAssertEqual(taken?.action, .newVoiceNote)
+        XCTAssertTrue((before...after).contains(taken?.requestedAt ?? .distantPast))
         XCTAssertNil(LaunchAction.take())
     }
 
@@ -20,6 +24,6 @@ final class LaunchActionTests: XCTestCase {
         LaunchAction.request(.newVoiceNote)
         LaunchAction.request(.newEntry)
         XCTAssertEqual(told, 2)
-        XCTAssertEqual(LaunchAction.take(), .newEntry)
+        XCTAssertEqual(LaunchAction.take()?.action, .newEntry)
     }
 }

@@ -32,8 +32,12 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     /// when the page isn't running, so the page also asks when it starts.
     @objc func takeLaunchAction(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            let action = LaunchAction.take()
-            call.resolve(action.map { ["action": $0.rawValue] } ?? [:])
+            guard let (action, requestedAt) = LaunchAction.take() else {
+                call.resolve([:])
+                return
+            }
+            // As JavaScript counts time: a voice note must not start long after.
+            call.resolve(["action": action.rawValue, "requestedAt": requestedAt.timeIntervalSince1970 * 1000])
         }
     }
 }

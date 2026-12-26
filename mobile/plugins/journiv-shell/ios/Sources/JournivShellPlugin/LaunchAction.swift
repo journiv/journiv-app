@@ -4,15 +4,15 @@ import Foundation
 public enum LaunchAction: String {
     case newEntry, newVoiceNote
 
-    @MainActor private static var waiting: LaunchAction?
+    @MainActor private static var waiting: (action: LaunchAction, requestedAt: Date)?
     @MainActor static var onRequest: (() -> Void)?
 
     @MainActor public static func request(_ action: LaunchAction) {
-        waiting = action
+        waiting = (action, Date())
         onRequest?()
     }
 
-    @MainActor static func take() -> LaunchAction? {
+    @MainActor static func take() -> (action: LaunchAction, requestedAt: Date)? {
         defer { waiting = nil }
         return waiting
     }

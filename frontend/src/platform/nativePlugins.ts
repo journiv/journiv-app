@@ -77,8 +77,12 @@ export type LaunchAction = "newEntry" | "newVoiceNote";
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
-  /** Each request is answered once. The event only says there is one. */
-  takeLaunchAction(): Promise<{ action?: LaunchAction }>;
+  /** Each request is answered once. The event only says there is one.
+   *  `requestedAt` is when the person asked, in milliseconds since 1970. */
+  takeLaunchAction(): Promise<
+    | { action: LaunchAction; requestedAt: number }
+    | { action?: undefined; requestedAt?: undefined }
+  >;
   addListener(
     event: "launchAction",
     listener: () => void,

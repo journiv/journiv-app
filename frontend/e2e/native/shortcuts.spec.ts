@@ -75,3 +75,21 @@ test("a shortcut doesn’t throw away changes to an entry", async ({
   await expect(recording(page)).toBeVisible();
   await expect(page).toHaveURL(/\/timeline\/new/);
 });
+
+// Proves: the microphone never starts by itself long after it was asked for.
+test("a shortcut that took too long opens the entry without recording", async ({
+  page,
+  shell,
+}) => {
+  shell.launchAction = "newVoiceNote";
+  shell.launchActionAge = 60_000;
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/timeline\/new/);
+  await expect(page.getByRole("button", { name: "Voice note" })).toBeVisible();
+  await expect(recording(page)).toHaveCount(0);
+
+  shell.launchAction = "newVoiceNote";
+  shell.launchActionAge = 0;
+  await shellEvent(page, "JournivShell.launchAction");
+  await expect(recording(page)).toBeVisible();
+});

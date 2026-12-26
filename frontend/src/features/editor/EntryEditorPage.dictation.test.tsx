@@ -17,6 +17,7 @@ import { createAppRouter } from "../../app/router";
 import { FakeRecorder, fakeStream } from "./dictationTestKit";
 import { MediaUploadError, uploadMedia } from "./mediaUpload";
 import { recordingRepository } from "./recordingRepository";
+import { requestVoiceNote } from "./voiceNoteRequest";
 
 /**
  * Dictation in the editor: a recording becomes a Moment attachment shown in the
@@ -623,6 +624,31 @@ describe("EntryEditorPage · dictation", () => {
     await waitFor(() => expect(stream.track.stop).toHaveBeenCalled(), {
       timeout: 10_000,
     });
+  });
+});
+
+describe("EntryEditorPage · a voice note asked for by a shortcut", () => {
+  it("doesn’t start while the entry is being saved, or later because of it", async () => {
+    let failSave = () => {};
+    vi.mocked(api.createMoment).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          failSave = () => reject(new Error("offline"));
+        }),
+    );
+    await openEditor("/timeline/new");
+    await userEvent.type(screen.getByPlaceholderText(/title/i), "A walk");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await screen.findByRole("button", { name: "Saving…" });
+
+    act(() => requestVoiceNote(Date.now()));
+    await act(async () => failSave());
+    await screen.findByRole("button", { name: "Retry" });
+    expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+
+    // The editor is still there, so a new request works again.
+    act(() => requestVoiceNote(Date.now()));
+    await recorderRecording();
   });
 });
 

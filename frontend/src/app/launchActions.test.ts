@@ -9,10 +9,16 @@ const shell = vi.hoisted(() => ({
 }));
 vi.mock("../platform/nativePlugins", () => ({ JournivShell: shell }));
 
+const asked = (action: string, requestedAt = Date.now()) => ({
+  action,
+  requestedAt,
+});
+
 /** A router at `pathname`, whose navigation ends at `leadsTo`. */
 function routerAt(pathname: string, leadsTo = "/timeline/new") {
   const router = {
     state: { location: { pathname } },
+    subscribe: vi.fn(),
     navigate: vi.fn(async () => {
       router.state.location.pathname = leadsTo;
     }),
@@ -41,7 +47,7 @@ it("does nothing in a browser", async () => {
 });
 
 it("opens an empty entry, and records only when asked to", async () => {
-  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newEntry" });
+  shell.takeLaunchAction.mockResolvedValueOnce(asked("newEntry"));
   const router = routerAt("/timeline");
   await startLaunchActions(router);
   expect(router.navigate).toHaveBeenCalledTimes(1);
@@ -54,7 +60,7 @@ it("opens what is asked for while the app runs", async () => {
   await startLaunchActions(router);
   expect(router.navigate).not.toHaveBeenCalled();
 
-  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+  shell.takeLaunchAction.mockResolvedValueOnce(asked("newVoiceNote"));
   const [event, listener] = shell.addListener.mock.calls[0];
   expect(event).toBe("launchAction");
   listener();
@@ -65,7 +71,7 @@ it("opens what is asked for while the app runs", async () => {
 it.each(["/timeline/new", "/journals/j1/new"])(
   "records into the new entry open at %s",
   async (pathname) => {
-    shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+    shell.takeLaunchAction.mockResolvedValueOnce(asked("newVoiceNote"));
     const router = routerAt(pathname);
     await startLaunchActions(router);
     expect(router.navigate).not.toHaveBeenCalled();
@@ -74,8 +80,30 @@ it.each(["/timeline/new", "/journals/j1/new"])(
 );
 
 it("doesn’t record after a detour to the sign-in page", async () => {
-  shell.takeLaunchAction.mockResolvedValueOnce({ action: "newVoiceNote" });
+  shell.takeLaunchAction.mockResolvedValueOnce(asked("newVoiceNote"));
   await startLaunchActions(routerAt("/timeline", "/login"));
+  expect(record).not.toHaveBeenCalled();
+});
+
+it("opens the entry but doesn’t record long after it was asked for", async () => {
+  shell.takeLaunchAction.mockResolvedValueOnce(
+    asked("newVoiceNote", Date.now() - 60_000),
+  );
+  const router = routerAt("/timeline");
+  await startLaunchActions(router);
+  expect(router.navigate).toHaveBeenCalledTimes(1);
+  expect(record).not.toHaveBeenCalled();
+});
+
+it("forgets the voice note when its entry is left before it can record", async () => {
+  stop();
+  shell.takeLaunchAction.mockResolvedValue(asked("newVoiceNote"));
+  const router = routerAt("/timeline");
+  await startLaunchActions(router);
+  const [event, goTo] = router.subscribe.mock.calls[0];
+  expect(event).toBe("onBeforeLoad");
+  goTo({ toLocation: { pathname: "/timeline" } });
+  stop = onVoiceNoteRequest(record);
   expect(record).not.toHaveBeenCalled();
 });
 

@@ -997,8 +997,12 @@ function EntryEditorForm({
   const canTakeVoiceNote = !moment && !instanceConfig.isLoading;
   useEffect(() => {
     if (!canTakeVoiceNote) return;
-    // Does nothing while a recording is already running.
-    return onVoiceNoteRequest(() => void startDictationRef.current());
+    return onVoiceNoteRequest(() => {
+      // As in the toolbar: a save leaves the editor, and would drop it.
+      if (mutationRef.current.isPending) return;
+      // Does nothing while a recording is already running.
+      void startDictationRef.current();
+    });
   }, [canTakeVoiceNote]);
 
   const openMediaPicker = useCallback(() => {

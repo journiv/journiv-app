@@ -14,6 +14,8 @@ export class TestShell {
   readonly files = new Map<string, Buffer>();
   /** What a shortcut asked for, until the page takes it. */
   launchAction?: "newEntry" | "newVoiceNote";
+  /** How long before the page takes it that was, in milliseconds. */
+  launchActionAge = 0;
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
@@ -45,7 +47,9 @@ export class TestShell {
       case "JournivShell.takeLaunchAction": {
         const action = this.launchAction;
         this.launchAction = undefined;
-        return { action };
+        return action
+          ? { action, requestedAt: Date.now() - this.launchActionAge }
+          : {};
       }
       case "Browser.open":
         this.openedPages.push(options.url);
