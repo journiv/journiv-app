@@ -47,7 +47,7 @@ test.describe("sharing a photo from the viewer", () => {
     await signIn(page, journivUser);
     await expect(page.locator(".jv-moment").first()).toBeVisible();
     await page.goto(`${APP_ORIGIN}/timeline/${moment.id}`);
-    await page.getByRole("button", { name: "View photo" }).click();
+    await page.getByRole("button", { name: /^Photo/ }).click();
     const share = viewer(page).getByRole("button", { name: "Share" });
     const said = viewer(page).getByRole("status");
 
@@ -102,7 +102,7 @@ test.describe("sharing a photo from the viewer", () => {
     await signIn(page, journivUser);
     await expect(page.locator(".jv-moment").first()).toBeVisible();
     await page.goto(`${APP_ORIGIN}/timeline/${moment.id}`);
-    await page.getByRole("button", { name: "View photo" }).click();
+    await page.getByRole("button", { name: /^Photo/ }).click();
     await viewer(page).getByRole("button", { name: "Share" }).click();
     await expect.poll(() => shell.shared.has("Walk.jpg")).toBe(true);
     const shared = shell.shared.get("Walk.jpg");
