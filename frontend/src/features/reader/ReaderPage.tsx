@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  CloudOff,
   Download,
   Images,
   NotebookPen,
@@ -18,9 +19,11 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client/api";
+import { isNotFound, isUnreachable } from "../../api/client/errors";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
+import { isOfflineReadingEnabled } from "../../app/offline/offlineCache";
 import { useBootMode } from "../../app/offline/offlineMode";
 import {
   AppAdaptiveMenu,
@@ -432,15 +435,33 @@ export function ReaderPage() {
   });
 
   if (moment.isLoading) return <ReaderSkeleton />;
-  if (moment.isError || !moment.data) {
+  if (!moment.data) {
+    // "Not found" only when the server said so. Everything else is about the
+    // connection or the server, and the moment is most likely fine.
+    const notFound = isNotFound(moment.error);
+    const noAnswer = moment.isPaused || isUnreachable(moment.error);
     return (
       <div className="jv-pane-status">
         <StatusView
           role="alert"
-          tone="danger"
-          icon={<TriangleAlert size={20} />}
-          title={t`Moment not found`}
-          description={t`It may have been deleted, or the link may be out of date.`}
+          tone={noAnswer ? "neutral" : "danger"}
+          icon={noAnswer ? <CloudOff size={20} /> : <TriangleAlert size={20} />}
+          title={
+            notFound
+              ? t`Moment not found`
+              : noAnswer
+                ? t`This moment isn’t saved on this device`
+                : t`Moment could not be loaded`
+          }
+          description={
+            notFound
+              ? t`It may have been deleted, or the link may be out of date.`
+              : noAnswer
+                ? isOfflineReadingEnabled()
+                  ? t`Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one.`
+                  : t`Opening it needs a connection to your Journiv server.`
+                : t`Try again in a moment.`
+          }
           action={
             <>
               <Button variant="secondary" onClick={goBack}>
@@ -465,6 +486,11 @@ export function ReaderPage() {
   const journal = journals.get(data.entry?.journal_id ?? journalId);
   const hasWriting = Boolean(data.entry);
   const content = entry.data?.content_delta ?? EMPTY_DELTA;
+  const entryNoAnswer = entry.isPaused || isUnreachable(entry.error);
+  const staleCopy =
+    (moment.isError || (entry.isError && Boolean(entry.data))) &&
+    !moment.isFetching &&
+    !entry.isFetching;
   // Shared journals: viewers read only; others edit and delete what the
   // server allows (sharing plan §5.11, item 5). Every flag defaults to "yes",
   // which is what a server without sharing means.
@@ -708,6 +734,25 @@ export function ReaderPage() {
         onConfirm={() => removeMedia.mutate(mediaToDelete.id)}
       />
 
+      {/* The offline bar already says this for the whole app. */}
+      {staleCopy && !offline && (
+        <div className="jv-stale-notice" role="status">
+          <span>
+            <Trans>Couldn’t refresh. Showing the copy on this device.</Trans>
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void moment.refetch();
+              if (entryId) void entry.refetch();
+            }}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
+      )}
+
       <div className="jv-reader__scroll">
         <div className="jv-reader__column">
           <EntryHeader
@@ -740,12 +785,27 @@ export function ReaderPage() {
           />
 
           {hasWriting && entry.isLoading && <ReaderBodySkeleton />}
-          {hasWriting && entry.isError && (
+          {hasWriting && !entry.data && !entry.isLoading && (
             <StatusView
               role="alert"
-              tone="danger"
-              icon={<TriangleAlert size={20} />}
-              title={t`Entry content could not be loaded`}
+              tone={entryNoAnswer ? "neutral" : "danger"}
+              icon={
+                entryNoAnswer ? (
+                  <CloudOff size={20} />
+                ) : (
+                  <TriangleAlert size={20} />
+                )
+              }
+              title={
+                entryNoAnswer
+                  ? t`The text of this entry isn’t saved on this device`
+                  : t`Entry content could not be loaded`
+              }
+              description={
+                entryNoAnswer
+                  ? t`Opening it needs a connection to your Journiv server.`
+                  : undefined
+              }
               action={
                 <Button variant="secondary" onClick={() => entry.refetch()}>
                   <Trans>Try again</Trans>
@@ -753,7 +813,7 @@ export function ReaderPage() {
               }
             />
           )}
-          {hasWriting && !entry.isLoading && !entry.isError && (
+          {hasWriting && entry.data && (
             <QuillReader
               content={content}
               entryId={data.entry?.id ?? momentId}

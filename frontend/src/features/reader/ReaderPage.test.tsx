@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
+import { ApiError } from "../../api/client/errors";
 import type {
   EntryResponse,
   InstanceConfigResponse,
@@ -146,7 +147,10 @@ afterEach(() => {
   resetBootModeForTests();
 });
 
-async function renderReader(seedCache = false) {
+async function renderReader(
+  seedCache = false,
+  staleTime = seedCache ? Number.POSITIVE_INFINITY : 0,
+) {
   const history = createMemoryHistory({
     initialEntries: [`/timeline/${momentRecord.id}`],
   });
@@ -155,7 +159,7 @@ async function renderReader(seedCache = false) {
   queryClient.setDefaultOptions({
     queries: {
       retry: false,
-      staleTime: seedCache ? Number.POSITIVE_INFINITY : 0,
+      staleTime,
     },
   });
   queryClient.setQueryData(queryKeys.me, user);
@@ -378,5 +382,72 @@ describe("ReaderPage entry favorite toggle", () => {
     });
     expect((starButton as HTMLButtonElement).disabled).toBe(true);
     expect(api.setEntryFavorite).not.toHaveBeenCalled();
+  });
+});
+
+describe("ReaderPage without an answer from the server", () => {
+  const unreachable = () => new ApiError("Failed to fetch");
+  const setOnline = (online: boolean) => {
+    onlineManager.setOnline(online);
+  };
+  afterEach(() => setOnline(true));
+
+  it("says a moment is not found only when the server does", async () => {
+    vi.mocked(api.moment).mockRejectedValue(
+      new ApiError("Moment not found", { status: 404 }),
+    );
+    await renderReader();
+    expect(await screen.findByText("Moment not found")).toBeTruthy();
+  });
+
+  it("says a moment isn’t saved here when the server can’t be reached", async () => {
+    vi.mocked(api.moment).mockRejectedValue(unreachable());
+    await renderReader();
+    expect(
+      await screen.findByText("This moment isn’t saved on this device"),
+    ).toBeTruthy();
+    expect(screen.queryByText("Moment not found")).toBeNull();
+  });
+
+  it("says the same when the device is offline and nothing was asked", async () => {
+    setOnline(false);
+    await renderReader();
+    expect(
+      await screen.findByText("This moment isn’t saved on this device"),
+    ).toBeTruthy();
+  });
+
+  it("does not call a server error not found", async () => {
+    vi.mocked(api.moment).mockRejectedValue(
+      new ApiError("boom", { status: 500 }),
+    );
+    await renderReader();
+    expect(await screen.findByText("Moment could not be loaded")).toBeTruthy();
+  });
+
+  it("keeps showing the saved copy when refreshing it fails", async () => {
+    vi.mocked(api.moment).mockRejectedValue(unreachable());
+    vi.mocked(api.entry).mockRejectedValue(unreachable());
+    await renderReader(true, 0);
+    expect(
+      await screen.findByText(
+        "Couldn’t refresh. Showing the copy on this device.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Cached morning note" }));
+    expect(
+      (await screen.findAllByText("Offline-readable text.")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Entry content could not be loaded")).toBeNull();
+  });
+
+  it("says plainly when only the text of an entry is missing", async () => {
+    vi.mocked(api.entry).mockRejectedValue(unreachable());
+    await renderReader();
+    expect(
+      await screen.findByText(
+        "The text of this entry isn’t saved on this device",
+      ),
+    ).toBeTruthy();
   });
 });

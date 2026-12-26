@@ -303,7 +303,9 @@ export function EntryEditorPage() {
   // would cost the editor's state.
   if (currentUser.isLoading && !opened.current) return <EditorSkeleton />;
   if (momentId && moment.isLoading) return <EditorSkeleton />;
-  if (momentId && (moment.isError || !moment.data))
+  // What is loaded stays usable when a later refresh fails: only the absence of
+  // data closes the editor, which a definite 404 also leaves behind.
+  if (momentId && !moment.data)
     return (
       <EditorLoadError
         retry={() => moment.refetch()}
@@ -311,7 +313,7 @@ export function EntryEditorPage() {
       />
     );
   if (moment.data?.entry && entry.isLoading) return <EditorSkeleton />;
-  if (moment.data?.entry && (entry.isError || !entry.data))
+  if (moment.data?.entry && !entry.data)
     return (
       <EditorLoadError
         retry={() => entry.refetch()}
@@ -319,7 +321,7 @@ export function EntryEditorPage() {
       />
     );
   if (journals.isLoading) return <EditorSkeleton />;
-  if (journals.isError || !journals.data)
+  if (!journals.data)
     return (
       <EditorLoadError
         retry={() => journals.refetch()}

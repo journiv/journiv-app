@@ -283,6 +283,21 @@
   }
 }
 
+/* A quiet line saying that what follows is a copy from before, with the way to
+   refresh it. Used where a failed refresh leaves loaded content in place. */
+.jv-stale-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
 /* ---- Adaptive overlays (DESIGN.md, "Adaptive overlays") --------------
  * Header / body / footer, with the body as the single scroll owner so the
  * title and the actions can never scroll out of reach. Mounted by

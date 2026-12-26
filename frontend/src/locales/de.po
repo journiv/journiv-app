@@ -2291,6 +2291,14 @@ msgstr "Dieser Moment konnte nicht vorbereitet werden. Prüfe deine Verbindung u
 msgid "Couldn’t reach Immich"
 msgstr "Immich ist nicht erreichbar"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Couldn’t refresh. Showing the copy on this device."
+msgstr "Aktualisieren nicht möglich. Du siehst die Kopie auf diesem Gerät."
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Couldn’t refresh. Showing what was loaded before."
+msgstr "Aktualisieren nicht möglich. Du siehst den zuletzt geladenen Stand."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Couldn't search for that place. Try again."
 msgstr "Nach diesem Ort konnte nicht gesucht werden. Versuch es noch einmal."
@@ -4865,6 +4873,10 @@ msgstr "Modus"
 msgid "Moment actions"
 msgstr "Momentaktionen"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment could not be loaded"
+msgstr "Moment konnte nicht geladen werden"
+
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
 msgstr "Momentdetails"
@@ -5719,6 +5731,14 @@ msgstr "Gespeicherte Fassung öffnen"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Open video full screen"
 msgstr "Video im Vollbild öffnen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server."
+msgstr "Zum Öffnen ist eine Verbindung zu deinem Journiv-Server nötig."
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
+msgstr "Zum Öffnen ist eine Verbindung zu deinem Journiv-Server nötig. Momente, die du in den letzten Tagen geöffnet hast, kannst du auch ohne Verbindung lesen."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Opening…"
@@ -7763,6 +7783,10 @@ msgstr "Die Tags konnten nicht aufgeräumt werden. Versuch es noch einmal."
 msgid "The tags could not be merged. Try again."
 msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "The text of this entry isn’t saved on this device"
+msgstr "Der Text dieses Eintrags ist nicht auf diesem Gerät gespeichert"
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
@@ -8036,6 +8060,10 @@ msgstr "Dieser Moment ist eine Notiz"
 msgid "This moment is no longer available."
 msgstr "Dieser Moment ist nicht mehr verfügbar."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment isn’t saved on this device"
+msgstr "Dieser Moment ist nicht auf diesem Gerät gespeichert"
+
 #: src/features/insights/OverviewTab.tsx
 msgid "This month"
 msgstr "Dieser Monat"
@@ -8301,6 +8329,10 @@ msgstr "Noch einmal versuchen"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Try again in {0}"
 msgstr "Versuche es in {0} erneut"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Try again in a moment."
+msgstr "Versuch es gleich noch einmal."
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Try another name, email, role or provider."

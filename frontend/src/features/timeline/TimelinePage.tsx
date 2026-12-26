@@ -84,6 +84,10 @@ export function TimelinePage() {
   );
   const moments = data.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = groupMomentsByDay(moments);
+  const failed = data.isError || scope.isError;
+  // Offline, a list that was never loaded is waiting for a connection: neither
+  // loading nor an error, and certainly not empty.
+  const waiting = data.isPending && data.isPaused;
 
   return (
     <section className="jv-shell__list" aria-label={t`Timeline`}>
@@ -126,7 +130,26 @@ export function TimelinePage() {
       >
         {(data.isLoading || scope.isResolving) && <TimelineSkeleton />}
 
-        {(data.isError || scope.isError) && !data.isLoading && (
+        {/* A failed refresh leaves what was loaded or saved before in place. */}
+        {failed && moments.length > 0 && !data.isFetching && (
+          <div className="jv-stale-notice" role="status">
+            <span>
+              <Trans>Couldn’t refresh. Showing what was loaded before.</Trans>
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                void data.refetch();
+                scope.refetch();
+              }}
+            >
+              <Trans>Try again</Trans>
+            </Button>
+          </div>
+        )}
+
+        {(failed || waiting) && !moments.length && !data.isLoading && (
           <StatusView
             role="alert"
             tone="danger"
@@ -148,9 +171,9 @@ export function TimelinePage() {
         )}
 
         {!data.isLoading &&
-          !data.isError &&
+          !failed &&
+          !waiting &&
           !scope.isResolving &&
-          !scope.isError &&
           !moments.length &&
           (search.q ? (
             <StatusView

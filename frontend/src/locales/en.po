@@ -2291,6 +2291,14 @@ msgstr "Couldn't prepare this moment. Check your connection and retry."
 msgid "Couldn’t reach Immich"
 msgstr "Couldn’t reach Immich"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Couldn’t refresh. Showing the copy on this device."
+msgstr "Couldn’t refresh. Showing the copy on this device."
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Couldn’t refresh. Showing what was loaded before."
+msgstr "Couldn’t refresh. Showing what was loaded before."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Couldn't search for that place. Try again."
 msgstr "Couldn't search for that place. Try again."
@@ -4865,6 +4873,10 @@ msgstr "Mode"
 msgid "Moment actions"
 msgstr "Moment actions"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment could not be loaded"
+msgstr "Moment could not be loaded"
+
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
 msgstr "Moment detail"
@@ -5719,6 +5731,14 @@ msgstr "Open saved version"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Open video full screen"
 msgstr "Open video full screen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server."
+msgstr "Opening it needs a connection to your Journiv server."
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
+msgstr "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Opening…"
@@ -7763,6 +7783,10 @@ msgstr "The tags could not be cleaned up. Try again."
 msgid "The tags could not be merged. Try again."
 msgstr "The tags could not be merged. Try again."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "The text of this entry isn’t saved on this device"
+msgstr "The text of this entry isn’t saved on this device"
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr "The unsaved writing couldn’t be deleted. Try again."
@@ -8036,6 +8060,10 @@ msgstr "This moment is a note"
 msgid "This moment is no longer available."
 msgstr "This moment is no longer available."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment isn’t saved on this device"
+msgstr "This moment isn’t saved on this device"
+
 #: src/features/insights/OverviewTab.tsx
 msgid "This month"
 msgstr "This month"
@@ -8301,6 +8329,10 @@ msgstr "Try again"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Try again in {0}"
 msgstr "Try again in {0}"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Try again in a moment."
+msgstr "Try again in a moment."
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Try another name, email, role or provider."

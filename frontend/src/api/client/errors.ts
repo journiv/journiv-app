@@ -73,6 +73,19 @@ export function isNotFound(caught: unknown): boolean {
 }
 
 /**
+ * A definite answer that this person may not have the content: it was deleted,
+ * or they lost access to it. Unlike every other failure, a copy already on this
+ * device must not outlive it.
+ */
+export function isWithdrawn(caught: unknown): boolean {
+  return (
+    caught instanceof ApiError &&
+    caught.status !== undefined &&
+    [403, 404, 410].includes(caught.status)
+  );
+}
+
+/**
  * The machine-readable reason in an error body: `detail.code` (core's sharing
  * routes) or `detail.error` (Journiv Plus licence errors). Undefined when the
  * body has neither.
