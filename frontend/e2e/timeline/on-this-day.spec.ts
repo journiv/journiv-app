@@ -61,11 +61,20 @@ test.describe("On this day", () => {
     await list(page).evaluate((element) => {
       element.scrollTop = 40;
     });
-    await box(page).getByRole("link", { name: "Three years ago" }).click();
+    // Tapped where it is: `click()` may scroll the list first, back to its top.
+    const link = box(page).getByRole("link", { name: "Three years ago" });
+    const place = await link.boundingBox();
+    if (!place) throw new Error("The link is not on screen");
+    await page.mouse.click(
+      place.x + place.width / 2,
+      place.y + place.height / 2,
+    );
     await expect(page.locator(".jv-reader")).toContainText("Three years ago");
     await page.goBack();
     await expect(box(page)).toBeVisible();
-    expect(await list(page).evaluate((element) => element.scrollTop)).toBe(40);
+    await expect
+      .poll(() => list(page).evaluate((element) => element.scrollTop))
+      .toBe(40);
 
     // Only over the whole timeline.
     await page.goto(`/journals/${journal.id}`);
