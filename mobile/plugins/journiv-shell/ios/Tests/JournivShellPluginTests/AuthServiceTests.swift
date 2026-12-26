@@ -265,7 +265,22 @@ final class AuthServiceTests: XCTestCase {
         }
     }
 
-    func testASignOutThatLeftTheTokenIsNotReportedAsDone() async throws {
+    func testASignOutDuringASignInKeepsItsTokenAndIsNotReportedAsDone() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { [signedIn] _ in .http(200, signedIn) }
+        await store.setAfterWrite { [home] in
+            do {
+                try await auth.clearSession(home)
+                XCTFail("Expected an error")
+            } catch {}
+        }
+        _ = try await auth.login(home, email: "a", password: "b")
+        let stored = await store.values
+        XCTAssertEqual(stored, [home.key: "secret"])
+    }
+
+    func testASignInThatFailsDuringASignOutDoesntKeepTheOldToken() async throws {
         let store = MemoryStore([home.key: "old"])
         let auth = service(store)
         FakeServer.reply = { _ in .http(401, "") }
@@ -273,12 +288,6 @@ final class AuthServiceTests: XCTestCase {
             await store.setAroundRead(nil)
             _ = try? await auth.login(home, email: "a", password: "wrong")
         }
-        do {
-            try await auth.clearSession(home)
-            XCTFail("Expected an error")
-        } catch {}
-
-        // The page tries again.
         try await auth.clearSession(home)
         let left = await store.values
         XCTAssertEqual(left, [:])
@@ -350,6 +359,12 @@ final class AuthServiceTests: XCTestCase {
         let auth = service()
         FakeServer.reply = { _ in .http(400, #"{"detail":"Invalid or expired ticket"}"#) }
         _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        // Not from Journiv, but from something in front of it.
+        FakeServer.reply = { _ in .http(401, "Sign in to the proxy") }
+        let other = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        XCTAssertEqual(other["body"] as? String, "Sign in to the proxy")
         XCTAssertFalse(auth.asksWhoSignsIn(home))
 
         FakeServer.reply = { _ in .http(401, #"{"detail":"User account is inactive"}"#) }

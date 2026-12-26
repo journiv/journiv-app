@@ -26,7 +26,7 @@ if (app !== server?.[1])
 // iOS shows this one, not the display name, when someone signs in with single
 // sign-on.
 let plist = read("ios/App/App/Info.plist")
-  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "")
   .replace(/<dict\s*>/, "");
 // Leaves only the file's own keys: removes dictionaries from the inside out.
 for (let before; before !== plist; ) {
