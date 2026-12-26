@@ -303,6 +303,29 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertFalse(auth.asksWhoSignsIn(other))
     }
 
+    func testAnAccountRefusedOnlyWithItsTicketIsNotTriedAgain() async throws {
+        let auth = service()
+        FakeServer.reply = { _ in .http(400, #"{"detail":"Invalid or expired ticket"}"#) }
+        _ = try await auth.exchange(home, ticket: "t1", verifier: "v1")
+        XCTAssertFalse(auth.asksWhoSignsIn(home))
+
+        FakeServer.reply = { _ in .http(401, #"{"detail":"User account is inactive"}"#) }
+        let answer = try await auth.exchange(home, ticket: "t2", verifier: "v2")
+        XCTAssertEqual(answer["status"] as? Int, 401)
+        XCTAssertEqual(answer["body"] as? String, #"{"detail":"account_inactive"}"#)
+        XCTAssertTrue(auth.asksWhoSignsIn(home))
+    }
+
+    func testASessionFromAnOlderAppCountsAsASignIn() async throws {
+        let auth = service(MemoryStore([home.key: "token"]))
+        FakeServer.reply = { _ in .fails(URLError(.timedOut)) }
+        _ = await auth.refresh(home)
+        _ = await auth.refresh(other)
+        try await auth.clearSession(home)
+        XCTAssertTrue(auth.asksWhoSignsIn(home))
+        XCTAssertFalse(auth.asksWhoSignsIn(other))
+    }
+
     func testRefreshSendsATokenOnlyToItsOwnServer() async {
         let store = MemoryStore([home.key: "home-token"])
         FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }
