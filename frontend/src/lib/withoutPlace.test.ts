@@ -43,7 +43,8 @@ describe("withoutPlace", () => {
     expect(before).toContain("iTXt");
     expect(after).not.toContain("iTXt");
     expect(after).toContain("IDAT");
-    expect(after.endsWith("IEND\xaeB`\x82")).toBe(true);
+    expect(result.slice(-8)).toEqual(original.slice(-8));
+    expect(after.slice(-8, -4)).toBe("IEND");
 
     const degrees = "\0\0\0\x0a\0\0\0\x01\0\0\0\x14\0\0\0\x01";
     expect(before).toContain(degrees);
