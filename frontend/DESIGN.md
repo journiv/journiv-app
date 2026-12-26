@@ -296,10 +296,14 @@ breakpoint; the choice is remembered in `localStorage` (`journiv.sidebar`).
 Safe-area insets apply to drawers and scrolling-pane bottoms.
 
 The one sanctioned reading of `window.visualViewport` is a control that must
-clear the on-screen keyboard — currently the editor's compact formatting bar
-([docs/features/editor.md](docs/features/editor.md)). It writes the keyboard
-height to a CSS variable and offsets a fixed-height bar; it drives no reflow and
-holds no React layout state. A new such case is a bounded exception, documented
+clear the on-screen keyboard. There are two. The editor's compact formatting bar
+([docs/features/editor.md](docs/features/editor.md)) writes the keyboard height
+to a CSS variable and offsets a fixed-height bar. Every Drawer
+([drawer.tsx](src/components/ui/drawer.tsx)) sits above the keyboard and scrolls
+the focused field into view, through Base UI's `VirtualKeyboardProvider` and its
+`--drawer-keyboard-inset`; while the visible screen is under 480px tall it is
+marked `data-short`, which puts the sheet's actions in one row and hides its
+description during typing. Neither holds React layout state. A new such case is a bounded exception, documented
 in its feature contract, not a general licence to measure the viewport.
 
 The shared `.jv-desktop-only` and `.jv-compact-only` helpers must remain in

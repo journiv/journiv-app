@@ -5,7 +5,10 @@ import type {
   JournalColor,
   JournalResponse,
 } from "../../api/generated/types.gen";
-import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
+import {
+  AppAdaptiveDialog,
+  useOverlayAutoFocus,
+} from "../../components/journiv/AppAdaptiveDialog";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -41,6 +44,7 @@ export function JournalFormDialog({
 }) {
   const { t } = useLingui();
   const editing = Boolean(journal);
+  const autoFocusTitle = useOverlayAutoFocus();
   const formId = useId();
   const titleId = useId();
   const descId = useId();
@@ -119,7 +123,7 @@ export function JournalFormDialog({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
-          autoFocus
+          autoFocus={autoFocusTitle}
           aria-invalid={touched && invalid}
           aria-describedby={touched && invalid ? `${titleId}-error` : undefined}
         />
