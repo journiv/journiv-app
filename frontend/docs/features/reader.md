@@ -167,7 +167,8 @@ hands the file to the phone's share sheet in the apps, or to the browser's where
 it takes files. Otherwise, and for videos in a browser, it is a download. What
 went wrong is said inside the viewer, because everything outside it is inert. A
 photo is shared without the place it was taken (`lib/withoutPlace.ts`), which
-phones store in the file. A download and a video stay as the server has them.
+phones store in the file, but still says which way is up. A download and a video
+stay as the server has them.
 
 On a touch screen the viewer is fully black and has no arrows: swiping moves
 between photos, and swiping down closes. The arrows stay in the accessibility

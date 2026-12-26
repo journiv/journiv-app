@@ -1,3 +1,4 @@
+import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   PLACE_NAMES,
@@ -34,11 +35,28 @@ describe("withoutPlace", () => {
     expect(read(original)).toBe(before);
   });
 
-  it("leaves a PNG's notes out", () => {
-    const after = read(withoutPlace(pngWithPlace()));
-    for (const note of ["eXIf", "iTXt"]) expect(after).not.toContain(note);
+  it("leaves a PNG's text out, and keeps which way is up", () => {
+    const original = pngWithPlace();
+    const before = read(original);
+    const result = withoutPlace(original);
+    const after = read(result);
+    expect(before).toContain("iTXt");
+    expect(after).not.toContain("iTXt");
     expect(after).toContain("IDAT");
     expect(after.endsWith("IEND\xaeB`\x82")).toBe(true);
+
+    const degrees = "\0\0\0\x0a\0\0\0\x01\0\0\0\x14\0\0\0\x01";
+    expect(before).toContain(degrees);
+    expect(after).not.toContain(degrees);
+    // Orientation, one number: 6, a quarter turn.
+    expect(after).toContain("\x01\x12\0\x03\0\0\0\x01\0\x06");
+    expect(after).toContain("2024:05:01 10:00:00");
+
+    // A reader drops a part whose checksum is wrong.
+    const start = after.indexOf("eXIf");
+    const view = new DataView(result.buffer);
+    const end = start + 4 + view.getUint32(start - 4);
+    expect(view.getUint32(end)).toBe(crc32(result.subarray(start, end)));
   });
 
   it("returns the same photo when it says nothing about a place", () => {

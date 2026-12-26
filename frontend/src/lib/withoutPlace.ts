@@ -9,7 +9,12 @@
 export function withoutPlace(
   original: Uint8Array<ArrayBuffer>,
 ): Uint8Array<ArrayBuffer> {
-  if (isPng(original)) return withoutPngNotes(original);
+  return isPng(original) ? withoutPngPlace(original) : blankPlace(original);
+}
+
+function blankPlace(
+  original: Uint8Array<ArrayBuffer>,
+): Uint8Array<ArrayBuffer> {
   const bytes = original.slice();
   // One character for each byte, so positions in the two are the same.
   const text = new TextDecoder("latin1").decode(bytes);
@@ -133,26 +138,54 @@ const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const isPng = (bytes: Uint8Array) =>
   PNG_START.every((byte, i) => bytes[i] === byte);
 
-/** A PNG's notes can be compressed, and each carries a checksum. Nothing points
- *  at them, so they are left out as a whole. */
-function withoutPngNotes(
+/** The checksum at the end of each part of a PNG. */
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+
+/** A PNG's text notes can be compressed. Nothing points at them, so they are
+ *  left out as a whole. Its EXIF stays, because it says which way is up. */
+function withoutPngPlace(
   bytes: Uint8Array<ArrayBuffer>,
 ): Uint8Array<ArrayBuffer> {
   const view = new DataView(bytes.buffer);
   const kept = [bytes.subarray(0, 8)];
+  let changed = false;
   let at = 8;
-  let size = 8;
   while (at + 12 <= bytes.length) {
-    const end = Math.min(at + 12 + view.getUint32(at), bytes.length);
-    const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
-    if (!["eXIf", "tEXt", "zTXt", "iTXt"].includes(type)) {
-      kept.push(bytes.subarray(at, end));
-      size += end - at;
+    const next = at + 12 + view.getUint32(at);
+    const part = bytes.subarray(at, next);
+    const type = String.fromCharCode(...part.subarray(4, 8));
+    if (["tEXt", "zTXt", "iTXt"].includes(type)) {
+      changed = true;
+    } else if (type === "eXIf") {
+      // One that was cut off can't be read, so it isn't kept.
+      const exif = next <= bytes.length ? part.slice() : undefined;
+      const clean = exif && blankPlace(exif);
+      if (clean !== exif || !exif) changed = true;
+      if (clean) {
+        if (clean !== exif)
+          new DataView(clean.buffer).setUint32(
+            clean.length - 4,
+            crc32(clean.subarray(4, -4)),
+          );
+        kept.push(clean);
+      }
+    } else {
+      kept.push(part);
     }
-    at = end;
+    at = next;
   }
-  if (size === at) return bytes;
-  const result = new Uint8Array(size);
+  if (!changed) return bytes;
+  const result = new Uint8Array(
+    kept.reduce((size, part) => size + part.length, 0),
+  );
   let to = 0;
   for (const part of kept) {
     result.set(part, to);
