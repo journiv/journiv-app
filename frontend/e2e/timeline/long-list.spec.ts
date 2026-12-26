@@ -75,15 +75,18 @@ test.describe("a long timeline", () => {
     );
     expect(await rows(page).count()).toBeLessThan(COUNT / 2);
 
-    // A day's heading stays at the top while its rows pass under it.
-    await scrollTo(page, 2000);
+    // A day's heading stays at the top while its rows pass under it. Not every
+    // position has one: between two days there is a gap.
+    let top = 2000;
     await expect
-      .poll(() =>
-        list(page).evaluate((element) => {
-          const { top, left } = element.getBoundingClientRect();
-          return document.elementFromPoint(left + 30, top + 5)?.tagName;
-        }),
-      )
+      .poll(() => {
+        top += 40;
+        return list(page).evaluate((element, value) => {
+          element.scrollTop = value;
+          const box = element.getBoundingClientRect();
+          return document.elementFromPoint(box.left + 30, box.top + 5)?.tagName;
+        }, top);
+      })
       .toBe("H2");
 
     const place = await firstRow(page);
