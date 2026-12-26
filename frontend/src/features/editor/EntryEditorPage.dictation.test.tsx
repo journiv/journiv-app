@@ -49,19 +49,27 @@ vi.mock("./mediaUpload", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mediaUpload")>()),
   uploadMedia: vi.fn(),
 }));
-vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * 140,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        key: index,
-        index,
-        start: index * 140,
-        size: 140,
-      })),
-    measure: () => {},
-    measureElement: () => {},
-  }),
+// The timeline beside the editor has rows of its own, but no layout in jsdom.
+vi.mock("@tanstack/react-virtual", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-virtual")>()),
+  useVirtualizer: ({ count }: { count: number }) => {
+    const rows = Array.from({ length: count }, (_, index) => ({
+      key: index,
+      index,
+      start: index * 140,
+      end: (index + 1) * 140,
+      size: 140,
+      lane: 0,
+    }));
+    return {
+      getTotalSize: () => count * 140,
+      getVirtualItems: () => rows,
+      measurementsCache: rows,
+      measure: vi.fn(),
+      measureElement: vi.fn(),
+      scrollToIndex: vi.fn(),
+    };
+  },
 }));
 
 const now = "2026-08-24T08:30:00Z";
@@ -297,7 +305,7 @@ describe("EntryEditorPage · dictation", () => {
     // …and shows up in the tray as a waveform player, with no manual poll of ours.
     const player = await screen.findByRole(
       "slider",
-      { name: "Seek audio" },
+      { name: /^Seek Recording/ },
       { timeout: 5000 },
     );
     expect(player).toBeTruthy();
@@ -605,7 +613,6 @@ describe("EntryEditorPage · dictation", () => {
   });
 
   it("does not leave the microphone open when the editor is left", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const { router } = await openEditor();
     await userEvent.click(screen.getByRole("button", { name: "Voice note" }));
     await screen.findByRole("button", { name: "Stop" }, { timeout: 10_000 });
@@ -613,9 +620,11 @@ describe("EntryEditorPage · dictation", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringMatching(/voice note that hasn’t been added yet/),
-    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Leave without saving?",
+    });
+    expect(dialog.textContent).toMatch(/voice note that hasn’t been added yet/);
+    await userEvent.click(screen.getByRole("button", { name: "Leave" }));
     await waitFor(
       () => expect(router.state.location.pathname).toBe("/timeline/moment-1"),
       { timeout: 10_000 },
@@ -737,7 +746,6 @@ describe("EntryEditorPage · a voice note still waiting on the microphone", () =
   });
 
   it("does not block Done or warn on Cancel: nothing has been recorded yet", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     holdPrompt();
     const { router } = await openEditor();
 
@@ -750,7 +758,7 @@ describe("EntryEditorPage · a voice note still waiting on the microphone", () =
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     // The page's own Cancel leaves without asking about a recording.
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(
       () => expect(router.state.location.pathname).toBe("/timeline/moment-1"),
       { timeout: 10_000 },

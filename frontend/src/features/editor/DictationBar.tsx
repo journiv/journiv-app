@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { formatDuration } from "./dictationFormat";
 import type { StagedRecording, useDictation } from "./useDictation";
+import { isNativeApp } from "../../platform/env";
 import "./dictation.css";
 
 export type DictationController = ReturnType<typeof useDictation>;
@@ -306,10 +307,17 @@ function RecordingRow({
       )}
       {crashSafe === false && (
         <span className="jv-dictation__hint">
-          <Trans>
-            This browser can’t keep a safety copy while you record. Keep this
-            page open until the recording is added.
-          </Trans>
+          {isNativeApp() ? (
+            <Trans>
+              This device can’t keep a safety copy while you record. Keep this
+              page open until the recording is added.
+            </Trans>
+          ) : (
+            <Trans>
+              This browser can’t keep a safety copy while you record. Keep this
+              page open until the recording is added.
+            </Trans>
+          )}
         </span>
       )}
     </div>

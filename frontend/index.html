@@ -45,9 +45,12 @@
         Boot splash: shown while main.tsx awaits the session restore
         (src/api/auth/session.ts) before its first render. React replaces
         this on first render, so it also doubles as the installed app's
-        launch screen — see docs/features/pwa.md.
+        launch screen — see docs/features/pwa.md. The mobile apps keep their own
+        launch screen over it, and find it by its id
+        (docs/features/mobile-app.md).
       -->
       <div
+        id="splash"
         style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--background)"
       >
         <img

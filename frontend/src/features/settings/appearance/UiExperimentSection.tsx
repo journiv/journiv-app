@@ -54,7 +54,7 @@ export function UiExperimentSection() {
       <SettingsRow
         label={t`Row hover`}
         htmlFor="ui-hover"
-        description={t`Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour.`}
+        description={t`Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing color.`}
       >
         <NativeSelect
           id="ui-hover"

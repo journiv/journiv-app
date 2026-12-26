@@ -10,6 +10,7 @@ export { App } from "@capacitor/app";
 export { Browser } from "@capacitor/browser";
 export { FileTransfer } from "@capacitor/file-transfer";
 export { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+export { Haptics, ImpactStyle } from "@capacitor/haptics";
 export { Preferences } from "@capacitor/preferences";
 export { Share } from "@capacitor/share";
 
@@ -88,6 +89,12 @@ export type SharedItem = {
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
+  /** Writes over parts of a file, with `data` (Base64) or with `length` zeros.
+   *  `path` is in the cache, and refused outside its `downloads`. */
+  overwriteSavedFile(options: {
+    path: string;
+    changes: { at: number; data?: string; length?: number }[];
+  }): Promise<void>;
   /** Each request is answered once. The event only says there is one.
    *  `requestedAt` is when the person asked, in milliseconds since 1970. */
   takeLaunchAction(options: {

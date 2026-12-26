@@ -15,10 +15,13 @@ import { currentUserQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { IconButton } from "../../components/ui/icon-button";
 import { cx } from "../../lib/cx";
+import { useKeyboardOpen } from "../../lib/useKeyboardOpen";
+import { usePhone } from "../../lib/usePhone";
 import type { SettingsSection } from "../settings/SettingsModal";
 import { AppSidebar } from "./AppSidebar";
 import { OfflineBar } from "./OfflineBar";
 import { ShellContext } from "./shellContext";
+import { TabBar } from "./TabBar";
 import { UpdateBar } from "./UpdateBar";
 import {
   NAV_WIDTH_MAX,
@@ -65,6 +68,12 @@ export function AppShell() {
   const currentUser = useQuery(currentUserQuery());
   const offline = useBootMode() === "offline-restricted";
   const sidebar = useSidebarLayout();
+  const phone = usePhone();
+  const keyboardOpen = useKeyboardOpen();
+  const withTabBar =
+    phone &&
+    !keyboardOpen &&
+    !matches.some((match) => match.staticData?.tabBar === "hidden");
 
   // Signed out after the route was allowed, but before the effect below
   // listens. Checked once: signing out changes the location.
@@ -91,7 +100,10 @@ export function AppShell() {
     // Only a definite "no" from a reachable server clears the session here.
     // An unanswered request (offline, DNS, timeout) is not proof of sign-out
     // — docs/architecture/frontend.md, src/api/client/errors.ts.
+    // After a sign-out it is no news: ending the session again would go to the
+    // sign-in page again, before it has loaded, and so on without end.
     if (
+      sessionStore.getUserId() !== undefined &&
       currentUser.isError &&
       currentUser.error instanceof ApiError &&
       (currentUser.error.status === 401 || currentUser.error.status === 403)
@@ -124,33 +136,36 @@ export function AppShell() {
           detailActive && "is-detail",
           sidebar.collapsed && "is-nav-collapsed",
           sidebar.dragging && "is-nav-resizing",
+          withTabBar && "has-tab-bar",
         )}
         style={{ "--nav-width": `${sidebar.width}px` } as CSSProperties}
       >
         {offline && <OfflineBar />}
-        <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <Dialog.Portal>
-            <Dialog.Backdrop className="z-30 fixed inset-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-            <Dialog.Popup className="jv-drawer">
-              <Dialog.Title className="sr-only">
-                <Trans>Journiv navigation</Trans>
-              </Dialog.Title>
-              <IconButton
-                label={t`Close navigation`}
-                variant="secondary"
-                className="jv-drawer__close"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <X aria-hidden="true" size={17} />
-              </IconButton>
-              <AppSidebar
-                user={currentUser.data}
-                loadingUser={currentUser.isLoading}
-                onNavigate={() => setDrawerOpen(false)}
-              />
-            </Dialog.Popup>
-          </Dialog.Portal>
-        </Dialog.Root>
+        {!phone && (
+          <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <Dialog.Portal>
+              <Dialog.Backdrop className="z-30 fixed inset-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+              <Dialog.Popup className="jv-drawer">
+                <Dialog.Title className="sr-only">
+                  <Trans>Journiv navigation</Trans>
+                </Dialog.Title>
+                <IconButton
+                  label={t`Close navigation`}
+                  variant="secondary"
+                  className="jv-drawer__close"
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <X aria-hidden="true" size={17} />
+                </IconButton>
+                <AppSidebar
+                  user={currentUser.data}
+                  loadingUser={currentUser.isLoading}
+                  onNavigate={() => setDrawerOpen(false)}
+                />
+              </Dialog.Popup>
+            </Dialog.Portal>
+          </Dialog.Root>
+        )}
 
         <aside className="jv-shell__nav" aria-label={t`Primary navigation`}>
           <AppSidebar
@@ -201,6 +216,7 @@ export function AppShell() {
         )}
 
         <UpdateBar />
+        {withTabBar && <TabBar />}
       </div>
     </ShellContext.Provider>
   );

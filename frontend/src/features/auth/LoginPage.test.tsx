@@ -81,6 +81,37 @@ describe("LoginPage", () => {
     },
   );
 
+  it("shows the password on request, and hides it again to sign in", async () => {
+    // Phones and browsers offer to save it only from a password field.
+    let finish: () => void = () => {};
+    vi.mocked(api.login).mockReturnValue(
+      new Promise((_, reject) => {
+        finish = () => reject(new ApiError("detail", { status: 401 }));
+      }),
+    );
+    await renderLogin();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), "a@example.com");
+    const password = screen.getByLabelText<HTMLInputElement>("Password");
+    await user.type(password, "secret");
+    const show = screen.getByRole("button", { name: "Show password" });
+    expect(password.type).toBe("password");
+    expect(show.getAttribute("aria-pressed")).toBe("false");
+
+    await user.click(show);
+    expect(password.type).toBe("text");
+    expect(show.getAttribute("aria-pressed")).toBe("true");
+    expect(password.autocomplete).toBe("current-password");
+    expect(document.activeElement).toBe(password);
+    expect(api.login).not.toHaveBeenCalled();
+
+    await user.type(password, "{Enter}");
+    await waitFor(() => expect(password.type).toBe("password"));
+    expect(api.login).toHaveBeenCalledWith("a@example.com", "secret");
+    finish();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
   it("shows password and OIDC choices together without losing returnTo", async () => {
     vi.mocked(api.instanceConfig).mockResolvedValue({
       ...instanceConfig,

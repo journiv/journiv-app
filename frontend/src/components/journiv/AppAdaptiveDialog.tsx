@@ -134,7 +134,7 @@ export function AppAdaptiveDialog({
           </DrawerHeader>
           {body}
           {footer != null && (
-            <div className="jv-overlay__footer jv-overlay__footer--sheet">
+            <div className="jv-overlay__footer jv-overlay__footer--sheet jv-overlay__footer--form">
               {footer}
             </div>
           )}

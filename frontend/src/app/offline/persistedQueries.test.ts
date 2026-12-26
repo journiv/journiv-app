@@ -1,8 +1,11 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import {
   MAX_AGE_MS,
   type PersistableQuery,
+  persistablePredicate,
   shouldPersistQuery,
 } from "./persistedQueries";
 
@@ -35,7 +38,9 @@ describe("shouldPersistQuery", () => {
       queryKeys.activityGroups,
       queryKeys.goals,
       queryKeys.moments({}),
+      queryKeys.onThisDay("2026-12-26"),
       queryKeys.moment("moment-1"),
+      queryKeys.entry("entry-1"),
     ];
     for (const key of allowlisted) {
       expect(
@@ -86,11 +91,18 @@ describe("shouldPersistQuery", () => {
         }),
       ),
     ).toBe(false);
-    expect(
+  });
+
+  it("keeps a copy whose last refresh failed, but not one that was withdrawn", () => {
+    const refreshed = (error: unknown) =>
       shouldPersistQuery(
-        successfulQuery(queryKeys.journals, { status: "error" }),
-      ),
-    ).toBe(false);
+        successfulQuery(queryKeys.entry("entry-1"), { status: "error", error }),
+      );
+    expect(refreshed(new ApiError("Failed to fetch"))).toBe(true);
+    expect(refreshed(new ApiError("boom", { status: 500 }))).toBe(true);
+    // Deleted, or no longer shared with this person.
+    expect(refreshed(new ApiError("gone", { status: 404 }))).toBe(false);
+    expect(refreshed(new ApiError("no", { status: 403 }))).toBe(false);
   });
 
   it("rejects data older than MAX_AGE_MS", () => {
@@ -101,5 +113,20 @@ describe("shouldPersistQuery", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("persistablePredicate", () => {
+  it("never saves an entry from a journal that is no longer in the list", () => {
+    const client = new QueryClient();
+    const inJournal = (journal_id: string) =>
+      successfulQuery(queryKeys.entry("entry-1"), { data: { journal_id } });
+    // Without a list nothing can be told apart, so nothing is dropped.
+    expect(persistablePredicate(client)(inJournal("left"))).toBe(true);
+
+    client.setQueryData(queryKeys.journals, [{ id: "mine" }]);
+    const persistable = persistablePredicate(client);
+    expect(persistable(inJournal("mine"))).toBe(true);
+    expect(persistable(inJournal("left"))).toBe(false);
   });
 });

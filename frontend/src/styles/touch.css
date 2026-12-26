@@ -1,0 +1,136 @@
+/* What a finger needs and a mouse does not (DESIGN.md, "Touch"). Hover styles
+   are the other half: they are always inside `@media (hover: hover)`, because a
+   touched element keeps `:hover` until something else is touched. */
+
+@layer base {
+  /* Our own pressed state takes its place. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: none) {
+    /* Pressed: shows at once, so a tap feels answered before the app has. The
+       short wait keeps a scroll that starts on a row from flashing it. */
+    :where(a, button, summary, [role="button"], [role="option"]) {
+      transition:
+        opacity var(--duration-fast) var(--ease),
+        background-color var(--duration-fast) var(--ease);
+    }
+
+    :where(a, button, summary, [role="button"], [role="option"]):active:not(
+        :disabled,
+        [aria-disabled="true"]
+      ) {
+      opacity: 0.6;
+      transition-duration: 0s;
+      transition-delay: 60ms;
+    }
+  }
+
+  /* A control smaller than a fingertip answers around itself too. The area is
+     invisible and takes no space. Neighbours need `--tap-target` between their
+     centres, or the later one takes part of the earlier one's. */
+  @media (pointer: coarse) {
+    [data-slot="button"],
+    [data-slot="input-group-button"],
+    [data-slot="toggle"],
+    .jv-hit {
+      position: relative;
+    }
+
+    :is(
+        [data-slot="button"],
+        [data-slot="input-group-button"],
+        [data-slot="toggle"],
+        .jv-hit
+      )::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--tap-target));
+      height: max(100%, var(--tap-target));
+      translate: -50% -50%;
+    }
+
+    /* Side by side without a gap, so these only grow up and down. Their
+       `::after` is taken. */
+    [data-slot="tabs-trigger"]::before,
+    [data-slot="toggle-group-item"]::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: max(100%, var(--tap-target));
+      translate: 0 -50%;
+    }
+    [data-slot="toggle-group-item"] {
+      position: relative;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  /* A field has no area around it to give away, so it is as tall as a fingertip.
+     Sign-in has its own size. */
+  :is(
+    [data-slot="input"],
+    [data-slot="input-group"],
+    [data-slot="native-select"],
+    [data-slot="select-trigger"]
+  ):not(.jv-auth *, [data-slot="input-group"] *) {
+    min-height: var(--tap-target);
+  }
+
+  /* The box is taller than the text field in it: all of it is the field. */
+  [data-slot="input-group"]:not(.jv-auth *) > input {
+    align-self: stretch;
+    height: auto;
+  }
+
+  /* Chips that wrap onto a second line keep a fingertip between the lines. */
+  [data-slot="toggle-group"] {
+    row-gap: var(--space-3);
+  }
+
+  .jv-jrow__actions {
+    gap: var(--space-2);
+  }
+
+  [data-slot="switch"]::after {
+    inset: calc((100% - var(--tap-target)) / 2);
+    inset-inline: min(0px, calc((100% - var(--tap-target)) / 2));
+  }
+}
+
+/* A row fills with grey, the way rows do on a phone, rather than fade. */
+@media (hover: none) {
+  :is(
+    .jv-moment,
+    .jv-rows__row,
+    .jv-sheet-action,
+    .jv-atlas-peek__row,
+    .jv-atlas-place-row,
+    .jv-atlas-detail__row,
+    .jv-tag-moments__link,
+    .jv-tag-merge__option,
+    .jv-details__result
+  ):active {
+    background: var(--accent);
+    opacity: 1;
+  }
+
+  /* These hold buttons of their own, which must not press the whole row. */
+  :is(.jv-jrow, .jv-lib-row--link):has(> a:active) {
+    background: var(--accent);
+  }
+  :is(.jv-jrow, .jv-lib-row--link) > a:active {
+    opacity: 1;
+  }
+
+  /* Pulled to refresh: the finger is on the list, not on a row. */
+  .jv-list.is-pulled .jv-moment:active {
+    background: none;
+  }
+}

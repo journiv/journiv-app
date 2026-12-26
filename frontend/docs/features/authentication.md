@@ -1,8 +1,12 @@
 # Authentication feature contract
 
 Authentication lives outside the shell on /login, /signup, and /oidc-finish.
-It uses one stock Card on the muted canvas; no navigation, PageBar, or Settings
-presentation leaks into these routes.
+On a wide screen it is one stock Card on the muted canvas. At 860px and below the
+page is the whole screen: the heading and everything under it start at the same
+left edge, fields and buttons are 50px high, and in the mobile app the server's
+address and "Change server" stay at the bottom. No navigation, PageBar, or
+Settings presentation leaks into these routes. The app's connect pages use the
+same surface (`AuthCard`).
 
 Login has a generic sign-in failure message and a validated same-origin returnTo
 so an expired session returns the reader to its Moment. Signup uses the same
@@ -17,9 +21,12 @@ or OIDC-only. Its normal browser navigation stores returnTo, and oidc-finish
 exchanges the one-time ticket exactly once before replacing the route.
 
 Do not expose raw backend detail, provider identity assumptions, or automatic
-provisioning promises. Use generic single-sign-on wording. At compact widths,
-top-align and tighten the Card for keyboard usability without changing its
-hierarchy.
+provisioning promises. Use generic single-sign-on wording.
+
+Password fields have a button that shows what was typed (`PasswordInput`). It
+keeps the field's focus, says whether it is on with `aria-pressed`, and the field
+is a password field again when the form is sent: phones and browsers offer to
+save a password only from one.
 
 ## Session model
 

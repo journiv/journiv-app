@@ -80,8 +80,10 @@
   object-fit: cover;
 }
 
-.jv-asset-tile:hover img {
-  opacity: 0.92;
+@media (hover: hover) {
+  .jv-asset-tile:hover img {
+    opacity: 0.92;
+  }
 }
 
 .jv-asset-tile:focus-visible {

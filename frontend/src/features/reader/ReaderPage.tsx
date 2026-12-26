@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  Download,
+  CloudOff,
   Images,
   NotebookPen,
   Pencil,
@@ -17,15 +17,17 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../../api/client/api";
+import { isNotFound, isUnreachable } from "../../api/client/errors";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
-import { queryKeys } from "../../api/query/keys";
 import { entryQuery, momentQuery, promptQuery } from "../../api/query/options";
+import { isOfflineReadingEnabled } from "../../app/offline/offlineCache";
 import { useBootMode } from "../../app/offline/offlineMode";
+import { goUp } from "../../app/router/tabs";
 import {
   AppAdaptiveMenu,
   type AppMenuAction,
 } from "../../components/journiv/AppAdaptiveMenu";
+import { mediaOrigin } from "../../components/journiv/mediaDescription";
 import { deleteMomentMedia } from "../../components/journiv/deleteMomentMedia";
 import { EntryHeader } from "../../components/journiv/EntryHeader";
 import { JournalBadge } from "../../components/journiv/JournalBadge";
@@ -43,32 +45,26 @@ import { useMomentMedia } from "../../components/journiv/useMomentMedia";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { Skeleton } from "../../components/ui/skeleton";
-import { toast } from "../../components/ui/toast";
 import { mediaPath } from "../../lib/mediaUrl";
 import { momentKind, momentKindLabel, momentTitle } from "../../lib/moment";
 import { isUploadBusy } from "../../lib/uploadStatus";
-import { isNativeApp } from "../../platform/env";
-import { saveBlobInApp } from "../../platform/saveFile";
 import { useJournalLookup } from "../../lib/useJournalLookup";
+import { scrollPane } from "../../lib/usePaneScrollRestoration";
 import { EMPTY_DELTA } from "../editor/deltaProfile";
 import { planReaderContent, QuillReader } from "../editor/QuillReader";
 import { useAnchorPruning } from "../editor/useAnchorPruning";
 import { PromptBanner } from "../prompts/PromptBanner";
-import { scopeSearchFrom } from "../timeline/momentScope";
 import { Byline } from "../sharing/Byline";
+import { isSharedJournal } from "../sharing/permissions";
 import {
   AuthorPhotosNotice,
   useAuthorPhotos,
 } from "../sharing/useAuthorPhotos";
-import { isSharedJournal, journalPermissions } from "../sharing/permissions";
+import { scopeSearchFrom } from "../timeline/momentScope";
 import { DeleteAudioDialog } from "./DeleteAudioDialog";
-import { DeleteEntryDialog } from "./DeleteEntryDialog";
 import { DeleteVideoDialog } from "./DeleteVideoDialog";
+import { entryPermissions, useEntryActions } from "./useEntryActions";
 import "./reader.css";
-
-// One stable id so the pending toast can be resolved (closed) on settle rather
-// than lingering next to the outcome.
-const PDF_TOAST_ID = "reader-entry-pdf";
 
 type DeletableMediaKind = "audio" | "video";
 
@@ -110,7 +106,6 @@ export function ReaderPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const offline = useBootMode() === "offline-restricted";
   const [deleteMediaOpen, setDeleteMediaOpen] = useState(false);
   // Kept after close so the dialog keeps its title while it animates out.
@@ -119,8 +114,6 @@ export function ReaderPage() {
     kind: DeletableMediaKind;
     title: string;
   }>({ id: "", kind: "audio", title: "" });
-  const isPdfRetryInFlight = useRef(false);
-  const isFavoriteRetryInFlight = useRef(false);
   // Carry the list-pane mode back so Back returns to the calendar or grid the
   // reader was opened from, not the plain list.
   const listSearch = {
@@ -159,9 +152,11 @@ export function ReaderPage() {
   // Full-screen viewer. The array is the moment's ready image + video media
   // (inline and attached, in order) so prev/next walks everything; `mediaParam`
   // is the id of the open item, or absent when closed.
+  // For the descriptions of media nobody described.
+  const origin = moment.data ? mediaOrigin(moment.data) : undefined;
   const viewerItems = useMemo(
-    () => momentMediaToViewerItems(media.items),
-    [media.items],
+    () => momentMediaToViewerItems(media.items, origin),
+    [media.items, origin],
   );
   const brokenViewerIds = useMemo(
     () => new Set(Object.keys(media.broken)),
@@ -176,10 +171,13 @@ export function ReaderPage() {
   }, [viewerItems]);
   // The media list is settled once its query has succeeded, or once we know the
   // moment has no media at all (the query never runs). Only then is an unknown
-  // `?media=` id genuinely stale rather than not-loaded-yet.
+  // `?media=` id genuinely stale rather than not-loaded-yet. A saved copy from
+  // before the photo was added says "no media" too, so its refresh has to end.
   const mediaSettled =
     (media.isSuccess ||
-      (moment.isSuccess && (moment.data.media_count ?? 0) === 0)) &&
+      (moment.isSuccess &&
+        !moment.isFetching &&
+        (moment.data.media_count ?? 0) === 0)) &&
     !media.isFetching;
   const activeViewerId =
     mediaParam && viewerItems.some((item) => item.id === mediaParam)
@@ -254,16 +252,16 @@ export function ReaderPage() {
     }
   }, [mediaParam, mediaSettled, viewerItems, setMediaParam]);
 
+  /** Back to where the entry was opened from, which keeps its place. */
   const goBack = () => {
-    if (journalId) {
-      void navigate({
-        to: "/journals/$journalId",
-        params: { journalId },
-        search: listSearch,
-      });
-    } else {
-      void navigate({ to: "/timeline", search: listSearch });
-    }
+    const list = journalId
+      ? router.buildLocation({
+          to: "/journals/$journalId",
+          params: { journalId },
+          search: listSearch,
+        })
+      : router.buildLocation({ to: "/timeline", search: listSearch });
+    goUp(router.history, list.href, { skipReaders: true });
   };
   const edit = () => {
     if (journalId) {
@@ -280,45 +278,7 @@ export function ReaderPage() {
       });
     }
   };
-  const remove = useMutation({
-    mutationFn: async (entryId: string) => {
-      await api.deleteEntry(entryId);
-
-      queryClient.removeQueries({ queryKey: queryKeys.entry(entryId) });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.allMoments }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.allMomentCalendars,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.allMediaLibraries,
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.tags }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.insights }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.moment(momentId),
-          refetchType: "none",
-        }),
-      ]);
-
-      try {
-        await queryClient.fetchQuery({
-          ...momentQuery(momentId),
-          retry: false,
-          staleTime: 0,
-        });
-        return true;
-      } catch {
-        queryClient.removeQueries({ queryKey: queryKeys.moment(momentId) });
-        return false;
-      }
-    },
-    onSuccess: (momentSurvived) => {
-      setDeleteOpen(false);
-      if (!momentSurvived) goBack();
-    },
-  });
+  const entryActions = useEntryActions({ onMomentGone: goBack });
   // Deleting one attachment never prunes its Moment, so the reader stays where
   // it is and simply loses the item.
   const removeMedia = useMutation({
@@ -326,121 +286,35 @@ export function ReaderPage() {
       deleteMomentMedia(queryClient, momentId, mediaId),
     onSuccess: () => setDeleteMediaOpen(false),
   });
-  const toggleFavorite = useMutation({
-    mutationFn: ({
-      entryId,
-      isFavorite: nextFavorite,
-    }: {
-      entryId: string;
-      isFavorite: boolean;
-    }) => api.setEntryFavorite(entryId, nextFavorite),
-    onSuccess: async (updatedEntry) => {
-      await queryClient.cancelQueries({
-        queryKey: queryKeys.entry(updatedEntry.id),
-      });
-      queryClient.setQueryData(queryKeys.entry(updatedEntry.id), updatedEntry);
-      queryClient.setQueryData(queryKeys.moment(momentId), (current) => {
-        if (!current || typeof current !== "object" || !("entry" in current)) {
-          return current;
-        }
-        const momentData = current as typeof moment.data;
-        if (!momentData?.entry || momentData.entry.id !== updatedEntry.id) {
-          return current;
-        }
-        return {
-          ...momentData,
-          entry: {
-            ...momentData.entry,
-            is_favorite: updatedEntry.is_favorite,
-          },
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.allMoments });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.moment(momentId),
-      });
-    },
-    onSettled: () => {
-      isFavoriteRetryInFlight.current = false;
-    },
-    onError: (_error, variables) => {
-      toast.add({
-        type: "error",
-        priority: "high",
-        description: t`Couldn’t update favorite status. Try again.`,
-        actionProps: {
-          children: t`Retry`,
-          onClick: () => {
-            if (isFavoriteRetryInFlight.current) return;
-            isFavoriteRetryInFlight.current = true;
-            toggleFavorite.mutate(variables);
-          },
-        },
-      });
-    },
-  });
-  const download = useMutation({
-    mutationFn: async (entryId: string) => {
-      const { blob, filename } = await api.downloadEntryPdf(entryId);
-      if (isNativeApp()) {
-        await saveBlobInApp(blob, filename ?? "entry.pdf");
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = filename ?? "entry.pdf";
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
-    },
-    onMutate: () => {
-      // The action menu closes on select, so its disabled "Downloading PDF…"
-      // item is not on screen while the PDF renders. A pending toast carries
-      // that state instead; the browser's own download is the success signal,
-      // so success just clears this toast.
-      toast.add({
-        id: PDF_TOAST_ID,
-        type: "loading",
-        description: t`Preparing your PDF…`,
-        timeout: 0,
-      });
-    },
-    onSuccess: () => {
-      toast.close(PDF_TOAST_ID);
-    },
-    onSettled: () => {
-      isPdfRetryInFlight.current = false;
-    },
-    onError: (_error, entryId) => {
-      toast.close(PDF_TOAST_ID);
-      toast.add({
-        type: "error",
-        priority: "high",
-        description: t`Couldn’t download PDF. Try again.`,
-        actionProps: {
-          children: t`Retry`,
-          onClick: () => {
-            if (isPdfRetryInFlight.current) return;
-            isPdfRetryInFlight.current = true;
-            download.mutate(entryId);
-          },
-        },
-      });
-    },
-  });
-
   if (moment.isLoading) return <ReaderSkeleton />;
-  if (moment.isError || !moment.data) {
+  if (!moment.data) {
+    // "Not found" only when the server said so. Everything else is about the
+    // connection or the server, and the moment is most likely fine.
+    const notFound = isNotFound(moment.error);
+    const noAnswer = moment.isPaused || isUnreachable(moment.error);
     return (
       <div className="jv-pane-status">
         <StatusView
+          heading
           role="alert"
-          tone="danger"
-          icon={<TriangleAlert size={20} />}
-          title={t`Moment not found`}
-          description={t`It may have been deleted, or the link may be out of date.`}
+          tone={noAnswer ? "neutral" : "danger"}
+          icon={noAnswer ? <CloudOff size={20} /> : <TriangleAlert size={20} />}
+          title={
+            notFound
+              ? t`Moment not found`
+              : noAnswer
+                ? t`This moment isn’t saved on this device`
+                : t`Moment could not be loaded`
+          }
+          description={
+            notFound
+              ? t`It may have been deleted, or the link may be out of date.`
+              : noAnswer
+                ? isOfflineReadingEnabled()
+                  ? t`Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one.`
+                  : t`Opening it needs a connection to your Journiv server.`
+                : t`Try again in a moment.`
+          }
           action={
             <>
               <Button variant="secondary" onClick={goBack}>
@@ -465,48 +339,20 @@ export function ReaderPage() {
   const journal = journals.get(data.entry?.journal_id ?? journalId);
   const hasWriting = Boolean(data.entry);
   const content = entry.data?.content_delta ?? EMPTY_DELTA;
-  // Shared journals: viewers read only; others edit and delete what the
-  // server allows (sharing plan §5.11, item 5). Every flag defaults to "yes",
-  // which is what a server without sharing means.
-  const perms = journalPermissions(journal);
+  const entryNoAnswer = entry.isPaused || isUnreachable(entry.error);
+  const staleCopy =
+    (moment.isError || (entry.isError && Boolean(entry.data))) &&
+    !moment.isFetching &&
+    !entry.isFetching;
   const momentEditable = data.can_edit ?? true;
-  // Until the entry has loaded: a viewer can't change even their own.
-  const mayWrite = momentEditable && perms.can_create_entry;
-  const canEdit = hasWriting ? (entry.data?.can_edit ?? mayWrite) : mayWrite;
-  const canDeleteEntry = entry.data?.can_delete ?? mayWrite;
+  const { canFavorite, canEdit, canDelete } = entryPermissions(
+    data,
+    journal,
+    entry.data,
+  );
+  const favorite = entryActions.favoriteAction(data, isFavorite);
   const shared = isSharedJournal(journal);
-  const entryActions: AppMenuAction[] = entryId
-    ? [
-        {
-          kind: "command",
-          id: "download-pdf",
-          label: download.isPending ? t`Downloading PDF…` : t`Download PDF`,
-          icon: Download,
-          disabled: download.isPending,
-          onSelect: () => download.mutate(entryId),
-        },
-        ...(canDeleteEntry
-          ? ([
-              {
-                kind: "command",
-                id: "delete-entry",
-                label: offline
-                  ? t`Delete entry (needs a connection)`
-                  : t`Delete entry…`,
-                icon: Trash2,
-                destructive: true,
-                separatorBefore: true,
-                disabled: offline,
-                onSelect: () => {
-                  if (offline) return;
-                  remove.reset();
-                  setDeleteOpen(true);
-                },
-              },
-            ] satisfies AppMenuAction[])
-          : []),
-      ]
-    : [];
+  const entryMenu = entryActions.menuActions(data, { canDelete });
   // Media shown inside the prose must not be repeated in the gallery.
   const readerContent = hasWriting ? planReaderContent(content) : null;
   const inlinePaths = readerContent?.inlinePaths;
@@ -573,7 +419,7 @@ export function ReaderPage() {
   const audioActions = deleteActions(
     "audio",
     galleryMediaOf("audio"),
-    entryActions.length,
+    entryMenu.length,
     (n, detail) => {
       if (n === null) {
         return {
@@ -596,7 +442,7 @@ export function ReaderPage() {
   const videoActions = deleteActions(
     "video",
     galleryMediaOf("video"),
-    entryActions.length + audioActions.length,
+    entryMenu.length + audioActions.length,
     (n, detail) => {
       if (n === null) {
         return {
@@ -616,7 +462,7 @@ export function ReaderPage() {
       };
     },
   );
-  const momentActions = [...entryActions, ...audioActions, ...videoActions];
+  const momentActions = [...entryMenu, ...audioActions, ...videoActions];
 
   return (
     <article className="jv-reader">
@@ -629,21 +475,12 @@ export function ReaderPage() {
         title={<JournalBadge journal={journal} />}
         actions={
           <>
-            {entryId && momentEditable && (
+            {canFavorite && (
               <IconButton
-                label={
-                  offline
-                    ? t`Favorites need a connection`
-                    : isFavorite
-                      ? t`Remove from favorites`
-                      : t`Add to favorites`
-                }
+                label={favorite.label}
                 aria-pressed={isFavorite}
-                disabled={offline || toggleFavorite.isPending}
-                onClick={() => {
-                  if (offline) return;
-                  toggleFavorite.mutate({ entryId, isFavorite: !isFavorite });
-                }}
+                disabled={favorite.disabled}
+                onClick={favorite.onSelect}
               >
                 <Star
                   aria-hidden="true"
@@ -653,10 +490,7 @@ export function ReaderPage() {
               </IconButton>
             )}
             {canEdit && (
-              <Button
-                variant={hasWriting ? "secondary" : "default"}
-                onClick={edit}
-              >
+              <Button variant="secondary" onClick={edit}>
                 {hasWriting ? (
                   <>
                     <Pencil aria-hidden="true" size={15} />
@@ -680,16 +514,7 @@ export function ReaderPage() {
         }
       />
 
-      {entryId && (
-        <DeleteEntryDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          entryTitle={title}
-          deleting={remove.isPending}
-          failed={remove.isError}
-          onConfirm={() => remove.mutate(entryId)}
-        />
-      )}
+      {entryActions.deleteDialog}
 
       <DeleteAudioDialog
         open={deleteMediaOpen && mediaToDelete.kind === "audio"}
@@ -708,6 +533,25 @@ export function ReaderPage() {
         onConfirm={() => removeMedia.mutate(mediaToDelete.id)}
       />
 
+      {/* The offline bar already says this for the whole app. */}
+      {staleCopy && !offline && (
+        <div className="jv-stale-notice" role="status">
+          <span>
+            <Trans>Couldn’t refresh. Showing the copy on this device.</Trans>
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void moment.refetch();
+              if (entryId) void entry.refetch();
+            }}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
+      )}
+
       <div className="jv-reader__scroll">
         <div className="jv-reader__column">
           <EntryHeader
@@ -715,6 +559,8 @@ export function ReaderPage() {
             loggedTimezone={data.logged_timezone}
             moment={data}
             journal={journal}
+            // The bar above names the journal at every width.
+            showJournal={false}
             kindLabel={momentKindLabel(data, kind)}
             title={
               title ? <h1 className="jv-entry-title">{title}</h1> : undefined
@@ -737,15 +583,31 @@ export function ReaderPage() {
             media={media}
             excludePaths={inlinePaths}
             onOpenItem={openViewer}
+            origin={origin}
           />
 
           {hasWriting && entry.isLoading && <ReaderBodySkeleton />}
-          {hasWriting && entry.isError && (
+          {hasWriting && !entry.data && !entry.isLoading && (
             <StatusView
               role="alert"
-              tone="danger"
-              icon={<TriangleAlert size={20} />}
-              title={t`Entry content could not be loaded`}
+              tone={entryNoAnswer ? "neutral" : "danger"}
+              icon={
+                entryNoAnswer ? (
+                  <CloudOff size={20} />
+                ) : (
+                  <TriangleAlert size={20} />
+                )
+              }
+              title={
+                entryNoAnswer
+                  ? t`The text of this entry isn’t saved on this device`
+                  : t`Entry content could not be loaded`
+              }
+              description={
+                entryNoAnswer
+                  ? t`Opening it needs a connection to your Journiv server.`
+                  : undefined
+              }
               action={
                 <Button variant="secondary" onClick={() => entry.refetch()}>
                   <Trans>Try again</Trans>
@@ -753,7 +615,7 @@ export function ReaderPage() {
               }
             />
           )}
-          {hasWriting && !entry.isLoading && !entry.isError && (
+          {hasWriting && entry.data && (
             <QuillReader
               content={content}
               entryId={data.entry?.id ?? momentId}
@@ -765,6 +627,7 @@ export function ReaderPage() {
                 void authorPhotos.check(src);
               }}
               onImageActivate={openInlineImage}
+              mediaOrigin={origin}
             />
           )}
 
@@ -827,7 +690,7 @@ function ReaderSkeleton() {
   return (
     <div className="jv-reader" role="status" aria-label={t`Loading moment`}>
       <PageBar title={<Skeleton height="0.9rem" width="6rem" />} />
-      <div className="jv-reader__scroll">
+      <div className="jv-reader__scroll" {...scrollPane}>
         <div className="jv-reader__column">
           <div className="jv-entry-header">
             <Skeleton height="0.8rem" width="14rem" />

@@ -65,7 +65,7 @@ test.describe("reader media viewer", () => {
       (url) => url.pathname === `/timeline/${moment.id}`,
     );
 
-    const triggers = page.getByRole("button", { name: /^View image/ });
+    const triggers = page.getByRole("button", { name: /^Photo / });
     await expect(triggers).toHaveCount(2);
 
     // Open the first photo.
@@ -81,6 +81,27 @@ test.describe("reader media viewer", () => {
     await expect(viewer.getByRole("button", { name: "Next" })).toBeEnabled();
 
     // Advance: the id changes but the history entry is replaced, not pushed.
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("media") !== firstId,
+    );
+
+    // Chromium takes no files here, so the photo is downloaded; where the
+    // browser does, the same button shares it.
+    const download = page.waitForEvent("download");
+    await viewer.getByRole("button", { name: "Download" }).click();
+    expect((await download).suggestedFilename()).toBe("viewer-1.png");
+    await page.evaluate(() => {
+      Object.assign(navigator, {
+        canShare: () => true,
+        share: async ({ files }: { files: File[] }) => {
+          document.title = `${files[0].name} ${files[0].size > 0}`;
+        },
+      });
+    });
+    await page.keyboard.press("ArrowLeft");
+    await viewer.getByRole("button", { name: "Share" }).click();
+    await expect(page).toHaveTitle("viewer-0.png true");
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(
       (url) => url.searchParams.get("media") !== firstId,
@@ -167,7 +188,7 @@ test.describe("reader media viewer", () => {
     const secondMediaId = await uploadPhoto(second.id, "second-viewer.png");
 
     await page.goto(`/timeline/${first.id}`);
-    await page.getByRole("button", { name: /^View image/ }).click();
+    await page.getByRole("button", { name: /^Photo / }).click();
     await expect(
       page.getByRole("dialog", { name: "Media viewer" }),
     ).toBeVisible();
@@ -188,7 +209,7 @@ test.describe("reader media viewer", () => {
     await expect(
       page
         .getByRole("dialog", { name: "Media viewer" })
-        .getByText("second-viewer.png"),
+        .locator(`img[src*="${secondMediaId}"]`),
     ).toBeVisible();
 
     await page.keyboard.press("Escape");

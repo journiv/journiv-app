@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 /**
  * Track the on-screen keyboard and pin the editor to the visible area.
@@ -33,6 +33,8 @@ import { type RefObject, useLayoutEffect } from "react";
  * React state would re-render the editor page on every frame, which the editor's
  * typing-cost invariants forbid (docs/features/editor.md).
  *
+ * Settings uses the same hook for its Save bar (SettingsModal.tsx).
+ *
  * `active` is the compact-width flag. Above it the hook attaches nothing and
  * clears anything it left behind, so a desktop resize cannot strand an offset.
  */
@@ -43,7 +45,11 @@ const KEYBOARD_OPEN_MIN = 120;
 export function useKeyboardInset(
   rootRef: RefObject<HTMLElement | null>,
   active: boolean,
+  /** Runs once each time the keyboard has opened and the element fits above it. */
+  onOpen: (root: HTMLElement) => void = revealCaret,
 ): void {
+  const latestOnOpen = useRef(onOpen);
+  latestOnOpen.current = onOpen;
   useLayoutEffect(() => {
     const node = rootRef.current;
     const viewport =
@@ -81,7 +87,7 @@ export function useKeyboardInset(
         // Pinning shrinks the scroll owner to the visible area, so a caret iOS
         // had revealed by panning the page may now sit below it. Bring it back
         // once, on the transition only — never per frame.
-        if (!wasOpen) revealCaret(node);
+        if (!wasOpen) latestOnOpen.current(node);
       } else delete node.dataset.kbd;
     };
 

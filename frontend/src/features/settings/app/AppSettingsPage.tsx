@@ -110,9 +110,13 @@ export function AppSettingsPage() {
     } catch {
       setReadingEnabled(previous);
       setStorageError(
-        checked
-          ? t`Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again.`
-          : t`Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again.`,
+        isNativeApp()
+          ? checked
+            ? t`Offline reading couldn’t be enabled. Check that this device has free storage, then try again.`
+            : t`Offline reading couldn’t be disabled. Close and reopen the app, then try again.`
+          : checked
+            ? t`Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again.`
+            : t`Offline reading couldn’t be disabled. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setUpdatingReading(false);
@@ -127,7 +131,9 @@ export function AppSettingsPage() {
       setClearOpen(false);
     } catch {
       setStorageError(
-        t`Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.`,
+        isNativeApp()
+          ? t`Offline data couldn’t be cleared. Close and reopen the app, then try again.`
+          : t`Offline data couldn’t be cleared. Check that this browser allows site storage, then try again.`,
       );
     } finally {
       setClearing(false);
@@ -189,7 +195,9 @@ export function AppSettingsPage() {
           label={t`Storage used`}
           description={
             usageBytes === null
-              ? t`This browser doesn't report storage usage.`
+              ? isNativeApp()
+                ? t`This device doesn't report storage usage.`
+                : t`This browser doesn't report storage usage.`
               : formatBytes(usageBytes)
           }
         >

@@ -26,6 +26,7 @@
   --jv-settings-measure: 43rem;
   --jv-settings-field-measure: 30rem;
   --jv-settings-pad-inline: var(--space-8);
+  --jv-settings-pad-top: var(--space-8);
 }
 
 /* Desktop: centre a bounded workspace with generous margins. */
@@ -97,6 +98,8 @@
   font-size: 1.0625rem;
   font-weight: 680;
   letter-spacing: -0.02em;
+  /* Focused only to say where you are; it can't be reached with Tab. */
+  outline: none;
 }
 
 /* The back control is compact-only. Scoped to the topbar so it out-specifies
@@ -116,6 +119,22 @@
      content column is not crushed on a phone (DESIGN.md). */
   .jv-settings-popup {
     --jv-settings-pad-inline: var(--space-4);
+    --jv-settings-pad-top: var(--space-4);
+    /* A page like any other here, not a window over one: More's canvas. */
+    background: var(--background);
+  }
+
+  /* While the keyboard is up, only what can be seen of the page
+     (useKeyboardInset.ts). */
+  .jv-settings[data-kbd="open"] {
+    position: absolute;
+    inset-inline: 0;
+    top: var(--jv-vv-top);
+    height: var(--jv-vv-height);
+  }
+
+  .jv-settings[data-kbd="open"] .jv-settings__actionbar {
+    padding-bottom: var(--space-3);
   }
 
   /* The primary action is full-width and thumb-reachable on compact. */
@@ -148,14 +167,9 @@
 
 /* ---- navigation --------------------------------------------------------- */
 
-.jv-settings__nav {
-  display: none;
-}
-
 @media (min-width: 1101px) {
   .jv-settings__nav {
     grid-area: nav;
-    display: block;
     overflow-y: auto;
     padding: var(--space-4) var(--space-3);
     /* The seam against the `--muted` content canvas. Not `--border`: in Minimal
@@ -214,9 +228,11 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-settings-nav__item:hover {
-  color: var(--foreground);
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-settings-nav__item:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
 }
 
 .jv-settings-nav__item.is-selected {
@@ -237,48 +253,14 @@
   background: var(--brand);
 }
 
-/* Compact: the nav is the settings index — a full-screen list of grouped
-   destinations. Each group is a card on the settings canvas, matching the
-   sections the rows lead to (docs/features/settings.md). */
-@media (max-width: 1100px) {
-  .jv-settings__content .jv-settings-nav {
-    gap: var(--space-6);
-    padding: var(--space-4) var(--space-4) 0;
-  }
-  /* The panel carries no inner padding and clips to its own radius, so a row's
-     resting and hover surface runs the full width of the card instead of
-     floating inset with a second radius (DESIGN.md, "Rows"). */
-  .jv-settings__content .jv-settings-nav__items {
-    gap: 0;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--card);
-    box-shadow: var(--shadow-xs);
-  }
-  .jv-settings__content .jv-settings-nav__item + .jv-settings-nav__item {
-    border-top: 1px solid var(--border);
-  }
-  .jv-settings__content .jv-settings-nav__item {
-    min-height: var(--tap-target);
-    padding-inline: var(--space-4);
-    border-radius: 0;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-  }
-  /* Flush inside the panel, so the rail sits on the card's own edge. */
-  .jv-settings__content .jv-settings-nav__item.is-selected::before {
-    left: 0;
-  }
-  .jv-settings__content .jv-settings-nav__item::after {
-    content: "";
-    position: absolute;
-    right: var(--space-4);
-    width: 7px;
-    height: 7px;
-    border-top: 1.5px solid var(--muted-foreground);
-    border-right: 1.5px solid var(--muted-foreground);
-    transform: rotate(45deg);
-  }
+/* Below the desktop width the list is a page of its own, made of the More tab's
+   rows (GroupedRows.tsx). */
+.jv-settings-index {
+  max-width: var(--library-measure);
+}
+
+.jv-settings-index > :first-child {
+  margin-top: 0;
 }
 
 /* ---- content pane ----------------------------------------------------------- */
@@ -290,6 +272,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  outline: none;
 }
 
 @media (min-width: 1101px) {
@@ -305,13 +288,13 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-8) var(--jv-settings-pad-inline)
+  padding: var(--jv-settings-pad-top) var(--jv-settings-pad-inline)
     max(var(--space-8), env(safe-area-inset-bottom));
 }
 
-/* The page's primary Save. A fixed flex sibling of the scroll owner, always
-   in view, with one primary button (no Cancel — Esc / ✕ / backdrop / Back
-   dismiss, all guarded). On compact widths the button goes full-width for
+/* The page's primary Save. A fixed flex sibling of the scroll owner, there only
+   while something is unsaved, with one primary button (no Cancel — Esc / ✕ /
+   backdrop / Back dismiss, all guarded). On compact widths the button goes full-width for
    thumb reach. */
 .jv-settings__actionbar {
   flex: 0 0 auto;
@@ -321,7 +304,7 @@
   padding: var(--space-3) var(--jv-settings-pad-inline);
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
-  background: var(--popover);
+  background: inherit;
 }
 
 /* Left-anchored content measure (not centred). A control caps tighter than the
@@ -496,6 +479,26 @@
   flex: 0 0 auto;
 }
 
+/* Where there is no pane to spare, a switch stands at the edge as on every
+   phone, and the whole row turns it: the label's touch area covers the row. */
+@media (max-width: 1100px) {
+  .jv-settings-row--inline {
+    position: relative;
+    flex-wrap: nowrap;
+    min-height: 3.25rem;
+  }
+
+  .jv-settings-row--inline > [data-slot="item-content"] {
+    flex: 1;
+  }
+
+  .jv-settings-row--inline label[data-slot="field-label"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
 .jv-settings-row__readonly {
   margin: 0;
   padding-top: 2px;
@@ -601,8 +604,10 @@
   transition: transform var(--duration-fast, 110ms) ease;
 }
 
-.jv-personalize__swatch:hover::before {
-  transform: scale(1.08);
+@media (hover: hover) {
+  .jv-personalize__swatch:hover::before {
+    transform: scale(1.08);
+  }
 }
 
 .jv-personalize__swatch[aria-pressed="true"]::before {

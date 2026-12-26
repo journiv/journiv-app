@@ -7,6 +7,7 @@ import { instanceConfigQuery } from "../../api/query/options";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Spinner } from "../../components/ui/spinner";
+import { cx } from "../../lib/cx";
 import {
   SignInCancelledError,
   signInWithSsoInApp,
@@ -62,7 +63,7 @@ export function AppOidcAction({
   return (
     <div className="jv-auth__form">
       <Button
-        className="jv-auth__oidc"
+        className={cx("jv-auth__action", !primary && "jv-auth__secondary")}
         variant={primary ? "default" : "outline"}
         disabled={pending}
         onClick={() => void signIn()}

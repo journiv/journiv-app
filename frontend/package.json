@@ -41,6 +41,7 @@
     "@capacitor/core": "9.2.1",
     "@capacitor/file-transfer": "3.0.2",
     "@capacitor/filesystem": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
     "@capacitor/preferences": "9.0.3",
     "@capacitor/share": "9.0.3",
     "@fontsource-variable/dm-sans": "5.3.1",

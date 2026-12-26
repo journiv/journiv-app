@@ -1,11 +1,11 @@
 # Journiv mobile app
 
-The iPhone app: the web app from [`../frontend`](../frontend), bundled in a
+The iPhone and Android apps: the web app from [`../frontend`](../frontend), bundled in a
 [Capacitor](https://capacitorjs.com) shell. It connects to a Journiv server you
 choose. What the page expects from the shell is in
 [`../frontend/docs/features/mobile-app.md`](../frontend/docs/features/mobile-app.md).
 
-## Build it
+## Build the iPhone app
 
 You need a Mac with Xcode 26 and the Node version from `frontend/package.json`.
 
@@ -18,7 +18,7 @@ npm run open:ios
 In Xcode, pick a simulator and press Run. After changing the frontend, repeat
 `npm run build:native` and `npm run sync:ios`.
 
-## Run it on your iPhone
+### Run it on your iPhone
 
 A free Apple ID is enough. An app signed with one stops opening after 7 days;
 run it from Xcode again to renew it.
@@ -52,21 +52,54 @@ In the app, enter the address you use to open Journiv in the phone's browser.
 address on your network, such as `http://192.168.1.10:8000`. iOS then asks
 whether Journiv may find devices on your local network; allow it.
 
+## Build the Android app
+
+You need Android Studio (which has the Java 21 it needs) with Android SDK
+platform 37, and the Node version from `frontend/package.json`.
+
+```bash
+cd frontend && npm ci && npm run build:native
+cd ../mobile && npm ci && npm run sync:android
+npm run open:android
+```
+
+In Android Studio, pick an emulator or a connected phone and press Run. After
+changing the frontend, repeat `npm run build:native` and `npm run sync:android`.
+The app runs on Android 8 and later with Android System WebView 111 or later.
+
+In the emulator, `http://10.0.2.2:8000` is port 8000 of your computer.
+
+To build without Android Studio, tell Gradle where its Java and the SDK are:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+cd mobile/android && ./gradlew :app:assembleDebug
+```
+
+`:app:assembleRelease` builds the release app without signing it. Never add a
+signing key or its password to the repository: whoever has them can replace the
+app on people's phones. `npm run check` looks for them.
+
 ## What is where
 
 | Path | Contents |
 | --- | --- |
 | `capacitor.config.ts` | App ID and web view settings. The page's address must never change: servers allow it by name, and drafts are stored under it. |
-| `plugins/journiv-shell/` | Signing in, secure storage, and where the build came from |
-| `ios/App/App/` | The app's screen, icon, launch screen and permission texts |
+| `plugins/journiv-shell/` | Signing in, secure storage, where the build came from, and changing saved files in place |
+| `ios/App/App/` | The iPhone app's screen, icon, launch screen and permission texts |
 | `ios/App/Share/` | "Journiv" in the share sheet of other apps |
 | `ios/App/Journiv.xcconfig` | Version, bundle ID and distribution channel |
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |
+| `android/app/src/main/` | The Android app's screen, icon, launch screen, permissions, and network and backup rules |
+| `android/gradle.properties` | Version and distribution channel |
+| `android/capacitor.settings.gradle`, `android/app/capacitor.build.gradle` | Written by `cap sync`; don't edit them |
 
 ## Checks
 
 ```bash
 npm run check
+npm run test:android
 cd plugins/journiv-shell
 xcodebuild test -scheme JournivShell-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```

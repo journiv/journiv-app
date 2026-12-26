@@ -173,7 +173,7 @@ export function TagDetailPage() {
 
   const actions = (
     <>
-      <Button variant="default" onClick={() => setRenaming(true)}>
+      <Button variant="secondary" onClick={() => setRenaming(true)}>
         <Trans>Rename</Trans>
       </Button>
       <AppAdaptiveMenu

@@ -614,6 +614,10 @@ msgstr "{invitations, plural, one {{count} Einladung} other {{count} Einladungen
 msgid "{invitations, plural, one {All journals, {count} invitation} other {All journals, {count} invitations}}"
 msgstr "{invitations, plural, one {Alle Journale, {count} Einladung} other {Alle Journale, {count} Einladungen}}"
 
+#: src/features/shell/TabBar.tsx
+msgid "{invitations, plural, one {Journals, {count} invitation} other {Journals, {count} invitations}}"
+msgstr "{invitations, plural, one {Journale, {count} Einladung} other {Journale, {count} Einladungen}}"
+
 #: src/features/shell/NavigationButton.tsx
 msgid "{invitations, plural, one {Open navigation, {count} invitation} other {Open navigation, {count} invitations}}"
 msgstr "{invitations, plural, one {Navigation öffnen, {count} Einladung} other {Navigation öffnen, {count} Einladungen}}"
@@ -628,7 +632,7 @@ msgstr "{inviterName} hat dich in das Journal von {ownerName} eingeladen"
 msgid "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 msgstr "{journalCount, plural, one {{0} Journal} other {{1} Journale}}"
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 msgstr "{keptMedia, plural, one {Die hinzugefügte Datei bleibt bei diesem Moment.} other {Die # hinzugefügten Dateien bleiben bei diesem Moment.}}"
 
@@ -647,6 +651,10 @@ msgstr "{kind, select, image {Hochladen des Fotos fehlgeschlagen} video {Hochlad
 #: src/features/editor/uploadPlaceholder.ts
 msgid "{kind, select, image {Uploading photo…} video {Uploading video…} audio {Uploading audio…} other {Uploading file…}}"
 msgstr "{kind, select, image {Foto wird hochgeladen…} video {Video wird hochgeladen…} audio {Audio wird hochgeladen…} other {Datei wird hochgeladen…}}"
+
+#: src/components/journiv/mediaDescription.ts
+msgid "{kind} {number} of {count}"
+msgstr "{kind} {number} von {count}"
 
 #. placeholder {0}: formatNumber(mediaCount)
 #. placeholder {1}: formatNumber(mediaCount)
@@ -790,6 +798,10 @@ msgstr "{url} ist im öffentlichen Internet und verwendet kein HTTPS. Unterwegs 
 msgid "{usageCount, plural, one {Written {0} time} other {Written {1} times}}"
 msgstr "{usageCount, plural, one {{0}-mal geschrieben} other {{1}-mal geschrieben}}"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "{waitingFiles, plural, one {The file you shared hasn’t been added yet and is lost if you leave.} other {The # files you shared haven’t been added yet and are lost if you leave.}}"
+msgstr "{waitingFiles, plural, one {Die geteilte Datei wurde noch nicht hinzugefügt und geht verloren, wenn du den Eintrag verlässt.} other {Die # geteilten Dateien wurden noch nicht hinzugefügt und gehen verloren, wenn du den Eintrag verlässt.}}"
+
 #. placeholder {0}: formatNumber(warningCount)
 #. placeholder {1}: formatNumber(warningCount)
 #: src/features/settings/backup/ExportDetailsDialog.tsx
@@ -802,6 +814,10 @@ msgstr "{warningCount, plural, one {{0} Warnung} other {{1} Warnungen}}"
 #: src/features/settings/backup/ImportResultSummary.tsx
 msgid "{warningCount, plural, one {View {0} warning} other {View {1} warnings}}"
 msgstr "{warningCount, plural, one {{0} Warnung ansehen} other {{1} Warnungen ansehen}}"
+
+#: src/components/journiv/mediaDescription.ts
+msgid "{what} from {origin}"
+msgstr "{what}: {origin}"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "{wordCount, plural, one {{formattedWordCount} word} other {{formattedWordCount} words}}"
@@ -879,6 +895,10 @@ msgstr "Ein .zip-Archiv, bis {0} MB."
 msgid "A .zip created by Journiv’s own export, containing data.json."
 msgstr "Ein .zip aus Journivs eigenem Export, das data.json enthält."
 
+#: src/features/editor/SaveStatus.tsx
+msgid "A copy is kept on this device as you write. Press Done to save it to your journal."
+msgstr "Während du schreibst, bleibt eine Kopie auf diesem Gerät. Tippe auf „Fertig“, um sie in deinem Journal zu speichern."
+
 #: src/features/library/ActivitiesPage.tsx
 msgid "A group is a way to file the activities in your journal together."
 msgstr "Mit einer Gruppe ordnest du die Aktivitäten in deinem Journal zusammen."
@@ -939,11 +959,11 @@ msgstr "Es konnte keine sichere Verbindung hergestellt werden. Das Zertifikat de
 msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 msgstr "Ein vorübergehender Test einer weicheren, luftigeren Gestaltung gegenüber dem aktuellen Designsystem. Nur auf diesem Gerät; die Vorschau wirkt sofort. Zwei der drei Achsen widersprechen bewusst Regeln, die das Designsystem als entschieden festhält – es geht ums erneute Hinsehen, nicht ums Ausliefern."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 msgstr "Eine noch nicht hinzugefügte Sprachnotiz bleibt auf diesem Gerät und wird dir beim nächsten Bearbeiten dieses Eintrags wieder angeboten."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr "Eine noch nicht hinzugefügte Sprachnotiz wird verworfen."
 
@@ -973,7 +993,7 @@ msgid "About Journiv"
 msgstr "Über Journiv"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Accent colour"
+msgid "Accent color"
 msgstr "Akzentfarbe"
 
 #: src/features/sharing/InvitationsSection.tsx
@@ -1063,6 +1083,7 @@ msgstr "Aktiv"
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/ActivitiesPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -1122,7 +1143,7 @@ msgstr "Hinzufügen"
 
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
-msgid "Add {0} to favourites"
+msgid "Add {0} to favorites"
 msgstr "{0} zu den Favoriten hinzufügen"
 
 #: src/features/library/GoalsPage.tsx
@@ -1262,7 +1283,7 @@ msgstr "Füge die Discord-ID hinzu, die mit deiner Plus-Mitgliedschaft verknüpf
 msgid "Add to entry"
 msgstr "Zum Eintrag hinzufügen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Add to favorites"
 msgstr "Zu den Favoriten hinzufügen"
 
@@ -1339,6 +1360,7 @@ msgstr "Alle Gruppen"
 #: src/features/atlas/AtlasFilterBar.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/momentScope.tsx
+#: src/features/timeline/PhoneListHeader.tsx
 msgid "All journals"
 msgstr "Alle Journale"
 
@@ -1367,14 +1389,6 @@ msgstr "Alle Texte in diesen Entwürfen liegen nur auf diesem Gerät und werden 
 #: src/features/drafts/DraftsPage.tsx
 msgid "All writing in these drafts will be permanently removed. Any photos, moods, tags or other details stay as moments in your Timeline. This cannot be undone."
 msgstr "Alle Texte in diesen Entwürfen werden endgültig entfernt. Fotos, Stimmungen, Tags oder andere Details bleiben als Momente in deiner Zeitleiste. Das kann nicht rückgängig gemacht werden."
-
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Return to sign in</0>"
-msgstr "Du hast schon ein Konto? <0>Zurück zur Anmeldung</0>"
-
-#: src/features/auth/SignUpPage.tsx
-msgid "Already have an account? <0>Sign in</0>"
-msgstr "Du hast schon ein Konto? <0>Anmelden</0>"
 
 #: src/features/theme/accent.ts
 #: src/lib/journalColors.ts
@@ -1425,6 +1439,7 @@ msgstr "API-Schlüssel"
 msgid "App"
 msgstr "App"
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/settingsNav.ts
 msgid "Appearance"
@@ -1498,6 +1513,7 @@ msgstr "Füge beim Schreiben Fotos und Videos aus deiner Immich-Bibliothek hinzu
 msgid "Attached to this moment"
 msgstr "An diesen Moment angehängt"
 
+#: src/components/journiv/mediaDescription.ts
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Attachment"
 msgstr "Anhang"
@@ -1506,10 +1522,6 @@ msgstr "Anhang"
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Attention needed"
 msgstr "Aufmerksamkeit nötig"
-
-#: src/features/media/MediaPane.tsx
-msgid "Audio clip"
-msgstr "Audioclip"
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Automatic checks are off"
@@ -1552,6 +1564,8 @@ msgid "Baby"
 msgstr "Baby"
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/settings/SettingsModal.tsx
+#: src/features/shell/NavigationButton.tsx
 msgid "Back"
 msgstr "Zurück"
 
@@ -1625,7 +1639,7 @@ msgid "Briefcase"
 msgstr "Aktentasche"
 
 #: src/features/settings/backup/ImportPage.tsx
-msgid "Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+msgid "Bring in an export from Journiv or another journaling app. The import runs as a background job and reports item progress."
 msgstr "Importiere einen Export aus Journiv oder einer anderen Tagebuch-App. Der Import läuft im Hintergrund und zeigt den Fortschritt an."
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
@@ -1681,7 +1695,12 @@ msgstr "Kamera"
 msgid "Can’t reach Immich"
 msgstr "Immich ist nicht erreichbar"
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Can’t reach your Journiv server"
+msgstr "Dein Journiv-Server ist nicht erreichbar"
+
 #: src/components/journiv/AppConfirmDialog.tsx
+#: src/components/journiv/media/MediaViewerImpl.tsx
 #: src/features/connect/ConnectPage.tsx
 #: src/features/editor/EditorToolbar.tsx
 #: src/features/editor/EntryEditorPage.tsx
@@ -1783,6 +1802,10 @@ msgstr "Passwort ändern"
 #: src/features/library/PeoplePage.tsx
 msgid "Change photo"
 msgstr "Foto ändern"
+
+#: src/features/connect/ServerLine.tsx
+msgid "Change server"
+msgstr "Server ändern"
 
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Change the name, description or appearance."
@@ -1886,9 +1909,17 @@ msgstr "Fragt den Release-Dienst sofort ab. Die Anzahl der Abfragen kann begrenz
 msgid "Choose a .zip archive (or a .daylio file for Daylio)."
 msgstr "Wähle ein .zip-Archiv (oder für Daylio eine .daylio-Datei)."
 
+#: src/components/ui/dropzone.tsx
+msgid "Choose a file"
+msgstr "Datei auswählen"
+
 #: src/features/settings/markdownSync/pathValidation.ts
 msgid "Choose a folder inside the sync directory."
 msgstr "Wähle einen Ordner im Synchronisierungsverzeichnis."
+
+#: src/features/timeline/PhoneListHeader.tsx
+msgid "Choose a journal"
+msgstr "Journal auswählen"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Choose a Journal"
@@ -1958,7 +1989,7 @@ msgid "Choose photos, videos or audio from this device."
 msgstr "Wähle Fotos, Videos oder Audio von diesem Gerät."
 
 #: src/features/library/MoodsPage.tsx
-msgid "Choose the name, feeling score, colour and groups used in your journal."
+msgid "Choose the name, feeling score, color and groups used in your journal."
 msgstr "Lege Name, Stimmungswert, Farbe und Gruppen für dein Journal fest."
 
 #: src/features/library/TagsPage.tsx
@@ -2015,6 +2046,10 @@ msgstr "Schließen"
 msgid "Close navigation"
 msgstr "Navigation schließen"
 
+#: src/features/timeline/PhoneListHeader.tsx
+msgid "Close search"
+msgstr "Suche schließen"
+
 #: src/features/settings/SettingsModal.tsx
 msgid "Close settings"
 msgstr "Einstellungen schließen"
@@ -2068,11 +2103,15 @@ msgstr "Seitenleiste einklappen"
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 #: src/features/library/MoodsPage.tsx
-msgid "Colour"
+msgid "Color"
 msgstr "Farbe"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
+msgid "Color, fonts and reading size for this device."
+msgstr "Farbe, Schriften und Lesegröße für dieses Gerät."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Color, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
 msgstr "Farbe, Schriften und Lesegröße für dieses Gerät. Importiere ein shadcn- oder tweakcn-Design oder setze auf die Journiv-Standards zurück."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
@@ -2207,11 +2246,12 @@ msgid "Copy into the vault"
 msgstr "In den Vault kopieren"
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/SaveUnsent.tsx
 msgid "Copy my text"
 msgstr "Meinen Text kopieren"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Copy the current colours as a shadcn / tweakcn block."
+msgid "Copy the current colors as a shadcn / tweakcn block."
 msgstr "Kopiere die aktuellen Farben als shadcn-/tweakcn-Block."
 
 #: src/features/editor/immich/useImmichAttachments.ts
@@ -2254,7 +2294,7 @@ msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst."
 msgid "Couldn’t delete the voice note. Try again."
 msgstr "Die Sprachnotiz konnte nicht gelöscht werden. Versuch es noch einmal."
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t download PDF. Try again."
 msgstr "Das PDF konnte nicht heruntergeladen werden. Versuch es noch einmal."
 
@@ -2286,6 +2326,14 @@ msgstr "Dieser Moment konnte nicht vorbereitet werden. Prüfe deine Verbindung u
 msgid "Couldn’t reach Immich"
 msgstr "Immich ist nicht erreichbar"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Couldn’t refresh. Showing the copy on this device."
+msgstr "Aktualisieren nicht möglich. Du siehst die Kopie auf diesem Gerät."
+
+#: src/features/timeline/TimelinePage.tsx
+msgid "Couldn’t refresh. Showing what was loaded before."
+msgstr "Aktualisieren nicht möglich. Du siehst den zuletzt geladenen Stand."
+
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Couldn't search for that place. Try again."
 msgstr "Nach diesem Ort konnte nicht gesucht werden. Versuch es noch einmal."
@@ -2295,17 +2343,13 @@ msgid "Couldn’t start a sync. Try again."
 msgstr "Die Synchronisierung konnte nicht gestartet werden. Versuche es erneut."
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Couldn’t update favorite status. Try again."
 msgstr "Favoritenstatus konnte nicht aktualisiert werden. Versuche es erneut."
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Create a journal"
 msgstr "Journal erstellen"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Create a journal first so you can save this entry."
-msgstr "Erstelle zuerst ein Journal, damit du diesen Eintrag speichern kannst."
 
 #: src/features/journals/JournalsPage.tsx
 msgid "Create a journal to group the moments you write."
@@ -2334,6 +2378,10 @@ msgstr "Konto erstellen"
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Create accounts and manage access to this Journiv instance."
 msgstr "Lege Konten an und verwalte den Zugang zu dieser Journiv-Instanz."
+
+#: src/features/auth/LoginPage.tsx
+msgid "Create an account"
+msgstr "Konto erstellen"
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Create export"
@@ -2370,6 +2418,10 @@ msgstr "Benutzer anlegen"
 #: src/features/auth/SignUpPage.tsx
 msgid "Create your account"
 msgstr "Erstelle dein Konto"
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Create your first journal"
+msgstr "Erstelle dein erstes Journal"
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -2415,6 +2467,7 @@ msgstr "Cyan"
 msgid "Daily"
 msgstr "Täglich"
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Dark"
 msgstr "Dunkel"
@@ -2577,7 +2630,7 @@ msgstr "Entwurf löschen: {0}"
 msgid "Delete entry"
 msgstr "Eintrag löschen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry (needs a connection)"
 msgstr "Eintrag löschen (Verbindung nötig)"
 
@@ -2585,7 +2638,7 @@ msgstr "Eintrag löschen (Verbindung nötig)"
 msgid "Delete entry?"
 msgstr "Eintrag löschen?"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Delete entry…"
 msgstr "Eintrag löschen…"
 
@@ -2779,9 +2832,14 @@ msgid "Disabled"
 msgstr "Deaktiviert"
 
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Discard"
 msgstr "Verwerfen"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Discard changes"
+msgstr "Änderungen verwerfen"
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Discard draft"
@@ -2791,17 +2849,9 @@ msgstr "Entwurf verwerfen"
 msgid "Discard quick log?"
 msgstr "Schnellerfassung verwerfen?"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard the changes you just made? The draft itself stays in Drafts."
-msgstr "Deine gerade gemachten Änderungen verwerfen? Der Entwurf selbst bleibt in den Entwürfen."
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard this entry? The writing will not be kept on this device either."
-msgstr "Diesen Eintrag verwerfen? Der Text wird auch auf diesem Gerät nicht aufbewahrt."
-
 #: src/features/editor/DraftRecovery.tsx
-msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
-msgstr "Diesen lokalen Entwurf verwerfen? Der auf diesem Gerät gespeicherte Text wird gelöscht und wurde nie in deinem Journal gespeichert."
+msgid "Discard this draft?"
+msgstr "Diesen Entwurf verwerfen?"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Discard this voice note?"
@@ -2812,8 +2862,8 @@ msgid "Discard voice note"
 msgstr "Sprachnotiz verwerfen"
 
 #: src/features/settings/SettingsModal.tsx
-msgid "Discard your unsaved changes?"
-msgstr "Ungespeicherte Änderungen verwerfen?"
+msgid "Discard your changes?"
+msgstr "Deine Änderungen verwerfen?"
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Disconnect"
@@ -2862,12 +2912,16 @@ msgstr "Nicht einschließen"
 msgid "Done"
 msgstr "Fertig"
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Download"
+msgstr "Herunterladen"
+
 #: src/features/settings/backup/exportLabels.ts
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Download archive"
 msgstr "Archiv herunterladen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 #: src/features/settings/backup/exportLabels.ts
 msgid "Download PDF"
 msgstr "PDF herunterladen"
@@ -2876,7 +2930,7 @@ msgstr "PDF herunterladen"
 msgid "Download PDFs (.zip)"
 msgstr "PDFs herunterladen (.zip)"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Downloading PDF…"
 msgstr "PDF wird heruntergeladen…"
 
@@ -2885,6 +2939,7 @@ msgid "Draft"
 msgstr "Entwurf"
 
 #: src/features/drafts/DraftsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Drafts"
 msgstr "Entwürfe"
@@ -2894,8 +2949,8 @@ msgid "Drafts could not be loaded"
 msgstr "Entwürfe konnten nicht geladen werden"
 
 #: src/features/drafts/DraftsPage.tsx
-msgid "Drafts kept only in this browser may be missing from this list."
-msgstr "Entwürfe, die nur in diesem Browser liegen, fehlen eventuell in dieser Liste."
+msgid "Drafts kept only on this device may be missing from this list."
+msgstr "Entwürfe, die nur auf diesem Gerät liegen, fehlen eventuell in dieser Liste."
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Dreams"
@@ -2919,8 +2974,13 @@ msgstr "Dauer"
 
 #: src/features/reader/ReaderPage.tsx
 #: src/features/settings/admin/UsersPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Edit"
 msgstr "Bearbeiten"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Edit (needs a connection)"
+msgstr "Bearbeiten (Verbindung nötig)"
 
 #. placeholder {0}: activity.name
 #. placeholder {0}: goal.title
@@ -2940,6 +3000,10 @@ msgstr "Aktivität bearbeiten"
 #: src/features/journals/JournalRow.tsx
 msgid "Edit appearance"
 msgstr "Aussehen bearbeiten"
+
+#: src/app/router/index.tsx
+msgid "Edit entry"
+msgstr "Eintrag bearbeiten"
 
 #: src/features/library/GoalsPage.tsx
 msgid "Edit goal"
@@ -3040,7 +3104,7 @@ msgid "Enter a whole number of at least 1."
 msgstr "Gib eine ganze Zahl ab 1 ein."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Enter an accent colour."
+msgid "Enter an accent color."
 msgstr "Gib eine Akzentfarbe ein."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -3140,9 +3204,9 @@ msgstr "Alle 5 Minuten"
 msgid "Every 6 hours"
 msgstr "Alle 6 Stunden"
 
-#: src/features/editor/SaveStatus.tsx
-msgid "Every change here is saved to your journal."
-msgstr "Jede Änderung hier wird in deinem Journal gespeichert."
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Every entry lives in a journal. Name this one, then start writing."
+msgstr "Jeder Eintrag gehört zu einem Journal. Gib diesem einen Namen und schreib los."
 
 #: src/features/journals/DeleteJournalDialog.tsx
 msgid "Every entry written in this journal is permanently removed. Photos, moods and other logged details are kept as standalone moments. This cannot be undone."
@@ -3233,7 +3297,12 @@ msgstr "Familie"
 msgid "Favorite"
 msgstr "Favorit"
 
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Favorite categories"
+msgstr "Lieblingskategorien"
+
 #: src/features/favorites/FavoritesPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Favorites"
 msgstr "Favoriten"
@@ -3243,13 +3312,9 @@ msgid "Favorites could not be loaded"
 msgstr "Favoriten konnten nicht geladen werden"
 
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Favorites need a connection"
 msgstr "Favoriten benötigen eine Verbindung"
-
-#: src/features/prompts/PromptInsightsTab.tsx
-msgid "Favourite categories"
-msgstr "Lieblingskategorien"
 
 #: src/lib/journalIcons.ts
 msgid "Feather"
@@ -3407,6 +3472,10 @@ msgstr "Globus"
 msgid "Go back to Places and choose a journal or a shorter date range."
 msgstr "Geh zurück zu Orte und wähle ein Journal oder einen kürzeren Zeitraum."
 
+#: src/app/router/index.tsx
+msgid "Go to timeline"
+msgstr "Zur Zeitleiste"
+
 #: src/features/timeline/momentScope.tsx
 msgid "Goal"
 msgstr "Ziel"
@@ -3435,6 +3504,7 @@ msgid "Goal title"
 msgstr "Name des Ziels"
 
 #: src/features/library/GoalsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/prompts/promptDisplay.ts
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
@@ -3531,6 +3601,10 @@ msgstr "Hilfe & Feedback"
 msgid "Hide"
 msgstr "Ausblenden"
 
+#: src/features/timeline/OnThisDay.tsx
+msgid "Hide for today"
+msgstr "Für heute ausblenden"
+
 #: src/features/journals/JournalRow.tsx
 msgid "Hide from my timeline"
 msgstr "In meiner Zeitleiste ausblenden"
@@ -3573,6 +3647,10 @@ msgstr "Mir ist klar, dass andere alles lesen können, was ich sende."
 #: src/features/library/GroupsManagerDialog.tsx
 msgid "Icon"
 msgstr "Symbol"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "If you discard, a voice note that hasn’t been added yet is discarded too."
+msgstr "Beim Verwerfen geht auch eine noch nicht hinzugefügte Sprachnotiz verloren."
 
 #: src/features/sharing/InvitationsSection.tsx
 msgid "If you leave, your entries stay in the journal but you can no longer see them."
@@ -3717,6 +3795,10 @@ msgstr "Personen aus Immich importieren"
 msgid "Import theme"
 msgstr "Design importieren"
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Imported theme"
+msgstr "Importiertes Design"
+
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Importing"
 msgstr "Wird importiert"
@@ -3797,8 +3879,13 @@ msgstr "Im erlaubten Ordner"
 #: src/features/insights/InsightsPage.tsx
 #: src/features/prompts/PromptBrowser.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "Insights"
 msgstr "Einblicke"
+
+#: src/features/insights/InsightsPage.tsx
+msgid "Insights need a connection"
+msgstr "Einblicke benötigen eine Verbindung"
 
 #: src/features/insights/InsightsTabs.tsx
 msgid "Insights sections"
@@ -3886,8 +3973,8 @@ msgid "Inviting people to journals is turned off on this server."
 msgstr "Einladungen in Journale sind auf diesem Server ausgeschaltet."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "It contains formatting or media this prototype cannot edit without losing data, so editing and saving are disabled."
-msgstr "Er enthält Formatierungen oder Medien, die dieser Prototyp nicht ohne Datenverlust bearbeiten kann. Bearbeiten und Speichern sind deshalb deaktiviert."
+msgid "It contains something the editor can’t change, such as a code block. It stays closed so that nothing in the entry is lost. You can still read all of it."
+msgstr "Er enthält etwas, das der Editor nicht ändern kann, zum Beispiel einen Codeblock. Der Editor bleibt geschlossen, damit nichts im Eintrag verloren geht. Du kannst weiterhin alles lesen."
 
 #: src/features/settings/backup/ExportPage.tsx
 #: src/features/settings/backup/ImportPage.tsx
@@ -3903,6 +3990,10 @@ msgstr "Er konnte nicht gelöscht werden. Versuche es erneut."
 msgid "It is in a shared journal, and your role there doesn’t let you change it."
 msgstr "Er liegt in einem geteilten Journal, und deine Rolle dort erlaubt keine Änderungen."
 
+#: src/features/editor/SaveStatus.tsx
+msgid "It isn’t in your journal yet. Press Done to save it."
+msgstr "Er ist noch nicht in deinem Journal. Tippe auf „Fertig“, um ihn zu speichern."
+
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "It may have been deleted, or the link may be out of date."
@@ -3911,6 +4002,10 @@ msgstr "Er wurde vielleicht gelöscht, oder der Link ist veraltet."
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "It may have changed since this link was made, or the filters don’t match."
 msgstr "Er hat sich vielleicht geändert, seit dieser Link erstellt wurde, oder die Filter passen nicht."
+
+#: src/features/atlas/AtlasLocked.tsx
+msgid "It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there."
+msgstr "Dafür braucht der Server die Version mit Journiv Plus. Orte, die du zu Einträgen hinzufügst, bleiben erhalten, und du siehst sie dort weiterhin."
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Italic"
@@ -3947,6 +4042,7 @@ msgstr "Journaldetails"
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "Journals"
 msgstr "Journale"
 
@@ -4020,6 +4116,10 @@ msgstr "Journiv konnte keine lokale Kopie dieses Textes anlegen. Tippe auf „Fe
 msgid "Journiv couldn’t reach {serverUrl}. Check your connection, or that you’re on the right network or VPN."
 msgstr "Journiv konnte {serverUrl} nicht erreichen. Prüfe deine Verbindung und ob du im richtigen Netzwerk oder VPN bist."
 
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Journiv couldn’t remove the place from this file. Anyone you send it to could see it."
+msgstr "Journiv konnte den Ort nicht aus dieser Datei entfernen. Alle, denen du sie schickst, könnten ihn sehen."
+
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Journiv downloads a copy of each attached file into its own storage."
 msgstr "Journiv lädt von jeder angehängten Datei eine Kopie in den eigenen Speicher."
@@ -4080,7 +4180,14 @@ msgstr "Behalte eine einfache Markdown-Kopie jedes Moments in einem Ordner, den 
 msgid "Keep audio clip"
 msgstr "Audioclip behalten"
 
+#: src/features/editor/DraftRecovery.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep draft"
+msgstr "Entwurf behalten"
+
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Keep editing"
 msgstr "Weiter bearbeiten"
 
@@ -4091,6 +4198,10 @@ msgstr "Behalte es in deiner Bibliothek, ohne den Fortschritt zu verfolgen."
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr "Weiter aufnehmen"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
+msgstr "Behalte deine letzten Änderungen oder verwirf sie. Der Entwurf selbst bleibt unter „Entwürfe“."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
@@ -4162,9 +4273,17 @@ msgstr "Letzter Eintrag: {0}"
 msgid "Last synced {0}"
 msgstr "Zuletzt synchronisiert: {0}"
 
+#: src/features/shell/OfflineBar.tsx
+msgid "Last updated {lastSync}."
+msgstr "Zuletzt aktualisiert: {lastSync}."
+
 #: src/features/library/TagDetailPage.tsx
 msgid "Last used"
 msgstr "Zuletzt verwendet"
+
+#: src/features/journals/JournalRow.tsx
+msgid "Latest {date}"
+msgstr "Zuletzt {date}"
 
 #: src/features/settings/support/AboutPage.tsx
 msgid "Latest version"
@@ -4183,6 +4302,10 @@ msgstr "Mehr über Journiv Plus"
 msgid "Learn about Plus"
 msgstr "Mehr über Plus"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave"
+msgstr "Verlassen"
+
 #: src/features/sharing/SharingDialog.tsx
 msgid "Leave “{journalTitle}”?"
 msgstr "„{journalTitle}“ verlassen?"
@@ -4195,9 +4318,9 @@ msgstr "Leer lassen, um das bisherige Passwort zu behalten."
 msgid "Leave journal"
 msgstr "Journal verlassen"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Leave without saving to your journal? Your writing is kept on this device."
-msgstr "Verlassen, ohne im Journal zu speichern? Dein Text bleibt auf diesem Gerät erhalten."
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave without saving?"
+msgstr "Ohne Speichern verlassen?"
 
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
@@ -4216,6 +4339,7 @@ msgstr "Stufe {level}"
 msgid "Level {level} · {0}"
 msgstr "Stufe {level} · {0}"
 
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Library"
 msgstr "Bibliothek"
@@ -4248,6 +4372,7 @@ msgstr "Lizenzart"
 msgid "Lifetime"
 msgstr "Lebenslang"
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Light"
 msgstr "Hell"
@@ -4318,7 +4443,7 @@ msgid "Lively — tint + shadow + lift"
 msgstr "Lebendig – Tönung + Schatten + Anheben"
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
-msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour."
+msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing color."
 msgstr "Lebendig behält die graue Tönung, fügt aber einen weichen Schatten und 1 px Anheben hinzu, sodass eine Zeile auf den Zeiger reagiert, statt nur die Farbe zu wechseln."
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
@@ -4326,7 +4451,7 @@ msgstr "Lebendig behält die graue Tönung, fügt aber einen weichen Schatten un
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 #: src/features/media/MediaPane.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Load more"
 msgstr "Mehr laden"
 
@@ -4528,6 +4653,7 @@ msgstr "Tags werden geladen…"
 msgid "Loading users"
 msgstr "Benutzer werden geladen"
 
+#: src/app/router/index.tsx
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/calendar/CalendarDayImmichStrip.tsx
 #: src/features/drafts/DraftsPage.tsx
@@ -4536,7 +4662,7 @@ msgstr "Benutzer werden geladen"
 #: src/features/media/MediaPane.tsx
 #: src/features/settings/backup/RecentJobsTable.tsx
 #: src/features/sharing/ActivityLog.tsx
-#: src/features/timeline/TimelinePage.tsx
+#: src/features/timeline/MomentList.tsx
 msgid "Loading…"
 msgstr "Wird geladen…"
 
@@ -4564,6 +4690,7 @@ msgstr "Ort gespeichert."
 msgid "Log moment"
 msgstr "Moment erfassen"
 
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Log out"
 msgstr "Abmelden"
@@ -4583,6 +4710,10 @@ msgstr "Gerät verloren oder irgendwo angemeldet, wo du es nicht wolltest? Beend
 #: src/features/prompts/promptDisplay.ts
 msgid "Love"
 msgstr "Liebe"
+
+#: src/features/shell/TabBar.tsx
+msgid "Main"
+msgstr "Hauptnavigation"
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Make {name} the owner?"
@@ -4649,13 +4780,10 @@ msgstr "Manueller Fortschritt"
 #: src/features/atlas/AtlasLocked.tsx
 #: src/features/atlas/AtlasPage.tsx
 #: src/features/atlas/AtlasViewSwitch.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Map"
 msgstr "Karte"
-
-#: src/features/atlas/AtlasLocked.tsx
-msgid "Map is not included in this build"
-msgstr "Die Karte ist in diesem Build nicht enthalten"
 
 #: src/features/atlas/AtlasLocked.tsx
 msgid "Map is part of Journiv Plus"
@@ -4817,6 +4945,10 @@ msgid "Merging…"
 msgstr "Wird zusammengeführt …"
 
 #: src/features/editor/useDictationRecorder.ts
+msgid "Microphone access is blocked. Allow the microphone for Journiv in your device settings, then try again."
+msgstr "Der Mikrofonzugriff ist blockiert. Erlaube Journiv das Mikrofon in den Einstellungen deines Geräts und versuch es dann noch einmal."
+
+#: src/features/editor/useDictationRecorder.ts
 msgid "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
 msgstr "Der Mikrofonzugriff ist blockiert. Erlaube das Mikrofon für diese Seite in deinen Browsereinstellungen und versuch es dann noch einmal."
 
@@ -4837,8 +4969,13 @@ msgid "Mode"
 msgstr "Modus"
 
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Moment actions"
 msgstr "Momentaktionen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Moment could not be loaded"
+msgstr "Moment konnte nicht geladen werden"
 
 #: src/features/shell/Workspace.tsx
 msgid "Moment detail"
@@ -4950,6 +5087,7 @@ msgid "Mood overview"
 msgstr "Stimmungsübersicht"
 
 #: src/features/library/MoodsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -4981,6 +5119,8 @@ msgid "Moon"
 msgstr "Mond"
 
 #: src/components/ui/breadcrumb.tsx
+#: src/features/more/MorePage.tsx
+#: src/features/shell/TabBar.tsx
 msgid "More"
 msgstr "Mehr"
 
@@ -5030,6 +5170,10 @@ msgstr "Musiknote"
 msgid "My insights"
 msgstr "Meine Einblicke"
 
+#: src/features/journals/JournalFormDialog.tsx
+msgid "My journal"
+msgstr "Mein Journal"
+
 #: src/features/auth/SignUpPage.tsx
 #: src/features/library/PeoplePage.tsx
 msgid "Name"
@@ -5066,12 +5210,15 @@ msgstr "Nie angemeldet"
 
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "New entries need a connection"
 msgstr "Neue Einträge brauchen eine Verbindung"
 
+#: src/app/router/index.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 msgid "New entry"
 msgstr "Neuer Eintrag"
 
@@ -5092,10 +5239,6 @@ msgstr "Neues Passwort"
 #: src/features/library/TagsPage.tsx
 msgid "New tag"
 msgstr "Neuer Tag"
-
-#: src/features/auth/LoginPage.tsx
-msgid "New to Journiv? <0>Create an account</0>"
-msgstr "Neu bei Journiv? <0>Konto erstellen</0>"
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Next"
@@ -5165,11 +5308,11 @@ msgstr "Keine Änderungen"
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 #: src/features/library/MoodsPage.tsx
-msgid "No colour"
+msgid "No color"
 msgstr "Keine Farbe"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "No custom colours yet."
+msgid "No custom colors yet."
 msgstr "Noch keine eigenen Farben."
 
 #: src/features/drafts/DraftsPage.tsx
@@ -5512,6 +5655,10 @@ msgstr "Nicht enthalten"
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 
+#: src/features/editor/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "Noch nicht gespeichert"
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Not yet synced"
 msgstr "Noch nicht synchronisiert"
@@ -5553,6 +5700,10 @@ msgstr "Notizen übersprungen"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Notes written"
 msgstr "Notizen geschrieben"
+
+#: src/features/editor/SaveStatus.tsx
+msgid "Nothing here has changed since."
+msgstr "Seitdem hat sich hier nichts geändert."
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "Nothing in your Immich library yet"
@@ -5608,6 +5759,10 @@ msgid "Offline data couldn’t be cleared. Check that this browser allows site s
 msgstr "Die Offline-Daten konnten nicht gelöscht werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
 
 #: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline data couldn’t be cleared. Close and reopen the app, then try again."
+msgstr "Die Offline-Daten konnten nicht gelöscht werden. Schließe die App, öffne sie wieder und versuche es erneut."
+
+#: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading"
 msgstr "Offline lesen"
 
@@ -5616,12 +5771,28 @@ msgid "Offline reading couldn’t be disabled. Check that this browser allows si
 msgstr "Offline lesen konnte nicht ausgeschaltet werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
 
 #: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be disabled. Close and reopen the app, then try again."
+msgstr "Offline lesen konnte nicht ausgeschaltet werden. Schließe die App, öffne sie wieder und versuche es erneut."
+
+#: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
 msgstr "Offline lesen konnte nicht eingeschaltet werden. Prüfe, ob dieser Browser Websitespeicher erlaubt, und versuche es erneut."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be enabled. Check that this device has free storage, then try again."
+msgstr "Offline lesen konnte nicht eingeschaltet werden. Prüfe, ob auf diesem Gerät Speicher frei ist, und versuche es erneut."
+
+#: src/features/shell/OfflineBar.tsx
+msgid "Offline. Showing what’s saved on this device."
+msgstr "Offline. Du siehst, was auf diesem Gerät gespeichert ist."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "oklch(0.55 0.19 269) or #4a5bd6"
 msgstr "oklch(0.55 0.19 269) oder #4a5bd6"
+
+#: src/features/timeline/MomentList.tsx
+msgid "Older moments couldn’t be loaded."
+msgstr "Ältere Momente konnten nicht geladen werden."
 
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen."
@@ -5630,6 +5801,10 @@ msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm."
 #: src/features/settings/app/AppSettingsPage.tsx
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
 msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm. Diese Verbindung ist nicht sicher, weil sie kein HTTPS nutzt. Die installierte App funktioniert daher nicht offline – nur als Verknüpfung, die online sein muss."
+
+#: src/features/timeline/OnThisDay.tsx
+msgid "On this day"
+msgstr "An diesem Tag"
 
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "On this moment"
@@ -5690,6 +5865,14 @@ msgstr "Gespeicherte Fassung öffnen"
 #: src/components/journiv/MomentMediaGallery.tsx
 msgid "Open video full screen"
 msgstr "Video im Vollbild öffnen"
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server."
+msgstr "Zum Öffnen ist eine Verbindung zu deinem Journiv-Server nötig."
+
+#: src/features/reader/ReaderPage.tsx
+msgid "Opening it needs a connection to your Journiv server. Moments you opened in the last few days can be read without one."
+msgstr "Zum Öffnen ist eine Verbindung zu deinem Journiv-Server nötig. Momente, die du in den letzten Tagen geöffnet hast, kannst du auch ohne Verbindung lesen."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Opening…"
@@ -5790,7 +5973,7 @@ msgid "Password sign up is disabled"
 msgstr "Registrierung mit Passwort ist deaktiviert"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above."
+msgid "Paste a shadcn / tweakcn theme. Only :root and .dark color variables are read; fonts stay controlled above."
 msgstr "Füge ein shadcn-/tweakcn-Design ein. Nur die Farbvariablen in :root und .dark werden gelesen; die Schriften stellst du oben ein."
 
 #: src/components/journiv/media/WaveformPlayer.tsx
@@ -5821,6 +6004,7 @@ msgstr "Stift"
 #: src/components/journiv/MomentChips.tsx
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/PeoplePage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/sharing/SharingDialog.tsx
@@ -5898,7 +6082,9 @@ msgstr "Persönliche Angaben"
 msgid "Personalize"
 msgstr "Personalisieren"
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
+#: src/features/timeline/MomentListItem.tsx
 msgid "Photo"
 msgstr "Foto"
 
@@ -5972,6 +6158,10 @@ msgstr "Orte konnten nicht geladen werden"
 msgid "Places is unavailable"
 msgstr "Orte ist nicht verfügbar"
 
+#: src/features/atlas/AtlasLocked.tsx
+msgid "Places you add to your entries are kept, and you still see them there."
+msgstr "Orte, die du zu Einträgen hinzufügst, bleiben erhalten, und du siehst sie dort weiterhin."
+
 #: src/lib/journalIcons.ts
 msgid "Plane"
 msgstr "Flugzeug"
@@ -5996,7 +6186,11 @@ msgstr "Download wird vorbereitet…"
 msgid "Preparing export"
 msgstr "Export wird vorbereitet"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Preparing the file…"
+msgstr "Datei wird vorbereitet…"
+
+#: src/features/reader/useEntryActions.tsx
 msgid "Preparing your PDF…"
 msgstr "Dein PDF wird vorbereitet…"
 
@@ -6090,6 +6284,7 @@ msgstr "Übersicht der Schreibimpulse"
 msgid "Prompt-day streak"
 msgstr "Serie an Tagen mit Schreibimpuls"
 
+#: src/features/more/MorePage.tsx
 #: src/features/prompts/PromptBrowser.tsx
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/prompts/PromptPickerDialog.tsx
@@ -6125,6 +6320,7 @@ msgstr "Lila"
 msgid "Queued"
 msgstr "In Warteschlange"
 
+#: src/features/more/MorePage.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 #: src/features/shell/AppSidebar.tsx
 #: src/features/timeline/TimelinePage.tsx
@@ -6144,8 +6340,8 @@ msgid "Reached this server’s upload limit."
 msgstr "Das Upload-Limit dieses Servers ist erreicht."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
-msgstr "Liest Fotometadaten beim Schreiben in deinem Browser. Sie werden nicht separat hochgeladen, und nichts ändert sich, bis du einen Vorschlag annimmst."
+msgid "Read photo metadata on this device while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+msgstr "Liest Fotometadaten beim Schreiben auf diesem Gerät. Sie werden nicht separat hochgeladen, und nichts ändert sich, bis du einen Vorschlag annimmst."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
 msgid "Reader and editor prose only."
@@ -6212,7 +6408,9 @@ msgstr "Kürzlich angesehene Einträge werden auf diesem Gerät behalten, damit 
 msgid "Reconnect Immich in Settings → Integrations, then try importing people again."
 msgstr "Verbinde Immich unter Einstellungen → Integrationen neu und versuch dann erneut, Personen zu importieren."
 
+#: src/components/journiv/mediaDescription.ts
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/mediaBlots.ts
 msgid "Recording"
 msgstr "Aufnahme"
 
@@ -6309,7 +6507,7 @@ msgstr "{0} entfernen"
 
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
-msgid "Remove {0} from favourites"
+msgid "Remove {0} from favorites"
 msgstr "{0} aus den Favoriten entfernen"
 
 #: src/features/sharing/SharingDialog.tsx
@@ -6324,7 +6522,7 @@ msgstr "Audio entfernen"
 msgid "Remove file"
 msgstr "Datei entfernen"
 
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Remove from favorites"
 msgstr "Aus den Favoriten entfernen"
 
@@ -6344,6 +6542,10 @@ msgstr "Foto entfernen"
 #: src/features/prompts/PromptBanner.tsx
 msgid "Remove prompt"
 msgstr "Schreibimpuls entfernen"
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Remove theme"
+msgstr "Design entfernen"
 
 #: src/features/editor/EditorToolbar.tsx
 msgid "Remove video"
@@ -6368,19 +6570,19 @@ msgid "Rename group"
 msgstr "Gruppe umbenennen"
 
 #: src/features/library/ActivitiesPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its activities."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its activities."
 msgstr "Benenne eine Gruppe um, ändere ihre Farbe oder entferne sie. Beim Löschen einer Gruppe bleiben ihre Aktivitäten immer erhalten."
 
 #: src/features/library/GoalsPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its goals."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its goals."
 msgstr "Benenne eine Gruppe um, ändere ihre Farbe oder entferne sie. Beim Löschen einer Gruppe bleiben ihre Ziele immer erhalten."
 
 #: src/features/library/MoodsPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its moods."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its moods."
 msgstr "Benenne eine Gruppe um, ändere ihre Farbe oder entferne sie. Beim Löschen einer Gruppe bleiben ihre Stimmungen immer erhalten."
 
 #: src/features/library/GroupsManagerDialog.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its people."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its people."
 msgstr "Benenne eine Gruppe um, ändere ihre Farbe oder entferne sie. Beim Löschen einer Gruppe bleiben ihre Personen immer erhalten."
 
 #: src/features/settings/support/HelpPage.tsx
@@ -6430,7 +6632,7 @@ msgstr "Ergebnis"
 #: src/features/editor/immich/immichAssetSource.ts
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 #: src/features/favorites/FavoritesPage.tsx
-#: src/features/reader/ReaderPage.tsx
+#: src/features/reader/useEntryActions.tsx
 msgid "Retry"
 msgstr "Erneut versuchen"
 
@@ -6523,6 +6725,10 @@ msgstr "Läuft"
 msgid "Same as this browser"
 msgstr "Wie dieser Browser"
 
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Same as this device"
+msgstr "Wie dieses Gerät"
+
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Saturday"
 msgstr "Samstag"
@@ -6536,6 +6742,10 @@ msgstr "Samstag"
 #: src/features/library/TagDetailPage.tsx
 msgid "Save"
 msgstr "Speichern"
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Save again"
+msgstr "Erneut speichern"
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Save anyway"
@@ -6557,16 +6767,12 @@ msgid "Save settings"
 msgstr "Einstellungen speichern"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved"
-msgstr "Gespeichert"
+msgid "Saved on this device"
+msgstr "Lokal gespeichert"
 
 #: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device as you write. Press Done to save it to your journal."
-msgstr "Wird beim Schreiben auf diesem Gerät gesichert. Tippe auf „Fertig“, um ihn in deinem Journal zu speichern."
-
-#: src/features/editor/SaveStatus.tsx
-msgid "Saved on this device, not in your journal yet. Press Done to save it."
-msgstr "Auf diesem Gerät gesichert, aber noch nicht in deinem Journal. Tippe auf „Fertig“, um ihn zu speichern."
+msgid "Saved to your journal"
+msgstr "Im Journal gespeichert"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Saves space on the same device; falls back to copying across devices. A linked photo is the same file as Journiv’s, so editing it in the vault changes it in Journiv too. Switching back to Copy replaces the links."
@@ -6608,6 +6814,7 @@ msgid "Scope"
 msgstr "Umfang"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
+#: src/features/timeline/PhoneListHeader.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Search"
 msgstr "Suchen"
@@ -6770,14 +6977,15 @@ msgstr "Server & offline"
 msgid "Server address"
 msgstr "Serveradresse"
 
-#: src/features/connect/ServerLine.tsx
-msgid "Server: {server} <0>Change</0>"
-msgstr "Server: {server} <0>Ändern</0>"
-
+#: src/features/more/MorePage.tsx
 #: src/features/settings/SettingsModal.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Settings"
 msgstr "Einstellungen"
+
+#: src/features/more/MorePage.tsx
+msgid "Settings and account"
+msgstr "Einstellungen und Konto"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Settings changed"
@@ -6791,10 +6999,18 @@ msgstr "Einstellungsbereiche"
 msgid "Shape the mood scale you use when recording your day."
 msgstr "Gestalte die Stimmungsskala, mit der du deinen Tag erfasst."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "Share"
+msgstr "Teilen"
+
 #. placeholder {0}: journal.title
 #: src/features/sharing/SharingDialog.tsx
 msgid "Share “{0}”"
 msgstr "„{0}“ teilen"
+
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "Share anyway"
+msgstr "Trotzdem teilen"
 
 #: src/features/journals/JournalRow.tsx
 msgid "Share…"
@@ -6841,6 +7057,10 @@ msgstr "Mehr anzeigen"
 msgid "Show older activity"
 msgstr "Ältere Aktivität zeigen"
 
+#: src/features/auth/PasswordInput.tsx
+msgid "Show password"
+msgstr "Passwort anzeigen"
+
 #. placeholder {0}: formatNumber(data?.length ?? 0)
 #: src/features/atlas/AtlasMap.tsx
 msgid "Showing your newest {0} moments. Choose a journal or date range to see older ones."
@@ -6870,6 +7090,10 @@ msgstr "Anmeldung fehlgeschlagen, weil beim Server ein Problem aufgetreten ist. 
 #: src/features/auth/LoginPage.tsx
 msgid "Sign in failed. Check your email and password."
 msgstr "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort."
+
+#: src/features/auth/SignUpPage.tsx
+msgid "Sign in instead"
+msgstr "Stattdessen anmelden"
 
 #: src/features/auth/LoginPage.tsx
 msgid "Sign in to continue to your journal."
@@ -7212,6 +7436,7 @@ msgstr "Wird synchronisiert · {0} von {1}"
 msgid "Syncing…"
 msgstr "Wird synchronisiert…"
 
+#: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "System"
 msgstr "System"
@@ -7277,6 +7502,7 @@ msgstr "Tag-Verwendung im Zeitverlauf"
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/library/TagDetailPage.tsx
 #: src/features/library/TagsPage.tsx
+#: src/features/more/MorePage.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/shell/AppSidebar.tsx
 msgid "Tags"
@@ -7439,6 +7665,14 @@ msgstr "Der Kalender konnte nicht geladen werden"
 #: src/features/journals/JournalFormDialog.tsx
 msgid "The change couldn’t be saved. Try again."
 msgstr "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal."
+
+#: src/features/settings/SettingsModal.tsx
+msgid "The changes on this page aren’t saved yet."
+msgstr "Die Änderungen auf dieser Seite sind noch nicht gespeichert."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "The changes you just made will be discarded. The draft itself stays in Drafts."
+msgstr "Deine letzten Änderungen werden verworfen. Der Entwurf selbst bleibt unter „Entwürfe“."
 
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "The connection may need reconnecting in Settings → Integrations."
@@ -7726,6 +7960,10 @@ msgstr "Die Tags konnten nicht aufgeräumt werden. Versuch es noch einmal."
 msgid "The tags could not be merged. Try again."
 msgstr "Die Tags konnten nicht zusammengeführt werden. Versuch es noch einmal."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "The text of this entry isn’t saved on this device"
+msgstr "Der Text dieses Eintrags ist nicht auf diesem Gerät gespeichert"
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "The unsaved writing couldn’t be deleted. Try again."
 msgstr "Die ungespeicherten Texte konnten nicht gelöscht werden. Versuche es erneut."
@@ -7766,6 +8004,10 @@ msgstr "Der Text dieses Entwurfs wird endgültig entfernt. Hinzugefügte Fotos, 
 msgid "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
 msgstr "Der Text dieses Eintrags wird endgültig entfernt. Fotos, Stimmungen, Tags, Personen und andere erfasste Details bleiben bei diesem Moment. Bleiben keine weiteren Details übrig, wird der Moment aus der Zeitleiste entfernt. Das kann nicht rückgängig gemacht werden."
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing kept on this device will be deleted. It was never saved to your journal."
+msgstr "Der auf diesem Gerät aufbewahrte Text wird gelöscht. Er wurde nie in deinem Journal gespeichert."
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Theme"
 msgstr "Design"
@@ -7781,6 +8023,14 @@ msgstr "Design übernommen."
 #: src/features/prompts/DailyPromptCard.tsx
 msgid "There are no active prompts right now. Check back later."
 msgstr "Gerade gibt es keine aktiven Schreibimpulse. Schau später wieder vorbei."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "There is no connection to your Journiv server. Try again later."
+msgstr "Keine Verbindung zu deinem Journiv-Server. Versuche es später erneut."
+
+#: src/features/settings/appearance/AppearancePage.tsx
+msgid "These are account defaults. Appearance in the More tab changes the theme on this device."
+msgstr "Dies sind die Standardwerte deines Kontos. „Darstellung“ im Tab „Mehr“ ändert das Design auf diesem Gerät."
 
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "These are account defaults. The sidebar theme control remains a per-device override."
@@ -7798,6 +8048,10 @@ msgstr "Diese Anhänge erscheinen bei diesem Moment. Füge die hinzu, die du auc
 msgid "These changes couldn’t be saved. Try again."
 msgstr "Diese Änderungen konnten nicht gespeichert werden. Versuche es erneut."
 
+#: src/features/more/MorePage.tsx
+msgid "These need a connection to your Journiv server."
+msgstr "Dafür wird eine Verbindung zu deinem Journiv-Server benötigt."
+
 #: src/features/library/TagsPage.tsx
 msgid "These tags can’t be merged — they may differ only by case."
 msgstr "Diese Tags lassen sich nicht zusammenführen – sie unterscheiden sich vielleicht nur in der Groß- und Kleinschreibung."
@@ -7809,6 +8063,10 @@ msgstr "Diese Person ist schon eingeladen."
 #: src/features/sharing/sharingErrors.tsx
 msgid "They are already in this journal."
 msgstr "Diese Person ist schon in diesem Journal."
+
+#: src/features/insights/InsightsPage.tsx
+msgid "They are worked out by your Journiv server."
+msgstr "Sie werden von deinem Journiv-Server berechnet."
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "They lose access to “{journalTitle}”. Their entries stay in the journal."
@@ -7872,14 +8130,6 @@ msgstr "Dieser Browser meldet keinen Speicherverbrauch."
 msgid "This browser won’t keep a local copy. Press Done before leaving this page."
 msgstr "Dieser Browser legt keine lokale Kopie an. Tippe auf „Fertig“, bevor du diese Seite verlässt."
 
-#: src/features/drafts/DraftsPage.tsx
-msgid "This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again."
-msgstr "Der Speicher dieses Browsers war nicht erreichbar, daher wurden einige Entwürfe nicht vollständig gelöscht. Versuch es noch einmal."
-
-#: src/features/drafts/DraftsPage.tsx
-msgid "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
-msgstr "Der Speicher dieses Browsers war nicht erreichbar, daher wurde der Entwurf nicht vollständig gelöscht. Versuch es noch einmal."
-
 #: src/features/connect/ConnectPage.tsx
 msgid "This connection isn’t encrypted"
 msgstr "Diese Verbindung ist nicht verschlüsselt"
@@ -7892,9 +8142,47 @@ msgstr "Dadurch werden deine Journale, Einträge, Medien, Tags, Stimmungen, Schr
 msgid "This device"
 msgstr "Dieses Gerät"
 
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasMiniMap.tsx
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "This device can’t draw the map"
+msgstr "Dieses Gerät kann die Karte nicht darstellen"
+
+#: src/features/editor/DictationBar.tsx
+msgid "This device can’t keep a safety copy while you record. Keep this page open until the recording is added."
+msgstr "Dieses Gerät kann während der Aufnahme keine Sicherungskopie anlegen. Lass diese Seite offen, bis die Aufnahme hinzugefügt ist."
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "This device can’t record audio."
+msgstr "Dieses Gerät kann kein Audio aufnehmen."
+
+#: src/lib/geolocation.ts
+msgid "This device can't share your location. Search for a place instead."
+msgstr "Dieses Gerät kann deinen Standort nicht teilen. Suche stattdessen nach einem Ort."
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "This device doesn't report storage usage."
+msgstr "Dieses Gerät meldet keinen Speicherverbrauch."
+
 #: src/features/connect/ConnectPage.tsx
 msgid "This device is offline. Connect to a network, then try again."
 msgstr "Dieses Gerät ist offline. Verbinde dich mit einem Netzwerk und versuche es dann erneut."
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "This device uses colors from a theme that was imported here. Removing it brings back Journiv’s own colors. Fonts and sizes stay."
+msgstr "Dieses Gerät nutzt Farben aus einem hier importierten Design. Wenn du es entfernst, kommen die Farben von Journiv zurück. Schriften und Größen bleiben."
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "This device won’t keep a local copy. Press Done before leaving this page."
+msgstr "Dieses Gerät legt keine lokale Kopie an. Tippe auf „Fertig“, bevor du diese Seite verlässt."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This device’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again."
+msgstr "Der Speicher dieses Geräts war nicht erreichbar, daher wurden einige Entwürfe nicht vollständig gelöscht. Versuch es noch einmal."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This device’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
+msgstr "Der Speicher dieses Geräts war nicht erreichbar, daher wurde der Entwurf nicht vollständig gelöscht. Versuch es noch einmal."
 
 #: src/features/settings/security/usePasswordForm.ts
 msgid "This doesn’t match the new password."
@@ -7905,8 +8193,12 @@ msgid "This draft has since been added to your journal, so it was not deleted. Y
 msgstr "Dieser Entwurf wurde inzwischen deinem Journal hinzugefügt und daher nicht gelöscht. Du findest ihn in der Zeitleiste."
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "This entry cannot be edited here yet"
-msgstr "Dieser Eintrag kann hier noch nicht bearbeitet werden"
+msgid "This entry can’t be edited here"
+msgstr "Dieser Eintrag kann hier nicht bearbeitet werden"
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "This entry couldn’t be saved to your journal. Nothing on this page is lost."
+msgstr "Dieser Eintrag konnte nicht in deinem Journal gespeichert werden. Auf dieser Seite geht nichts verloren."
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "This entry has also changed somewhere else since then. Recovering replaces that newer version — the two are not combined."
@@ -7920,9 +8212,21 @@ msgstr "Dieser Eintrag ist nicht mehr verfügbar."
 msgid "This entry was saved somewhere else while you were writing. Saving now replaces that version — the two are not combined."
 msgstr "Dieser Eintrag wurde anderswo gespeichert, während du geschrieben hast. Wenn du jetzt speicherst, wird diese Version ersetzt – beide werden nicht zusammengeführt."
 
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be downloaded. Try again."
+msgstr "Die Datei konnte nicht heruntergeladen werden. Versuche es erneut."
+
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file couldn’t be processed. Retry, or remove it from the entry."
 msgstr "Diese Datei konnte nicht verarbeitet werden. Versuch es erneut oder entferne sie aus dem Eintrag."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file couldn’t be shared. Try again."
+msgstr "Die Datei konnte nicht geteilt werden. Versuche es erneut."
+
+#: src/components/journiv/media/useShareMedia.ts
+msgid "This file is no longer on the server."
+msgstr "Diese Datei ist nicht mehr auf dem Server."
 
 #: src/features/editor/mediaProcessingPoll.ts
 msgid "This file is still being processed. Keep writing — reload the entry later to check, or retry now."
@@ -7952,7 +8256,6 @@ msgstr "Diese Journiv-Instanz nutzt Single Sign-on. Fahre mit deinem Identitäts
 msgid "This Journiv instance uses single sign-on. Your administrator controls whether your identity provider account can create a new Journiv account."
 msgstr "Diese Journiv-Instanz nutzt Single Sign-on. Dein Administrator legt fest, ob mit deinem Konto beim Identitätsanbieter ein neues Journiv-Konto erstellt werden kann."
 
-#: src/features/atlas/AtlasLocked.tsx
 #: src/features/library/TagDetailPage.tsx
 msgid "This Journiv instance was built without the Plus features module."
 msgstr "Diese Journiv-Instanz wurde ohne das Modul für Plus-Funktionen gebaut."
@@ -7991,6 +8294,10 @@ msgstr "Dieser Moment ist eine Notiz"
 msgid "This moment is no longer available."
 msgstr "Dieser Moment ist nicht mehr verfügbar."
 
+#: src/features/reader/ReaderPage.tsx
+msgid "This moment isn’t saved on this device"
+msgstr "Dieser Moment ist nicht auf diesem Gerät gespeichert"
+
 #: src/features/insights/OverviewTab.tsx
 msgid "This month"
 msgstr "Dieser Monat"
@@ -8012,8 +8319,8 @@ msgid "This place is unavailable"
 msgstr "Dieser Ort ist nicht verfügbar"
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "This preference couldn’t be saved in this browser."
-msgstr "Diese Einstellung konnte in diesem Browser nicht gespeichert werden."
+msgid "This preference couldn’t be saved on this device."
+msgstr "Diese Einstellung konnte auf diesem Gerät nicht gespeichert werden."
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "This quick log won't be saved."
@@ -8049,6 +8356,10 @@ msgstr "Dieser Tag hängt an keinem Moment. Das kann nicht rückgängig gemacht 
 msgid "This tag may have been deleted or merged."
 msgstr "Dieser Tag wurde vielleicht gelöscht oder zusammengeführt."
 
+#: src/components/journiv/media/MediaViewerImpl.tsx
+msgid "This video may say where it was taken"
+msgstr "Dieses Video verrät vielleicht, wo es aufgenommen wurde"
+
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."
 msgstr "Diese Sprachnotiz ist größer, als dieser Server annimmt. Sie bleibt auf diesem Gerät."
@@ -8064,6 +8375,14 @@ msgstr "Diese Sprachnotiz ist nur auf diesem Gerät gespeichert und wird endgül
 #: src/features/drafts/DraftsPage.tsx
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
 msgstr "Dieser Text liegt nur auf diesem Gerät und wird endgültig entfernt. Das kann nicht rückgängig gemacht werden."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+msgstr "Dieser Text ist noch nicht in deinem Journal, und dieses Gerät konnte keine Kopie aufbewahren. Wenn du jetzt gehst, ist er verloren."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
+msgstr "Dieser Text ist noch nicht in deinem Journal. Behalte ihn als Entwurf auf diesem Gerät oder verwirf ihn."
 
 #: src/features/atlas/AtlasFilterBar.tsx
 msgid "This year"
@@ -8096,6 +8415,7 @@ msgstr "Zeitformat"
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/shell/AppSidebar.tsx
+#: src/features/shell/TabBar.tsx
 #: src/features/timeline/TimelinePage.tsx
 msgid "Timeline"
 msgstr "Zeitleiste"
@@ -8104,6 +8424,7 @@ msgstr "Zeitleiste"
 msgid "Timezone"
 msgstr "Zeitzone"
 
+#: src/features/editor/EntryEditorPage.tsx
 #: src/features/journals/JournalFormDialog.tsx
 msgid "Title"
 msgstr "Titel"
@@ -8249,6 +8570,10 @@ msgstr "Noch einmal versuchen"
 msgid "Try again in {0}"
 msgstr "Versuche es in {0} erneut"
 
+#: src/features/reader/ReaderPage.tsx
+msgid "Try again in a moment."
+msgstr "Versuch es gleich noch einmal."
+
 #: src/features/settings/admin/UsersPage.tsx
 msgid "Try another name, email, role or provider."
 msgstr "Versuche einen anderen Namen, eine andere E-Mail-Adresse, Rolle oder einen anderen Anbieter."
@@ -8324,14 +8649,6 @@ msgstr "Unbenannte Orte"
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "Unnamed person"
 msgstr "Unbenannte Person"
-
-#: src/features/editor/SaveStatus.tsx
-msgid "Unsaved"
-msgstr "Nicht gespeichert"
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Untitled"
-msgstr "Ohne Titel"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Untitled draft"
@@ -8423,7 +8740,7 @@ msgid "Use an http, https, or mailto link."
 msgstr "Verwende einen http-, https- oder mailto-Link."
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6."
+msgid "Use an oklch() color, an rgb() color or a hex value like #4a5bd6."
 msgstr "Verwende eine oklch()-Farbe, eine rgb()-Farbe oder einen Hexwert wie #4a5bd6."
 
 #: src/features/settings/admin/UserForm.tsx
@@ -8446,13 +8763,14 @@ msgstr "Erkannte verwenden: {detected}"
 msgid "Use legacy interface"
 msgstr "Alte Oberfläche verwenden"
 
+#. placeholder {0}: photoDate(photoSuggestion.capturedAt)
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo date:"
-msgstr "Fotodatum übernehmen:"
+msgid "Use the photo’s date: {0}"
+msgstr "Datum des Fotos übernehmen: {0}"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Use photo location:"
-msgstr "Foto-Ort übernehmen:"
+msgid "Use the photo’s location"
+msgstr "Ort des Fotos übernehmen"
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Used for new moments unless your device reports a different one."
@@ -8502,7 +8820,8 @@ msgstr "Versionsprüfung"
 msgid "Version management couldn’t be loaded. Check the connection and try again."
 msgstr "Die Versionsverwaltung konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut."
 
-#: src/features/media/MediaPane.tsx
+#: src/components/journiv/mediaDescription.ts
+#: src/features/editor/mediaBlots.ts
 msgid "Video"
 msgstr "Video"
 
@@ -8530,15 +8849,6 @@ msgstr "Exportdetails ansehen"
 msgid "View history"
 msgstr "Verlauf ansehen"
 
-#: src/features/editor/QuillReader.tsx
-msgid "View image"
-msgstr "Bild ansehen"
-
-#. placeholder {0}: img.alt
-#: src/features/editor/QuillReader.tsx
-msgid "View image: {0}"
-msgstr "Bild ansehen: {0}"
-
 #: src/features/settings/backup/RecentJobsTable.tsx
 msgid "View import details"
 msgstr "Importdetails ansehen"
@@ -8546,15 +8856,6 @@ msgstr "Importdetails ansehen"
 #: src/features/library/viewMomentsAction.ts
 msgid "View moments"
 msgstr "Momente ansehen"
-
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo"
-msgstr "Foto ansehen"
-
-#. placeholder {0}: item.alt_text
-#: src/components/journiv/MomentMediaGallery.tsx
-msgid "View photo: {0}"
-msgstr "Foto ansehen: {0}"
 
 #: src/features/settings/markdownSync/SyncRunsTable.tsx
 msgid "View sync run details"
@@ -8694,6 +8995,10 @@ msgstr "Was synchronisiert wird"
 msgid "What was imported"
 msgstr "Was importiert wurde"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "What you added isn’t in your journal yet."
+msgstr "Was du hinzugefügt hast, ist noch nicht in deinem Journal."
+
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"
 msgstr "Wenn ein Moment in Journiv gelöscht wird"
@@ -8720,8 +9025,13 @@ msgstr "Wörter in diesem Monat"
 
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
+#: src/features/timeline/EntryMenu.tsx
 msgid "Write"
 msgstr "Schreiben"
+
+#: src/features/timeline/EntryMenu.tsx
+msgid "Write (needs a connection)"
+msgstr "Schreiben (Verbindung nötig)"
 
 #: src/features/reader/ReaderPage.tsx
 msgid "Write about this moment"
@@ -8860,17 +9170,21 @@ msgstr "Dir gehört jetzt ein Journal, in das andere schreiben. Sieh es dir unte
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
 msgstr "Du meldest dich über deinen Identitätsanbieter bei Journiv an. Verwalte dein Passwort bei diesem Anbieter."
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+msgid "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
+msgstr "Du hast an {days} von {total} Tagen geschrieben. Tage, die nicht in der Tabelle stehen, haben keine Einträge."
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr "Du wirst abgemeldet, und die zum Offline-Lesen gespeicherten Einträge werden von diesem Gerät entfernt. Auf dem Server ändert sich nichts."
 
-#: src/features/shell/OfflineBar.tsx
-msgid "You’re offline. Showing cached content from {lastSync}. New entries and edits are unavailable until you’re back online."
-msgstr "Du bist offline. Angezeigt werden zwischengespeicherte Inhalte (Stand: {lastSync}). Neue Einträge und Änderungen sind erst wieder möglich, wenn du online bist."
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re back online"
+msgstr "Du bist wieder online"
 
-#: src/features/shell/OfflineBar.tsx
-msgid "You’re offline. Showing cached content. New entries and edits are unavailable until you’re back online."
-msgstr "Du bist offline. Angezeigt werden zwischengespeicherte Inhalte. Neue Einträge und Änderungen sind erst wieder möglich, wenn du online bist."
+#: src/features/editor/SaveUnsent.tsx
+msgid "You’re offline"
+msgstr "Du bist offline"
 
 #: src/features/prompts/DailyPromptCard.tsx
 msgid "You’ve started an entry from today’s prompt. A new one arrives tomorrow."
@@ -8885,8 +9199,8 @@ msgid "Your account wasn’t deleted. {reason}"
 msgstr "Dein Konto wurde nicht gelöscht. {reason}"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
-msgstr "Deine Änderungen konnten nicht verworfen werden, weil der Speicher dieses Browsers nicht erreichbar war. Es ist nichts verloren gegangen."
+msgid "Your changes couldn’t be discarded, because this device’s storage couldn’t be reached. Nothing has been lost."
+msgstr "Deine Änderungen konnten nicht verworfen werden, weil der Speicher dieses Geräts nicht erreichbar war. Es ist nichts verloren gegangen."
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "Your changes couldn’t be saved. Check your connection and try again."
@@ -8904,9 +9218,33 @@ msgstr "Deine Geräte konnten nicht abgemeldet werden. Prüfe deine Verbindung u
 msgid "Your draft is safe, but its attachments need a connection"
 msgstr "Dein Entwurf ist sicher, aber seine Anhänge brauchen eine Verbindung"
 
+#: src/features/more/MorePage.tsx
+msgid "Your entries"
+msgstr "Deine Einträge"
+
 #: src/features/sharing/SharingDialog.tsx
 msgid "Your entries stay in the journal, but you can no longer see them. The owner can invite you again."
 msgstr "Deine Einträge bleiben im Journal, aber du kannst sie nicht mehr sehen. Die Eigentümerin oder der Eigentümer kann dich wieder einladen."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device, but not in your journal yet."
+msgstr "Dein Eintrag ist auf diesem Gerät gespeichert, aber noch nicht in deinem Journal."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Save it to your journal when you’re online again."
+msgstr "Dein Eintrag ist auf diesem Gerät gespeichert. Speichere ihn in deinem Journal, sobald du wieder online bist."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry is saved on this device. Try again in a moment."
+msgstr "Dein Eintrag ist auf diesem Gerät gespeichert. Versuch es gleich noch einmal."
+
+#: src/features/editor/SaveUnsent.tsx
+msgid "Your entry isn’t saved, and this device couldn’t keep a copy. Stay on this page until it is saved, or copy your text."
+msgstr "Dein Eintrag ist nicht gespeichert, und dieses Gerät konnte keine Kopie aufbewahren. Bleib auf dieser Seite, bis er gespeichert ist, oder kopiere deinen Text."
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Your entry needs a journal to go into. What you write here is kept while you create one."
+msgstr "Dein Eintrag braucht ein Journal. Was du hier schreibst, bleibt erhalten, während du eines erstellst."
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "Your export is ready — some items were skipped."

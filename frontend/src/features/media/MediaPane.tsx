@@ -12,12 +12,18 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaLibraryItem } from "../../api/generated/types.gen";
 import { mediaLibraryQuery } from "../../api/query/options";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
+import {
+  describeMedia,
+  mediaOrigin,
+} from "../../components/journiv/mediaDescription";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { cx } from "../../lib/cx";
+import { usePhone } from "../../lib/usePhone";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { resolveMediaUrl } from "../../lib/mediaUrl";
 import { useHasSharedJournals } from "../sharing/useHasSharedJournals";
@@ -28,6 +34,7 @@ import {
   scopeSearchFrom,
   useMomentScope,
 } from "../timeline/momentScope";
+import { PhoneListHeader } from "../timeline/PhoneListHeader";
 import { groupMediaByMonth } from "./mediaGroups";
 import "./media.css";
 
@@ -45,6 +52,7 @@ export function MediaPane() {
   // The same scope as the list beside it: a journal, or a person / tag /
   // activity / mood / goal carried in the URL (docs/domain/moments.md).
   const scope = useMomentScope();
+  const phone = usePhone();
   const scopeSearch = scopeSearchFrom(search);
   const data = useInfiniteQuery(mediaLibraryQuery(scope.filters));
   const scrollRef = usePaneScrollRestoration<HTMLDivElement>(
@@ -104,23 +112,33 @@ export function MediaPane() {
 
   return (
     <section className="jv-shell__list" aria-label={t`Media`}>
-      <PageBar
-        className="jv-page-bar--compact-only"
-        leading={<NavigationButton />}
-        title={<span className="jv-label jv-truncate">{scope.title}</span>}
-      />
+      {phone ? (
+        <PhoneListHeader scope={scope} search={search} />
+      ) : (
+        <PageBar
+          className="jv-page-bar--compact-only"
+          leading={<NavigationButton />}
+          title={<span className="jv-label jv-truncate">{scope.title}</span>}
+        />
+      )}
 
-      <header className="jv-list-header">
-        {isEntityScope(scope) && <ScopeClearLink view="media" />}
-        <div className="jv-list-header__row">
-          <h1 className="jv-display jv-list-header__title">
-            {isEntityScope(scope) && scope.glyph}
-            <span className="jv-truncate">
-              {isEntityScope(scope) ? scope.title : t`Media`}
-            </span>
-          </h1>
-          <ListViewSwitch className="jv-list-header__switch" />
-        </div>
+      <header
+        className={cx("jv-list-header", phone && "jv-list-header--below")}
+      >
+        {!phone && (
+          <>
+            {isEntityScope(scope) && <ScopeClearLink view="media" />}
+            <div className="jv-list-header__row">
+              <PaneHeading className="jv-display jv-list-header__title">
+                {isEntityScope(scope) && scope.glyph}
+                <span className="jv-truncate">
+                  {isEntityScope(scope) ? scope.title : t`Media`}
+                </span>
+              </PaneHeading>
+              <ListViewSwitch className="jv-list-header__switch" />
+            </div>
+          </>
+        )}
         {shared && (
           <p className="jv-caption jv-media-grid__own">
             <Trans>
@@ -216,7 +234,6 @@ function MediaTile({
   broken: boolean;
   onThumbError: (id: string, src: string) => void;
 }) {
-  const { t } = useLingui();
   const className = cx("jv-media-tile", selected && "is-selected");
   const linkProps = journalId
     ? {
@@ -230,12 +247,7 @@ function MediaTile({
         search: { q, ...scopeSearch, view: "media" as const },
       };
 
-  const label =
-    item.media_type === "video"
-      ? t`Video`
-      : item.media_type === "audio"
-        ? t`Audio clip`
-        : item.alt_text || t`Photo`;
+  const label = describeMedia(item, mediaOrigin(item));
 
   let inner: React.ReactNode;
   if (item.media_type === "audio") {

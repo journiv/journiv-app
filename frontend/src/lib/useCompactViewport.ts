@@ -1,28 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { useMediaQuery } from "./useMediaQuery";
 
 /** DESIGN.md's compact boundary — at or below this width the app is one
  *  pane per screen, and an adaptive overlay presents as a Drawer. */
 export const COMPACT_QUERY = "(max-width: 860px)";
-
-function subscribe(onStoreChange: () => void) {
-  if (
-    typeof window === "undefined" ||
-    typeof window.matchMedia !== "function"
-  ) {
-    return () => undefined;
-  }
-  const media = window.matchMedia(COMPACT_QUERY);
-  media.addEventListener("change", onStoreChange);
-  return () => media.removeEventListener("change", onStoreChange);
-}
-
-function getSnapshot() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(COMPACT_QUERY).matches
-  );
-}
 
 /**
  * `true` at or below 860px — the compact / one-pane band (DESIGN.md).
@@ -42,11 +22,11 @@ function getSnapshot() {
  *   toolbar and the compact horizontally scrolling one (which primitive to
  *   render, like the adaptive overlays; not a layout measurement).
  *
+ * `usePhone` answers the narrower question of which navigation to mount.
+ *
  * Both are documented in docs/features/editor.md and DESIGN.md. Other feature
  * code must never ask how wide the window is.
  */
 export function useCompactViewport(): boolean {
-  // The snapshot is a boolean, so useSyncExternalStore's identity check is
-  // stable even though matchMedia returns a fresh MediaQueryList each call.
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useMediaQuery(COMPACT_QUERY);
 }

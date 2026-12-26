@@ -83,6 +83,34 @@ test.describe("Insights", { tag: "@smoke" }, () => {
     ).toBeVisible();
   });
 
+  // Proves: a quiet day has its place in the chart, in every period.
+  test("the writing chart keeps the days without entries", async ({
+    page,
+    data,
+  }) => {
+    const journal = await data.journal({ title: data.label("Quiet days") });
+    const day = 24 * 60 * 60 * 1000;
+    for (const ago of [1, 5])
+      await data.moment({
+        journalId: journal.id,
+        title: data.label(`Written ${ago}`),
+        loggedAt: new Date(Date.now() - ago * day),
+      });
+    await page.goto("/insights?tab=overview&period=7");
+    const chart = page.getByRole("region", { name: "Writing frequency" });
+    for (const period of ["7", "30", "90", "365"]) {
+      await page.getByLabel("Trend period").selectOption(period);
+      await expect(
+        chart.getByText(new RegExp(`^You wrote on \\d+ of ${period} days`)),
+      ).toBeAttached();
+    }
+    // Every day of the week has its own label, written on or not.
+    await page.getByLabel("Trend period").selectOption("7");
+    await expect(chart.locator(".recharts-xAxis-tick-labels text")).toHaveCount(
+      7,
+    );
+  });
+
   test("Mood tab reflects seeded mood logs and reacts to the Trend period", async ({
     page,
     data,

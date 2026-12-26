@@ -1,0 +1,78 @@
+/* The phone's list header (PhoneListHeader.tsx). */
+
+.jv-phone-header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+}
+
+/* The tools take a row of their own when the title needs the width: a long
+   journal name, German, or large text. */
+.jv-phone-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-1);
+}
+
+.jv-phone-header__title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jv-phone-header__title > [data-slot="button"] {
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.jv-phone-header__heading {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 680;
+  letter-spacing: -0.021em;
+  line-height: 1.2;
+}
+
+.jv-phone-header__name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  min-height: var(--tap-target);
+}
+
+.jv-phone-header__choice {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  touch-action: manipulation;
+}
+
+.jv-phone-header__choice > svg:last-child {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.jv-phone-header__tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* `type="search"` gives the keyboard its Search key, and in some browsers a
+   second clear button beside ours. */
+.jv-phone-header input::-webkit-search-cancel-button {
+  display: none;
+}

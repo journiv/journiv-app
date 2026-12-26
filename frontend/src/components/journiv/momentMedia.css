@@ -1,10 +1,10 @@
 /* A Moment's media gallery. Shared by the Reader (docs/features/reader.md) and
    the Editor's attached-media surface (docs/features/editor.md).
 
-   Photographs are never cropped here: every item is shown whole at its own
-   aspect ratio in a single column, because this is the entry's content. The
-   full-screen viewer (components/journiv/media/MediaViewer) is for inspecting a
-   single item, not a reason to crop the inline gallery. */
+   A few photographs are never cropped: each is shown whole at its own aspect
+   ratio in a single column, because this is the entry's content. Many (see
+   GRID_FROM in MomentMediaGallery) are a grid of squares that open the whole
+   photo in the full-screen viewer. */
 
 .jv-media {
   display: flex;
@@ -16,6 +16,9 @@
 .jv-media__frame {
   position: relative;
   display: grid;
+  /* The frame decides the size. A video's preview is square, and a row that
+     grows with it would push the player's controls out of the frame. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -103,6 +106,22 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--muted);
+}
+
+/* Three across on a phone, more as the column widens. */
+.jv-media__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The tile clips, so a ring outside the button would not show. */
+.jv-media__tile .jv-media__open:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 /* ---- per-item action (content variant) -----------------------------------

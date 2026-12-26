@@ -298,7 +298,7 @@ describe("Drafts", () => {
     await view();
     await confirmDelete("Title a");
     const dialog = within(await screen.findByRole("alertdialog"));
-    await dialog.findByText(/browser’s storage couldn’t be reached/);
+    await dialog.findByText(/device’s storage couldn’t be reached/);
     expect(api.deleteDraftEntry).not.toHaveBeenCalled();
 
     await userEvent.click(dialog.getByRole("button", { name: "Delete draft" }));
@@ -366,7 +366,7 @@ describe("Drafts", () => {
       });
       await confirmDelete("Half bound");
       const dialog = within(await screen.findByRole("alertdialog"));
-      await dialog.findByText(/browser’s storage couldn’t be reached/);
+      await dialog.findByText(/device’s storage couldn’t be reached/);
       expect(api.deleteDraftEntry).toHaveBeenCalledWith("far");
 
       await userEvent.click(
@@ -632,7 +632,7 @@ describe("Drafts", () => {
         dialog.getByRole("button", { name: "Delete all drafts" }),
       );
 
-      await dialog.findByText(/browser’s storage couldn’t be reached/);
+      await dialog.findByText(/device’s storage couldn’t be reached/);
       // Local draft was deleted before deleteSession failed, so the list refreshed empty,
       // yet closing and reopening keeps the failed item retryable.
       expect(await draftRepository.read(LOCAL_KEY)).toBeNull();

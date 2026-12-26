@@ -20,7 +20,10 @@ test("a voice note is offered to other tabs only once its tab is gone", async ({
 
   const other = await context.newPage();
   await other.goto("/drafts");
-  await expect(other.getByText("No drafts")).toBeVisible();
+  // Another test with the same account may have left a draft of its own.
+  const loaded = other.getByRole("list", { name: "Drafts" });
+  await expect(loaded.or(other.getByText("No drafts"))).toBeVisible();
+  await expect(other.getByRole("link", { name: /Voice note/ })).toHaveCount(0);
 
   await page.close();
   await other.reload();
@@ -38,7 +41,6 @@ test("a voice note is offered to other tabs once its editor is closed", async ({
     navigator.mediaDevices.getUserMedia = async () =>
       new AudioContext().createMediaStreamDestination().stream;
   });
-  page.on("dialog", (dialog) => dialog.accept());
   const edit = `/timeline/${moment.id}/edit`;
   await page.goto(edit);
   await page.getByRole("button", { name: "Voice note" }).click();
@@ -49,6 +51,7 @@ test("a voice note is offered to other tabs once its editor is closed", async ({
 
   // Cancel keeps what was recorded for the next time this entry is edited.
   await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Leave" }).click();
   await expect(page).not.toHaveURL(/edit/);
   await expect.poll(locks).toBe(0);
   const other = await context.newPage();

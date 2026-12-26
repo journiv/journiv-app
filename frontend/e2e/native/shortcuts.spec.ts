@@ -3,7 +3,8 @@ import { expect, shellEvent, signIn, test } from "./support";
 
 const recording = (page: Page) => page.getByRole("button", { name: "Stop" });
 
-test.beforeEach(async ({ page, journivUser }) => {
+test.beforeEach(async ({ page, data, journivUser }) => {
+  await data.journal();
   // No microphone is needed: silence from Web Audio is recorded instead.
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () =>
@@ -55,23 +56,23 @@ test("a shortcut doesn’t throw away changes to an entry", async ({
   data,
   shell,
 }) => {
-  const title = page.getByPlaceholder(/untitled/i);
+  const title = page.getByPlaceholder(/title/i);
   const journal = await data.journal();
   const moment = await data.moment({ journalId: journal.id });
   await page.goto(`/timeline/${moment.id}/edit`);
   await title.fill("A longer walk");
 
-  const question = page.waitForEvent("dialog");
+  const answer = (name: string) => page.getByRole("button", { name }).click();
   shell.launchAction = "newVoiceNote";
   await shellEvent(page, "JournivShell.launchAction");
-  await (await question).dismiss();
+  await answer("Keep editing");
   await expect(page).toHaveURL(/\/edit/);
   await expect(title).toHaveValue("A longer walk");
   await expect(recording(page)).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.accept());
   shell.launchAction = "newVoiceNote";
   await shellEvent(page, "JournivShell.launchAction");
+  await answer("Discard");
   await expect(recording(page)).toBeVisible();
   await expect(page).toHaveURL(/\/timeline\/new/);
 });

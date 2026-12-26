@@ -50,7 +50,7 @@ describe("momentMediaToViewerItems", () => {
     expect(items.map((i) => i.id)).toEqual(["ready", "legacy"]);
   });
 
-  it("carries alt, filename and dimensions through", () => {
+  it("carries alt and dimensions through", () => {
     const [item] = momentMediaToViewerItems([
       moment({
         id: "x",
@@ -62,7 +62,6 @@ describe("momentMediaToViewerItems", () => {
     ]);
     expect(item).toMatchObject({
       alt: "a lake",
-      filename: "lake.jpg",
       width: 1600,
       height: 900,
       src: "/api/v1/media/m1/signed?sig=a",
@@ -75,7 +74,7 @@ describe("momentMediaToViewerItems", () => {
 });
 
 describe("libraryMediaToViewerItems", () => {
-  it("maps ready library items and has no filename", () => {
+  it("maps ready library items", () => {
     const lib = [
       {
         id: "L1",
@@ -102,7 +101,6 @@ describe("libraryMediaToViewerItems", () => {
     expect(items[0]).toMatchObject({
       kind: "image",
       src: "/api/v1/media/L1/signed?sig=z",
-      filename: undefined,
     });
   });
 });

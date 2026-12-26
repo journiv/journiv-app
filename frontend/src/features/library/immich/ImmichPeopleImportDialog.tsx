@@ -352,7 +352,7 @@ export function ImmichPeopleImportDialog({
         <>
           <span
             className="jv-immich-people-import__count jv-caption"
-            aria-live="polite"
+            role="status"
           >
             {incompleteCount > 0
               ? plural(incompleteCount, {

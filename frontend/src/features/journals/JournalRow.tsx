@@ -22,7 +22,7 @@ import {
 } from "../../components/journiv/AppAdaptiveMenu";
 import { JournalDot } from "../../components/journiv/JournalBadge";
 import { IconButton } from "../../components/ui/icon-button";
-import { formatDateMedium } from "../../lib/datetime";
+import { formatDateMedium, formatDateShort } from "../../lib/datetime";
 import {
   isMemberJournal,
   journalPermissions,
@@ -48,16 +48,21 @@ function sharingLine(journal: JournalResponse): string | null {
   });
 }
 
-function countsLine(journal: JournalResponse): string {
+function entriesText(journal: JournalResponse): string {
   if (journal.entry_count <= 0) return i18n._(msg`No entries yet`);
   // Formatted like dates (formatNumber), not with Lingui's `#`.
   const entries = formatNumber(journal.entry_count);
+  return plural(journal.entry_count, {
+    one: `${entries} entry`,
+    other: `${entries} entries`,
+  });
+}
+
+function countsLine(journal: JournalResponse): string {
+  if (journal.entry_count <= 0) return entriesText(journal);
   const words = formatNumber(journal.total_words);
   return [
-    plural(journal.entry_count, {
-      one: `${entries} entry`,
-      other: `${entries} entries`,
-    }),
+    entriesText(journal),
     plural(journal.total_words, {
       one: `${words} word`,
       other: `${words} words`,
@@ -65,9 +70,20 @@ function countsLine(journal: JournalResponse): string {
   ].join(" · ");
 }
 
+/** All a phone has room for. Who else is in a journal matters more than when it
+ *  was last written in; the rest is in the journal itself. */
+function phoneLine(journal: JournalResponse): string {
+  const shared = sharingLine(journal);
+  if (shared) return `${shared} · ${entriesText(journal)}`;
+  if (!journal.last_entry_at) return entriesText(journal);
+  const date = formatDateShort(journal.last_entry_at);
+  return `${entriesText(journal)} · ${i18n._(msg`Latest ${date}`)}`;
+}
+
 export function JournalRow({
   journal,
   search,
+  readOnly = false,
   canMoveUp,
   canMoveDown,
   onRename,
@@ -81,6 +97,8 @@ export function JournalRow({
 }: {
   journal: JournalResponse;
   search: string;
+  /** Nothing about the journal can be changed now. */
+  readOnly?: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onRename: (journal: JournalResponse) => void;
@@ -198,6 +216,10 @@ export function JournalRow({
               {journal.description}
             </span>
           )}
+          <span className="jv-jrow__phone jv-meta">
+            {shared && <Users aria-hidden="true" size={12} />}
+            <span>{phoneLine(journal)}</span>
+          </span>
           <span className="jv-jrow__stats jv-meta">
             {shared && (
               <span className="jv-jrow__shared jv-truncate">
@@ -217,39 +239,41 @@ export function JournalRow({
         </span>
       </Link>
 
-      <div className="jv-jrow__actions">
-        {archived ? (
-          <IconButton
-            label={t`Unarchive ${journal.title}`}
-            onClick={() => onSetArchived(journal.id, false)}
-          >
-            <ArchiveRestore aria-hidden="true" size={16} />
-          </IconButton>
-        ) : (
-          <IconButton
-            label={
-              journal.is_favorite
-                ? t`Remove ${journal.title} from favourites`
-                : t`Add ${journal.title} to favourites`
-            }
-            aria-pressed={journal.is_favorite}
-            className={journal.is_favorite ? "is-active" : undefined}
-            onClick={() => onToggleFavorite(journal)}
-          >
-            <Star
-              aria-hidden="true"
-              size={16}
-              fill={journal.is_favorite ? "currentColor" : "none"}
-            />
-          </IconButton>
-        )}
+      {!readOnly && (
+        <div className="jv-jrow__actions">
+          {archived ? (
+            <IconButton
+              label={t`Unarchive ${journal.title}`}
+              onClick={() => onSetArchived(journal.id, false)}
+            >
+              <ArchiveRestore aria-hidden="true" size={16} />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={
+                journal.is_favorite
+                  ? t`Remove ${journal.title} from favorites`
+                  : t`Add ${journal.title} to favorites`
+              }
+              aria-pressed={journal.is_favorite}
+              className={journal.is_favorite ? "is-active" : undefined}
+              onClick={() => onToggleFavorite(journal)}
+            >
+              <Star
+                aria-hidden="true"
+                size={16}
+                fill={journal.is_favorite ? "currentColor" : "none"}
+              />
+            </IconButton>
+          )}
 
-        <AppAdaptiveMenu
-          label={t`Actions for ${journal.title}`}
-          align="end"
-          actions={menuActions}
-        />
-      </div>
+          <AppAdaptiveMenu
+            label={t`Actions for ${journal.title}`}
+            align="end"
+            actions={menuActions}
+          />
+        </div>
+      )}
     </li>
   );
 }

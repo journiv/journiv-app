@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -141,6 +141,14 @@ const storedDraft = (over: Partial<EditorDraftV1> = {}): EditorDraftV1 => ({
   ...over,
 });
 
+/** Answers the question the app asks, and returns what it said. */
+async function answer(name: string) {
+  const dialog = await screen.findByRole("alertdialog");
+  const text = dialog.textContent ?? "";
+  await userEvent.click(within(dialog).getByRole("button", { name }));
+  return text;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
@@ -231,7 +239,6 @@ describe("offering a stored draft", () => {
   });
 
   it("asks before discarding, and keeps the draft when the answer is no", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await draftRepository.write(storedDraft());
     await renderRoute("/timeline/moment-1/edit");
 
@@ -239,7 +246,7 @@ describe("offering a stored draft", () => {
       await screen.findByRole("button", { name: "Discard draft" }),
     );
 
-    expect(confirm).toHaveBeenCalled();
+    await answer("Keep draft");
     // Still offered, still stored: discarding is the one irreversible thing
     // either surface can do.
     expect(screen.getByRole("button", { name: "Recover" })).toBeTruthy();
@@ -247,13 +254,13 @@ describe("offering a stored draft", () => {
   });
 
   it("Discard deletes the record and opens on the server's content", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await draftRepository.write(storedDraft());
     await renderRoute("/timeline/moment-1/edit");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Discard draft" }),
     );
+    await answer("Discard draft");
 
     await waitFor(() =>
       expect(bodyText()).toContain("Coffee while the rain moved past"),
@@ -425,7 +432,6 @@ describe("a recovered new entry keeps its server Moment", () => {
   });
 
   it("still cleans that Moment up if the writer cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await draftRepository.write(
       storedDraft({
         key: `user-1:new:${localDraftId}`,
@@ -444,6 +450,7 @@ describe("a recovered new entry keeps its server Moment", () => {
     await screen.findByLabelText("Entry body");
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Discard");
 
     await waitFor(() =>
       expect(api.deleteMoment).toHaveBeenCalledWith("moment-9"),
@@ -464,7 +471,6 @@ describe("recovering a draft for an entry that already exists", () => {
    * make it look like one — Cancel would then delete a real journal entry.
    */
   it("never deletes the saved Moment when the writer cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await draftRepository.write(storedDraft());
 
     await renderRoute("/timeline/moment-1/edit");
@@ -476,6 +482,7 @@ describe("recovering a draft for an entry that already exists", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Discard");
 
     await waitFor(() => expect(api.deleteMoment).not.toHaveBeenCalled());
     expect(api.deleteEntry).not.toHaveBeenCalled();
@@ -582,7 +589,6 @@ describe("media on a recovered draft that is then cancelled", () => {
   const localDraftId = "aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff";
 
   it("keeps the photos, exactly as an unreloaded session would", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await draftRepository.write(
       storedDraft({
         key: `user-1:new:${localDraftId}`,
@@ -608,6 +614,7 @@ describe("media on a recovered draft that is then cancelled", () => {
     await screen.findByLabelText("Entry body");
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const question = await answer("Discard");
 
     // Cancelling never deletes photographs someone attached. A reload must not
     // change that: only the draft Entry goes, and the Moment survives with its
@@ -616,7 +623,7 @@ describe("media on a recovered draft that is then cancelled", () => {
       expect(api.deleteEntry).toHaveBeenCalledWith("draft-entry-9"),
     );
     expect(api.deleteMoment).not.toHaveBeenCalled();
-    expect(confirm.mock.calls[0]?.[0]).toContain("will stay on this moment");
+    expect(question).toContain("will stay on this moment");
   });
 });
 
@@ -670,7 +677,6 @@ describe("writing is kept as it is typed", () => {
   });
 
   it("does not prompt to discard when it records the draft id in the URL", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const view = await renderRoute("/journals/journal-1/new");
     await userEvent.type(await screen.findByLabelText("Entry body"), "Typing");
 
@@ -680,7 +686,7 @@ describe("writing is kept as it is typed", () => {
     );
     // A same-path navigation is the editor talking to itself, not the writer
     // leaving. Prompting here would fire on the first keystroke of every entry.
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(view.router.state.location.pathname).toBe("/journals/journal-1/new");
   });
 
@@ -843,7 +849,6 @@ describe("when the draft may be deleted", () => {
   });
 
   it("stays deleted after the writer cancels", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderRoute("/timeline/moment-1/edit");
     await userEvent.type(
       await screen.findByLabelText("Entry body"),
@@ -858,6 +863,7 @@ describe("when the draft may be deleted", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Discard");
 
     // Cancel is an explicit discard. The editor then unmounts, and its unmount
     // flush must not resurrect what the writer just threw away — a draft that

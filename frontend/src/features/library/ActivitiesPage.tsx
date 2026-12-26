@@ -68,7 +68,7 @@ function countLabel(count: number) {
 
 const ACTIVITY_GROUP_COPY: GroupItemCopy = {
   count: countLabel,
-  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its activities.`,
+  manageIntro: msg`Rename, recolor or remove a group. Deleting a group never removes its activities.`,
   empty: msg`No groups yet. Create one to organise your activities.`,
   formIntro: msg`A group is a way to file the activities in your journal together.`,
   deleteNote: msg`Activities stay in your Library and are removed only from this group.`,
@@ -411,11 +411,11 @@ export function ActivitiesPage() {
           </p>
         </div>
         <div className="jv-library__actions">
-          <Button variant="secondary" onClick={() => setGroupsManager({})}>
+          <Button variant="outline" onClick={() => setGroupsManager({})}>
             <Trans>Manage groups</Trans>
           </Button>
           <Button
-            variant="default"
+            variant="secondary"
             onClick={() => setActivityForm({ mode: "create", groupId: null })}
           >
             <Plus aria-hidden="true" size={16} />
@@ -901,7 +901,7 @@ function ActivityFormDialog({
           </Field>
           <FieldSet>
             <FieldLegend variant="label">
-              <Trans>Colour</Trans>
+              <Trans>Color</Trans>
             </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
@@ -913,7 +913,7 @@ function ActivityFormDialog({
                   onChange={() => setColor("")}
                 />
                 <span className="sr-only">
-                  <Trans>No colour</Trans>
+                  <Trans>No color</Trans>
                 </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (

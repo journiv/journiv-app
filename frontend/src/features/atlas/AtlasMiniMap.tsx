@@ -4,6 +4,7 @@ import * as maplibregl from "maplibre-gl";
 import { useEffect } from "react";
 import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
+import { isNativeApp } from "../../platform/env";
 import { useAtlasBasemap } from "./mapStyle";
 
 /** A single non-interactive marker on the mini-map. */
@@ -48,7 +49,11 @@ export function AtlasMiniMap({
         <div className="jv-atlas__status">
           <StatusView
             icon={<MapPinned size={20} />}
-            title={t`This browser can’t draw the map`}
+            title={
+              isNativeApp()
+                ? t`This device can’t draw the map`
+                : t`This browser can’t draw the map`
+            }
           />
         </div>
       }

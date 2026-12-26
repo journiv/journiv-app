@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client/api";
-import { queryKeys } from "../../api/query/keys";
-import { invalidateSharedContent } from "../sharing/invalidateSharedContent";
 import type {
   JournalCreate,
   JournalReorderRequest,
   JournalResponse,
   JournalUpdate,
 } from "../../api/generated/types.gen";
+import { queryKeys } from "../../api/query/keys";
+import { lightTap } from "../../platform/haptics";
+import { invalidateSharedContent } from "../sharing/invalidateSharedContent";
 
 type List = JournalResponse[];
 
@@ -35,6 +36,9 @@ export function useJournalMutations() {
 
   const create = useMutation({
     mutationFn: (body: JournalCreate) => api.createJournal(body),
+    // Fails at once without a connection, instead of waiting silently for one
+    // behind a form that says "Saving…".
+    networkMode: "always",
     onSuccess: invalidate,
   });
 
@@ -51,9 +55,10 @@ export function useJournalMutations() {
   const toggleFavorite = useMutation({
     mutationFn: (journal: JournalResponse) =>
       api.toggleJournalFavorite(journal.id),
-    onMutate: (journal) => ({
-      prev: patch(journal.id, { is_favorite: !journal.is_favorite }),
-    }),
+    onMutate: (journal) => {
+      lightTap();
+      return { prev: patch(journal.id, { is_favorite: !journal.is_favorite }) };
+    },
     onError: (_e, _v, ctx) => restore(ctx?.prev),
     onSettled: invalidate,
   });

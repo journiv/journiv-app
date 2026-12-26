@@ -1,0 +1,29 @@
+// Part of the project in mobile/android, which chooses the versions.
+apply plugin: 'com.android.library'
+
+android {
+    namespace = "com.journiv.shell"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.browser:browser:$rootProject.ext.androidxBrowserVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$rootProject.ext.kotlinxCoroutinesVersion"
+
+    testImplementation "junit:junit:$rootProject.ext.junitVersion"
+    testImplementation "org.json:json:$rootProject.ext.jsonVersion"
+    testImplementation "com.squareup.okhttp3:mockwebserver3:$rootProject.ext.mockWebServerVersion"
+}

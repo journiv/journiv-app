@@ -16,11 +16,15 @@ prevention on toolbar buttons preserves the editor selection and must remain —
 including on the More trigger, which opens over live writing.
 
 The save status is one control (`SaveStatus`) in the PageBar at every width — an
-icon plus one word (`Saved` / `Unsaved` / `Saving…` / `No changes`), with the
-full sentence in a popover and as the button's accessible name. It folds in what
+icon plus a few words that say where the writing is (`Saved on this device` /
+`Not saved yet` / `Saved to your journal` / `Saving…` / `No changes`), with the
+full sentence in a popover and as the button's accessible name. "Saved on this
+device" appears only once a copy is stored, and then stays while newer copies are
+written, so it doesn't flicker with every pause. On compact it is a quiet line
+under the journal selector. It folds in what
 was the separate "saved on this device as you write" line; only a local-copy
 *failure* still gets a loud in-flow alert below the header (`LocalDraftStatus`).
-Tone is carried by icon and word, never colour alone.
+Tone is carried by icon and words, never colour alone.
 
 The word count is document metadata, not a toolbar control. It shares one
 bracketed footer unit (`.jv-editor__foot`) with the people and tag chips below
@@ -33,8 +37,8 @@ announced on every change.
 The toolbar is a non-scrolling flex sibling of the scroll owner, like PageBar —
 never a sticky layer over the prose. At the regular width it is a full-width band
 directly under PageBar; at the compact width it re-orders (CSS `order`) below the
-scroll owner and docks at the bottom, above the on-screen keyboard, and is shown
-only while the prose surface holds focus or a keyboard is up. `useKeyboardInset`
+scroll owner and docks at the bottom, above the on-screen keyboard, and stays there
+while the text has no focus, so photos and Moment details are always in reach. `useKeyboardInset`
 tracks `window.visualViewport` and writes its offset and height to `--jv-vv-top`
 / `--jv-vv-height` (and `data-kbd="open"`) on the editor root — imperatively,
 never as React state, so viewport churn cannot re-render the page. While the
@@ -48,12 +52,10 @@ otherwise read as "no keyboard". On the transition to pinned, the caret is
 scrolled back inside the (now shorter) scroll owner once. This is a bounded
 exception to DESIGN.md's "no JS layout state": it drives no React reflow.
 
-Because the band sits outside the scrollport at the regular width, its
-`scroll-padding-top` is now only a small breathing gutter. At the compact width,
-until the keyboard pin applies, the docked bar floats over the bottom of the
-scrollport, so `scroll-padding-bottom` includes the bar height. Both the browser's own caret tracking and
-Quill's `scrollRectIntoView` honour scroll-padding, so a line scrolled into view
-lands clear of the bar rather than behind it.
+Because the band sits outside the scrollport at both widths, the scroll-padding
+is only a breathing gutter, and a small one at the compact width: more would
+scroll the date and title of a new entry away when the keyboard opens. Both the
+browser's own caret tracking and Quill's `scrollRectIntoView` honour it.
 
 ### Toolbar fit
 
@@ -75,7 +77,10 @@ shrinking them is not an option. This resolves two ways by width:
 - **Compact width:** no collapse and no More popover — every control stays on the
   bar and the row scrolls horizontally, the standard mobile toolbar pattern.
   `EditorToolbar` reads `useCompactViewport()` and passes `scrollable` to
-  `toolbarPlan`, which then returns every group. The scrollbar is hidden and
+  `toolbarPlan`, which then returns every group. Controls are 44px, and the row
+  starts with the most used ones (insert, bold, italic, bullet, checklist), since
+  about seven fit at once. The row fades at an edge it continues past
+  (`useEdgeFade`). The scrollbar is hidden and
   overscroll is contained so a swipe past the end does not fire the browser back
   gesture.
 
@@ -124,7 +129,8 @@ above deliberately removed.
 search flag from Quick Log's "Continue as full entry" — see
 [quicklog.md](quicklog.md) for what it does.
 
-The editor date is EntryDateControl: a popover Calendar with native month/year
+The editor date is EntryDateControl: a Calendar in a popover, or in a bottom
+sheet on compact (`AppAdaptivePopover`), with native month/year
 selection and time field. A new Entry uses browser timezone and sends UTC plus
 that zone. Editing a Moment preserves its recorded zone and interprets picked
 wall time in that zone. Date changes on an existing Moment persist immediately,
@@ -300,8 +306,10 @@ selection order are offered separately. Accepting a suggestion is explicit and
 never silently replaces existing Moment metadata. A per-device switch is under
 Settings → Appearance → Personalize. When the photo's UTC offset matches the
 browser's time zone at capture, the suggestion uses that named zone. Otherwise
-it keeps the photo's fixed offset (for example, `+02:00`), which is shown on the
-date suggestion and stored with the entry. Immich media is outside this feature.
+it keeps the photo's fixed offset (for example, `+02:00`), which is stored with
+the entry. The date suggestion names the zone only when it isn't this device's.
+The location suggestion shows no coordinates; its place name is looked up only
+after someone accepts it, and coordinates stand in when that fails. Immich media is outside this feature.
 
 ## Voice notes
 
@@ -381,11 +389,11 @@ does not warn about a recording, because there is none.
 - Done is refused while a recording is running or uploading. A new entry also
   cannot be saved while a failed upload or recoverable voice note remains: the
   writer must retry or discard it before that entry's local draft key disappears.
-  Cancel says what happens to an unfinished voice note: on a new entry it is
+  Leaving says what happens to an unfinished voice note: on a new entry it is
   discarded (its draft key is never seen again, so nothing staged under it could
   be recovered); on an existing entry it stays on this device and is offered
-  again the next time that entry is edited. A draft reopened from Drafts counts
-  as an existing entry here.
+  again the next time that entry is edited. Keep draft keeps it with the
+  writing. A draft reopened from Drafts counts as an existing entry here.
 
 **The anchor.** When recording *starts* — before anything can steal focus — the
 caret index and 32 characters of text on each side (`getSelectionIndex`,
@@ -522,13 +530,56 @@ Server and local drafts solve different problems:
 | owns a Moment and media | preserves unsaved writing Delta |
 | created on first attachment/metadata intent | debounced after meaningful editing |
 | visible across devices as draft identity | device-local |
-| finalized by Done or session Cancel | retired on save or explicit discard |
+| finalized by Done or session discard | retired on save or explicit discard |
 
-[Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
-from there is not owned by the session: Done publishes it, and Cancel drops only
-the new edits and returns to the list. For a local copy that means writing back
+### Starting to write
+
+Opening the editor for something that has no entry yet puts the caret in the
+text, after a seeded prompt or note. Editing an existing entry does not: that is
+as likely to be about its details, and the keyboard would cover them.
+
+Someone without a journal to write in is asked for one first. `JournalFormDialog`
+opens by itself (with a name already filled in for the very first journal), then
+the caret goes to the text. If they close it, the editor stays usable and says
+calmly what is still needed; Done opens the form again instead of failing.
+
+### Saving without a connection
+
+Done with no answer from the server (`isUnreachable`: no response, or 502, 503
+or 504 from a proxy) is a state, not an error. `SaveUnsent` appears under the
+PageBar, above the scroll area, says that the entry is saved on this device, and
+offers **Save again**; it changes its words when the connection returns. It says
+the entry is stored only after `useLocalDraft.keep()` confirmed it. When this
+device could not store a copy either, it becomes a warning and offers to copy the
+text. The save uses `networkMode: "always"`: the default would hold a save made
+offline and show "Saving…" for as long as it takes. Nothing is sent again by
+itself.
+
+### Leaving
+
+Cancel, a link, Back, a swipe back and Android's Back button all ask the same
+question (`LeaveEditorDialog`): **Keep draft**, **Discard** or **Keep editing**.
+Closing the question any other way keeps the person writing. It is asked when
+there are unsaved edits or an unfinished voice note, never when the session has
+ended, and never for the editor's own `?draft=` navigation.
+
+- Keep draft is offered only after `useLocalDraft.keep()` has confirmed that
+  the copy is stored. When this device could not store it, the question says that
+  leaving loses the writing.
+- Discard does the cleanup described below, then goes where the person was going:
+  the page they chose, or for Cancel the page the editor belongs to.
+- `useLeaveGuard` refuses the navigation at once and repeats it after the answer.
+  A dialog cannot hold a navigation open the way `window.confirm` did, and on
+  Back the browser already shows the previous address, where an editor write to
+  the URL would replace the wrong history entry.
+
+[Drafts](drafts.md) lists both, joined into one row per entry. A draft opened
+from there opens at once, without the recovery question, unless the entry changed
+elsewhere or a file was lost or is still uploading. Leaving it asks only after a
+change. It is not owned by the session: Done publishes it, Discard drops only
+the new edits, and Cancel returns to the list. For a local copy that means writing back
 the record the editor opened with. `fromDrafts` in the URL is what tells this
-apart from a new entry recovered after a reload, which Cancel still discards.
+apart from a new entry recovered after a reload, which Discard still removes.
 If writing it back fails, the editor stays open with a retry and goes on keeping
 edits; nothing else is discarded first.
 
@@ -541,13 +592,13 @@ away, the session ending, and hiding or closing the page all write pending edits
 at once. The editor does this from a layout cleanup, the last moment its document
 can be read, and the write commits explicitly, because a closing page never sees
 an ordinary transaction finish. Only edits not yet stored are written on leaving,
-and nothing is written after Cancel, not even the edits Cancel makes when it
+and nothing is written after Discard, not even the edits it makes when it
 removes unfinished uploads.
 
 Recovered drafts continue the same session. Never allow a recovered local draft
 to claim or cancel an existing saved Moment. Verify its recorded Moment before
-using it; only a definite 404 means it is gone. Leaving keeps the local draft;
-Cancel discards it, unless it was opened from Drafts. A retired record stays
+using it; only a definite 404 means it is gone. Only
+Discard deletes the local draft, unless it was opened from Drafts. A retired record stays
 retired.
 
 ## Conflicts, errors, and metadata
@@ -568,7 +619,8 @@ ApiError preserves status. Never read an unavailable request as a resource
 absence. Use the shared UUID helper rather than direct crypto.randomUUID so
 plain-HTTP self-hosting remains supported.
 
-Moment details is one popover in the toolbar. The field group itself is the
+Moment details is one control in the toolbar, opening a popover, or a bottom
+sheet on compact (`AppAdaptivePopover`). The field group itself is the
 shared `components/journiv/MomentDetailsPanel` (Quick Log is its second
 consumer — [quicklog.md](quicklog.md)); the editor keeps only the popover shell
 and injects its Immich people-suggestion strip through the panel's
@@ -608,11 +660,6 @@ protects this coupling.
 
 ## Known gaps
 
-- At the compact width the docked bottom bar floats over the scrollport on iOS
-  (the layout viewport does not shrink for the keyboard there). A caret the
-  writer has themselves scrolled behind it stays there: nothing scrolls a caret
-  that is already inside the scrollport. At the regular width the band is outside
-  the scrollport, so this cannot happen.
 - The standalone export viewer (`journiv-viewer`, separate repo) has its own
   client-side Delta renderer and does not yet draw task boxes or nested lists;
   exported ZIPs carry the `checked`/`unchecked`/`indent` deltas regardless.

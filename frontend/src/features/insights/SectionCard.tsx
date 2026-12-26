@@ -36,7 +36,7 @@ export function SectionCard<T>({
 }) {
   const { t } = useLingui();
   return (
-    <Card role="region" aria-label={title}>
+    <Card role="region" aria-label={title} className="jv-insights__section">
       <CardHeader>
         <CardTitle>
           <h2 className="jv-label">{title}</h2>

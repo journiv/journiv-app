@@ -3,6 +3,7 @@ import type {
   MomentMediaResponse,
 } from "../../../api/generated/types.gen";
 import { isUploadBusy } from "../../../lib/uploadStatus";
+import { describeMedia } from "../mediaDescription";
 
 /**
  * Journiv's own model for one slide in the full-screen media viewer.
@@ -33,9 +34,9 @@ export type MediaViewerItem = {
   thumbnailSrc?: string;
   /** Image alt text. Never a caption (see docs/features/reader.md). `""` when absent. */
   alt: string;
-  /** Original filename, shown as a subtle footer label when available. */
-  filename?: string;
   mimeType?: string;
+  /** The name it was uploaded with. */
+  filename?: string;
   width?: number;
   height?: number;
 };
@@ -45,18 +46,21 @@ function isReady(uploadStatus: string | null | undefined, hasUrl: boolean) {
   return hasUrl && !isUploadBusy(uploadStatus) && uploadStatus !== "failed";
 }
 
-function toViewerItem(source: {
-  id: string;
-  media_type: string;
-  mime_type?: string | null;
-  upload_status?: string | null;
-  width?: number | null;
-  height?: number | null;
-  alt_text?: string | null;
-  signed_url?: string | null;
-  signed_thumbnail_url?: string | null;
-  original_filename?: string | null;
-}): MediaViewerItem | null {
+function toViewerItem(
+  source: {
+    id: string;
+    media_type: string;
+    mime_type?: string | null;
+    original_filename?: string | null;
+    upload_status?: string | null;
+    width?: number | null;
+    height?: number | null;
+    alt_text?: string | null;
+    signed_url?: string | null;
+    signed_thumbnail_url?: string | null;
+  },
+  origin?: string,
+): MediaViewerItem | null {
   if (source.media_type !== "image" && source.media_type !== "video") {
     return null;
   }
@@ -66,9 +70,9 @@ function toViewerItem(source: {
     kind: source.media_type,
     src: source.signed_url ?? "",
     thumbnailSrc: source.signed_thumbnail_url ?? undefined,
-    alt: source.alt_text ?? "",
-    filename: source.original_filename ?? undefined,
+    alt: describeMedia(source, origin),
     mimeType: source.mime_type ?? undefined,
+    filename: source.original_filename ?? undefined,
     width: source.width ?? undefined,
     height: source.height ?? undefined,
   };
@@ -77,9 +81,11 @@ function toViewerItem(source: {
 /** Reader / editor: the ordered result of the moment-media endpoint. */
 export function momentMediaToViewerItems(
   items: readonly MomentMediaResponse[] | undefined,
+  /** `mediaOrigin` of the moment, for items nobody described. */
+  origin?: string,
 ): MediaViewerItem[] {
   return (items ?? []).flatMap((item) => {
-    const viewer = toViewerItem(item);
+    const viewer = toViewerItem(item, origin);
     return viewer ? [viewer] : [];
   });
 }
@@ -89,7 +95,7 @@ export function libraryMediaToViewerItems(
   items: readonly MediaLibraryItem[] | undefined,
 ): MediaViewerItem[] {
   return (items ?? []).flatMap((item) => {
-    const viewer = toViewerItem({ ...item, original_filename: null });
+    const viewer = toViewerItem(item);
     return viewer ? [viewer] : [];
   });
 }

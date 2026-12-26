@@ -308,7 +308,7 @@ describe("Library · Goals", () => {
     await userEvent.click(
       within(dialog).getByRole("checkbox", { name: /Pause this goal/ }),
     );
-    await userEvent.click(within(dialog).getByLabelText("No colour"));
+    await userEvent.click(within(dialog).getByLabelText("No color"));
     await userEvent.click(within(dialog).getByLabelText("None"));
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 

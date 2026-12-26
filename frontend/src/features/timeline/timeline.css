@@ -23,6 +23,15 @@
   flex: 1;
 }
 
+/* On a phone, what a view has below the shared header. */
+.jv-list-header.jv-list-header--below {
+  padding-top: 0;
+}
+
+.jv-list-header--below:empty {
+  display: none;
+}
+
 /* The switch keeps its place when the large heading is hidden below 1100px. */
 .jv-list-header__switch {
   flex: 0 0 auto;
@@ -30,10 +39,15 @@
 }
 
 /* Below the desktop breakpoint the PageBar already names the scope, so the
-   large heading would just repeat it. */
+   large heading would just repeat it. Screen readers still get it. */
 @media (max-width: 1100px) {
   .jv-list-header__title {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -54,8 +68,10 @@
   font: inherit;
 }
 
-.jv-scope-clear:hover {
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-scope-clear:hover {
+    color: var(--foreground);
+  }
 }
 
 /* The single scroll owner for this pane. */
@@ -64,10 +80,55 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
+  /* MomentList keeps the place itself when a row's height changes. */
+  overflow-anchor: none;
   padding: 0 var(--space-2) var(--space-8);
 }
 
-.jv-list__group + .jv-list__group {
+/* Pull to refresh, in the apps (usePullToRefresh.ts): the list comes down and
+   uncovers the spinner. */
+.jv-pull {
+  --pulled: 0;
+  position: relative;
+  height: 0;
+  visibility: hidden;
+}
+
+.jv-pull.is-shown {
+  visibility: visible;
+}
+
+.jv-pull > svg {
+  position: absolute;
+  top: var(--space-3);
+  left: calc(50% - 0.75rem);
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--muted-foreground);
+  opacity: var(--pulled);
+}
+
+/* Turns with the finger, then by itself. */
+.jv-pull:not(.is-refreshing) > svg {
+  animation: none;
+  rotate: calc(var(--pulled) * 270deg);
+}
+
+.jv-list.is-settling {
+  transition: transform var(--duration-enter) var(--ease);
+}
+
+.jv-pull.is-settling:not(.is-refreshing) > svg {
+  transition: opacity var(--duration-enter) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-list.is-settling {
+    transition: none;
+  }
+}
+
+.jv-list__group--next {
   margin-top: var(--space-4);
 }
 
@@ -97,12 +158,30 @@
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.jv-moment:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-moment:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-moment.is-selected {
   background: var(--accent);
+}
+
+/* Its menu is open (EntryMenu). */
+.jv-moment[data-menu-open] {
+  background: var(--accent);
+}
+
+/* A finger resting on a row opens the row's menu, not the browser's: no link
+   preview, no selected text, no dragged link. */
+@media (pointer: coarse) {
+  .jv-list__rows .jv-moment {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
 }
 
 .jv-moment.is-selected::before {
@@ -212,7 +291,9 @@
 
 .jv-list__more {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-4) 0 0;
 }
 
@@ -222,7 +303,7 @@
   }
   .jv-list {
     padding-inline: var(--space-2);
-    padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
+    padding-bottom: var(--pane-end-space);
   }
   .jv-moment__media {
     width: 80px;

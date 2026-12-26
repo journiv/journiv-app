@@ -164,18 +164,15 @@ describe("Settings · Markdown sync", () => {
 
     const page = await view();
 
-    const saveButton = await page.findByRole("button", {
-      name: "Turn on Markdown sync",
-    });
-    expect((saveButton as HTMLButtonElement).disabled).toBe(true);
-
-    const pathInput = page.getByPlaceholderText("ObsidianVault/Journiv");
+    const pathInput = await page.findByPlaceholderText("ObsidianVault/Journiv");
+    expect(
+      page.queryByRole("button", { name: "Turn on Markdown sync" }),
+    ).toBeNull();
     await user.type(pathInput, "MyVault");
 
-    await waitFor(() =>
-      expect((saveButton as HTMLButtonElement).disabled).toBe(false),
+    await user.click(
+      await page.findByRole("button", { name: "Turn on Markdown sync" }),
     );
-    await user.click(saveButton);
 
     await waitFor(() =>
       expect(api.createSyncTarget).toHaveBeenCalledWith(
@@ -202,7 +199,7 @@ describe("Settings · Markdown sync", () => {
     expect(await page.findByDisplayValue("ExistingVault")).toBeTruthy();
     expect(await page.findByText("Activity")).toBeTruthy();
     expect(page.getByText("12 notes")).toBeTruthy();
-    expect(page.getByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(page.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("requires confirmation before turning Enabled off, and cancelling leaves it on", async () => {

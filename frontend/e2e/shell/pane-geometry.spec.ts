@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "../fixtures/test";
 import { VIEWPORTS, type ViewportName } from "../viewports";
 
-/** The shell is a three-row grid (offline bar / content / update bar). A pane
+/** The shell is a four-row grid (offline bar / content / update bar / tab bar). A pane
  *  that fails to name `grid-row: 2` is auto-placed into the first row, where it
  *  collapses to its content height and paints over the navigation rail. Nothing
  *  else asserts geometry, so this is the guard: at every canonical width, every
@@ -26,6 +26,12 @@ async function box(locator: Locator) {
   return rect;
 }
 
+/** Where the content row ends: above the tab bar on a phone. */
+async function contentBottom(pane: Locator, viewport: { height: number }) {
+  const tabs = pane.page().getByRole("navigation", { name: "Main" });
+  return (await tabs.count()) ? (await box(tabs)).y : viewport.height;
+}
+
 /** Every pane, list or workspace, spans the shell's content row top to bottom. */
 async function expectSpansContentRow(
   pane: Locator,
@@ -40,7 +46,7 @@ async function expectSpansContentRow(
   expect(
     rect.y + rect.height,
     "pane reaches the bottom of the shell",
-  ).toBeGreaterThanOrEqual(viewport.height - TOLERANCE);
+  ).toBeGreaterThanOrEqual((await contentBottom(pane, viewport)) - TOLERANCE);
 }
 
 /** A workspace also spans the list and page columns, so it reaches the right

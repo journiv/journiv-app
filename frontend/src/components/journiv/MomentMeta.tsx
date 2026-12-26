@@ -32,7 +32,9 @@ export type MetaSurface = keyof typeof BUDGET;
  * {name, street, locality, admin_area, country, latitude, longitude, timezone}.
  * Only these keys are read; nothing is derived from coordinates.
  */
-export function locationLabel(moment: MomentResponse): string | null {
+export function locationLabel(
+  moment: Pick<MomentResponse, "location_json">,
+): string | null {
   const raw = moment.location_json as
     | Record<string, unknown>
     | null

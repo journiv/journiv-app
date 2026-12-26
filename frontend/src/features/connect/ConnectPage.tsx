@@ -12,6 +12,7 @@ import {
 } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
+import { cx } from "../../lib/cx";
 import { getServerUrl } from "../../platform/serverUrl";
 import { AuthCard } from "../auth/AuthCard";
 import {
@@ -114,10 +115,16 @@ function UnencryptedStep({
             <AlertDescription>{problem}</AlertDescription>
           </Alert>
         )}
-        <Button variant="default" disabled={pending} onClick={onBack}>
+        <Button
+          className="jv-auth__action"
+          variant="default"
+          disabled={pending}
+          onClick={onBack}
+        >
           <Trans>Use a different address</Trans>
         </Button>
         <Button
+          className="jv-auth__action jv-auth__secondary"
           variant="outline"
           disabled={pending || (overInternet && !accepted)}
           onClick={onConfirm}
@@ -242,7 +249,12 @@ export function ConnectPage() {
             <AlertDescription>{problemMessage}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" variant="default" disabled={pending}>
+        <Button
+          className="jv-auth__action"
+          type="submit"
+          variant="default"
+          disabled={pending}
+        >
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
           {pending ? t`Connecting…` : t`Connect`}
         </Button>
@@ -250,7 +262,10 @@ export function ConnectPage() {
           <Link
             to="/login"
             search={{ returnTo: "/timeline" }}
-            className={buttonVariants({ variant: "ghost" })}
+            className={cx(
+              buttonVariants({ variant: "ghost" }),
+              "jv-auth__action",
+            )}
           >
             <Trans>Cancel</Trans>
           </Link>

@@ -53,7 +53,8 @@ export function OidcAction({
     <a
       className={cx(
         buttonVariants({ variant: primary ? "default" : "outline" }),
-        "jv-auth__oidc",
+        "jv-auth__action",
+        !primary && "jv-auth__secondary",
       )}
       href={oidcLoginHref()}
       onClick={() => oidcReturnToStore.write(returnTo)}

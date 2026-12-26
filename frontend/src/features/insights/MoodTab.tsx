@@ -79,7 +79,9 @@ export function MoodTab({ start, end }: { start: string; end: string }) {
         isEmpty={(data) => data.daily_trends.length === 0}
         emptyMessage={t`No moods logged in this period yet.`}
       >
-        {(data) => <MoodTrendChart trends={data.daily_trends} />}
+        {(data) => (
+          <MoodTrendChart trends={data.daily_trends} start={start} end={end} />
+        )}
       </SectionCard>
 
       <SectionCard

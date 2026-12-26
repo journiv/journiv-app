@@ -1,18 +1,22 @@
+import { handleBackButton } from "./backButton";
 import { loadDistributionChannel } from "./distribution";
 import { isNativeApp, nativePlatform } from "./env";
 import { openExternalLinksInBrowser } from "./externalLinks";
 import { loadAppVersion } from "./request";
 import { clearSavedFiles } from "./saveFile";
 import { loadServerUrl } from "./serverUrl";
+import { followTextSize } from "./textSize";
 
-/** Marks the document so CSS can tell the app from a browser. Synchronous, so
- *  it holds before anything renders. Does nothing in a browser. */
+/** Marks the document so CSS can tell the app from a browser, and applies the
+ *  phone's text size. Synchronous, so both hold before anything renders. Does
+ *  nothing in a browser. */
 export function markNativeDocument() {
   if (!isNativeApp()) return;
   const { dataset } = document.documentElement;
   dataset.native = "true";
   const platform = nativePlatform();
   if (platform) dataset.platform = platform;
+  followTextSize();
 }
 
 /**
@@ -28,6 +32,11 @@ export async function initPlatform(): Promise<void> {
   void navigator.storage?.persist?.().catch(() => {});
   openExternalLinksInBrowser();
   void clearSavedFiles().catch(() => {});
+  if (nativePlatform() === "android") {
+    void handleBackButton().catch((error) =>
+      console.error("The back button isn't handled", error),
+    );
+  }
   const results = await Promise.allSettled([
     loadServerUrl(),
     loadAppVersion(),

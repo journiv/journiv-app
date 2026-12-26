@@ -67,7 +67,7 @@ export const PEOPLE_GROUP_COPY: GroupItemCopy = {
       one: `${formatNumber(count)} person`,
       other: `${formatNumber(count)} people`,
     }),
-  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its people.`,
+  manageIntro: msg`Rename, recolor or remove a group. Deleting a group never removes its people.`,
   empty: msg`No groups yet. Create one to organise your people.`,
   formIntro: msg`A group is a way to file the people in your journal together.`,
   deleteNote: msg`People stay in your Library and are removed only from this group.`,
@@ -325,7 +325,7 @@ function GroupForm({
 
           <FieldSet>
             <FieldLegend variant="label">
-              <Trans>Colour</Trans>
+              <Trans>Color</Trans>
             </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
@@ -337,7 +337,7 @@ function GroupForm({
                   onChange={() => setColorHex("")}
                 />
                 <span className="sr-only">
-                  <Trans>No colour</Trans>
+                  <Trans>No color</Trans>
                 </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (

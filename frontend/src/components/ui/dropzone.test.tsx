@@ -20,6 +20,27 @@ function Harness({ onChange }: { onChange?: (f: File | null) => void }) {
 }
 
 describe("Dropzone", () => {
+  it("asks to choose a file where nothing can be dropped", () => {
+    const { unmount } = render(<Harness />);
+    expect(screen.getByText(/Drop a file here/)).toBeTruthy();
+    unmount();
+
+    const matchMedia = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      query === "(hover: none)"
+        ? ({
+            matches: true,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+          } as unknown as MediaQueryList)
+        : matchMedia(query),
+    );
+    render(<Harness />);
+    expect(screen.getByText("Choose a file")).toBeTruthy();
+    expect(screen.queryByText(/Drop a file/)).toBeNull();
+    vi.mocked(window.matchMedia).mockRestore();
+  });
+
   it("reports the picked file and shows it as a removable chip", async () => {
     const user = userEvent.setup({ applyAccept: false });
     const onChange = vi.fn();

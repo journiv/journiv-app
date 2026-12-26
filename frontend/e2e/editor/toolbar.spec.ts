@@ -49,9 +49,15 @@ test.describe("editor toolbar layout", () => {
         1,
       );
 
-      toolbarHeight ??= dimensions.toolbarHeight;
-      // Subpixel layout can differ by a few millionths of a pixel.
-      expect(dimensions.toolbarHeight).toBeCloseTo(toolbarHeight, 2);
+      if (viewport === VIEWPORTS.mobile) {
+        // Full-size touch targets, and a hint that the row goes on.
+        expect(dimensions.buttons[0]).toEqual({ width: 44, height: 44 });
+        await expect(toolbar).toHaveAttribute("data-more-after", "");
+      } else {
+        toolbarHeight ??= dimensions.toolbarHeight;
+        // Subpixel layout can differ by a few millionths of a pixel.
+        expect(dimensions.toolbarHeight).toBeCloseTo(toolbarHeight, 2);
+      }
 
       for (const name of [
         "Bold",

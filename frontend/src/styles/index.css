@@ -17,6 +17,7 @@
    selection role — unlayered on purpose so it beats the Tailwind utility
    layer without `!important`. Must stay after the Tailwind import. */
 @import "./selection.css";
+@import "./touch.css";
 @import "../components/journiv/journiv.css";
 
 /* Dark mode is the `.dark` class on <html>, set by src/app/theme.ts. */
@@ -63,10 +64,13 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   /* Journiv's brand accent (DESIGN.md). Not a stock shadcn role — it exists
-     so the four sanctioned blue moments can be expressed as `bg-brand` /
+     so the sanctioned blue moments can be expressed as `bg-brand` /
      `text-brand-foreground` rather than an arbitrary value. */
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+
+  /* The edge of a form control (tokens.css). */
+  --color-field-border: var(--field-border);
 
   /* Base Vega's derived radius scale, rooted at Minimal Neutral's
      `--radius: 1rem` (tokens.css). calc() is how this scale is built — the

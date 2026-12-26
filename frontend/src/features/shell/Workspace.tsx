@@ -27,7 +27,7 @@ export function Workspace({ children }: { children: ReactNode }) {
     view?: "calendar" | "media";
   };
   return (
-    <>
+    <main className="jv-shell__panes">
       {view === "calendar" ? (
         <Suspense fallback={<ListPaneFallback label={t`Loading calendar…`} />}>
           <CalendarPane />
@@ -42,6 +42,6 @@ export function Workspace({ children }: { children: ReactNode }) {
       <section className="jv-shell__page" aria-label={t`Moment detail`}>
         {children}
       </section>
-    </>
+    </main>
   );
 }

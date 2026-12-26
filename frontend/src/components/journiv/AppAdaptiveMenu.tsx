@@ -1,7 +1,13 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { MoreHorizontal } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Check, MoreHorizontal } from "lucide-react";
+import {
+  type ComponentProps,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  useState,
+} from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +34,10 @@ interface AppMenuActionBase {
   /** The action's own icon. A destructive action keeps its own glyph — the
    *  destructive treatment is colour, not an icon override (DESIGN.md). */
   icon?: LucideIcon;
+  /** An identity mark in the icon's place, such as a journal's dot. */
+  mark?: ReactNode;
+  /** The one of these that applies now. Only for a menu that is a choice. */
+  selected?: boolean;
   disabled?: boolean;
   /** Draws a hairline above this action, opening a new group. */
   separatorBefore?: boolean;
@@ -56,8 +66,19 @@ export interface AppAdaptiveMenuProps {
   /** Accessible name for the ⋯ trigger, e.g. `${journal.title} actions`. */
   label: string;
   actions: AppMenuAction[];
+  /** The button that opens it, when that isn't a ⋯. Names itself. `null` for a
+   *  menu that something else opens, which then passes the four below. */
+  trigger?: ReactElement | null;
   /** Regular-presentation anchoring. */
   align?: "start" | "center" | "end";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Where the anchored menu opens. */
+  anchor?: ComponentProps<typeof DropdownMenuContent>["anchor"];
+  /** Gets the focus when it closes. */
+  finalFocus?: ComponentProps<typeof DrawerContent>["finalFocus"];
+  /** What the actions are for, at the top of the sheet, which covers it. */
+  heading?: string;
 }
 
 /**
@@ -78,29 +99,50 @@ export interface AppAdaptiveMenuProps {
 export function AppAdaptiveMenu({
   label,
   actions,
+  trigger: customTrigger,
   align = "end",
+  open: openProp,
+  onOpenChange,
+  anchor,
+  finalFocus,
+  heading,
 }: AppAdaptiveMenuProps) {
   const compact = useCompactViewport();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
 
   // An empty menu is a bug in the caller, not a surface worth opening.
   if (actions.length === 0) return null;
 
-  const trigger = (
-    <IconButton label={label}>
-      <MoreHorizontal aria-hidden="true" size={16} />
-    </IconButton>
-  );
+  const trigger =
+    customTrigger === undefined ? (
+      <IconButton label={label}>
+        <MoreHorizontal aria-hidden="true" size={16} />
+      </IconButton>
+    ) : (
+      customTrigger
+    );
 
   if (compact) {
     return (
       <Drawer open={open} onOpenChange={setOpen} showSwipeHandle>
-        <DrawerTrigger render={trigger} />
-        <DrawerContent className="jv-overlay jv-overlay--sheet">
+        {trigger && <DrawerTrigger render={trigger} />}
+        <DrawerContent
+          className="jv-overlay jv-overlay--sheet"
+          finalFocus={finalFocus}
+        >
           <DrawerHeader className="p-0">
             {/* The sheet's accessible name; the ⋯ label already says what it
                 is, so it does not need repeating on screen. */}
-            <DrawerTitle className="sr-only">{label}</DrawerTitle>
+            <DrawerTitle className="sr-only">
+              {heading ? `${label}: ${heading}` : label}
+            </DrawerTitle>
+            {heading && (
+              <p className="jv-meta jv-sheet-heading" aria-hidden="true">
+                {heading}
+              </p>
+            )}
           </DrawerHeader>
           <div className="jv-overlay__body jv-sheet-actions">
             {actions.map((action) => {
@@ -114,12 +156,13 @@ export function AppAdaptiveMenu({
               );
               const content = (
                 <>
-                  {Icon && (
-                    <ItemMedia variant="icon">
-                      <Icon aria-hidden="true" />
+                  {(Icon || action.mark) && (
+                    <ItemMedia variant="icon" className="jv-sheet-action__mark">
+                      {Icon ? <Icon aria-hidden="true" /> : action.mark}
                     </ItemMedia>
                   )}
                   <ItemContent>{action.label}</ItemContent>
+                  {action.selected && <Check aria-hidden="true" size={18} />}
                 </>
               );
 
@@ -129,6 +172,7 @@ export function AppAdaptiveMenu({
                     key={action.id}
                     size="sm"
                     className={className}
+                    aria-current={action.selected ? "true" : undefined}
                     render={
                       <Link {...action.link} onClick={() => setOpen(false)} />
                     }
@@ -155,6 +199,7 @@ export function AppAdaptiveMenu({
                   key={action.id}
                   size="sm"
                   className={className}
+                  aria-current={action.selected ? "true" : undefined}
                   render={
                     <button
                       type="button"
@@ -180,27 +225,40 @@ export function AppAdaptiveMenu({
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger render={trigger} />
-      <DropdownMenuContent align={align}>
+      {trigger && <DropdownMenuTrigger render={trigger} />}
+      <DropdownMenuContent
+        align={align}
+        anchor={anchor}
+        finalFocus={finalFocus}
+        aria-label={trigger ? undefined : label}
+      >
         {actions.map((action) => {
           const Icon = action.icon;
           const item =
             action.kind === "link" ? (
               <DropdownMenuItem
                 disabled={action.disabled}
+                aria-current={action.selected ? "true" : undefined}
                 render={<Link {...action.link} />}
               >
-                {Icon && <Icon aria-hidden="true" size={15} />}
+                {Icon ? <Icon aria-hidden="true" size={15} /> : action.mark}
                 {action.label}
+                {action.selected && (
+                  <Check aria-hidden="true" size={15} className="ml-auto" />
+                )}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
                 disabled={action.disabled}
                 variant={action.destructive ? "destructive" : "default"}
+                aria-current={action.selected ? "true" : undefined}
                 onClick={action.onSelect}
               >
-                {Icon && <Icon aria-hidden="true" size={15} />}
+                {Icon ? <Icon aria-hidden="true" size={15} /> : action.mark}
                 {action.label}
+                {action.selected && (
+                  <Check aria-hidden="true" size={15} className="ml-auto" />
+                )}
               </DropdownMenuItem>
             );
 

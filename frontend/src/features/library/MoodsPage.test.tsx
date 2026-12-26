@@ -209,7 +209,7 @@ describe("Library · Moods", () => {
       within(dialog).getByLabelText("Feeling score"),
       "3",
     );
-    await userEvent.click(within(dialog).getByLabelText("No colour"));
+    await userEvent.click(within(dialog).getByLabelText("No color"));
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>

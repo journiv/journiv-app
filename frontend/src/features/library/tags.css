@@ -15,7 +15,7 @@
 }
 
 .jv-tags__search {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
@@ -165,8 +165,10 @@
   text-decoration: none;
 }
 
-.jv-tag-detail__viewall:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .jv-tag-detail__viewall:hover {
+    text-decoration: underline;
+  }
 }
 
 .jv-tag-detail__analytics {
@@ -226,8 +228,10 @@
   text-decoration: none;
 }
 
-a.jv-tag-moments__link:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  a.jv-tag-moments__link:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-tag-moments__date {
@@ -263,8 +267,10 @@ a.jv-tag-moments__link:hover {
   cursor: pointer;
 }
 
-.jv-tag-merge__option:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-tag-merge__option:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-tag-merge__name {

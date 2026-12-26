@@ -35,17 +35,18 @@ export function setTheme(mode: ThemeMode) {
   applyTheme(mode);
 }
 
+/** Keeps following the device while the app is open, on every page. */
+export function followDeviceTheme() {
+  if (typeof matchMedia !== "function") return;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (readTheme() === "system") applyTheme("system");
+  });
+}
+
 export function useTheme() {
   const [mode, setMode] = useState<ThemeMode>(readTheme);
 
-  useEffect(() => {
-    applyTheme(mode);
-    if (typeof matchMedia !== "function") return;
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const updateSystemTheme = () => mode === "system" && applyTheme(mode);
-    media.addEventListener("change", updateSystemTheme);
-    return () => media.removeEventListener("change", updateSystemTheme);
-  }, [mode]);
+  useEffect(() => applyTheme(mode), [mode]);
 
   return {
     mode,

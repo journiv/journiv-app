@@ -3,6 +3,7 @@ import { useSearch } from "@tanstack/react-router";
 import { NotebookText, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { JournalResponse } from "../../api/generated/types.gen";
+import { useBootMode } from "../../app/offline/offlineMode";
 import { PageBar } from "../../components/journiv/PageBar";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
@@ -24,6 +25,8 @@ import "./journals.css";
 export function JournalsPage() {
   const { t } = useLingui();
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
+  // The journals themselves are on this device; changing one needs the server.
+  const offline = useBootMode() === "offline-restricted";
   const { journals, isLoading, isError, refetch } = useJournalLookup();
   const {
     create,
@@ -97,6 +100,7 @@ export function JournalsPage() {
         key={journal.id}
         journal={journal}
         search={q}
+        readOnly={offline}
         // The filter hides journals a move would pass, so no moving there.
         canMoveUp={!showShared && peers[0]?.id !== journal.id}
         canMoveDown={!showShared && peers[peers.length - 1]?.id !== journal.id}
@@ -130,14 +134,16 @@ export function JournalsPage() {
         <h1 className="jv-display jv-journals__heading">
           <Trans>Journals</Trans>
         </h1>
-        <Button variant="default" onClick={openCreate}>
-          <Plus aria-hidden="true" size={16} />
-          <Trans>New journal</Trans>
-        </Button>
+        {!offline && (
+          <Button variant="secondary" onClick={openCreate}>
+            <Plus aria-hidden="true" size={16} />
+            <Trans>New journal</Trans>
+          </Button>
+        )}
       </header>
 
       <div className="jv-journals__scroll" ref={scrollRef}>
-        <InvitationsSection />
+        {!offline && <InvitationsSection />}
 
         {hasMemberJournals && !isLoading && !isError && (
           <div className="jv-journals__filter">
@@ -200,7 +206,7 @@ export function JournalsPage() {
             title={t`No journals yet`}
             description={t`Create a journal to group the moments you write.`}
             action={
-              <Button variant="default" onClick={openCreate}>
+              <Button variant="secondary" onClick={openCreate}>
                 <Plus aria-hidden="true" size={16} />
                 <Trans>New journal</Trans>
               </Button>

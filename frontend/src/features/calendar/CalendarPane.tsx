@@ -14,9 +14,11 @@ import {
   Plus,
   TriangleAlert,
 } from "lucide-react";
+import { useRef } from "react";
 import type { MomentCalendarItem } from "../../api/generated/types.gen";
 import { momentCalendarQuery, momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
+import { PaneHeading } from "../../components/journiv/PaneHeading";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
 import { moodColor } from "../../components/journiv/MomentMeta";
 import { PageBar } from "../../components/journiv/PageBar";
@@ -28,6 +30,7 @@ import { cx } from "../../lib/cx";
 import { todayInTimezone } from "../../lib/datetime";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { useMoodLookup } from "../../lib/useMoodLookup";
+import { usePhone } from "../../lib/usePhone";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
 import { useWeekStartsOn } from "../../lib/useWeekStartsOn";
 import { mediaBackgroundImage } from "../../lib/mediaUrl";
@@ -41,6 +44,7 @@ import {
   scopeSearchFrom,
   useMomentScope,
 } from "../timeline/momentScope";
+import { PhoneListHeader } from "../timeline/PhoneListHeader";
 import { CalendarDayImmichStrip } from "./CalendarDayImmichStrip";
 import {
   buildMonthGrid,
@@ -56,6 +60,7 @@ import {
   weekdayLabels,
   yearOptions,
 } from "./calendarGrid";
+import { useSwipeMonths } from "./useSwipeMonths";
 import "./calendar.css";
 import { NativeSelect } from "../../components/ui/native-select";
 
@@ -79,6 +84,7 @@ export function CalendarPane() {
   // The same scope as the list beside it: a journal, or a person / tag /
   // activity / mood / goal carried in the URL (docs/domain/moments.md).
   const scope = useMomentScope();
+  const phone = usePhone();
   const scopeSearch = scopeSearchFrom(search);
   const timezone = viewerTimezone();
   const today = todayInTimezone(timezone);
@@ -122,35 +128,52 @@ export function CalendarPane() {
       replace: true,
     });
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  useSwipeMonths(gridRef, (step) => void goToMonth(shiftMonth(month, step)));
+
+  const previousMonth = (
+    <IconButton
+      label={t`Previous month`}
+      variant="ghost"
+      onClick={() => goToMonth(shiftMonth(month, -1))}
+    >
+      <ChevronLeft aria-hidden="true" size={16} />
+    </IconButton>
+  );
+
   return (
     <section className="jv-shell__list" aria-label={t`Calendar`}>
-      <PageBar
-        className="jv-page-bar--compact-only"
-        leading={<NavigationButton />}
-        title={<span className="jv-label jv-truncate">{scope.title}</span>}
-      />
+      {phone ? (
+        <PhoneListHeader scope={scope} search={search} />
+      ) : (
+        <PageBar
+          className="jv-page-bar--compact-only"
+          leading={<NavigationButton />}
+          title={<span className="jv-label jv-truncate">{scope.title}</span>}
+        />
+      )}
 
-      <header className="jv-list-header">
-        {isEntityScope(scope) && (
-          <ScopeClearLink view="calendar" month={month} />
+      <header
+        className={cx("jv-list-header", phone && "jv-list-header--below")}
+      >
+        {!phone && (
+          <>
+            {isEntityScope(scope) && (
+              <ScopeClearLink view="calendar" month={month} />
+            )}
+            <div className="jv-list-header__row">
+              <PaneHeading className="jv-display jv-list-header__title">
+                {isEntityScope(scope) && scope.glyph}
+                <span className="jv-truncate">
+                  {isEntityScope(scope) ? scope.title : t`Calendar`}
+                </span>
+              </PaneHeading>
+              <ListViewSwitch className="jv-list-header__switch" />
+            </div>
+          </>
         )}
-        <div className="jv-list-header__row">
-          <h1 className="jv-display jv-list-header__title">
-            {isEntityScope(scope) && scope.glyph}
-            <span className="jv-truncate">
-              {isEntityScope(scope) ? scope.title : t`Calendar`}
-            </span>
-          </h1>
-          <ListViewSwitch className="jv-list-header__switch" />
-        </div>
         <div className="jv-calendar__nav">
-          <IconButton
-            label={t`Previous month`}
-            variant="ghost"
-            onClick={() => goToMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft aria-hidden="true" size={16} />
-          </IconButton>
+          {!phone && previousMonth}
           <div className="jv-calendar__picker">
             <label className="sr-only" htmlFor="jv-calendar-month">
               <Trans>Month</Trans>
@@ -163,7 +186,7 @@ export function CalendarPane() {
                 goToMonth(monthKeyOf(year, Number(event.target.value)))
               }
             >
-              {monthNames().map((name, index) => (
+              {monthNames(phone ? "short" : "long").map((name, index) => (
                 <option key={name} value={index}>
                   {name}
                 </option>
@@ -187,16 +210,22 @@ export function CalendarPane() {
               ))}
             </NativeSelect>
           </div>
-          <span className="sr-only" role="status" aria-live="polite">
+          {/* No `aria-live` of its own: a dialog leaves pages with one readable
+              behind it, and `status` announces all the same. */}
+          <span className="sr-only" role="status">
             {monthLabel(month)}
           </span>
-          <IconButton
-            label={t`Next month`}
-            variant="ghost"
-            onClick={() => goToMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight aria-hidden="true" size={16} />
-          </IconButton>
+          {/* Together on a phone, so that large text wraps them as a pair. */}
+          <span className="jv-calendar__steps">
+            {phone && previousMonth}
+            <IconButton
+              label={t`Next month`}
+              variant="ghost"
+              onClick={() => goToMonth(shiftMonth(month, 1))}
+            >
+              <ChevronRight aria-hidden="true" size={16} />
+            </IconButton>
+          </span>
           <Button
             variant="ghost"
             size="sm"
@@ -221,21 +250,21 @@ export function CalendarPane() {
       </header>
 
       <div className="jv-calendar__scroll" ref={scrollRef}>
-        {calendar.isError ? (
-          <StatusView
-            role="alert"
-            tone="danger"
-            icon={<TriangleAlert size={20} />}
-            title={t`The calendar could not be loaded`}
-            description={t`Check your connection and try again.`}
-            action={
-              <Button variant="secondary" onClick={() => calendar.refetch()}>
-                <Trans>Try again</Trans>
-              </Button>
-            }
-          />
-        ) : (
-          <>
+        <div className="jv-calendar__month" ref={gridRef}>
+          {calendar.isError ? (
+            <StatusView
+              role="alert"
+              tone="danger"
+              icon={<TriangleAlert size={20} />}
+              title={t`The calendar could not be loaded`}
+              description={t`Check your connection and try again.`}
+              action={
+                <Button variant="secondary" onClick={() => calendar.refetch()}>
+                  <Trans>Try again</Trans>
+                </Button>
+              }
+            />
+          ) : (
             <div className="jv-calendar__grid">
               {weekdayLabels(weekStartsOn).map((label) => (
                 <div key={label} className="jv-calendar__weekday">
@@ -325,21 +354,20 @@ export function CalendarPane() {
                     );
                   })}
             </div>
-
-            {search.date && (
-              <SelectedDay
-                date={search.date}
-                month={month}
-                timezone={timezone}
-                scope={scope}
-                scopeSearch={scopeSearch}
-                journalId={params.journalId}
-                momentId={params.momentId}
-                q={search.q ?? ""}
-                journals={journals}
-              />
-            )}
-          </>
+          )}
+        </div>
+        {!calendar.isError && search.date && (
+          <SelectedDay
+            date={search.date}
+            month={month}
+            timezone={timezone}
+            scope={scope}
+            scopeSearch={scopeSearch}
+            journalId={params.journalId}
+            momentId={params.momentId}
+            q={search.q ?? ""}
+            journals={journals}
+          />
         )}
       </div>
     </section>

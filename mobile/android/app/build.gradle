@@ -1,0 +1,42 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.journiv.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "com.journiv.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode JOURNIV_VERSION_CODE.toInteger()
+        versionName JOURNIV_VERSION_NAME
+        manifestPlaceholders = [distributionChannel: JOURNIV_DISTRIBUTION_CHANNEL]
+    }
+    androidResources {
+        // The languages the app itself has texts in.
+        localeFilters += ["en", "de"]
+        // Capacitor's list, without `_*`: the page has files that start so.
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+    buildTypes {
+        // Not signed here: nobody's key belongs in this project.
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.activity:activity:$rootProject.ext.androidxActivityVersion"
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+}
+
+apply from: 'capacitor.build.gradle'

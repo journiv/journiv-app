@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/table";
-import { formatDateMedium } from "../../lib/datetime";
+import { formatDateShort } from "../../lib/datetime";
 import { SectionCard } from "./SectionCard";
 
 export function JournalsTab() {
@@ -36,7 +36,7 @@ export function JournalsTab() {
                 <TableHead className="text-right">
                   <Trans>Entries</Trans>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="jv-insights__words text-right">
                   <Trans>Words</Trans>
                 </TableHead>
                 <TableHead className="text-right">
@@ -60,12 +60,12 @@ export function JournalsTab() {
                   <TableCell className="text-right tabular-nums">
                     {formatNumber(journal.entry_count)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="jv-insights__words text-right tabular-nums">
                     {formatNumber(journal.total_words)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {journal.last_entry
-                      ? formatDateMedium(journal.last_entry)
+                      ? formatDateShort(journal.last_entry)
                       : "—"}
                   </TableCell>
                 </TableRow>

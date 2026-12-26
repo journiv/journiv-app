@@ -1,0 +1,22 @@
+// Read by the app, Capacitor and its plugins.
+ext {
+    minSdkVersion = 26
+    compileSdkVersion = 37
+    // From 37 on, Android asks people before an app may reach their home
+    // network, where most Journiv servers are. The app has to handle a "no"
+    // first (docs/features/mobile-app.md in frontend/).
+    targetSdkVersion = 36
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
+    androidxBrowserVersion = '1.10.0'
+    androidxCoordinatorLayoutVersion = '1.3.0'
+    androidxCoreVersion = '1.19.1'
+    androidxFragmentVersion = '1.9.1'
+    androidxWebkitVersion = '1.17.1'
+    androidxWindowVersion = '1.5.1'
+    coreSplashScreenVersion = '1.2.0'
+    kotlinxCoroutinesVersion = '1.11.0'
+    junitVersion = '4.13.2'
+    jsonVersion = '20250517'
+    mockWebServerVersion = '5.5.1'
+}

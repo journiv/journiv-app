@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Button } from "../../../components/ui/button";
 import { NativeSelect } from "../../../components/ui/native-select";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { usePhone } from "../../../lib/usePhone";
 import { normalizeTemperatureUnit } from "../../../lib/weather";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
@@ -13,6 +14,7 @@ import { useAppearanceForm } from "./useAppearanceForm";
 
 export function AppearancePage() {
   const { t } = useLingui();
+  const phone = usePhone();
   const form = useAppearanceForm();
   useSettingsForm({
     dirty: form.dirty,
@@ -49,7 +51,11 @@ export function AppearancePage() {
     <div className="jv-settings__body">
       <SettingsSection
         title={t`Appearance`}
-        intro={t`These are account defaults. The sidebar theme control remains a per-device override.`}
+        intro={
+          phone
+            ? t`These are account defaults. Appearance in the More tab changes the theme on this device.`
+            : t`These are account defaults. The sidebar theme control remains a per-device override.`
+        }
       >
         <SettingsRow label={t`Account theme`} htmlFor="account-theme">
           <NativeSelect

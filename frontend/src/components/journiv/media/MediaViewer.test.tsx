@@ -112,6 +112,39 @@ describe("MediaViewer", () => {
     );
   });
 
+  it("has nowhere to go from a single item", async () => {
+    setup({ items: items.slice(0, 1), activeId: "a" });
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("button", { name: /next/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /previous/i })).toBeNull();
+    expect(screen.queryByText("1 / 1")).toBeNull();
+  });
+
+  it("marks the page while it is open, for the apps' status bar", async () => {
+    const page = document.documentElement;
+    const { rerender } = render(
+      <MediaViewer
+        items={items}
+        activeId="a"
+        onActiveIdChange={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await screen.findByRole("dialog");
+    expect(page.hasAttribute("data-media-viewer")).toBe(true);
+    rerender(
+      <MediaViewer
+        items={items}
+        activeId={null}
+        onActiveIdChange={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitFor(() =>
+      expect(page.hasAttribute("data-media-viewer")).toBe(false),
+    );
+  });
+
   it("closes on Escape", async () => {
     const props = setup({ activeId: "b" });
     fireEvent.keyDown(await screen.findByRole("img", { name: "beta" }), {

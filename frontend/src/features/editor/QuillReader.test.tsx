@@ -46,6 +46,44 @@ describe("QuillReader", () => {
     expect(editor.closest(".ql-container")?.className).toContain("ql-disabled");
   });
 
+  it("shows a newer version of the entry when one arrives", () => {
+    const text = (insert: string) => ({ ops: [{ insert: `${insert}\n` }] });
+    const { rerender } = render(
+      <QuillReader content={text("Saved copy")} entryId="entry" />,
+    );
+    rerender(<QuillReader content={text("From the server")} entryId="entry" />);
+    expect(screen.getByLabelText("Entry content").textContent).toBe(
+      "From the server",
+    );
+  });
+
+  it("keeps a photo that only got a new signature, unless it had failed", () => {
+    const photo = (signature: string) => ({
+      ops: [
+        { insert: { image: `/api/v1/media/media-1/signed?sig=${signature}` } },
+        { insert: "\n" },
+      ],
+    });
+    const reader = (signature: string) => (
+      <QuillReader
+        content={photo(signature)}
+        entryId="entry"
+        onMediaError={() => {}}
+      />
+    );
+    const { rerender } = render(reader("first"));
+    const image = () =>
+      screen.getByLabelText("Entry content").querySelector("img");
+    const drawn = image();
+
+    rerender(reader("second"));
+    expect(image()).toBe(drawn);
+
+    fireEvent.error(drawn as HTMLImageElement);
+    rerender(reader("third"));
+    expect(image()?.getAttribute("src")).toContain("sig=third");
+  });
+
   it("renders the inline image URL the backend hydrated into the document", () => {
     render(
       <QuillReader
@@ -70,6 +108,7 @@ describe("QuillReader", () => {
       <QuillReader
         content={{ ops: [{ insert: { image: SIGNED } }, { insert: "\n" }] }}
         entryId="inline-a11y"
+        mediaOrigin="Prater, August 17, 2026"
         onImageActivate={vi.fn()}
       />,
     );
@@ -78,7 +117,9 @@ describe("QuillReader", () => {
       .querySelector("img") as HTMLImageElement;
     expect(img.getAttribute("role")).toBe("button");
     expect(img.getAttribute("tabindex")).toBe("0");
-    expect(img.getAttribute("aria-label")).toBe("View image");
+    expect(img.getAttribute("aria-label")).toBe(
+      "Photo from Prater, August 17, 2026",
+    );
   });
 
   it("activates an inline image on click, Enter and Space, suppressing the default", () => {

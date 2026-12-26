@@ -42,6 +42,9 @@ function unwrap<T>(
  *  registered, tracked, or remembered.
  */
 export class DataFactory {
+  /** Shared by every test of a worker, as its account is. */
+  private static made = 0;
+
   constructor(
     private readonly client: Client,
     /** Prefix derived from the running test, so data is traceable in a failure
@@ -71,7 +74,9 @@ export class DataFactory {
     title?: string;
     /** Plain body text. Quill stores a delta; this wraps the common case. */
     body?: string;
-    /** Defaults to the suite's frozen clock so the moment lands on "today". */
+    /** Defaults to the suite's frozen clock so the moment lands on "today", each
+     *  a second after the one before: the timeline draws only the rows near the
+     *  screen, and the newest is at its top. */
     loggedAt?: Date;
     /** Log a primary mood on the moment. The backend requires the primary mood
      *  to also be in the moment's mood set, so this sets both. */
@@ -81,7 +86,10 @@ export class DataFactory {
     const result = await createMomentApiV1MomentsPost({
       client: this.client,
       body: {
-        logged_at_utc: (options.loggedAt ?? FROZEN_NOW).toISOString(),
+        logged_at_utc: (
+          options.loggedAt ??
+          new Date(FROZEN_NOW.getTime() + 1000 * DataFactory.made++)
+        ).toISOString(),
         logged_timezone: TEST_TIMEZONE,
         ...(options.primaryMoodId
           ? {

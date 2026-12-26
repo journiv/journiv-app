@@ -16,6 +16,7 @@ import { offlineKv } from "./db";
 import {
   MAX_AGE_MS,
   MAX_PERSISTED_QUERIES,
+  persistablePredicate,
   shouldPersistQuery,
 } from "./persistedQueries";
 
@@ -35,12 +36,24 @@ function storageKeyFor(userId: string) {
 }
 
 /** `shouldDehydrateQuery` is per-query; this is the only place that can
- *  enforce the 120-query cap across the whole persisted client. Exported
- *  for direct testing. */
+ *  enforce the query cap across the whole persisted client. A copy whose last
+ *  refresh failed is stored as the good copy it is, so it opens without an
+ *  error. Exported for direct testing. */
 export function truncate(client: PersistedClient): PersistedClient {
   const queries = [...client.clientState.queries]
     .sort((a, b) => (b.state.dataUpdatedAt ?? 0) - (a.state.dataUpdatedAt ?? 0))
-    .slice(0, MAX_PERSISTED_QUERIES);
+    .slice(0, MAX_PERSISTED_QUERIES)
+    .map((query) => ({
+      ...query,
+      state: {
+        ...query.state,
+        status: "success" as const,
+        fetchStatus: "idle" as const,
+        error: null,
+        fetchFailureCount: 0,
+        fetchFailureReason: null,
+      },
+    }));
   return {
     ...client,
     clientState: { ...client.clientState, queries, mutations: [] },
@@ -73,7 +86,8 @@ let activeUserId: string | undefined;
 let activeUnsubscribe: (() => void) | undefined;
 let cacheLifecycle = 0;
 
-/** What to save for the current session, and where. */
+/** What to save for the current session, and where. The journals a person can
+ *  see change while this runs, so the filter is built anew for every save. */
 function persistOptions(queryClient: QueryClient, userId: string) {
   const lifecycle = cacheLifecycle;
   return {
@@ -86,9 +100,11 @@ function persistOptions(queryClient: QueryClient, userId: string) {
         isOfflineReadingEnabled(),
     ),
     buster: CACHE_SCHEMA_VERSION,
-    dehydrateOptions: {
-      shouldDehydrateQuery: shouldPersistQuery,
-      shouldDehydrateMutation: () => false,
+    get dehydrateOptions() {
+      return {
+        shouldDehydrateQuery: persistablePredicate(queryClient),
+        shouldDehydrateMutation: () => false,
+      };
     },
   };
 }
@@ -143,7 +159,11 @@ export async function hydrateOfflineCache(
       lifecycle === cacheLifecycle &&
       isOfflineReadingEnabled()
     ) {
-      hydrate(queryClient, restoredState);
+      hydrate(queryClient, restoredState, {
+        // Otherwise a screen not opened within minutes drops out of memory, and
+        // with it out of the next save.
+        defaultOptions: { queries: { gcTime: MAX_AGE_MS } },
+      });
     }
   } catch {
     // Degrade to an empty cache.
@@ -161,7 +181,7 @@ export function revalidatePersistedQueries(
   queryClient: QueryClient,
 ): Promise<void> {
   return queryClient.invalidateQueries({
-    predicate: (query) => shouldPersistQuery(query),
+    predicate: shouldPersistQuery,
   });
 }
 

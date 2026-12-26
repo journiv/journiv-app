@@ -102,13 +102,10 @@ describe("Settings · Profile", () => {
     );
   });
 
-  it("keeps Save disabled until something changes", async () => {
+  it("offers no Save until something changes", async () => {
     const view = await renderProfile();
     await view.findByLabelText("Display name");
-    expect(
-      (view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(view.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("saves only the display name when only the name changed", async () => {

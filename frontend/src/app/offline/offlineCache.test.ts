@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../api/client/errors";
 import { queryKeys } from "../../api/query/keys";
 import { closeOfflineDb, offlineKv } from "./db";
 import {
@@ -15,7 +16,7 @@ import {
   teardownOfflineCache,
   truncate,
 } from "./offlineCache";
-import { MAX_PERSISTED_QUERIES } from "./persistedQueries";
+import { MAX_AGE_MS, MAX_PERSISTED_QUERIES } from "./persistedQueries";
 
 const USER_ID = "user-1";
 const STORAGE_KEY = `journiv.query-cache.${USER_ID}`;
@@ -392,6 +393,43 @@ describe("offlineCache", () => {
       await hydrateOfflineCache(reader, USER_ID);
 
       expect(reader.getQueryData(queryKeys.journals)).toEqual([{ id: "j1" }]);
+    }, 5000);
+
+    it("keeps an entry readable after its refresh failed", async () => {
+      const writer = new QueryClient();
+      const key = queryKeys.entry("entry-1");
+      subscribeOfflineCache(writer, USER_ID);
+      writer.setQueryData(key, { id: "entry-1", title: "Rain" });
+      await writer
+        .fetchQuery({
+          queryKey: key,
+          queryFn: () => Promise.reject(new ApiError("Failed to fetch")),
+          retry: false,
+        })
+        .catch(() => {});
+      expect(writer.getQueryState(key)?.status).toBe("error");
+
+      await vi.waitFor(
+        async () =>
+          expect(await offlineKv.getItem(STORAGE_KEY)).toContain("Rain"),
+        { timeout: 3000, interval: 100 },
+      );
+
+      const reader = new QueryClient();
+      await hydrateOfflineCache(reader, USER_ID);
+      expect(reader.getQueryData(key)).toEqual({
+        id: "entry-1",
+        title: "Rain",
+      });
+      // Restored as the good copy it is, and kept in memory: the next save is
+      // made from there, long after the default five minutes.
+      expect(reader.getQueryState(key)).toMatchObject({
+        status: "success",
+        error: null,
+      });
+      expect(reader.getQueryCache().find({ queryKey: key })?.gcTime).toBe(
+        MAX_AGE_MS,
+      );
     }, 5000);
 
     it("rebinds persistence when the signed-in user changes", async () => {

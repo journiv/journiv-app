@@ -1,6 +1,7 @@
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isNativeApp } from "../../platform/env";
 import {
   LOW_TIME_WARNING_MS,
   maxRecordingMs,
@@ -36,8 +37,12 @@ export type DictationError = { kind: DictationErrorKind; message: string };
 
 const MESSAGES: Record<DictationErrorKind, MessageDescriptor> = {
   "insecure-context": msg`Voice notes need a secure connection. Open Journiv over HTTPS (or on localhost) to record.`,
-  unsupported: msg`This browser can’t record audio here.`,
-  "permission-denied": msg`Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.`,
+  unsupported: isNativeApp()
+    ? msg`This device can’t record audio.`
+    : msg`This browser can’t record audio here.`,
+  "permission-denied": isNativeApp()
+    ? msg`Microphone access is blocked. Allow the microphone for Journiv in your device settings, then try again.`
+    : msg`Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.`,
   "no-microphone": msg`No microphone was found on this device.`,
   failed: msg`Recording couldn’t start. Try again.`,
 };

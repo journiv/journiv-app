@@ -164,6 +164,8 @@
 .jv-entry-header .jv-entry-title,
 .jv-entry-header__date + .jv-entry-title {
   margin: calc(var(--space-1) * -1) 0 0;
+  /* A title can be one long word or an address. */
+  overflow-wrap: anywhere;
 }
 
 /* When a Moment has no title the date becomes the heading, at a size that
@@ -231,8 +233,10 @@
    anywhere on the row — including the trailing `⋯` and any control that wraps
    onto its own line at narrow widths — highlights the whole row, so the
    affordance always matches the hit area (DESIGN.md, "Rows"). */
-.jv-lib-row--link:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-lib-row--link:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-lib-row__hit {
@@ -283,6 +287,21 @@
   }
 }
 
+/* A quiet line saying that what follows is a copy from before, with the way to
+   refresh it. Used where a failed refresh leaves loaded content in place. */
+.jv-stale-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
 /* ---- Adaptive overlays (DESIGN.md, "Adaptive overlays") --------------
  * Header / body / footer, with the body as the single scroll owner so the
  * title and the actions can never scroll out of reach. Mounted by
@@ -305,10 +324,23 @@
 }
 
 /* Compact presentation: the sheet sizes to its content, already capped by the
- * Drawer's own --drawer-content-max-height. Actions clear the home indicator. */
+ * Drawer's own --drawer-content-max-height. Actions clear the home indicator,
+ * except above the keyboard, which covers it. */
 .jv-overlay--sheet {
+  --sheet-safe-bottom: calc(
+    env(safe-area-inset-bottom) -
+    var(--drawer-keyboard-inset, 0px)
+  );
   padding: var(--space-4);
-  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  padding-bottom: max(var(--space-4), var(--sheet-safe-bottom));
+}
+
+/* The Drawer wraps the header, body and actions in an element of its own. It
+ * clips, so it reaches the sheet's edges: a focused field's ring needs room. */
+.jv-overlay--sheet > [data-slot="drawer-content"] {
+  gap: var(--space-4);
+  padding-inline: var(--space-4);
+  margin-inline: calc(var(--space-4) * -1);
 }
 
 .jv-overlay__body {
@@ -323,6 +355,8 @@
   margin: calc(var(--space-2) * -1);
   overflow-x: clip;
   overflow-y: auto;
+  /* A field scrolled into view brings its label along. */
+  scroll-padding-top: var(--space-8);
   /* Keeps a scroll gesture inside the sheet from becoming a drag on it. */
   overscroll-behavior: contain;
 }
@@ -345,9 +379,44 @@
   justify-content: stretch;
 }
 
+/* Forms list their actions as a desktop row does, with the primary last. */
+.jv-overlay__footer--form {
+  flex-direction: column-reverse;
+}
+
 .jv-overlay__footer--sheet > * {
   width: 100%;
   min-height: var(--tap-target);
+}
+
+/* A short screen, which on a small phone means the keyboard is open. The field
+ * being typed in matters most: the actions share one row, and while someone
+ * types, the sheet's description makes way. `data-short` is set by drawer.tsx. */
+[data-slot="drawer-viewport"][data-short]
+  .jv-overlay--sheet
+  > [data-slot="drawer-content"] {
+  gap: var(--space-2);
+}
+
+[data-slot="drawer-viewport"][data-short] .jv-overlay--sheet {
+  gap: var(--space-2);
+  padding-block: var(--space-2) max(var(--space-2), var(--sheet-safe-bottom));
+}
+
+[data-slot="drawer-viewport"][data-short] .jv-overlay__footer--sheet {
+  flex-direction: row;
+  padding-top: var(--space-2);
+}
+
+[data-slot="drawer-viewport"][data-short] .jv-overlay__footer--sheet > * {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+[data-slot="drawer-viewport"][data-short]
+  .jv-overlay--sheet:has(.jv-overlay__body :is(input, textarea):focus)
+  [data-slot="drawer-description"] {
+  display: none;
 }
 
 /* ---- Action sheet rows (AppAdaptiveMenu, compact branch) ----------------
@@ -358,6 +427,17 @@
 .jv-sheet-actions {
   display: flex;
   flex-direction: column;
+}
+
+/* Which one of a list the actions are for. */
+.jv-sheet-heading {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--muted-foreground);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jv-sheet-action {
@@ -371,13 +451,21 @@
   cursor: not-allowed;
 }
 
+/* An icon and a journal's smaller dot line up, and so do their labels. */
+.jv-sheet-action__mark {
+  min-width: 1.25rem;
+}
+
 /* Destructive keeps its own icon (DESIGN.md) — colour is never the only signal. */
 .jv-sheet-action--destructive {
   color: var(--destructive);
 }
 
-.jv-sheet-action--destructive:hover:not(:disabled) {
-  background: var(--danger-surface);
+@media (hover: hover) {
+  .jv-sheet-action--destructive:hover:not(:disabled) {
+    background: var(--danger-surface);
+    color: var(--danger-text);
+  }
 }
 
 /* A hairline above an action that opens a new group. */
@@ -397,6 +485,42 @@
 .jv-view-switch [aria-current="page"] {
   background: var(--muted);
   color: var(--foreground);
+}
+
+/* On a phone the switch is a track with the current view raised out of it. The
+   raised surface is lighter than the track in both themes. It is drawn inside
+   the segment, so the whole segment stays a thumb-sized target. */
+.jv-view-switch--raised {
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.jv-view-switch--raised > [data-slot="button"] {
+  position: relative;
+  z-index: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  box-shadow: none;
+}
+
+.jv-view-switch--raised > [data-slot="button"][aria-current="page"] {
+  background: transparent;
+  color: var(--foreground);
+}
+
+.jv-view-switch--raised > [aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: var(--background);
+  box-shadow: var(--shadow-sm);
+}
+
+.dark .jv-view-switch--raised > [aria-current="page"]::before {
+  background: color-mix(in oklab, var(--accent), var(--foreground) 12%);
 }
 
 /* Vega's `icon-sm` box is 32px, which is right beside a heading on a pointer
