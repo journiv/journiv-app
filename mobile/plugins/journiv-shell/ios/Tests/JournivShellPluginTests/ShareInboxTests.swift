@@ -79,6 +79,7 @@ final class ShareInboxTests: XCTestCase {
         inbox.removeAll()
         XCTAssertEqual(inbox.waiting(), [])
         XCTAssertThrowsError(try inbox.add(SharedContent(text: "Late"), in: copying))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [])
 
         let new = SharedContent(text: "New")
         try inbox.add(new, in: inbox.newShare())
