@@ -65,7 +65,6 @@ test.describe("local editor drafts", () => {
 
       const drafts = page.getByRole("main", { name: "Drafts" });
       await drafts.getByRole("link", { name: title }).click();
-      await page.getByRole("button", { name: "Recover" }).click();
       await expect(
         page.getByRole("textbox", { name: "Entry body" }),
       ).toContainText(body);
@@ -134,7 +133,6 @@ test.describe("local editor drafts", () => {
       await page.goto("/drafts");
       const drafts = page.getByRole("main", { name: "Drafts" });
       await drafts.getByRole("link", { name: title }).click();
-      await page.getByRole("button", { name: "Recover" }).click();
       await expect(
         page.getByRole("textbox", { name: "Entry body" }),
       ).toContainText(body);
