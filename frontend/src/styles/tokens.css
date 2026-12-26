@@ -98,7 +98,8 @@
      and need no alias. */
 
   /* A border that must read as heavier than a structural hairline: the prose
-     blockquote rule and the reader's note rule. Nothing else. */
+     blockquote rule, the reader's note rule, and the secondary buttons of the
+     sign-in pages. Nothing else. */
   --line-strong: color-mix(in oklab, var(--border), var(--foreground) 22%);
 
   /* The edge of a control you type into or tick: inputs, text areas, selects,

@@ -55,7 +55,7 @@ export function OidcFinishPage() {
         <Link
           className={cx(
             buttonVariants({ variant: "default" }),
-            "jv-auth__oidc",
+            "jv-auth__action",
           )}
           to="/login"
           search={{ returnTo }}

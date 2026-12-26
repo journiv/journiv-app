@@ -9,17 +9,21 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 
-/** Shared authentication surface for sign-in, sign-up and OIDC completion.
- *  A genuinely detached object, so it is a stock `Card` (DESIGN.md). */
+/** Shared surface of the connect, sign-in, sign-up and single sign-on pages.
+ *  A genuinely detached object on a wide screen, so it is a stock `Card`
+ *  (DESIGN.md). On a phone it is the whole screen (auth.css). */
 export function AuthCard({
   heading,
   lede,
   busy,
+  footer,
   children,
 }: {
   heading: string;
   lede: ReactNode;
   busy?: boolean;
+  /** Below everything else, at the bottom of a phone's screen: `ServerLine`. */
+  footer?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useLingui();
@@ -37,7 +41,8 @@ export function AuthCard({
             lede
           )}
         </CardHeader>
-        <CardContent>{children}</CardContent>
+        <CardContent className="jv-auth__content">{children}</CardContent>
+        {footer}
       </Card>
     </main>
   );

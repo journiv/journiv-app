@@ -3,6 +3,7 @@ import {
   loginApiV1AuthLoginPost,
 } from "@/api/generated";
 import { runId } from "../env";
+import { VIEWPORTS } from "../viewports";
 import { createJournivClient } from "../fixtures/api";
 import { expect, test } from "../fixtures/test";
 
@@ -18,7 +19,7 @@ test.describe("authentication journeys", () => {
 
       await page.getByLabel("Email").fill(journivUser.email);
       await page
-        .getByLabel("Password")
+        .getByLabel("Password", { exact: true })
         .fill(`${journivUser.password}-incorrect`);
       await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -42,7 +43,9 @@ test.describe("authentication journeys", () => {
       await expect(page).toHaveURL((url) => url.pathname === "/login");
 
       await page.getByLabel("Email").fill(journivUser.email);
-      await page.getByLabel("Password").fill(journivUser.password);
+      await page
+        .getByLabel("Password", { exact: true })
+        .fill(journivUser.password);
       await page.getByRole("button", { name: "Sign in" }).click();
 
       await expect(page).toHaveURL(
@@ -98,6 +101,46 @@ test.describe("authentication journeys", () => {
           }
         }
       }
+    });
+
+    test("on a small phone the page is the screen, and all of sign up can be reached", async ({
+      page,
+    }) => {
+      const phone = { width: 375, height: 667 };
+      await page.setViewportSize(phone);
+      await page.goto("/login");
+      await page.getByRole("link", { name: "Create an account" }).click();
+      const submit = page.getByRole("button", { name: "Create account" });
+      await expect(submit).toBeAttached();
+
+      expect(await page.getByRole("main").boundingBox()).toMatchObject({
+        x: 0,
+        y: 0,
+        width: phone.width,
+      });
+      for (const control of [
+        page.getByLabel("Name"),
+        submit,
+        page.getByRole("link", { name: "Sign in instead" }),
+      ]) {
+        const box = await control.boundingBox();
+        expect(box?.width).toBe(phone.width - 48);
+        expect(box?.height).toBe(50);
+      }
+      // About what an open keyboard leaves.
+      await page.setViewportSize({ width: phone.width, height: 340 });
+      await page.getByLabel("Confirm password").focus();
+      await submit.scrollIntoViewIfNeeded();
+      await expect(submit).toBeInViewport({ ratio: 1 });
+      await expect(page.getByLabel("Confirm password")).toBeInViewport();
+    });
+
+    test("on a computer the page is a card", async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS.desktop);
+      await page.goto("/login");
+      const email = page.getByLabel("Email");
+      await expect(email).toBeFocused();
+      expect((await email.boundingBox())?.width).toBeLessThan(352);
     });
 
     test("sign up shows the disabled state from instance config", async ({

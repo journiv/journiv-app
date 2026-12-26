@@ -258,7 +258,7 @@ describe("the app's sign-in page", () => {
   it("names the server and lets you change it", async () => {
     const router = await open("/login");
     await screen.findByLabelText("Email");
-    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(screen.getByRole("link", { name: "Change server" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/connect"),
     );
@@ -268,7 +268,7 @@ describe("the app's sign-in page", () => {
     vi.mocked(api.instanceConfig).mockRejectedValue(new ApiError("x"));
     await open("/login");
     expect(await screen.findByText(new RegExp(`reach ${home}`))).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Change" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Change server" })).toBeTruthy();
   });
 
   it("drops a sign-in that finishes after leaving to change servers", async () => {
@@ -285,7 +285,7 @@ describe("the app's sign-in page", () => {
     );
     await userEvent.type(screen.getByLabelText("Password"), "pass{Enter}");
     await waitFor(() => expect(api.login).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(screen.getByRole("link", { name: "Change server" }));
     await screen.findByLabelText("Server address");
     finish({ access_token: "access", user: { id: "user-1" } });
     // The phone already stored that session.
@@ -309,7 +309,7 @@ describe("the app's sign-in page", () => {
     };
     await open("/login");
     await signIn(1);
-    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(screen.getByRole("link", { name: "Change server" }));
     await userEvent.click(await screen.findByRole("link", { name: "Cancel" }));
     await signIn(2);
     answers[0]({ access_token: "first", user: { id: "user-1" } });
@@ -344,7 +344,7 @@ describe("the app's sign-in page", () => {
     };
     await open("/login");
     await signIn(1);
-    await userEvent.click(screen.getByRole("link", { name: "Change" }));
+    await userEvent.click(screen.getByRole("link", { name: "Change server" }));
     await userEvent.click(await screen.findByRole("link", { name: "Cancel" }));
     await signIn(2);
     first({ access_token: "first", user: { id: "user-1" } });

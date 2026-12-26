@@ -29,7 +29,7 @@ test("a tab signs out when another tab signed in as someone else", async ({
       const tab = await context.newPage();
       await tab.goto("/login");
       await tab.getByLabel("Email").fill(account.email);
-      await tab.getByLabel("Password").fill(account.password);
+      await tab.getByLabel("Password", { exact: true }).fill(account.password);
       await tab.getByRole("button", { name: "Sign in" }).click();
       await expect(tab).toHaveURL(/\/timeline/);
       return tab;

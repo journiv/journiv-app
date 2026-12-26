@@ -59,8 +59,8 @@ into the SVG, and it stays that colour in dark mode and under every user
 accent. `--brand` / `--brand-foreground` are the *customisable* UI accent and
 must never colour the mark; equally the mark's raw hex must not appear anywhere
 else. It sits in the sidebar next to the "Journiv" wordmark (which carries the
-name, so the SVG is `aria-hidden`), and centred and enlarged above the heading
-on the auth card, where it stands alone and takes an `aria-label` instead. The
+name, so the SVG is `aria-hidden`), and enlarged above the heading of the auth
+pages (centred on the card, at the left edge on a phone), where it stands alone and takes an `aria-label` instead. The
 same geometry ships pixel-identical everywhere the mark appears — favicon,
 touch icon, and PWA install assets; see
 [`docs/features/pwa.md`](docs/features/pwa.md) for that asset inventory and
