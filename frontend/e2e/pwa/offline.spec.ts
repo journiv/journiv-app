@@ -21,7 +21,7 @@ test.describe("offline", () => {
     await page.reload();
 
     await expect(page).toHaveURL(/\/timeline/);
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
   });
 
   test("a previously read moment stays readable offline, and mutations are honestly disabled", async ({
@@ -47,7 +47,7 @@ test.describe("offline", () => {
     await page.context().setOffline(true);
     await page.reload();
 
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(
       page.locator(".jv-reader").getByText("Read me offline."),
@@ -106,12 +106,12 @@ test.describe("offline", () => {
 
     await page.context().setOffline(true);
     await page.reload();
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
 
     await page.context().setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
 
-    await expect(page.getByText(/you.?re offline/i)).toBeHidden();
+    await expect(page.locator(".jv-offline-bar")).toBeHidden();
     await expect(page.getByRole("button", { name: "New entry" })).toBeEnabled();
     // No reload happened -- the offline reload above is the only navigation.
     await expect(page).toHaveURL(/\/timeline/);
