@@ -52,10 +52,10 @@ All are free — **not** Plus-gated (unlike tag analytics), so there is no
 | Endpoint | Used for |
 | --- | --- |
 | `GET /analytics/writing-streak` | Summary strip (streak, entries, words, avg). |
-| `GET /analytics/writing-patterns?days=` | Overview writing-frequency area chart. |
+| `GET /analytics/writing-patterns?days=` | Overview writing-frequency chart, a bar per day. |
 | `GET /analytics/productivity` | Overview "This month" metrics + MoM delta. |
 | `GET /analytics/journals` | Journals tab table. |
-| `GET /moods/analytics/statistics?start_date&end_date` | Mood overview, stacked-area trend by category, distribution bars. |
+| `GET /moods/analytics/statistics?start_date&end_date` | Mood overview, stacked bars per day by category, distribution bars. |
 | `GET /moods/analytics/streak` | Mood current streak / days logged. |
 
 These endpoints return explicit Pydantic models (`app/schemas/analytics.py`,
@@ -73,6 +73,16 @@ colours: `--chart-1` for the single-series writing trend; the three mood
 categories map to existing semantic roles (`--success` / `--muted-foreground` /
 `--destructive`) via `moodCategories.ts` — no new global palette role. Each chart
 ships a visually-hidden table.
+
+Both charts over time have a place for every day of the period
+(`chartDays.ts`), because the API returns only days with something on them, and
+draw bars, because a line between two days shows values that aren't there. The
+writing chart ends today where the viewer is, or a day earlier in the hours when
+their date is ahead of UTC and the server doesn't count it yet. The hidden table
+lists the days with entries and says how many there are.
+
+On a phone (`[data-tab-bar]`) a section has no card around it, so the figures
+inside aren't boxes in a box.
 
 Mood colours are identity, not valence (docs/features/library.md), so every mood
 mark groups by the backend **category**, never by a mood's own colour.

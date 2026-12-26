@@ -9102,6 +9102,10 @@ msgstr ""
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
 msgstr ""
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+msgid "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
+msgstr ""
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr ""

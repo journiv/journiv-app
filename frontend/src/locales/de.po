@@ -9102,6 +9102,10 @@ msgstr "Dir gehört jetzt ein Journal, in das andere schreiben. Sieh es dir unte
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
 msgstr "Du meldest dich über deinen Identitätsanbieter bei Journiv an. Verwalte dein Passwort bei diesem Anbieter."
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+msgid "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
+msgstr "Du hast an {days} von {total} Tagen geschrieben. Tage, die nicht in der Tabelle stehen, haben keine Einträge."
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr "Du wirst abgemeldet, und die zum Offline-Lesen gespeicherten Einträge werden von diesem Gerät entfernt. Auf dem Server ändert sich nichts."

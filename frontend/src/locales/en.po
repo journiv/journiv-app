@@ -9102,6 +9102,10 @@ msgstr "You now own a journal other people write in. Review it below before dele
 msgid "You sign in to Journiv through your identity provider. Manage your password with that provider."
 msgstr "You sign in to Journiv through your identity provider. Manage your password with that provider."
 
+#: src/features/insights/charts/WritingFrequencyChart.tsx
+msgid "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
+msgstr "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."

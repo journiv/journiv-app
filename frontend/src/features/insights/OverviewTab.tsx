@@ -32,7 +32,9 @@ export function OverviewTab({ period }: { period: InsightsPeriod }) {
         isEmpty={(data) => data.entries_by_day.length === 0}
         emptyMessage={t`No entries in this period yet.`}
       >
-        {(data) => <WritingFrequencyChart data={data.entries_by_day} />}
+        {(data) => (
+          <WritingFrequencyChart data={data.entries_by_day} period={period} />
+        )}
       </SectionCard>
 
       <SectionCard title={t`This month`} query={productivity}>

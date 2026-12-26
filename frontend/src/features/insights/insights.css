@@ -166,8 +166,19 @@
   .jv-insights__summary {
     grid-template-columns: repeat(2, 1fr);
   }
+}
 
-  .jv-insights__metrics {
-    grid-template-columns: 1fr;
-  }
+/* A phone has no room for a box around boxes: sections sit on the page, and only
+   the single figures keep an edge. */
+[data-tab-bar] .jv-insights__section {
+  --card-spacing: 0px;
+  gap: var(--space-3);
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+[data-tab-bar] .jv-insights__panel {
+  gap: var(--space-8);
 }
