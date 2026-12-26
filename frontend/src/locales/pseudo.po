@@ -981,7 +981,7 @@ msgid "About Journiv"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Accent colour"
+msgid "Accent color"
 msgstr ""
 
 #: src/features/sharing/InvitationsSection.tsx
@@ -1131,7 +1131,7 @@ msgstr ""
 
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
-msgid "Add {0} to favourites"
+msgid "Add {0} to favorites"
 msgstr ""
 
 #: src/features/library/GoalsPage.tsx
@@ -1630,7 +1630,7 @@ msgid "Briefcase"
 msgstr ""
 
 #: src/features/settings/backup/ImportPage.tsx
-msgid "Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress."
+msgid "Bring in an export from Journiv or another journaling app. The import runs as a background job and reports item progress."
 msgstr ""
 
 #: src/features/editor/immich/ImmichPickerDialog.tsx
@@ -1899,6 +1899,10 @@ msgstr ""
 msgid "Choose a .zip archive (or a .daylio file for Daylio)."
 msgstr ""
 
+#: src/components/ui/dropzone.tsx
+msgid "Choose a file"
+msgstr ""
+
 #: src/features/settings/markdownSync/pathValidation.ts
 msgid "Choose a folder inside the sync directory."
 msgstr ""
@@ -1975,7 +1979,7 @@ msgid "Choose photos, videos or audio from this device."
 msgstr ""
 
 #: src/features/library/MoodsPage.tsx
-msgid "Choose the name, feeling score, colour and groups used in your journal."
+msgid "Choose the name, feeling score, color and groups used in your journal."
 msgstr ""
 
 #: src/features/library/TagsPage.tsx
@@ -2089,11 +2093,15 @@ msgstr ""
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 #: src/features/library/MoodsPage.tsx
-msgid "Colour"
+msgid "Color"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
+msgid "Color, fonts and reading size for this device."
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Color, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
@@ -2233,7 +2241,7 @@ msgid "Copy my text"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Copy the current colours as a shadcn / tweakcn block."
+msgid "Copy the current colors as a shadcn / tweakcn block."
 msgstr ""
 
 #: src/features/editor/immich/useImmichAttachments.ts
@@ -2927,7 +2935,7 @@ msgid "Drafts could not be loaded"
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
-msgid "Drafts kept only in this browser may be missing from this list."
+msgid "Drafts kept only on this device may be missing from this list."
 msgstr ""
 
 #: src/features/prompts/promptDisplay.ts
@@ -3073,7 +3081,7 @@ msgid "Enter a whole number of at least 1."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Enter an accent colour."
+msgid "Enter an accent color."
 msgstr ""
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
@@ -3266,6 +3274,10 @@ msgstr ""
 msgid "Favorite"
 msgstr ""
 
+#: src/features/prompts/PromptInsightsTab.tsx
+msgid "Favorite categories"
+msgstr ""
+
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/more/MorePage.tsx
 #: src/features/shell/AppSidebar.tsx
@@ -3279,10 +3291,6 @@ msgstr ""
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/reader/ReaderPage.tsx
 msgid "Favorites need a connection"
-msgstr ""
-
-#: src/features/prompts/PromptInsightsTab.tsx
-msgid "Favourite categories"
 msgstr ""
 
 #: src/lib/journalIcons.ts
@@ -3760,6 +3768,10 @@ msgstr ""
 msgid "Import theme"
 msgstr ""
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Imported theme"
+msgstr ""
+
 #: src/features/settings/backup/ImportPage.tsx
 msgid "Importing"
 msgstr ""
@@ -4234,6 +4246,10 @@ msgstr ""
 msgid "Last used"
 msgstr ""
 
+#: src/features/journals/JournalRow.tsx
+msgid "Latest {date}"
+msgstr ""
+
 #: src/features/settings/support/AboutPage.tsx
 msgid "Latest version"
 msgstr ""
@@ -4392,7 +4408,7 @@ msgid "Lively — tint + shadow + lift"
 msgstr ""
 
 #: src/features/settings/appearance/UiExperimentSection.tsx
-msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing colour."
+msgid "Lively keeps the grey tint but adds a soft shadow and a 1px lift, so a row reacts to the pointer instead of only changing color."
 msgstr ""
 
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
@@ -4898,6 +4914,10 @@ msgid "Merging…"
 msgstr ""
 
 #: src/features/editor/useDictationRecorder.ts
+msgid "Microphone access is blocked. Allow the microphone for Journiv in your device settings, then try again."
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
 msgid "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again."
 msgstr ""
 
@@ -5255,11 +5275,11 @@ msgstr ""
 #: src/features/library/GoalsPage.tsx
 #: src/features/library/GroupsManagerDialog.tsx
 #: src/features/library/MoodsPage.tsx
-msgid "No colour"
+msgid "No color"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "No custom colours yet."
+msgid "No custom colors yet."
 msgstr ""
 
 #: src/features/drafts/DraftsPage.tsx
@@ -5706,6 +5726,10 @@ msgid "Offline data couldn’t be cleared. Check that this browser allows site s
 msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline data couldn’t be cleared. Close and reopen the app, then try again."
+msgstr ""
+
+#: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading"
 msgstr ""
 
@@ -5714,7 +5738,15 @@ msgid "Offline reading couldn’t be disabled. Check that this browser allows si
 msgstr ""
 
 #: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be disabled. Close and reopen the app, then try again."
+msgstr ""
+
+#: src/features/settings/app/AppSettingsPage.tsx
 msgid "Offline reading couldn’t be enabled. Check that this browser allows site storage, then try again."
+msgstr ""
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "Offline reading couldn’t be enabled. Check that this device has free storage, then try again."
 msgstr ""
 
 #: src/features/shell/OfflineBar.tsx
@@ -5904,7 +5936,7 @@ msgid "Password sign up is disabled"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above."
+msgid "Paste a shadcn / tweakcn theme. Only :root and .dark color variables are read; fonts stay controlled above."
 msgstr ""
 
 #: src/components/journiv/media/WaveformPlayer.tsx
@@ -6261,7 +6293,7 @@ msgid "Reached this server’s upload limit."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
+msgid "Read photo metadata on this device while writing. It is not uploaded separately, and nothing changes until you accept a suggestion."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
@@ -6426,7 +6458,7 @@ msgstr ""
 
 #. placeholder {0}: journal.title
 #: src/features/journals/JournalRow.tsx
-msgid "Remove {0} from favourites"
+msgid "Remove {0} from favorites"
 msgstr ""
 
 #: src/features/sharing/SharingDialog.tsx
@@ -6462,6 +6494,10 @@ msgstr ""
 msgid "Remove prompt"
 msgstr ""
 
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "Remove theme"
+msgstr ""
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Remove video"
 msgstr ""
@@ -6485,19 +6521,19 @@ msgid "Rename group"
 msgstr ""
 
 #: src/features/library/ActivitiesPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its activities."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its activities."
 msgstr ""
 
 #: src/features/library/GoalsPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its goals."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its goals."
 msgstr ""
 
 #: src/features/library/MoodsPage.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its moods."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its moods."
 msgstr ""
 
 #: src/features/library/GroupsManagerDialog.tsx
-msgid "Rename, recolour or remove a group. Deleting a group never removes its people."
+msgid "Rename, recolor or remove a group. Deleting a group never removes its people."
 msgstr ""
 
 #: src/features/settings/support/HelpPage.tsx
@@ -6638,6 +6674,10 @@ msgstr ""
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Same as this browser"
+msgstr ""
+
+#: src/features/settings/appearance/LanguageSection.tsx
+msgid "Same as this device"
 msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
@@ -8025,14 +8065,6 @@ msgstr ""
 msgid "This browser won’t keep a local copy. Press Done before leaving this page."
 msgstr ""
 
-#: src/features/drafts/DraftsPage.tsx
-msgid "This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again."
-msgstr ""
-
-#: src/features/drafts/DraftsPage.tsx
-msgid "This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
-msgstr ""
-
 #: src/features/connect/ConnectPage.tsx
 msgid "This connection isn’t encrypted"
 msgstr ""
@@ -8045,8 +8077,46 @@ msgstr ""
 msgid "This device"
 msgstr ""
 
+#: src/features/atlas/AtlasMap.tsx
+#: src/features/atlas/AtlasMiniMap.tsx
+#: src/features/atlas/AtlasPlacesMap.tsx
+msgid "This device can’t draw the map"
+msgstr ""
+
+#: src/features/editor/DictationBar.tsx
+msgid "This device can’t keep a safety copy while you record. Keep this page open until the recording is added."
+msgstr ""
+
+#: src/features/editor/useDictationRecorder.ts
+msgid "This device can’t record audio."
+msgstr ""
+
+#: src/lib/geolocation.ts
+msgid "This device can't share your location. Search for a place instead."
+msgstr ""
+
+#: src/features/settings/app/AppSettingsPage.tsx
+msgid "This device doesn't report storage usage."
+msgstr ""
+
 #: src/features/connect/ConnectPage.tsx
 msgid "This device is offline. Connect to a network, then try again."
+msgstr ""
+
+#: src/features/settings/appearance/PersonalizeSection.tsx
+msgid "This device uses colors from a theme that was imported here. Removing it brings back Journiv’s own colors. Fonts and sizes stay."
+msgstr ""
+
+#: src/features/editor/DraftRecovery.tsx
+msgid "This device won’t keep a local copy. Press Done before leaving this page."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This device’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again."
+msgstr ""
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "This device’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again."
 msgstr ""
 
 #: src/features/settings/security/usePasswordForm.ts
@@ -8173,7 +8243,7 @@ msgid "This place is unavailable"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "This preference couldn’t be saved in this browser."
+msgid "This preference couldn’t be saved on this device."
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -8590,7 +8660,7 @@ msgid "Use an http, https, or mailto link."
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
-msgid "Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6."
+msgid "Use an oklch() color, an rgb() color or a hex value like #4a5bd6."
 msgstr ""
 
 #: src/features/settings/admin/UserForm.tsx
@@ -9057,7 +9127,7 @@ msgid "Your account wasn’t deleted. {reason}"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "Your changes couldn’t be discarded, because this browser’s storage couldn’t be reached. Nothing has been lost."
+msgid "Your changes couldn’t be discarded, because this device’s storage couldn’t be reached. Nothing has been lost."
 msgstr ""
 
 #: src/features/settings/profile/ProfilePage.tsx

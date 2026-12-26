@@ -25,6 +25,7 @@ import {
   photoExifSuggestionsEnabled,
   setPhotoExifSuggestionsEnabled,
 } from "../../../lib/photoExifPreference";
+import { usePhone } from "../../../lib/usePhone";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 const SIZE_STEPS = [0.92, 0.96, 1, 1.08, 1.18];
@@ -52,6 +53,8 @@ function importNoteText(
 export function PersonalizeSection() {
   const { t } = useLingui();
   const p = usePersonalization();
+  // Pasting a theme means having its code at hand, which nobody does on a phone.
+  const phone = usePhone();
   const accentId = useId();
   const [accentText, setAccentText] = useState(p.theme.light.brand ?? "");
   // Feedback is kept as messages and translated when rendered, so it follows
@@ -97,10 +100,14 @@ export function PersonalizeSection() {
   return (
     <SettingsSection
       title={t`Personalize`}
-      intro={t`Colour, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults.`}
+      intro={
+        phone
+          ? t`Color, fonts and reading size for this device.`
+          : t`Color, fonts and reading size for this device. Import a shadcn or tweakcn theme, or reset to the Journiv defaults.`
+      }
     >
       <SettingsRow
-        label={t`Accent colour`}
+        label={t`Accent color`}
         htmlFor={accentId}
         description={t`Used for the brand button, the selection rail, the focus ring and links in prose. Light and dark get different lightnesses of the same hue so text on the accent stays readable in both.`}
       >
@@ -132,7 +139,7 @@ export function PersonalizeSection() {
           onBlur={() => {
             const value = accentText.trim();
             if (!value) {
-              setAccentError(msg`Enter an accent colour.`);
+              setAccentError(msg`Enter an accent color.`);
               return;
             }
             // A colour we cannot measure is refused rather than applied: this
@@ -141,7 +148,7 @@ export function PersonalizeSection() {
             setAccentError(
               p.setAccent(value)
                 ? null
-                : msg`Use an oklch() colour, an rgb() colour or a hex value like #4a5bd6.`,
+                : msg`Use an oklch() color, an rgb() color or a hex value like #4a5bd6.`,
             );
           }}
         />
@@ -191,7 +198,7 @@ export function PersonalizeSection() {
       <SettingsRow
         label={t`Suggest photo date and location`}
         htmlFor="photo-exif-suggestions"
-        description={t`Read photo metadata in your browser while writing. It is not uploaded separately, and nothing changes until you accept a suggestion.`}
+        description={t`Read photo metadata on this device while writing. It is not uploaded separately, and nothing changes until you accept a suggestion.`}
         inline
       >
         <Switch
@@ -210,7 +217,7 @@ export function PersonalizeSection() {
         />
         {exifSettingsError && (
           <p className="jv-settings__alert" role="alert">
-            <Trans>This preference couldn’t be saved in this browser.</Trans>
+            <Trans>This preference couldn’t be saved on this device.</Trans>
           </p>
         )}
       </SettingsRow>
@@ -260,47 +267,62 @@ export function PersonalizeSection() {
         </ToggleGroup>
       </SettingsRow>
 
-      <SettingsRow
-        label={t`Import theme`}
-        htmlFor="personalize-import"
-        description={t`Paste a shadcn / tweakcn theme. Only :root and .dark colour variables are read; fonts stay controlled above.`}
-      >
-        <Textarea
-          id="personalize-import"
-          rows={4}
-          value={importText}
-          placeholder={t`:root { --primary: oklch(…); } .dark { … }`}
-          onChange={(event) => setImportText(event.target.value)}
-        />
-        <div className="jv-personalize__import-actions">
-          <Button
-            variant="secondary"
-            disabled={!importText.trim()}
-            onClick={applyImport}
-          >
-            <Trans>Apply theme</Trans>
+      {phone && p.hasImportedTheme && (
+        <SettingsRow
+          label={t`Imported theme`}
+          description={t`This device uses colors from a theme that was imported here. Removing it brings back Journiv’s own colors. Fonts and sizes stay.`}
+        >
+          <Button variant="secondary" onClick={p.removeColors}>
+            <Trans>Remove theme</Trans>
           </Button>
-        </div>
-        {importError && (
-          <p className="jv-settings__alert" role="alert">
-            {t(importError)}
-          </p>
-        )}
-        {importNote && (
-          <p className="jv-caption">{importNoteText(importNote, t)}</p>
-        )}
-      </SettingsRow>
+        </SettingsRow>
+      )}
 
-      <SettingsRow
-        label={t`Export theme`}
-        description={t`Copy the current colours as a shadcn / tweakcn block.`}
-      >
-        <Textarea
-          readOnly
-          rows={4}
-          value={exportThemeCss(p.theme) || t`No custom colours yet.`}
-        />
-      </SettingsRow>
+      {!phone && (
+        <>
+          <SettingsRow
+            label={t`Import theme`}
+            htmlFor="personalize-import"
+            description={t`Paste a shadcn / tweakcn theme. Only :root and .dark color variables are read; fonts stay controlled above.`}
+          >
+            <Textarea
+              id="personalize-import"
+              rows={4}
+              value={importText}
+              placeholder={t`:root { --primary: oklch(…); } .dark { … }`}
+              onChange={(event) => setImportText(event.target.value)}
+            />
+            <div className="jv-personalize__import-actions">
+              <Button
+                variant="secondary"
+                disabled={!importText.trim()}
+                onClick={applyImport}
+              >
+                <Trans>Apply theme</Trans>
+              </Button>
+            </div>
+            {importError && (
+              <p className="jv-settings__alert" role="alert">
+                {t(importError)}
+              </p>
+            )}
+            {importNote && (
+              <p className="jv-caption">{importNoteText(importNote, t)}</p>
+            )}
+          </SettingsRow>
+
+          <SettingsRow
+            label={t`Export theme`}
+            description={t`Copy the current colors as a shadcn / tweakcn block.`}
+          >
+            <Textarea
+              readOnly
+              rows={4}
+              value={exportThemeCss(p.theme) || t`No custom colors yet.`}
+            />
+          </SettingsRow>
+        </>
+      )}
 
       <SettingsRow label={t`Reset`}>
         <Button variant="ghost" onClick={p.reset}>

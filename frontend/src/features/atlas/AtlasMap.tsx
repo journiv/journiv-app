@@ -27,6 +27,7 @@ import {
 } from "./atlasSearch";
 import { isUserMove } from "./clusterClick";
 import { useAtlasBasemap } from "./mapStyle";
+import { isNativeApp } from "../../platform/env";
 import { useSignedThumbnails } from "./useSignedThumbnails";
 
 const NO_POINTS: AtlasPoint[] = [];
@@ -246,7 +247,11 @@ export function AtlasMap({
               <div className="jv-atlas__status">
                 <StatusView
                   icon={<MapPinned size={20} />}
-                  title={t`This browser can’t draw the map`}
+                  title={
+                    isNativeApp()
+                      ? t`This device can’t draw the map`
+                      : t`This browser can’t draw the map`
+                  }
                   description={t`The map needs WebGL, which is turned off or not supported here. Places still works.`}
                 />
               </div>

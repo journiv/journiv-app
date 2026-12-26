@@ -164,7 +164,7 @@ export function JournalFormDialog({
 
         <fieldset className="jv-jform__group">
           <legend>
-            <Trans>Colour</Trans>
+            <Trans>Color</Trans>
           </legend>
           <div className="jv-jform__swatches">
             <label className="jv-jform__swatch jv-jform__swatch--none">
@@ -176,7 +176,7 @@ export function JournalFormDialog({
                 onChange={() => setColor("")}
               />
               <span className="sr-only">
-                <Trans>No colour</Trans>
+                <Trans>No color</Trans>
               </span>
             </label>
             {JOURNAL_COLORS.map((option) => (

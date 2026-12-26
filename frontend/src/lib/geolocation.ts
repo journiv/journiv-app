@@ -10,6 +10,7 @@
  */
 
 import { i18n } from "@lingui/core";
+import { isNativeApp } from "../platform/env";
 import { msg } from "@lingui/core/macro";
 
 export type GeoCoords = { latitude: number; longitude: number };
@@ -56,7 +57,9 @@ export function geolocationErrorMessage(error: unknown): string {
   }
   if (error instanceof GeolocationUnavailableError) {
     return i18n._(
-      msg`This browser can't share your location. Search for a place instead.`,
+      isNativeApp()
+        ? msg`This device can't share your location. Search for a place instead.`
+        : msg`This browser can't share your location. Search for a place instead.`,
     );
   }
   // GeolocationPositionError: 1 = permission denied, 2 = position unavailable,

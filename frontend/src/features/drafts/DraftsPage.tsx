@@ -78,7 +78,7 @@ function deleteErrorMessage(error: Error) {
     error instanceof RecordingStorageError
   )
     return i18n._(
-      msg`This browser’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again.`,
+      msg`This device’s storage couldn’t be reached, so the draft wasn’t fully deleted. Try again.`,
     );
   return i18n._(
     msg`The draft couldn’t be deleted. Check your connection and try again.`,
@@ -101,7 +101,7 @@ function deleteAllErrorMessage(error: Error) {
       parts.push(
         error.storageError
           ? i18n._(
-              msg`This browser’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again.`,
+              msg`This device’s storage couldn’t be reached, so some drafts weren’t fully deleted. Try again.`,
             )
           : i18n._(
               msg`Some drafts couldn’t be deleted. Check your connection and try again.`,
@@ -264,7 +264,7 @@ export function DraftsPage() {
           tone="danger"
           icon={<TriangleAlert size={20} />}
           title={t`Writing on this device could not be read`}
-          description={t`Drafts kept only in this browser may be missing from this list.`}
+          description={t`Drafts kept only on this device may be missing from this list.`}
           action={
             <Button variant="secondary" onClick={retryDevice}>
               <Trans>Try again</Trans>

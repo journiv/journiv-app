@@ -1753,7 +1753,7 @@ function EntryEditorForm({
           <AlertDescription>
             <p>
               <Trans>
-                Your changes couldn’t be discarded, because this browser’s
+                Your changes couldn’t be discarded, because this device’s
                 storage couldn’t be reached. Nothing has been lost.
               </Trans>
             </p>

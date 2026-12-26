@@ -9,6 +9,7 @@ import { Button } from "../../components/ui/button";
 import { formatDateMedium, formatTimeOfDay } from "../../lib/datetime";
 import { draftPlainText } from "./draftCanonical";
 import type { EditorDraftV1 } from "./draftRepository";
+import { isNativeApp } from "../../platform/env";
 import type { DraftStatus } from "./useLocalDraft";
 
 /**
@@ -212,7 +213,9 @@ export function localDraftFailureMessage(status: DraftStatus): string | null {
       );
     case "unavailable":
       return i18n._(
-        msg`This browser won’t keep a local copy. Press Done before leaving this page.`,
+        isNativeApp()
+          ? msg`This device won’t keep a local copy. Press Done before leaving this page.`
+          : msg`This browser won’t keep a local copy. Press Done before leaving this page.`,
       );
     case "unsupported":
       // Nothing was stored, and the line must not imply otherwise. This entry

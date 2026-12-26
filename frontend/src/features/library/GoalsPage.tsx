@@ -83,7 +83,7 @@ function countLabel(count: number) {
 
 const GOAL_GROUP_COPY: GroupItemCopy = {
   count: countLabel,
-  manageIntro: msg`Rename, recolour or remove a group. Deleting a group never removes its goals.`,
+  manageIntro: msg`Rename, recolor or remove a group. Deleting a group never removes its goals.`,
   empty: msg`No groups yet. Create one to organise your goals.`,
   formIntro: msg`A group is a way to file the goals in your journal together.`,
   deleteNote: msg`Goals stay in your Library and are removed only from this group.`,
@@ -996,7 +996,7 @@ function GoalFormDialog({
           </Field>
           <FieldSet>
             <FieldLegend variant="label">
-              <Trans>Colour</Trans>
+              <Trans>Color</Trans>
             </FieldLegend>
             <div className="jv-groups-form__swatches">
               <label className="jv-groups-form__swatch jv-groups-form__swatch--none">
@@ -1008,7 +1008,7 @@ function GoalFormDialog({
                   onChange={() => setColor("")}
                 />
                 <span className="sr-only">
-                  <Trans>No colour</Trans>
+                  <Trans>No color</Trans>
                 </span>
               </label>
               {ENTITY_COLOR_PRESETS.map((preset) => (

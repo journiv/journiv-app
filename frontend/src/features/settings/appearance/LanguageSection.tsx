@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { NativeSelect } from "../../../components/ui/native-select";
 import { setLanguageChoice, useLanguageChoice } from "../../../app/i18n/i18n";
 import { availableLanguages } from "../../../app/i18n/languages";
+import { isNativeApp } from "../../../platform/env";
 import { SettingsRow, SettingsSection } from "../SettingsSection";
 
 /**
@@ -51,7 +52,9 @@ export function LanguageSection() {
             );
           }}
         >
-          <option value="">{t`Same as this browser`}</option>
+          <option value="">
+            {isNativeApp() ? t`Same as this device` : t`Same as this browser`}
+          </option>
           {languages.map((language) => (
             <option key={language.code} value={language.code}>
               {language.name}

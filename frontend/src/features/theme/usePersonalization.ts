@@ -9,6 +9,8 @@ import {
   withoutPartialBrandPair,
 } from "./types";
 
+const ACCENT_TOKENS = new Set(["brand", "brand-foreground"]);
+
 /**
  * Live-preview personalization state. Every setter applies the `<style>` layer
  * immediately and persists to localStorage; a future backend sync writes the
@@ -93,6 +95,16 @@ export function usePersonalization() {
     [theme, commit],
   );
 
+  /** Colours from a pasted theme. The accent picker writes only its own pair. */
+  const hasImportedTheme = [theme.light, theme.dark].some((colors) =>
+    Object.keys(colors).some((name) => !ACCENT_TOKENS.has(name)),
+  );
+
+  const removeColors = useCallback(
+    () => commit({ ...theme, light: {}, dark: {} }),
+    [theme, commit],
+  );
+
   const reset = useCallback(() => {
     const empty: UserTheme = { version: 1, light: {}, dark: {} };
     setThemeState(empty);
@@ -109,6 +121,8 @@ export function usePersonalization() {
     setEditorFontScale,
     setTitleSize,
     importTheme,
+    hasImportedTheme,
+    removeColors,
     reset,
   };
 }
