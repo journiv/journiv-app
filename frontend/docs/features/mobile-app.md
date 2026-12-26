@@ -207,6 +207,20 @@ shown in every build.
 The old Flutter interface is not offered in the app: it is on the web server, not
 among the app's files.
 
+## Siri and shortcuts
+
+"New Entry" and "New Voice Note" are offered to Siri, Spotlight, the Shortcuts
+app and the Action button by `mobile/ios/App/App/Shortcuts.swift`. They only open
+the app and leave a request, which `src/app/launchActions.ts` takes with
+`JournivShell.takeLaunchAction` at start and after each `launchAction` event. The
+shell keeps the request until then and answers it once.
+
+An entry being written is never replaced: the voice note goes into a new entry
+that is already open. The microphone must never be started by an address, only by
+such a request (`voiceNoteRequest.ts`), and not when signing in or a slow start
+came between: the shell says when the person asked, and the request expires 30
+seconds after that. It is also dropped when its entry is left, or being saved. English and German phrases are in `AppShortcuts.xcstrings`.
+
 ## Script rules
 
 `npm run build:native` builds the web app and copies it to `dist-native/` with a

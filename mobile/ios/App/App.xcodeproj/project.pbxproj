@@ -19,6 +19,9 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		A10000000000000000000001 /* BridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* BridgeViewController.swift */; };
 		A10000000000000000000003 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* InfoPlist.xcstrings */; };
+		A10000000000000000000007 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* Shortcuts.swift */; };
+		A10000000000000000000009 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* Localizable.xcstrings */; };
+		A1000000000000000000000B /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* AppShortcuts.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +39,9 @@
 		A10000000000000000000002 /* BridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A10000000000000000000005 /* Journiv.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Journiv.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000006 /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A1000000000000000000000A /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +83,9 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
+				A1000000000000000000000A /* AppShortcuts.xcstrings */,
+				A10000000000000000000008 /* Localizable.xcstrings */,
+				A10000000000000000000006 /* Shortcuts.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -156,6 +165,8 @@
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				A10000000000000000000003 /* InfoPlist.xcstrings in Resources */,
+				A1000000000000000000000B /* AppShortcuts.xcstrings in Resources */,
+				A10000000000000000000009 /* Localizable.xcstrings in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 			);
@@ -173,6 +184,7 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				A10000000000000000000001 /* BridgeViewController.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
+				A10000000000000000000007 /* Shortcuts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

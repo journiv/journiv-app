@@ -12,6 +12,10 @@ export class TestShell {
   readonly openedPages: string[] = [];
   /** The app's cache and its folder for draft copies: path to content. */
   readonly files = new Map<string, Buffer>();
+  /** What a shortcut asked for, until the page takes it. */
+  launchAction?: "newEntry" | "newVoiceNote";
+  /** How long before the page takes it that was, in milliseconds. */
+  launchActionAge = 0;
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
@@ -40,6 +44,13 @@ export class TestShell {
         return {};
       case "JournivShell.getDistributionChannel":
         return { channel: this.channel };
+      case "JournivShell.takeLaunchAction": {
+        const action = this.launchAction;
+        this.launchAction = undefined;
+        return action
+          ? { action, requestedAt: Date.now() - this.launchActionAge }
+          : {};
+      }
       case "Browser.open":
         this.openedPages.push(options.url);
         return {};
@@ -198,7 +209,7 @@ export const SHELL_PLUGINS = {
     "rmdir",
   ],
   Share: ["share"],
-  JournivShell: ["getDistributionChannel"],
+  JournivShell: ["getDistributionChannel", "takeLaunchAction", "addListener"],
   JournivAuth: [
     "probeServer",
     "login",

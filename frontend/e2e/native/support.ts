@@ -59,11 +59,22 @@ async function addShell(context: BrowserContext, shell: TestShell) {
           name,
           methods: methods.map((method) => ({
             name: method,
-            rtype: "promise",
+            rtype: method === "addListener" ? "callback" : "promise",
           })),
         })),
         nativePromise: (plugin: string, method: string, options: unknown) =>
           page.testShellCall(`${plugin}.${method}`, options),
+        nativeCallback: (
+          plugin: string,
+          _method: string,
+          { eventName }: { eventName: string },
+          listener: (data: object) => void,
+        ) => {
+          document.addEventListener(`${plugin}.${eventName}`, () =>
+            listener({}),
+          );
+          return "1";
+        },
       },
       policyViolations: [],
     });
@@ -84,6 +95,14 @@ export async function signIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // The sign-in page's own address can contain the next page's as `returnTo`.
   await expect(page.getByLabel("Email")).toHaveCount(0);
+}
+
+/** Tells the page something happened, as the bridge does. */
+export function shellEvent(page: Page, name: string) {
+  return page.evaluate(
+    (event) => void document.dispatchEvent(new Event(event)),
+    name,
+  );
 }
 
 export function policyViolations(page: Page): Promise<string[]> {
