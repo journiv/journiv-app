@@ -47,6 +47,10 @@ address. So `resolveMediaUrl()` returns an address on the page's own origin,
 has the page's own rights. Use `resolveMediaUrl()` only for what an element or a
 style loads, and `serverAddress()` for requests and downloads.
 
+The Android app targets SDK 36. From 37 on, Android asks people before an app may
+reach their home network. Before raising it, the shell has to ask, and report a
+"no" as `localNetwork`, as the iOS shell does.
+
 ## Connecting
 
 `/connect` exists only in the app. Sign-in, sign-up and every signed-in page
