@@ -409,7 +409,10 @@ function SaveBar({
       <Button
         type="button"
         variant="default"
+        className="data-disabled:pointer-events-none data-disabled:opacity-50"
         disabled={!state.canSave || state.pending}
+        // A browser takes the focus from a disabled button, out of Settings.
+        focusableWhenDisabled
         onClick={onSave}
       >
         {state.pending

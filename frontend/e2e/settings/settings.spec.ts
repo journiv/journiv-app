@@ -101,6 +101,39 @@ test.describe("settings", () => {
     });
   });
 
+  // Proves: neither the wait for the server nor the Save bar going away takes
+  // the keyboard out of Settings. Only a real browser takes the focus from a
+  // disabled button.
+  test("saving with the keyboard keeps the focus in Settings", async ({
+    page,
+    data,
+  }) => {
+    await page.goto("/settings/profile");
+    const name = page.getByLabel("Display name");
+    await expect(name).not.toHaveValue("");
+    await name.fill(data.label("Saved with the keyboard"));
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/api/v1/users/me", async (route) => {
+      if (route.request().method() !== "GET") await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Save changes" }).focus();
+    await page.keyboard.press("Enter");
+    const saving = page.getByRole("button", { name: "Saving…" });
+    await expect(saving).toBeDisabled();
+    await expect(saving).toBeFocused();
+
+    answer();
+    await expect(saving).toHaveCount(0);
+    await expect(
+      page.getByRole("dialog", { name: "Settings" }).locator(":focus"),
+    ).toHaveCount(1);
+  });
+
   test("changing the display name persists across a reload", async ({
     page,
     data,
