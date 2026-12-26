@@ -54,9 +54,9 @@ export function monthLabel(month: string): string {
  * Long month names in the active locale, index 0 = January. A function, not a
  * constant, so the names follow a language switch.
  */
-export function monthNames(): string[] {
+export function monthNames(length: "long" | "short" = "long"): string[] {
   const format = new Intl.DateTimeFormat(formatLocale(), {
-    month: "long",
+    month: length,
     timeZone: "UTC",
   });
   return Array.from({ length: 12 }, (_, i) =>

@@ -129,4 +129,9 @@
   :is(.jv-jrow, .jv-lib-row--link) > a:active {
     opacity: 1;
   }
+
+  /* Pulled to refresh: the finger is on the list, not on a row. */
+  .jv-list.is-pulled .jv-moment:active {
+    background: none;
+  }
 }

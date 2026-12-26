@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Link,
   useNavigate,
@@ -7,7 +7,8 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { queryKeys } from "../../api/query/keys";
 import { momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
@@ -17,15 +18,18 @@ import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { SearchInput } from "../../components/ui/search-input";
 import { Skeleton } from "../../components/ui/skeleton";
+import { Spinner } from "../../components/ui/spinner";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { usePhone } from "../../lib/usePhone";
 import { usePaneScrollRestoration } from "../../lib/usePaneScrollRestoration";
+import { nativePlatform } from "../../platform/env";
 import { journalPermissions } from "../sharing/permissions";
 import { NavigationButton } from "../shell/NavigationButton";
 import { QUICK_LOG_ENABLED, useShell } from "../shell/shellContext";
 import { MomentList } from "./MomentList";
 import { PhoneListHeader } from "./PhoneListHeader";
 import { ScopeClearLink, scopeSearchFrom, useMomentScope } from "./momentScope";
+import { usePullToRefresh } from "./usePullToRefresh";
 import "./timeline.css";
 
 export function TimelinePage() {
@@ -75,12 +79,11 @@ export function TimelinePage() {
     return () => window.clearTimeout(timer);
   }, [input, navigate, scope.kind, scope.id, scopeSearch, search.q]);
 
-  const data = useInfiniteQuery(
-    momentsQuery({
-      ...scope.filters,
-      search: search.q || undefined,
-    }),
-  );
+  const query = momentsQuery({
+    ...scope.filters,
+    search: search.q || undefined,
+  });
+  const data = useInfiniteQuery(query);
   // Each list its own place: a journal opened from the full timeline starts at
   // its top, and coming back finds the timeline where it was.
   const scrollKey = `timeline:${JSON.stringify([scope.kind, scope.id, search.q || ""])}`;
@@ -102,6 +105,32 @@ export function TimelinePage() {
   const waiting = data.isPending && data.isPaused;
   const showStale =
     failed && !offline && moments.length > 0 && !data.isFetching;
+
+  const queryClient = useQueryClient();
+  const refreshSignRef = useRef<HTMLDivElement>(null);
+  usePullToRefresh({
+    listRef: scrollRef,
+    signRef: refreshSignRef,
+    enabled: !!nativePlatform() && !offline && moments.length > 0,
+    onRefresh: async () => {
+      // At the top only the first page is on screen. Without this every page
+      // that was ever scrolled to is asked for again, one after the other.
+      const before = queryClient.getQueryData(query.queryKey);
+      queryClient.setQueryData(query.queryKey, (loaded) =>
+        loaded
+          ? {
+              pages: loaded.pages.slice(0, 1),
+              pageParams: loaded.pageParams.slice(0, 1),
+            }
+          : loaded,
+      );
+      const [result] = await Promise.all([
+        data.refetch(),
+        queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+      ]);
+      if (result.isError) queryClient.setQueryData(query.queryKey, before);
+    },
+  });
 
   return (
     <section className="jv-shell__list" aria-label={t`Timeline`}>
@@ -146,6 +175,9 @@ export function TimelinePage() {
         </>
       )}
 
+      <div className="jv-pull" ref={refreshSignRef} aria-hidden="true">
+        <Spinner aria-hidden="true" />
+      </div>
       <div
         ref={scrollRef}
         className="jv-list"

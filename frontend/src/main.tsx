@@ -13,7 +13,7 @@ import { router } from "./app/router";
 import { canSwipeBack, goBackOnPhone } from "./app/router/tabs";
 import { isPhone } from "./lib/usePhone";
 import { createAppQueryClient } from "./app/queryClient";
-import { applyTheme, readTheme } from "./app/theme";
+import { applyTheme, followDeviceTheme, readTheme } from "./app/theme";
 import { applyUserTheme } from "./features/theme/applyUserTheme";
 import { readUserTheme } from "./features/theme/themeStorage";
 import {
@@ -61,6 +61,7 @@ const queryClient = createAppQueryClient();
 // English is bundled and active from the start (docs/architecture/i18n.md).
 activateEnglish();
 applyTheme(readTheme());
+followDeviceTheme();
 // Personalization layer (colour / font / text size) — a <style> we render from
 // the stored structured theme. Applied after applyTheme so there is no flash.
 applyUserTheme(readUserTheme());

@@ -14,6 +14,7 @@ import {
   Plus,
   TriangleAlert,
 } from "lucide-react";
+import { useRef } from "react";
 import type { MomentCalendarItem } from "../../api/generated/types.gen";
 import { momentCalendarQuery, momentsQuery } from "../../api/query/options";
 import { useBootMode } from "../../app/offline/offlineMode";
@@ -58,6 +59,7 @@ import {
   weekdayLabels,
   yearOptions,
 } from "./calendarGrid";
+import { useSwipeMonths } from "./useSwipeMonths";
 import "./calendar.css";
 import { NativeSelect } from "../../components/ui/native-select";
 
@@ -125,6 +127,9 @@ export function CalendarPane() {
       replace: true,
     });
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  useSwipeMonths(gridRef, (step) => void goToMonth(shiftMonth(month, step)));
+
   return (
     <section className="jv-shell__list" aria-label={t`Calendar`}>
       {phone ? (
@@ -176,7 +181,7 @@ export function CalendarPane() {
                 goToMonth(monthKeyOf(year, Number(event.target.value)))
               }
             >
-              {monthNames().map((name, index) => (
+              {monthNames(phone ? "short" : "long").map((name, index) => (
                 <option key={name} value={index}>
                   {name}
                 </option>
@@ -234,21 +239,21 @@ export function CalendarPane() {
       </header>
 
       <div className="jv-calendar__scroll" ref={scrollRef}>
-        {calendar.isError ? (
-          <StatusView
-            role="alert"
-            tone="danger"
-            icon={<TriangleAlert size={20} />}
-            title={t`The calendar could not be loaded`}
-            description={t`Check your connection and try again.`}
-            action={
-              <Button variant="secondary" onClick={() => calendar.refetch()}>
-                <Trans>Try again</Trans>
-              </Button>
-            }
-          />
-        ) : (
-          <>
+        <div className="jv-calendar__month" ref={gridRef}>
+          {calendar.isError ? (
+            <StatusView
+              role="alert"
+              tone="danger"
+              icon={<TriangleAlert size={20} />}
+              title={t`The calendar could not be loaded`}
+              description={t`Check your connection and try again.`}
+              action={
+                <Button variant="secondary" onClick={() => calendar.refetch()}>
+                  <Trans>Try again</Trans>
+                </Button>
+              }
+            />
+          ) : (
             <div className="jv-calendar__grid">
               {weekdayLabels(weekStartsOn).map((label) => (
                 <div key={label} className="jv-calendar__weekday">
@@ -338,21 +343,20 @@ export function CalendarPane() {
                     );
                   })}
             </div>
-
-            {search.date && (
-              <SelectedDay
-                date={search.date}
-                month={month}
-                timezone={timezone}
-                scope={scope}
-                scopeSearch={scopeSearch}
-                journalId={params.journalId}
-                momentId={params.momentId}
-                q={search.q ?? ""}
-                journals={journals}
-              />
-            )}
-          </>
+          )}
+        </div>
+        {!calendar.isError && search.date && (
+          <SelectedDay
+            date={search.date}
+            month={month}
+            timezone={timezone}
+            scope={scope}
+            scopeSearch={scopeSearch}
+            journalId={params.journalId}
+            momentId={params.momentId}
+            q={search.q ?? ""}
+            journals={journals}
+          />
         )}
       </div>
     </section>

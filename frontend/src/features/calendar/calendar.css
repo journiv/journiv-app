@@ -3,6 +3,7 @@
 
 .jv-calendar__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -10,16 +11,16 @@
 /* Month + year jump controls, mirroring EntryDateControl's dropdown caption. */
 .jv-calendar__picker {
   display: flex;
-  flex: 1;
-  min-width: 0;
+  /* Never narrower than the month and year in it: Today goes to a second row. */
+  flex: 1 0 auto;
   gap: var(--space-2);
 }
 
 /* `className` on NativeSelect styles its wrapper; the weight has to be set on
    the inner native control, which does not inherit it on every engine. */
 .jv-calendar__picker .jv-calendar__select {
+  flex: none;
   width: auto;
-  min-width: 0;
 }
 
 .jv-calendar__picker .jv-calendar__select select {
@@ -39,9 +40,14 @@
   padding: var(--space-3) var(--space-3) var(--pane-end-space);
 }
 
+/* Swiped sideways to another month (useSwipeMonths.ts). */
+.jv-calendar__month {
+  touch-action: pan-y;
+}
+
 .jv-calendar__grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
@@ -88,7 +94,9 @@
   aspect-ratio: 1;
   padding: var(--space-1);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+  /* Not `hidden`, which would also keep the cell square when large text needs
+     more height. */
+  overflow: clip;
   color: var(--muted-foreground);
   text-decoration: none;
   font-size: 0.8125rem;

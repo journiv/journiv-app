@@ -80,6 +80,48 @@
   padding: 0 var(--space-2) var(--space-8);
 }
 
+/* Pull to refresh, in the apps (usePullToRefresh.ts): the list comes down and
+   uncovers the spinner. */
+.jv-pull {
+  position: relative;
+  height: 0;
+  visibility: hidden;
+}
+
+.jv-pull.is-shown {
+  visibility: visible;
+}
+
+.jv-pull > svg {
+  position: absolute;
+  top: var(--space-3);
+  left: calc(50% - 0.75rem);
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--muted-foreground);
+  opacity: var(--pulled, 0);
+}
+
+/* Turns with the finger, then by itself. */
+.jv-pull:not(.is-refreshing) > svg {
+  animation: none;
+  rotate: calc(var(--pulled, 0) * 270deg);
+}
+
+.jv-list.is-settling {
+  transition: transform var(--duration-enter) var(--ease);
+}
+
+.jv-pull.is-settling:not(.is-refreshing) > svg {
+  transition: opacity var(--duration-enter) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-list.is-settling {
+    transition: none;
+  }
+}
+
 .jv-list__group--next {
   margin-top: var(--space-4);
 }
