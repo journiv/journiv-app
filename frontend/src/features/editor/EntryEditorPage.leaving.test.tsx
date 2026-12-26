@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import Quill from "quill";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +21,11 @@ import type {
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
 import type { DurableDraftDelta } from "./draftCanonical";
-import { draftRepository, type EditorDraftV1 } from "./draftRepository";
+import {
+  DraftStorageError,
+  draftRepository,
+  type EditorDraftV1,
+} from "./draftRepository";
 import { MediaUploadError, uploadMedia } from "./mediaUpload";
 import { DRAFT_DEBOUNCE_MS } from "./useLocalDraft";
 
@@ -103,7 +108,6 @@ const LOCAL_ID = "11111111-1111-4111-8111-111111111111";
 beforeEach(async () => {
   vi.clearAllMocks();
   await draftRepository.deleteForUser(user.id);
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   // The debounce never fires here, however slow the machine is: anything that
   // reaches storage got there because the editor was left.
   const realSetTimeout = window.setTimeout.bind(window);
@@ -166,6 +170,18 @@ const setTitle = (value: string) =>
 const stored = () => draftRepository.listForUser(user.id);
 const body = (record?: EditorDraftV1) => JSON.stringify(record?.contentDelta);
 
+/** Answers the question asked before leaving. */
+const answer = async (
+  name: "Keep draft" | "Discard" | "Keep editing",
+): Promise<string> => {
+  const dialog = await screen.findByRole("alertdialog", {
+    name: "Leave without saving?",
+  });
+  const text = dialog.textContent ?? "";
+  fireEvent.click(within(dialog).getByRole("button", { name }));
+  return text;
+};
+
 /** Long enough for a write that should NOT happen to have happened. */
 const settle = () =>
   act(async () => {
@@ -180,11 +196,9 @@ describe("leaving within the debounce", () => {
     fireEvent.click(
       screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
     );
+    expect(await answer("Keep draft")).toContain("draft on this device");
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline"),
-    );
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining("kept on this device"),
     );
     await waitFor(async () => expect(await stored()).toHaveLength(1));
     const record = (await draftRepository.read(ENTRY_KEY)) ?? undefined;
@@ -208,7 +222,10 @@ describe("leaving within the debounce", () => {
     const { router } = await open("/timeline/new");
     setTitle("Barely started");
     write("Last words. ");
-    await act(() => router.navigate({ to: "/drafts", search: { q: "" } }));
+    act(() => {
+      void router.navigate({ to: "/drafts", search: { q: "" } });
+    });
+    await answer("Keep draft");
     // The list reads this browser's copies as it opens, so this also proves
     // the write was ahead of that read.
     expect(
@@ -266,7 +283,13 @@ describe("leaving within the debounce", () => {
     const { router } = await open("/timeline/new");
     setTitle("   ");
     write("   \n");
-    await act(() => router.navigate({ to: "/timeline", search: { q: "" } }));
+    act(() => {
+      void router.navigate({ to: "/timeline", search: { q: "" } });
+    });
+    // There is nothing to keep, so a draft is not offered.
+    await screen.findByRole("alertdialog");
+    expect(screen.queryByRole("button", { name: "Keep draft" })).toBeNull();
+    await answer("Discard");
     await settle();
     expect(await stored()).toEqual([]);
   }, 25_000);
@@ -304,7 +327,10 @@ describe("leaving within the debounce", () => {
       ),
     );
     await screen.findByRole("button", { name: "Done" }, { timeout: 10_000 });
-    await act(() => router.navigate({ to: "/timeline", search: { q: "" } }));
+    act(() => {
+      void router.navigate({ to: "/timeline", search: { q: "" } });
+    });
+    await answer("Keep draft");
     await settle();
     expect(await stored()).toEqual([record]);
   }, 25_000);
@@ -317,6 +343,7 @@ describe("Cancel within the debounce", () => {
       const { router } = await open(path);
       write("Discarded. ");
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await answer("Discard");
       // A keystroke that lands before the editor has closed is discarded too.
       write("Also discarded. ");
       await waitFor(() =>
@@ -341,11 +368,70 @@ describe("Cancel within the debounce", () => {
     });
     await screen.findByText(/Upload failed/);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Discard");
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline/moment-1"),
     );
     await settle();
     expect(await stored()).toEqual([]);
+  }, 25_000);
+});
+
+describe("the question before leaving", () => {
+  it("stays, with everything typed, on Keep editing or Escape", async () => {
+    const { router } = await open(EDIT);
+    write("Still here. ");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Keep editing");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(router.state.location.pathname).toBe(EDIT);
+
+    fireEvent.click(
+      screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(router.state.location.pathname).toBe(EDIT);
+    expect(quill().getText()).toContain("Still here.");
+  }, 25_000);
+
+  it("keeps the draft from Cancel too", async () => {
+    const { router } = await open(EDIT);
+    write("For later. ");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await answer("Keep draft");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline/moment-1"),
+    );
+    expect(body((await stored())[0])).toContain("For later.");
+  }, 25_000);
+
+  it("discards on the way to another page", async () => {
+    const { router } = await open(EDIT);
+    write("Not this. ");
+    fireEvent.click(
+      screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
+    );
+    await answer("Discard");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline"),
+    );
+    await settle();
+    expect(await stored()).toEqual([]);
+  }, 25_000);
+
+  it("does not promise a draft this device did not store", async () => {
+    const failing = vi
+      .spyOn(draftRepository, "write")
+      .mockRejectedValue(new DraftStorageError("full"));
+    await open(EDIT);
+    write("Nowhere to go. ");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain("couldn’t keep a copy");
+    expect(screen.queryByRole("button", { name: "Keep draft" })).toBeNull();
+    failing.mockRestore();
   }, 25_000);
 });
 

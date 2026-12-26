@@ -93,8 +93,8 @@ test.describe("drafts", () => {
       Boolean(url.searchParams.get("draft")),
     );
 
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.getByRole("button", { name: "Keep draft" }).click();
     const drafts = page.getByRole("main", { name: "Drafts" });
     await drafts.getByRole("link", { name: body }).click();
     await page.getByRole("button", { name: "Recover" }).click();
@@ -136,8 +136,8 @@ test.describe("drafts", () => {
     await expect(photo).toBeVisible();
     await expect.poll(() => storedDrafts(page)).toContain('{"image":');
 
-    page.on("dialog", (dialog) => void dialog.accept());
     await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.getByRole("button", { name: "Keep draft" }).click();
     const drafts = page.getByRole("main", { name: "Drafts" });
     await drafts.getByRole("link", { name: body }).click();
     await page.getByRole("button", { name: "Recover" }).click();
@@ -149,6 +149,7 @@ test.describe("drafts", () => {
       if (request.method() === "DELETE") deleted = true;
     });
     await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Discard" }).click();
 
     await expect(page).toHaveURL(/\/drafts/);
     await expect(drafts.getByRole("link", { name: body })).toBeVisible();

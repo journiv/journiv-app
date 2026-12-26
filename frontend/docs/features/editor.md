@@ -381,10 +381,11 @@ does not warn about a recording, because there is none.
 - Done is refused while a recording is running or uploading. A new entry also
   cannot be saved while a failed upload or recoverable voice note remains: the
   writer must retry or discard it before that entry's local draft key disappears.
-  Cancel says what happens to an unfinished voice note: on a new entry it is
+  Leaving says what happens to an unfinished voice note: on a new entry it is
   discarded (its draft key is never seen again, so nothing staged under it could
   be recovered); on an existing entry it stays on this device and is offered
-  again the next time that entry is edited. A draft reopened from Drafts counts
+  again the next time that entry is edited. Keep draft keeps it with the
+  writing. A draft reopened from Drafts counts
   as an existing entry here.
 
 **The anchor.** When recording *starts* — before anything can steal focus — the
@@ -522,13 +523,31 @@ Server and local drafts solve different problems:
 | owns a Moment and media | preserves unsaved writing Delta |
 | created on first attachment/metadata intent | debounced after meaningful editing |
 | visible across devices as draft identity | device-local |
-| finalized by Done or session Cancel | retired on save or explicit discard |
+| finalized by Done or session discard | retired on save or explicit discard |
+
+### Leaving
+
+Cancel, a link, Back, a swipe back and Android's Back button all ask the same
+question (`LeaveEditorDialog`): **Keep draft**, **Discard** or **Keep editing**.
+Closing the question any other way keeps the person writing. It is asked when
+there are unsaved edits or an unfinished voice note, never when the session has
+ended, and never for the editor's own `?draft=` navigation.
+
+- Keep draft is offered only after `useLocalDraft.keep()` has confirmed that
+  the copy is stored. When this device could not store it, the question says that
+  leaving loses the writing.
+- Discard does the cleanup described below, then goes where the person was going:
+  the page they chose, or for Cancel the page the editor belongs to.
+- `useLeaveGuard` refuses the navigation at once and repeats it after the answer.
+  A dialog cannot hold a navigation open the way `window.confirm` did, and on
+  Back the browser already shows the previous address, where an editor write to
+  the URL would replace the wrong history entry.
 
 [Drafts](drafts.md) lists both, joined into one row per entry. A draft reopened
-from there is not owned by the session: Done publishes it, and Cancel drops only
-the new edits and returns to the list. For a local copy that means writing back
+from there is not owned by the session: Done publishes it, Discard drops only
+the new edits, and Cancel returns to the list. For a local copy that means writing back
 the record the editor opened with. `fromDrafts` in the URL is what tells this
-apart from a new entry recovered after a reload, which Cancel still discards.
+apart from a new entry recovered after a reload, which Discard still removes.
 If writing it back fails, the editor stays open with a retry and goes on keeping
 edits; nothing else is discarded first.
 
@@ -541,13 +560,13 @@ away, the session ending, and hiding or closing the page all write pending edits
 at once. The editor does this from a layout cleanup, the last moment its document
 can be read, and the write commits explicitly, because a closing page never sees
 an ordinary transaction finish. Only edits not yet stored are written on leaving,
-and nothing is written after Cancel, not even the edits Cancel makes when it
+and nothing is written after Discard, not even the edits it makes when it
 removes unfinished uploads.
 
 Recovered drafts continue the same session. Never allow a recovered local draft
 to claim or cancel an existing saved Moment. Verify its recorded Moment before
-using it; only a definite 404 means it is gone. Leaving keeps the local draft;
-Cancel discards it, unless it was opened from Drafts. A retired record stays
+using it; only a definite 404 means it is gone. Only
+Discard deletes the local draft, unless it was opened from Drafts. A retired record stays
 retired.
 
 ## Conflicts, errors, and metadata

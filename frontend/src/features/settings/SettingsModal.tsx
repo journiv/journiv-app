@@ -1,10 +1,8 @@
 import { Dialog } from "@base-ui/react";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import {
   Link,
-  useBlocker,
   useMatchRoute,
   useNavigate,
   useRouter,
@@ -21,8 +19,10 @@ import {
   useState,
 } from "react";
 import { currentUserQuery, instanceConfigQuery } from "../../api/query/options";
+import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
+import { type LeaveAttempt, useLeaveGuard } from "../../lib/useLeaveGuard";
 import { UpdatesLicensePage } from "./admin/UpdatesLicensePage";
 import { UsersPage } from "./admin/UsersPage";
 import { AppSettingsPage } from "./app/AppSettingsPage";
@@ -47,8 +47,6 @@ export type SettingsSection = "index" | SettingsNavItem["id"];
  *  full-screen routed flow (docs/features/settings.md). Matches the app's own
  *  persistent-pane breakpoint (DESIGN.md). */
 export const SETTINGS_DESKTOP_QUERY = "(min-width: 1101px)";
-
-const DISCARD_PROMPT = msg`Discard your unsaved changes?`;
 
 function isDesktop() {
   return (
@@ -157,10 +155,11 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
   // One guard for every path out of a dirty form: the section links, the
   // programmatic close below, and browser Back all pass through it. The native
   // reload prompt is left off — the guard is for in-app dismissal.
-  useBlocker({
+  const [leaving, setLeaving] = useState<LeaveAttempt | null>(null);
+  useLeaveGuard({
     enableBeforeUnload: false,
-    shouldBlockFn: () =>
-      dirtyRef.current ? !window.confirm(t(DISCARD_PROMPT)) : false,
+    shouldAsk: () => dirtyRef.current,
+    onAttempt: setLeaving,
   });
 
   const settingsFrom = router.state.location.state.settingsFrom;
@@ -321,6 +320,21 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
+        <AppConfirmDialog
+          open={leaving !== null}
+          onOpenChange={(open) => {
+            if (!open) setLeaving(null);
+          }}
+          title={t`Discard your changes?`}
+          description={t`The changes on this page aren’t saved yet.`}
+          confirmLabel={t`Discard changes`}
+          cancelLabel={t`Keep editing`}
+          destructive
+          onConfirm={() => {
+            setLeaving(null);
+            leaving?.proceed();
+          }}
+        />
       </Dialog.Root>
     </SettingsFormContext.Provider>
   );

@@ -175,4 +175,31 @@ describe("AppConfirmDialog", () => {
     );
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
+
+  it.each([
+    ["regular", REGULAR],
+    ["compact", COMPACT],
+  ])("offers a second answer beside the confirm (%s)", async (_n, width) => {
+    setTestViewportWidth(width);
+    const onSelect = vi.fn();
+    const onConfirm = vi.fn();
+    render(
+      <Harness
+        title="Leave without saving?"
+        confirmLabel="Keep draft"
+        destructive={false}
+        onConfirm={onConfirm}
+        alternative={{ label: "Discard", destructive: true, onSelect }}
+      />,
+    );
+    const discard = await screen.findByRole("button", { name: "Discard" });
+    expect(discard.className).toContain("text-destructive");
+    expect(
+      screen.getByRole("button", { name: "Keep draft" }).className,
+    ).toContain("bg-primary");
+
+    await userEvent.click(discard);
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 });

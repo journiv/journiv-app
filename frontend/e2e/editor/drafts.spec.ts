@@ -59,17 +59,12 @@ test.describe("local editor drafts", () => {
       await page.goto(`/journals/${journal.id}/new`);
       await page.getByLabel("Entry title").fill(title);
       await page.getByRole("textbox", { name: "Entry body" }).click();
-      let asked = 0;
-      page.on("dialog", (dialog) => {
-        asked += 1;
-        void dialog.accept();
-      });
       await page.keyboard.insertText(body);
       await page.getByRole("link", { name: "Drafts", exact: true }).click();
+      await page.getByRole("button", { name: "Keep draft" }).click();
 
       const drafts = page.getByRole("main", { name: "Drafts" });
       await drafts.getByRole("link", { name: title }).click();
-      expect(asked).toBe(1);
       await page.getByRole("button", { name: "Recover" }).click();
       await expect(
         page.getByRole("textbox", { name: "Entry body" }),
@@ -91,11 +86,21 @@ test.describe("local editor drafts", () => {
       await page.goto(`/timeline/${moment.id}`);
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await page.getByRole("textbox", { name: "Entry body" }).click();
-      page.once("dialog", (dialog) => void dialog.accept());
       await page.keyboard.insertText(body);
+      const editUrl = page.url();
+      const question = page.getByRole("alertdialog", {
+        name: "Leave without saving?",
+      });
+
+      // Staying leaves the address, and so a later Back, as they were.
       await page.evaluate(() => history.back());
-      // The address changes before the question is answered, so wait for the
-      // reader itself.
+      await question.getByRole("button", { name: "Keep editing" }).click();
+      await expect(question).toHaveCount(0);
+      await expect(page).toHaveURL(editUrl);
+
+      await page.evaluate(() => history.back());
+      await question.getByRole("button", { name: "Keep draft" }).click();
+      await expect(page).not.toHaveURL(/edit/);
       await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
       ).toBeVisible();
@@ -142,13 +147,39 @@ test.describe("local editor drafts", () => {
       await page.goto(`/journals/${journal.id}/new`);
       await page.getByLabel("Entry title").fill(title);
       await page.getByRole("textbox", { name: "Entry body" }).click();
-      page.once("dialog", (dialog) => void dialog.accept());
       await page.keyboard.insertText("Discarded words");
       await page.getByRole("button", { name: "Cancel" }).click();
+      await page.getByRole("button", { name: "Discard" }).click();
       await expect(page).toHaveURL(
         (url) => url.pathname === `/journals/${journal.id}`,
       );
 
+      await page.goto("/drafts");
+      const drafts = page.getByRole("main", { name: "Drafts" });
+      await expect(
+        drafts.getByRole("status", { name: "Loading drafts" }),
+      ).toHaveCount(0);
+      await expect(drafts.getByRole("link", { name: title })).toHaveCount(0);
+    });
+
+    test("by Back can discard a new entry", async ({ page, data }) => {
+      const journal = await data.journal();
+      const title = data.label("Not kept");
+
+      await page.goto(`/journals/${journal.id}`);
+      await page
+        .getByRole("link", { name: "New entry", exact: true })
+        .or(page.getByRole("button", { name: "New entry", exact: true }))
+        .first()
+        .click();
+      await page.getByLabel("Entry title").fill(title);
+      // Stored, and its id is in the address, before Back is pressed.
+      await expect(page).toHaveURL(/draft=/);
+      await page.evaluate(() => history.back());
+      await page.getByRole("button", { name: "Discard" }).click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === `/journals/${journal.id}`,
+      );
       await page.goto("/drafts");
       const drafts = page.getByRole("main", { name: "Drafts" });
       await expect(

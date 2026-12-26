@@ -955,22 +955,19 @@ describe("Phase B routes", () => {
       await screen.findByLabelText("Entry title"),
       "Do not lose",
     );
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(view.router.state.location.pathname).toBe("/journals/journal-1/new");
-    // Cancel removes the local copy and cleans up the draft this session made,
-    // so it must not borrow the wording of simply navigating away — that one is
-    // true, this one would be a lie told at the moment it matters.
-    expect(confirm).toHaveBeenCalledWith(
-      "Discard this entry? The writing will not be kept on this device either.",
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Keep editing" }),
     );
+    expect(view.router.state.location.pathname).toBe("/journals/journal-1/new");
 
-    confirm.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Discard" }),
+    );
     await waitFor(() =>
       expect(view.router.state.location.pathname).toBe("/journals/journal-1"),
     );
-    confirm.mockRestore();
   });
 
   it("clears the temporary session and returns to login on logout", async () => {

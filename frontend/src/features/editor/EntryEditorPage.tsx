@@ -2,7 +2,6 @@ import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  useBlocker,
   useNavigate,
   useParams,
   useRouter,
@@ -105,7 +104,8 @@ import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
 import { useDraftRecovery } from "./useDraftRecovery";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { type DraftIdentity, useEntryDraft } from "./useEntryDraft";
-import { useLocalDraft } from "./useLocalDraft";
+import { LeaveEditorDialog } from "./LeaveEditorDialog";
+import { type KeepResult, useLocalDraft } from "./useLocalDraft";
 import { useAnchorPruning } from "./useAnchorPruning";
 import { useDictation } from "./useDictation";
 import { useMediaAttachments } from "./useMediaAttachments";
@@ -119,27 +119,13 @@ import {
   type QuillSurfaceHandle,
 } from "./QuillSurface";
 import { isExplicitSaveShortcut } from "./shortcuts";
+import { useLeaveGuard } from "../../lib/useLeaveGuard";
 import "./editor.css";
 import { formatNumber } from "../../app/i18n/i18n";
 
 // `acceptAttribute` moved to ./mediaUpload (Quick Log shares it). Re-exported so
 // existing importers — and editorFormats.test.tsx — keep their import path.
 export { acceptAttribute } from "./mediaUpload";
-
-/**
- * Leaving the editor with writing that never reached the server.
- *
- * Two different things, and they must not share one sentence. Navigating away
- * leaves the local copy in place, so it is offered back next time. Cancel is an
- * explicit discard: it removes that copy and cleans up the draft this session
- * created. Saying "your writing is kept" on the second one would be a lie told
- * at the exact moment it matters. (These are the in-app prompts only; the
- * browser writes its own text for a reload or a closed tab.)
- */
-const LEAVE_CONFIRMATION = msg`Leave without saving to your journal? Your writing is kept on this device.`;
-const CANCEL_CONFIRMATION = msg`Discard this entry? The writing will not be kept on this device either.`;
-/** A reopened draft outlives Cancel: only this session's edits are dropped. */
-const CANCEL_DRAFT_CONFIRMATION = msg`Discard the changes you just made? The draft itself stays in Drafts.`;
 
 export const EDITOR_FORMATS = [
   ...JOURNIV_DELTA_FORMATS,
@@ -792,6 +778,7 @@ function EntryEditorForm({
       !moment && dateChosen.current ? draftAt.timezone : undefined,
     baseUpdatedAt: serverUpdatedAt,
     dirty,
+    startsStored: Boolean(recoveredRecord),
     // `getContents()` strips in-flight upload placeholders, so a document that
     // is mid-upload still yields something safe to keep.
     getDocument: useCallback(
@@ -1120,30 +1107,36 @@ function EntryEditorForm({
     }
   }, [deleteVoiceNoteId, momentForDisplay?.id, queryClient, t]);
 
-  const shouldBlock = useCallback(
-    ({
-      current,
-      next,
-    }: {
-      current: { pathname: string };
-      next: { pathname: string };
-    }) => {
-      // The editor navigates to ITSELF to record the local draft id in
-      // `?draft=`. Prompting there would pop a discard dialog on the first
-      // keystroke of every new entry.
-      if (next.pathname === current.pathname) return false;
-      return (
-        !allowNavigationRef.current &&
-        dirty &&
-        !window.confirm(t(LEAVE_CONFIRMATION))
-      );
-    },
-    [dirty, t],
-  );
-  useBlocker({
-    shouldBlockFn: shouldBlock,
+  // A recording is speech that exists nowhere else until it is attached, so
+  // leaving is never silent about one.
+  const unfinishedRecordings =
+    (dictation.recording ? 1 : 0) +
+    dictation.uploads.failed.length +
+    dictation.recoverable.length;
+  const asksBeforeLeaving = dirty || unfinishedRecordings > 0;
+
+  /**
+   * The question before leaving (LeaveEditorDialog). Cancel, a link, Back and
+   * Android's Back button all ask the same one, and `leaveTo` is where the
+   * answer then goes.
+   */
+  const [leaveKeep, setLeaveKeep] = useState<KeepResult | null>(null);
+  const leaveTo = useRef<() => void>(() => {});
+  /** Where a discard that failed was going, for its retry. */
+  const failedLeaveTo = useRef<() => void>(() => {});
+  const askBeforeLeaving = async (go: () => void) => {
+    leaveTo.current = go;
+    // "Keep draft" is a promise, so it is only offered once the copy is stored.
+    setLeaveKeep(await localDraft.keep());
+  };
+  useLeaveGuard({
+    // The editor navigates to ITSELF to record the local draft id in
+    // `?draft=`. Asking there would open a dialog on the first keystroke of
+    // every new entry.
+    shouldAsk: ({ from, to }) =>
+      from !== to && !allowNavigationRef.current && asksBeforeLeaving,
+    onAttempt: ({ proceed }) => void askBeforeLeaving(proceed),
     enableBeforeUnload: dirty,
-    disabled: !dirty,
   });
 
   // The title textarea grows with its content so long titles never clip.
@@ -1521,43 +1514,39 @@ function EntryEditorForm({
     }
   }
 
+  /** Where Cancel goes: the reader is for finished entries, so a draft goes
+   *  back to its list. */
+  const goBack = () => {
+    if (fromDrafts) void navigate({ to: "/drafts", search: { q: "" } });
+    else if (moment) void goToReader(moment.id);
+    else if (routeJournalId)
+      void navigate({
+        to: "/journals/$journalId",
+        params: { journalId: routeJournalId },
+        search: { q },
+      });
+    else void navigate({ to: "/timeline", search: { q } });
+  };
+
   const cancel = () => {
-    // Files a reopened draft already had stay on it without saying so.
-    const keptMedia = moment
-      ? 0
-      : sessionMediaRef.current.length -
-        (reopened ? (recoveredMediaIds?.length ?? 0) : 0);
-    // A recording is speech that exists nowhere else until it is attached, so
-    // leaving is never silent about one. On a NEW entry its draft key is never
-    // seen again, so nothing unfinished could ever be recovered: say it goes.
-    // A draft reopened from Drafts keeps its key, and so its recordings.
-    const unfinishedRecordings =
-      (dictation.recording ? 1 : 0) +
-      dictation.uploads.failed.length +
-      dictation.recoverable.length;
-    const discardQuestion = t(
-      reopenedDraft ? CANCEL_DRAFT_CONFIRMATION : CANCEL_CONFIRMATION,
-    );
-    let question = keptMedia
-      ? `${discardQuestion} ${plural(keptMedia, {
-          one: "The file you added will stay on this moment.",
-          other: "The # files you added will stay on this moment.",
-        })}`
-      : discardQuestion;
-    if (unfinishedRecordings > 0) {
-      question += ` ${
-        moment || reopenedDraft
-          ? t`A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry.`
-          : t`A voice note that hasn’t been added yet will be discarded.`
-      }`;
-    }
-    if ((dirty || unfinishedRecordings > 0) && !window.confirm(question))
+    if (asksBeforeLeaving) {
+      void askBeforeLeaving(goBack);
       return;
+    }
+    leaveTo.current = goBack;
     void discardAndLeave();
   };
 
-  /** Cancel, once confirmed. Also its retry, which does not ask again. */
+  /** Leave with the copy on this device in place, to be offered back later. */
+  const keepAndLeave = () => {
+    setLeaveKeep(null);
+    allowNavigationRef.current = true;
+    leaveTo.current();
+  };
+
+  /** Discard, once confirmed. Also its retry, which does not ask again. */
   const discardAndLeave = async () => {
+    setLeaveKeep(null);
     // An explicit discard is one of only two things that may remove the local
     // copy. The other is a confirmed server save. A reopened draft's copy holds
     // all of its writing, so that one goes back to how it was instead — first,
@@ -1568,6 +1557,7 @@ function EntryEditorForm({
       try {
         await localDraft.restore(reopened.record);
       } catch {
+        failedLeaveTo.current = leaveTo.current;
         setCancelFailed(true);
         return;
       } finally {
@@ -1594,24 +1584,38 @@ function EntryEditorForm({
     // A draft that was already there when this session opened is not ours.
     if (!reopened?.identity)
       void draft.discard(sessionMediaRef.current.length > 0);
-    // The reader is for finished entries; a draft goes back to its list, which
-    // reads the local copies as it opens.
-    if (fromDrafts)
-      void localSettled.then(() =>
-        navigate({ to: "/drafts", search: { q: "" } }),
-      );
-    else if (moment) void goToReader(moment.id);
-    else if (routeJournalId)
-      void navigate({
-        to: "/journals/$journalId",
-        params: { journalId: routeJournalId },
-        search: { q },
-      });
-    else void navigate({ to: "/timeline", search: { q } });
+    // Drafts reads the local copies as it opens, so they are settled first.
+    await localSettled;
+    leaveTo.current();
   };
 
   return (
     <div className="jv-editor" ref={editorRootRef}>
+      <LeaveEditorDialog
+        keep={leaveKeep}
+        dirty={dirty}
+        reopenedDraft={reopenedDraft}
+        // A draft reopened from Drafts keeps its key, and so its recordings; an
+        // existing entry's are offered again the next time it is edited. A new
+        // entry that is discarded is never opened again, so they go with it.
+        recordings={
+          unfinishedRecordings === 0
+            ? "none"
+            : moment || reopenedDraft
+              ? "stay"
+              : "go"
+        }
+        // Files a reopened draft already had stay on it without saying so.
+        keptMedia={
+          moment
+            ? 0
+            : sessionMediaRef.current.length -
+              (reopened ? (recoveredMediaIds?.length ?? 0) : 0)
+        }
+        onStay={() => setLeaveKeep(null)}
+        onKeep={keepAndLeave}
+        onDiscard={() => void discardAndLeave()}
+      />
       {/* One Cancel control at every width. Two controls with the same
           accessible name — even if one is display:none — is a trap. */}
       <PageBar
@@ -1701,7 +1705,10 @@ function EntryEditorForm({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void discardAndLeave()}
+              onClick={() => {
+                leaveTo.current = failedLeaveTo.current;
+                void discardAndLeave();
+              }}
             >
               <Trans>Try again</Trans>
             </Button>

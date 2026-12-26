@@ -377,14 +377,14 @@ describe("Settings · Integrations · Immich detail", () => {
   });
 
   it("guards an unsaved key when switching settings sections", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { page, router } = await detail();
     await userEvent.type(await page.findByLabelText("API key"), "half-typed");
     await userEvent.click(page.getByRole("link", { name: "Profile" }));
-    expect(confirm).toHaveBeenCalled();
+    expect(
+      await screen.findByRole("alertdialog", { name: "Discard your changes?" }),
+    ).toBeTruthy();
     expect(router.state.location.pathname).toBe(
       "/settings/integrations/immich",
     );
-    confirm.mockRestore();
   });
 });

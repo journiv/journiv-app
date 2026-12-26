@@ -628,7 +628,7 @@ msgstr "{inviterName} invited you to {ownerName}’s journal"
 msgid "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 msgstr "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 msgstr "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 
@@ -939,11 +939,11 @@ msgstr "A secure connection couldn’t be made. The server’s certificate may b
 msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 msgstr "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 msgstr "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr "A voice note that hasn’t been added yet will be discarded."
 
@@ -2779,9 +2779,14 @@ msgid "Disabled"
 msgstr "Disabled"
 
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Discard"
 msgstr "Discard"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Discard changes"
+msgstr "Discard changes"
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Discard draft"
@@ -2791,17 +2796,9 @@ msgstr "Discard draft"
 msgid "Discard quick log?"
 msgstr "Discard quick log?"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard the changes you just made? The draft itself stays in Drafts."
-msgstr "Discard the changes you just made? The draft itself stays in Drafts."
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard this entry? The writing will not be kept on this device either."
-msgstr "Discard this entry? The writing will not be kept on this device either."
-
 #: src/features/editor/DraftRecovery.tsx
-msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
-msgstr "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
+msgid "Discard this draft?"
+msgstr "Discard this draft?"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Discard this voice note?"
@@ -2812,8 +2809,8 @@ msgid "Discard voice note"
 msgstr "Discard voice note"
 
 #: src/features/settings/SettingsModal.tsx
-msgid "Discard your unsaved changes?"
-msgstr "Discard your unsaved changes?"
+msgid "Discard your changes?"
+msgstr "Discard your changes?"
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Disconnect"
@@ -3574,6 +3571,10 @@ msgstr "I understand that others can read everything I send."
 msgid "Icon"
 msgstr "Icon"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "If you discard, a voice note that hasn’t been added yet is discarded too."
+msgstr "If you discard, a voice note that hasn’t been added yet is discarded too."
+
 #: src/features/sharing/InvitationsSection.tsx
 msgid "If you leave, your entries stay in the journal but you can no longer see them."
 msgstr "If you leave, your entries stay in the journal but you can no longer see them."
@@ -4080,7 +4081,14 @@ msgstr "Keep a plain-Markdown copy of every Moment in a folder you can open as a
 msgid "Keep audio clip"
 msgstr "Keep audio clip"
 
+#: src/features/editor/DraftRecovery.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep draft"
+msgstr "Keep draft"
+
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
 
@@ -4091,6 +4099,10 @@ msgstr "Keep it in your Library without tracking progress."
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr "Keep recording"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
+msgstr "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
@@ -4183,6 +4195,10 @@ msgstr "Learn about Journiv Plus"
 msgid "Learn about Plus"
 msgstr "Learn about Plus"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave"
+msgstr "Leave"
+
 #: src/features/sharing/SharingDialog.tsx
 msgid "Leave “{journalTitle}”?"
 msgstr "Leave “{journalTitle}”?"
@@ -4195,9 +4211,9 @@ msgstr "Leave blank to keep the existing password."
 msgid "Leave journal"
 msgstr "Leave journal"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Leave without saving to your journal? Your writing is kept on this device."
-msgstr "Leave without saving to your journal? Your writing is kept on this device."
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave without saving?"
+msgstr "Leave without saving?"
 
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
@@ -7436,6 +7452,14 @@ msgstr "The calendar could not be loaded"
 msgid "The change couldn’t be saved. Try again."
 msgstr "The change couldn’t be saved. Try again."
 
+#: src/features/settings/SettingsModal.tsx
+msgid "The changes on this page aren’t saved yet."
+msgstr "The changes on this page aren’t saved yet."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "The changes you just made will be discarded. The draft itself stays in Drafts."
+msgstr "The changes you just made will be discarded. The draft itself stays in Drafts."
+
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "The connection may need reconnecting in Settings → Integrations."
 msgstr "The connection may need reconnecting in Settings → Integrations."
@@ -7762,6 +7786,10 @@ msgstr "The writing in this draft will be permanently removed. If you added phot
 msgid "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
 msgstr "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing kept on this device will be deleted. It was never saved to your journal."
+msgstr "The writing kept on this device will be deleted. It was never saved to your journal."
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Theme"
 msgstr "Theme"
@@ -8060,6 +8088,14 @@ msgstr "This voice note is only on this device and will be permanently removed. 
 #: src/features/drafts/DraftsPage.tsx
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
 msgstr "This writing is only on this device and will be permanently removed. This cannot be undone."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+msgstr "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
+msgstr "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
 
 #: src/features/atlas/AtlasFilterBar.tsx
 msgid "This year"
@@ -8689,6 +8725,10 @@ msgstr "What to sync"
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "What was imported"
 msgstr "What was imported"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "What you added isn’t in your journal yet."
+msgstr "What you added isn’t in your journal yet."
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"

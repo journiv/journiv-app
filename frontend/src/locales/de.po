@@ -628,7 +628,7 @@ msgstr "{inviterName} hat dich in das Journal von {ownerName} eingeladen"
 msgid "{journalCount, plural, one {{0} journal} other {{1} journals}}"
 msgstr "{journalCount, plural, one {{0} Journal} other {{1} Journale}}"
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "{keptMedia, plural, one {The file you added will stay on this moment.} other {The # files you added will stay on this moment.}}"
 msgstr "{keptMedia, plural, one {Die hinzugefügte Datei bleibt bei diesem Moment.} other {Die # hinzugefügten Dateien bleiben bei diesem Moment.}}"
 
@@ -939,11 +939,11 @@ msgstr "Es konnte keine sichere Verbindung hergestellt werden. Das Zertifikat de
 msgid "A temporary test of a softer, airier treatment against the current design system. This device only; previews instantly. Two of the three axes deliberately push against rules the design system records as already settled — the point is to look again, not to ship."
 msgstr "Ein vorübergehender Test einer weicheren, luftigeren Gestaltung gegenüber dem aktuellen Designsystem. Nur auf diesem Gerät; die Vorschau wirkt sofort. Zwei der drei Achsen widersprechen bewusst Regeln, die das Designsystem als entschieden festhält – es geht ums erneute Hinsehen, nicht ums Ausliefern."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet stays on this device and is offered again the next time you edit this entry."
 msgstr "Eine noch nicht hinzugefügte Sprachnotiz bleibt auf diesem Gerät und wird dir beim nächsten Bearbeiten dieses Eintrags wieder angeboten."
 
-#: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 msgid "A voice note that hasn’t been added yet will be discarded."
 msgstr "Eine noch nicht hinzugefügte Sprachnotiz wird verworfen."
 
@@ -2779,9 +2779,14 @@ msgid "Disabled"
 msgstr "Deaktiviert"
 
 #: src/features/editor/DictationBar.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Discard"
 msgstr "Verwerfen"
+
+#: src/features/settings/SettingsModal.tsx
+msgid "Discard changes"
+msgstr "Änderungen verwerfen"
 
 #: src/features/editor/DraftRecovery.tsx
 msgid "Discard draft"
@@ -2791,17 +2796,9 @@ msgstr "Entwurf verwerfen"
 msgid "Discard quick log?"
 msgstr "Schnellerfassung verwerfen?"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard the changes you just made? The draft itself stays in Drafts."
-msgstr "Deine gerade gemachten Änderungen verwerfen? Der Entwurf selbst bleibt in den Entwürfen."
-
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Discard this entry? The writing will not be kept on this device either."
-msgstr "Diesen Eintrag verwerfen? Der Text wird auch auf diesem Gerät nicht aufbewahrt."
-
 #: src/features/editor/DraftRecovery.tsx
-msgid "Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal."
-msgstr "Diesen lokalen Entwurf verwerfen? Der auf diesem Gerät gespeicherte Text wird gelöscht und wurde nie in deinem Journal gespeichert."
+msgid "Discard this draft?"
+msgstr "Diesen Entwurf verwerfen?"
 
 #: src/features/editor/DictationBar.tsx
 msgid "Discard this voice note?"
@@ -2812,8 +2809,8 @@ msgid "Discard voice note"
 msgstr "Sprachnotiz verwerfen"
 
 #: src/features/settings/SettingsModal.tsx
-msgid "Discard your unsaved changes?"
-msgstr "Ungespeicherte Änderungen verwerfen?"
+msgid "Discard your changes?"
+msgstr "Deine Änderungen verwerfen?"
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Disconnect"
@@ -3574,6 +3571,10 @@ msgstr "Mir ist klar, dass andere alles lesen können, was ich sende."
 msgid "Icon"
 msgstr "Symbol"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "If you discard, a voice note that hasn’t been added yet is discarded too."
+msgstr "Beim Verwerfen geht auch eine noch nicht hinzugefügte Sprachnotiz verloren."
+
 #: src/features/sharing/InvitationsSection.tsx
 msgid "If you leave, your entries stay in the journal but you can no longer see them."
 msgstr "Wenn du gehst, bleiben deine Einträge im Journal, aber du kannst sie nicht mehr sehen."
@@ -4080,7 +4081,14 @@ msgstr "Behalte eine einfache Markdown-Kopie jedes Moments in einem Ordner, den 
 msgid "Keep audio clip"
 msgstr "Audioclip behalten"
 
+#: src/features/editor/DraftRecovery.tsx
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep draft"
+msgstr "Entwurf behalten"
+
+#: src/features/editor/LeaveEditorDialog.tsx
 #: src/features/quicklog/QuickLogSheet.tsx
+#: src/features/settings/SettingsModal.tsx
 msgid "Keep editing"
 msgstr "Weiter bearbeiten"
 
@@ -4091,6 +4099,10 @@ msgstr "Behalte es in deiner Bibliothek, ohne den Fortschritt zu verfolgen."
 #: src/features/editor/DictationBar.tsx
 msgid "Keep recording"
 msgstr "Weiter aufnehmen"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Keep the changes you just made, or discard them. The draft itself stays in Drafts."
+msgstr "Behalte deine letzten Änderungen oder verwirf sie. Der Entwurf selbst bleibt unter „Entwürfe“."
 
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "Keep this installation informed about Journiv releases."
@@ -4183,6 +4195,10 @@ msgstr "Mehr über Journiv Plus"
 msgid "Learn about Plus"
 msgstr "Mehr über Plus"
 
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave"
+msgstr "Verlassen"
+
 #: src/features/sharing/SharingDialog.tsx
 msgid "Leave “{journalTitle}”?"
 msgstr "„{journalTitle}“ verlassen?"
@@ -4195,9 +4211,9 @@ msgstr "Leer lassen, um das bisherige Passwort zu behalten."
 msgid "Leave journal"
 msgstr "Journal verlassen"
 
-#: src/features/editor/EntryEditorPage.tsx
-msgid "Leave without saving to your journal? Your writing is kept on this device."
-msgstr "Verlassen, ohne im Journal zu speichern? Dein Text bleibt auf diesem Gerät erhalten."
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "Leave without saving?"
+msgstr "Ohne Speichern verlassen?"
 
 #: src/lib/datetime.ts
 msgid "less than a minute ago"
@@ -7436,6 +7452,14 @@ msgstr "Der Kalender konnte nicht geladen werden"
 msgid "The change couldn’t be saved. Try again."
 msgstr "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal."
 
+#: src/features/settings/SettingsModal.tsx
+msgid "The changes on this page aren’t saved yet."
+msgstr "Die Änderungen auf dieser Seite sind noch nicht gespeichert."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "The changes you just made will be discarded. The draft itself stays in Drafts."
+msgstr "Deine letzten Änderungen werden verworfen. Der Entwurf selbst bleibt unter „Entwürfe“."
+
 #: src/features/editor/immich/immichAssetSource.ts
 msgid "The connection may need reconnecting in Settings → Integrations."
 msgstr "Die Verbindung muss eventuell unter Einstellungen → Integrationen neu hergestellt werden."
@@ -7762,6 +7786,10 @@ msgstr "Der Text dieses Entwurfs wird endgültig entfernt. Hinzugefügte Fotos, 
 msgid "The writing in this entry will be permanently removed. Photos, moods, tags, people and other logged details will stay with this moment. If no other details remain, the moment will be removed from the Timeline. This cannot be undone."
 msgstr "Der Text dieses Eintrags wird endgültig entfernt. Fotos, Stimmungen, Tags, Personen und andere erfasste Details bleiben bei diesem Moment. Bleiben keine weiteren Details übrig, wird der Moment aus der Zeitleiste entfernt. Das kann nicht rückgängig gemacht werden."
 
+#: src/features/editor/DraftRecovery.tsx
+msgid "The writing kept on this device will be deleted. It was never saved to your journal."
+msgstr "Der auf diesem Gerät aufbewahrte Text wird gelöscht. Er wurde nie in deinem Journal gespeichert."
+
 #: src/features/shell/AppSidebar.tsx
 msgid "Theme"
 msgstr "Design"
@@ -8060,6 +8088,14 @@ msgstr "Diese Sprachnotiz ist nur auf diesem Gerät gespeichert und wird endgül
 #: src/features/drafts/DraftsPage.tsx
 msgid "This writing is only on this device and will be permanently removed. This cannot be undone."
 msgstr "Dieser Text liegt nur auf diesem Gerät und wird endgültig entfernt. Das kann nicht rückgängig gemacht werden."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet, and this device couldn’t keep a copy. If you leave now, it is lost."
+msgstr "Dieser Text ist noch nicht in deinem Journal, und dieses Gerät konnte keine Kopie aufbewahren. Wenn du jetzt gehst, ist er verloren."
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "This writing isn’t in your journal yet. Keep it as a draft on this device, or discard it."
+msgstr "Dieser Text ist noch nicht in deinem Journal. Behalte ihn als Entwurf auf diesem Gerät oder verwirf ihn."
 
 #: src/features/atlas/AtlasFilterBar.tsx
 msgid "This year"
@@ -8689,6 +8725,10 @@ msgstr "Was synchronisiert wird"
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 msgid "What was imported"
 msgstr "Was importiert wurde"
+
+#: src/features/editor/LeaveEditorDialog.tsx
+msgid "What you added isn’t in your journal yet."
+msgstr "Was du hinzugefügt hast, ist noch nicht in deinem Journal."
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"

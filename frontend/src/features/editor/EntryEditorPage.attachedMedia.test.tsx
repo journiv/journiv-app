@@ -264,12 +264,14 @@ describe("EntryEditorPage · attached moment media", () => {
   });
 
   it("keeps the attached media on the Moment when the editor is cancelled before saving", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const { router } = await openEditor();
     const adds = screen.getAllByRole("button", { name: "Add to entry" });
     await userEvent.click(adds[0]);
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Discard" }),
+    );
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline/moment-1"),
