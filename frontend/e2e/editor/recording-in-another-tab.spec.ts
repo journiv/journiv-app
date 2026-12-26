@@ -20,7 +20,10 @@ test("a voice note is offered to other tabs only once its tab is gone", async ({
 
   const other = await context.newPage();
   await other.goto("/drafts");
-  await expect(other.getByText("No drafts")).toBeVisible();
+  // Another test with the same account may have left a draft of its own.
+  const loaded = other.getByRole("list", { name: "Drafts" });
+  await expect(loaded.or(other.getByText("No drafts"))).toBeVisible();
+  await expect(other.getByRole("link", { name: /Voice note/ })).toHaveCount(0);
 
   await page.close();
   await other.reload();
