@@ -5,15 +5,18 @@ import { openExternalLinksInBrowser } from "./externalLinks";
 import { loadAppVersion } from "./request";
 import { clearSavedFiles } from "./saveFile";
 import { loadServerUrl } from "./serverUrl";
+import { followTextSize } from "./textSize";
 
-/** Marks the document so CSS can tell the app from a browser. Synchronous, so
- *  it holds before anything renders. Does nothing in a browser. */
+/** Marks the document so CSS can tell the app from a browser, and applies the
+ *  phone's text size. Synchronous, so both hold before anything renders. Does
+ *  nothing in a browser. */
 export function markNativeDocument() {
   if (!isNativeApp()) return;
   const { dataset } = document.documentElement;
   dataset.native = "true";
   const platform = nativePlatform();
   if (platform) dataset.platform = platform;
+  followTextSize();
 }
 
 /**

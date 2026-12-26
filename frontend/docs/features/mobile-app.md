@@ -163,6 +163,15 @@ keeps the page above it and the keyboard, and the value is 0.
 Opening the app again retries the server if the page is showing offline content
 (`offlineMode.ts`): the phone may have joined a VPN without going offline.
 
+## Text size
+
+The iPhone app follows the phone's text size, also while it is open
+(`textSize.ts`): it sets the root font size, so everything in `rem` grows,
+spacing included. It stops at 150%, where a small phone still has room for a few
+words per line. iOS itself goes up to 310%. Android's web view follows the system
+by itself, and enlarges only text. So don't fix the height of anything that
+holds text, and let text wrap.
+
 ## Android's back button
 
 `backButton.ts` closes the topmost dialog, drawer or menu by sending it Escape,

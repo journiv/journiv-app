@@ -22,8 +22,9 @@ tested against background, card, and foreground in both modes.
 System and editor font pickers are independent and use bundled fonts. Prose
 scale changes prose only, and title size scales only the entry title and
 untitled date heading via `--title-font-scale` (`data-title-size` on `html`),
-never root rem sizing. The dormant UI-feel experiment layer has no mounted
-control; keep it isolated until deliberately removed.
+never root rem sizing, which belongs to the phone's own text size
+([`mobile-app.md`](mobile-app.md)). The dormant UI-feel experiment layer has no
+mounted control; keep it isolated until deliberately removed.
 
 ## Known gaps
 
