@@ -166,6 +166,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The chosen filter has a fill the quieter grey is too weak on. */
+[aria-pressed="true"] > .jv-prompt-filters__count {
+  color: inherit;
+}
+
 /* ---- results grid ----------------------------------------------------- */
 
 .jv-prompts__grid {

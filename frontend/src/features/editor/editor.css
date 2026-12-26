@@ -140,7 +140,7 @@
 .jv-save-status[data-tone="danger"] {
   border-color: var(--danger-border);
   background: var(--danger-surface);
-  color: var(--destructive);
+  color: var(--danger-text);
 }
 
 .jv-save-status__detail {

@@ -120,6 +120,10 @@
      variant="destructive"` cannot drift apart. */
   --danger-surface: color-mix(in oklab, var(--destructive) 10%, transparent);
   --danger-border: color-mix(in oklab, var(--destructive) 40%, transparent);
+  /* Text on that tint: `--destructive` itself is 3.97:1 there in light mode.
+     Mixed towards the page's text, so it holds in dark mode and in imported
+     themes as well. */
+  --danger-text: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
 
   /* Used only for a saved/success role="status" notice (editor autosave-style
      confirmations). Not a general "positive" accent. */

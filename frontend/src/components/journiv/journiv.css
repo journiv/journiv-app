@@ -453,6 +453,7 @@
 @media (hover: hover) {
   .jv-sheet-action--destructive:hover:not(:disabled) {
     background: var(--danger-surface);
+    color: var(--danger-text);
   }
 }
 

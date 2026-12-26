@@ -112,8 +112,8 @@ describe("AppConfirmDialog", () => {
 
     // The design contract (DESIGN.md): `danger` is tinted destructive text, never the
     // filled primary. Asserting the treatment, not a whole class string.
-    expect(confirm.className).toContain("text-destructive");
-    expect(cancel.className).not.toContain("text-destructive");
+    expect(confirm.className).toContain("text-(--danger-text)");
+    expect(cancel.className).not.toContain("text-(--danger-text)");
     expect(confirm.className).not.toContain("bg-primary");
   });
 
@@ -193,7 +193,7 @@ describe("AppConfirmDialog", () => {
       />,
     );
     const discard = await screen.findByRole("button", { name: "Discard" });
-    expect(discard.className).toContain("text-destructive");
+    expect(discard.className).toContain("text-(--danger-text)");
     expect(
       screen.getByRole("button", { name: "Keep draft" }).className,
     ).toContain("bg-primary");
