@@ -5,9 +5,11 @@ import android.graphics.Color
 import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 
-/** Reports the background colour of the screen the page shows. */
+/** Reports the background colour of the screen the page shows, and when the first
+ *  one has replaced the splash in index.html. */
 object PageBackground {
     private const val NAME = "journivBackground"
+    private const val READY = "ready"
     private val PAGE = setOf("https://localhost")
 
     /**
@@ -25,14 +27,22 @@ object PageBackground {
           const root = document.getElementById("root");
           let last = "";
           let screen = null;
+          let covered = true;
           const report = () => {
+            const first = root.firstElementChild;
+            if (covered && first && first.id !== "splash") {
+              covered = false;
+              // The second frame starts when the first has been painted.
+              requestAnimationFrame(() => requestAnimationFrame(() => $NAME.postMessage("$READY")));
+            }
             if (screen !== root.firstElementChild) {
               screen = root.firstElementChild;
               if (screen) observer.observe(screen, { attributeFilter: ["class"] });
             }
+            // Empty for a moment between two screens: neither has body's colour.
+            if (!screen) return;
             context.clearRect(0, 0, 1, 1);
-            for (const element of [document.body, root.firstElementChild]) {
-              if (!element) continue;
+            for (const element of [document.body, screen]) {
               context.fillStyle = getComputedStyle(element).backgroundColor;
               context.fillRect(0, 0, 1, 1);
             }
@@ -52,8 +62,9 @@ object PageBackground {
 
     /** Call before the page is loaded. Every web view the app accepts can do this. */
     @SuppressLint("RequiresFeature")
-    fun watch(webView: WebView, onChange: (Int) -> Unit) {
+    fun watch(webView: WebView, onFirstScreen: () -> Unit, onChange: (Int) -> Unit) {
         WebViewCompat.addWebMessageListener(webView, NAME, PAGE) { _, message, _, isMainFrame, _ ->
+            if (isMainFrame && message.data == READY) onFirstScreen()
             val rgba = message.data.orEmpty().split(",").mapNotNull { it.toIntOrNull() }
             if (isMainFrame && rgba.size == 4) onChange(Color.rgb(rgba[0], rgba[1], rgba[2]))
         }

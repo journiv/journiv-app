@@ -22,8 +22,17 @@ class MainActivity : BridgeActivity() {
     /** Null until the page has painted. */
     private var pageIsLight: Boolean? = null
 
+    /** Whether something is there to show instead of the launch screen. */
+    private var hasFirstScreen = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // Held until then, because the page's own splash has a smaller logo in
+        // another place, and starts later.
+        installSplashScreen().apply {
+            setKeepOnScreenCondition { !hasFirstScreen }
+            // Without Android's fade: it would only make people wait longer.
+            setOnExitAnimationListener { it.remove() }
+        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
     }
@@ -34,6 +43,7 @@ class MainActivity : BridgeActivity() {
             ?.substringBefore(".")?.toIntOrNull()
         if (version != null && version < OLDEST_WEB_VIEW) {
             setContentView(R.layout.old_web_view)
+            hasFirstScreen = true
             return
         }
         val webView = findViewById<WebView>(CapacitorR.id.webview)
@@ -43,7 +53,7 @@ class MainActivity : BridgeActivity() {
         // Until the page has painted, show its colour instead of white.
         webView.setBackgroundColor(Color.TRANSPARENT)
         frame.setBackgroundColor(getColor(R.color.background))
-        PageBackground.watch(webView) { color ->
+        PageBackground.watch(webView, onFirstScreen = { hasFirstScreen = true }) { color ->
             frame.setBackgroundColor(color)
             pageIsLight = ColorUtils.calculateLuminance(color) > 0.5
             colourTheBars()
