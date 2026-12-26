@@ -99,10 +99,14 @@ final class AuthService {
         // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
         // The page doesn't wait for long, so someone may be signing in again by
-        // now. That replaces the token; if it fails, `refresh` deletes it.
-        guard let token = try await storedToken(server),
-              started.withLock({ $0[server.key] }) == signIns
-        else { return }
+        // now, and this may be their token.
+        guard let token = try await storedToken(server) else { return }
+        guard started.withLock({ $0[server.key] }) == signIns else {
+            // If they aren't in yet, the page must try this again: only a sign-in
+            // that succeeds replaces the old token.
+            if defaults.bool(forKey: signedOutKey(server)) { throw CancellationError() }
+            return
+        }
         _ = try await tokens.delete(server.key, ifStill: token)
     }
 

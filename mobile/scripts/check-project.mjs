@@ -27,11 +27,11 @@ if (app !== server?.[1])
 // sign-on.
 let plist = read("ios/App/App/Info.plist")
   .replace(/<!--[\s\S]*?-->/g, "")
-  .replace("<dict>", "");
+  .replace(/<dict\s*>/, "");
 // Leaves only the file's own keys: removes dictionaries from the inside out.
 for (let before; before !== plist; ) {
   before = plist;
-  plist = plist.replace(/<dict>(?:(?!<dict>)[\s\S])*?<\/dict>/g, "");
+  plist = plist.replace(/<dict\s*>(?:(?!<dict\s*>)[\s\S])*?<\/dict\s*>/g, "");
 }
 if (!/<key>CFBundleName<\/key>\s*<string>Journiv<\/string>/.test(plist))
   problems.push("CFBundleName in Info.plist isn't Journiv");

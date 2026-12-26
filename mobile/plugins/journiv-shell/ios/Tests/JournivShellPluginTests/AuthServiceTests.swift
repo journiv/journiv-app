@@ -265,6 +265,25 @@ final class AuthServiceTests: XCTestCase {
         }
     }
 
+    func testASignOutThatLeftTheTokenIsNotReportedAsDone() async throws {
+        let store = MemoryStore([home.key: "old"])
+        let auth = service(store)
+        FakeServer.reply = { _ in .http(401, "") }
+        await store.setAroundRead { [home] _ in
+            await store.setAroundRead(nil)
+            _ = try? await auth.login(home, email: "a", password: "wrong")
+        }
+        do {
+            try await auth.clearSession(home)
+            XCTFail("Expected an error")
+        } catch {}
+
+        // The page tries again.
+        try await auth.clearSession(home)
+        let left = await store.values
+        XCTAssertEqual(left, [:])
+    }
+
     func testAFinishedSignInDoesntStopTheCleanUpAfterASignOut() async throws {
         let store = MemoryStore()
         let auth = service(store)
