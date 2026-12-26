@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLACE_NAMES,
+  photoWithPlace,
+  pngWithPlace,
+} from "./photoWithPlace.fixture";
+import { withoutPlace } from "./withoutPlace";
+
+const read = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);
+
+describe("withoutPlace", () => {
+  it("removes every form of the place from a photo, and nothing else", () => {
+    const original = photoWithPlace();
+    const before = read(original);
+    const result = withoutPlace(original);
+    const after = read(result);
+    for (const name of PLACE_NAMES) {
+      expect(before).toContain(name);
+      expect(after).not.toContain(name);
+    }
+    // The position in EXIF is numbers: 10°20'30" is three pairs of them.
+    const degrees = "\0\0\0\x0a\0\0\0\x01\0\0\0\x14\0\0\0\x01";
+    expect(before).toContain(degrees);
+    expect(after).not.toContain(degrees);
+
+    expect(result).toHaveLength(original.length);
+    for (const kept of ["2024:05:01 10:00:00", 'exif:Keep="yes"', "Caption"])
+      expect(after).toContain(kept);
+    // The picture itself, from its first table on.
+    const picture = (text: string) =>
+      text.slice(text.indexOf("\xff\xdb"), text.indexOf("\xff\xd9"));
+    expect(picture(after)).toBe(picture(before));
+    // The one given is not touched.
+    expect(read(original)).toBe(before);
+  });
+
+  it("leaves a PNG's notes out", () => {
+    const after = read(withoutPlace(pngWithPlace()));
+    for (const note of ["eXIf", "iTXt"]) expect(after).not.toContain(note);
+    expect(after).toContain("IDAT");
+    expect(after.endsWith("IEND\xaeB`\x82")).toBe(true);
+  });
+
+  it("returns the same photo when it says nothing about a place", () => {
+    const clean = withoutPlace(photoWithPlace());
+    expect(withoutPlace(clean)).toBe(clean);
+    const png = withoutPlace(pngWithPlace());
+    expect(withoutPlace(png)).toBe(png);
+  });
+
+  it("survives a damaged file", () => {
+    const original = photoWithPlace();
+    for (let length = 0; length < original.length; length += 7)
+      withoutPlace(original.slice(0, length));
+    const png = pngWithPlace();
+    for (let length = 0; length < png.length; length += 7)
+      withoutPlace(png.slice(0, length));
+  });
+});

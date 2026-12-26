@@ -9,6 +9,7 @@ import {
   saveBlobInBrowser,
   saveUrlInBrowser,
 } from "../../../lib/saveInBrowser";
+import { withoutPlace } from "../../../lib/withoutPlace";
 import { isNativeApp } from "../../../platform/env";
 import { saveUrlInApp } from "../../../platform/saveFile";
 import type { MediaViewerItem } from "./mediaViewerItem";
@@ -66,12 +67,20 @@ async function fetchFile(url: string, probe = false): Promise<Blob> {
  * Sends one photo or video on: to the phone's share sheet in the apps, to the
  * browser's where it takes files, and otherwise to the downloads. Closing a
  * share sheet is a choice, not a failure.
+ *
+ * A photo is shared without the place it was taken: the file says it, and hardly
+ * anyone knows. A download is the person's own copy and stays the original, and
+ * so does a video, which can be too large to read.
  */
 export async function shareMedia(item: MediaViewerItem): Promise<void> {
   // The address the viewer shows it from may have expired by now.
   const { signed_url } = await api.signMedia(item.id);
   if (isNativeApp())
-    return saveUrlInApp(serverAddress(signed_url), fileNameOf(item));
+    return saveUrlInApp(
+      serverAddress(signed_url),
+      fileNameOf(item),
+      item.kind === "video" ? undefined : withoutPlace,
+    );
 
   const url = resolveMediaUrl(signed_url);
   if (item.kind === "video") {
@@ -81,10 +90,14 @@ export async function shareMedia(item: MediaViewerItem): Promise<void> {
     return;
   }
   const blob = await fetchFile(url);
-  const file = new File([blob], fileNameOf(item, blob.type), {
+  const shares = canShare(item);
+  const content = shares
+    ? withoutPlace(new Uint8Array(await blob.arrayBuffer()))
+    : blob;
+  const file = new File([content], fileNameOf(item, blob.type), {
     type: blob.type,
   });
-  if (navigator.canShare?.({ files: [file] })) {
+  if (shares && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return;

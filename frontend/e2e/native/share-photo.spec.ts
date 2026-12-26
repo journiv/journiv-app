@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { uploadMediaApiV1MediaUploadPost } from "@/api/generated/sdk.gen";
 import type { Client } from "@/api/generated/client";
+import { PLACE_NAMES, photoWithPlace } from "@/lib/photoWithPlace.fixture";
 import { VIEWPORTS } from "../viewports";
 import { APP_ORIGIN, expect, signIn, test } from "./support";
 
@@ -9,11 +10,17 @@ const PNG = Buffer.from(
   "base64",
 );
 
-async function upload(api: Client, momentId: string, name: string) {
+async function upload(
+  api: Client,
+  momentId: string,
+  name: string,
+  bytes: Uint8Array<ArrayBuffer> = new Uint8Array(PNG),
+  type = "image/png",
+) {
   const { error } = await uploadMediaApiV1MediaUploadPost({
     client: api,
     body: {
-      file: new File([PNG], name, { type: "image/png" }),
+      file: new File([bytes], name, { type }),
       moment_id: momentId,
     },
   });
@@ -78,5 +85,28 @@ test.describe("sharing a photo from the viewer", () => {
     await share.click();
     await expect(said).toContainText("There is no connection");
     expect(shell.shared.size).toBe(0);
+  });
+
+  test("leaves out where the photo was taken", async ({
+    page,
+    shell,
+    data,
+    api,
+    journivUser,
+  }) => {
+    const journal = await data.journal();
+    const moment = await data.moment({ journalId: journal.id });
+    const original = photoWithPlace();
+    await upload(api, moment.id, "Walk.jpg", original, "image/jpeg");
+    await page.goto(APP_ORIGIN);
+    await signIn(page, journivUser);
+    await expect(page.locator(".jv-moment").first()).toBeVisible();
+    await page.goto(`${APP_ORIGIN}/timeline/${moment.id}`);
+    await page.getByRole("button", { name: "View photo" }).click();
+    await viewer(page).getByRole("button", { name: "Share" }).click();
+    await expect.poll(() => shell.shared.has("Walk.jpg")).toBe(true);
+    const shared = shell.shared.get("Walk.jpg");
+    expect(shared).toHaveLength(original.length);
+    for (const name of PLACE_NAMES) expect(shared?.includes(name)).toBe(false);
   });
 });

@@ -49,12 +49,36 @@ async function shareFile(
 }
 
 /** Downloads `url` straight to a file, so its size doesn't matter. The address
- *  must carry its own permission: no headers are sent. */
-export function saveUrlInApp(url: string, filename: string): Promise<void> {
-  return shareFile(filename, async ({ uri }) => {
-    const { FileTransfer } = await import("./nativePlugins");
+ *  must carry its own permission: no headers are sent. With `change`, the file
+ *  is read and changed before it is shared, so then its size does matter. */
+export function saveUrlInApp(
+  url: string,
+  filename: string,
+  change?: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>,
+): Promise<void> {
+  return shareFile(filename, async ({ path, uri }) => {
+    const { Directory, FileTransfer, Filesystem } = await import(
+      "./nativePlugins"
+    );
     await FileTransfer.downloadFile({ url, path: uri });
+    if (!change) return;
+    const file = { path, directory: Directory.Cache };
+    const { data } = await Filesystem.readFile(file);
+    const before = fromBase64(String(data));
+    const after = change(before);
+    if (after === before) return;
+    await Filesystem.writeFile({
+      ...file,
+      data: await toBase64(new Blob([after])),
+    });
   });
+}
+
+function fromBase64(data: string): Uint8Array<ArrayBuffer> {
+  const text = atob(data);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes;
 }
 
 export function toBase64(blob: Blob): Promise<string> {

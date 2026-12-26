@@ -231,7 +231,8 @@ cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
   carry its own permission, because no headers are sent. The media viewer shares
-  photos and videos with it, too. The plugin's 60-second
+  photos and videos with it, too, and has it change photos first
+  ([reader.md](reader.md)). The plugin's 60-second
   timeout is for silence, not for the whole download.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.
