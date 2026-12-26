@@ -326,6 +326,22 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertFalse(auth.asksWhoSignsIn(other))
     }
 
+    func testSigningOutOfASessionFromAnOlderAppCountsToo() async throws {
+        let direct = service(MemoryStore([home.key: "token"]))
+        try await direct.clearSession(home)
+        XCTAssertTrue(direct.asksWhoSignsIn(home))
+
+        // A sign-out that failed in the older app and is finished in this one.
+        let store = MemoryStore([other.key: "token"])
+        defaults.set(true, forKey: "journiv.signedOut.\(other.key)")
+        let later = service(store)
+        XCTAssertFalse(later.asksWhoSignsIn(other))
+        _ = await later.refresh(other)
+        let left = await store.read(other.key)
+        XCTAssertNil(left)
+        XCTAssertTrue(later.asksWhoSignsIn(other))
+    }
+
     func testRefreshSendsATokenOnlyToItsOwnServer() async {
         let store = MemoryStore([home.key: "home-token"])
         FakeServer.reply = { _ in .http(200, #"{"access_token":"fresh"}"#) }

@@ -74,11 +74,9 @@ final class AuthService {
             return ["status": "unauthenticated"]
         }
         do {
-            guard let token = try await tokens.read(server.key) else {
+            guard let token = try await storedToken(server) else {
                 return ["status": "unauthenticated"]
             }
-            // Versions before this setting signed in without it.
-            defaults.set(true, forKey: asksKey(server))
             let answer = try await client.post(
                 server.url("/api/v1/auth/refresh"), ["refresh_token": token])
             if answer.status == 401 {
@@ -99,6 +97,7 @@ final class AuthService {
         // Only the next sign-in takes this back. Doing so here, once the token is
         // gone, could undo a newer sign-out.
         defaults.set(true, forKey: signedOutKey(server))
+        _ = try? await storedToken(server)
         try await tokens.delete(server.key)
     }
 
@@ -106,11 +105,19 @@ final class AuthService {
     /// new sign-in, which is then still under way or has removed the flag. Asked
     /// in that order, so that none can finish in between.
     private func deleteSignedOutToken(_ server: ServerAddress) async throws {
-        guard let token = try await tokens.read(server.key),
+        guard let token = try await storedToken(server),
               underWay.withLock({ $0[server.key, default: 0] }) == 0,
               defaults.bool(forKey: signedOutKey(server))
         else { return }
         _ = try await tokens.delete(server.key, ifStill: token)
+    }
+
+    /// One that is there means someone has signed in, also in a version of the app
+    /// that didn't note it for `asksWhoSignsIn`.
+    private func storedToken(_ server: ServerAddress) async throws -> String? {
+        let token = try await tokens.read(server.key)
+        if token != nil { defaults.set(true, forKey: asksKey(server)) }
+        return token
     }
 
     /// Whether single sign-on must ignore who the phone's browser is signed in
