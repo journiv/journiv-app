@@ -91,7 +91,9 @@ async function readShares(): Promise<SharedContent> {
  *  time, because `clearSharedContent` deletes the files of every take. */
 export function takeSharedContent(): Promise<SharedContent> {
   const take = lastTake.then(readShares);
-  lastTake = take.catch(() => {});
+  // Not the result: that would keep the files in memory.
+  const settled = () => {};
+  lastTake = take.then(settled, settled);
   return take;
 }
 
