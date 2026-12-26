@@ -1,36 +1,35 @@
 import AVFoundation
-import CoreMedia
 import Speech
 
 /// Turns a voice note into text on the phone. Neither the audio nor the text
 /// leaves it: both of Apple's models used here only run on the device.
 @available(iOS 26.0, macOS 26.0, *)
 struct SpeechToText {
-    enum Support: String {
-        case ready
-        /// Apple's model for the language has to be downloaded first.
-        case needsDownload
-        case unsupported
-    }
-
     /// `transcriber` is the better model. Older phones and more languages only
     /// have `dictation`, the keyboard's.
     enum Model: String, CaseIterable {
         case transcriber, dictation
     }
 
-    struct Segment: Equatable {
-        let text: String
-        let start: Double
-        let end: Double
-    }
-
-    enum Failure: Error {
-        case unsupported, needsDownload, unreadableAudio
-    }
-
     let locale: Locale
     let model: Model
+
+    /// Every language some model on this phone knows, as in "en-US".
+    static func languages() async -> [String] {
+        var locales = await DictationTranscriber.supportedLocales
+        if SpeechTranscriber.isAvailable { locales += await SpeechTranscriber.supportedLocales }
+        return Set(locales.map { $0.identifier(.bcp47) }).sorted()
+    }
+
+    /// The first of the phone's own languages that a model knows.
+    static func preferredLanguage(_ wanted: [String] = Locale.preferredLanguages) async -> String? {
+        for language in wanted {
+            if let speech = await SpeechToText(language: Locale(identifier: language)) {
+                return speech.locale.identifier(.bcp47)
+            }
+        }
+        return nil
+    }
 
     /// Nil when no model on this phone knows the language.
     init?(language: Locale) async {
@@ -54,7 +53,7 @@ struct SpeechToText {
         self.model = model
     }
 
-    func support() async -> Support {
+    func support() async -> SpeechSupport {
         await reserve()
         return switch await AssetInventory.status(forModules: [module().any]) {
         case .installed: .ready
@@ -81,17 +80,17 @@ struct SpeechToText {
             .assetInstallationRequest(supporting: [module().any])?.downloadAndInstall()
     }
 
-    func transcribe(_ file: URL) async throws -> [Segment] {
+    func transcribe(_ file: URL) async throws -> String {
         // It can't open WebM, which the page records where the phone offers it.
-        guard let audio = try? AVAudioFile(forReading: file) else { throw Failure.unreadableAudio }
+        guard let audio = try? AVAudioFile(forReading: file) else { throw SpeechFailure.unreadableAudio }
         switch await support() {
         case .ready: break
-        case .needsDownload: throw Failure.needsDownload
-        case .unsupported: throw Failure.unsupported
+        case .needsDownload: throw SpeechFailure.needsDownload
+        case .unsupported: throw SpeechFailure.unsupported
         }
         let module = module()
         let analyzer = SpeechAnalyzer(modules: [module.any])
-        async let segments = module.segments()
+        async let text = module.text()
         do {
             if let end = try await analyzer.analyzeSequence(from: audio) {
                 try await analyzer.finalizeAndFinish(through: end)
@@ -102,7 +101,7 @@ struct SpeechToText {
             await analyzer.cancelAndFinishNow()
             throw error
         }
-        return try await segments
+        return try await text
     }
 
     private enum Module {
@@ -116,19 +115,20 @@ struct SpeechToText {
             }
         }
 
-        func segments() async throws -> [Segment] {
-            var found: [Segment] = []
+        /// The pieces bring their own spaces, which not every language has.
+        func text() async throws -> String {
+            var text = ""
             switch self {
             case .transcriber(let module):
                 for try await result in module.results where result.isFinal {
-                    found.append(Segment(result.text, result.range))
+                    text += String(result.text.characters)
                 }
             case .dictation(let module):
                 for try await result in module.results where result.isFinal {
-                    found.append(Segment(result.text, result.range))
+                    text += String(result.text.characters)
                 }
             }
-            return found.filter { !$0.text.isEmpty }
+            return text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 
@@ -142,14 +142,5 @@ struct SpeechToText {
                 locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
                 reportingOptions: [], attributeOptions: []))
         }
-    }
-}
-
-@available(iOS 26.0, macOS 26.0, *)
-private extension SpeechToText.Segment {
-    init(_ text: AttributedString, _ range: CMTimeRange) {
-        self.init(
-            text: String(text.characters).trimmingCharacters(in: .whitespacesAndNewlines),
-            start: range.start.seconds, end: range.end.seconds)
     }
 }

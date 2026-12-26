@@ -19,6 +19,26 @@ final class SpeechToTextTests: XCTestCase {
         do {
             _ = try await speech.transcribe(file)
             XCTFail("Read a file that isn't audio")
-        } catch SpeechToText.Failure.unreadableAudio {}
+        } catch SpeechFailure.unreadableAudio {}
+    }
+
+    func testLanguagesAreNamedAsThePageNamesThem() async throws {
+        let languages = await SpeechToText.languages()
+        try XCTSkipIf(languages.isEmpty, "No speech model here")
+        XCTAssertTrue(languages.contains("en-US"))
+        XCTAssertEqual(languages, Array(Set(languages)).sorted())
+
+        let known = await SpeechToText.preferredLanguage(["tlh", "de-DE", "en-US"])
+        XCTAssertEqual(known, "de-DE")
+        let unknown = await SpeechToText.preferredLanguage(["tlh"])
+        XCTAssertNil(unknown)
+    }
+
+    func testThePageCanOnlyNameAFileInTheFolder() {
+        let folder = JournivSpeechPlugin.folder.path()
+        XCTAssertEqual(JournivSpeechPlugin.recording("a.m4a")?.path(), folder + "/a.m4a")
+        for name in [nil, "", ".", "..", "../Preferences/a.plist", "/etc/hosts"] {
+            XCTAssertNil(JournivSpeechPlugin.recording(name), name ?? "nil")
+        }
     }
 }

@@ -1,3 +1,5 @@
+import { nativePlatform } from "../../platform/env";
+
 /**
  * Pure helpers for dictation: what the recorder negotiates, how long it may run,
  * and what identifies the place a recording started.
@@ -44,6 +46,10 @@ export const LOW_TIME_WARNING_MS = 60_000;
 export function pickRecorderMime(
   isTypeSupported: (type: string) => boolean,
 ): string | null {
+  // iOS can't open WebM, so the iPhone app couldn't turn it into text
+  // (platform/speechToText.ts). Its AAC encoder is Apple's, not Chrome's.
+  if (nativePlatform() === "ios" && isTypeSupported("audio/mp4"))
+    return "audio/mp4";
   for (const type of RECORDER_MIME_PREFERENCE) {
     if (isTypeSupported(type)) return type;
   }

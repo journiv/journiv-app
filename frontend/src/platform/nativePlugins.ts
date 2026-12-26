@@ -76,5 +76,28 @@ export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
 }
 
+/** "needsDownload" means the phone's maker has a model for the language, but it
+ *  isn't on this phone yet. */
+export type SpeechSupport = "ready" | "needsDownload" | "unsupported";
+
+export type SpeechAnswer =
+  | { status: "done"; text: string }
+  | { status: "needsDownload" | "unsupported" | "unreadableAudio" };
+
+/** Speech to text on the phone. Not in the Android shell yet. */
+export interface JournivSpeechPlugin {
+  /** `preferred` is the first of the phone's own languages that is offered. */
+  getLanguages(): Promise<{ languages: string[]; preferred?: string }>;
+  getSupport(options: { language: string }): Promise<{ status: SpeechSupport }>;
+  install(options: { language: string }): Promise<{ status: SpeechSupport }>;
+  /** `file` is a name in the folder "speech" of the app's cache. */
+  transcribe(options: {
+    file: string;
+    language: string;
+  }): Promise<SpeechAnswer>;
+}
+
 export const JournivShell = registerPlugin<JournivShellPlugin>("JournivShell");
 export const JournivAuth = registerPlugin<JournivAuthPlugin>("JournivAuth");
+export const JournivSpeech =
+  registerPlugin<JournivSpeechPlugin>("JournivSpeech");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   anchorMatches,
   baseMimeType,
@@ -30,6 +30,21 @@ describe("pickRecorderMime", () => {
       return false;
     });
     expect(seen).toEqual([...RECORDER_MIME_PREFERENCE]);
+  });
+
+  it("prefers mp4 in the iPhone app, which can turn only that into text", () => {
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      getPlatform: () => "ios",
+    });
+    try {
+      expect(pickRecorderMime(() => true)).toBe("audio/mp4");
+      expect(pickRecorderMime((t) => t !== "audio/mp4")).toBe(
+        "audio/webm;codecs=opus",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("returns null rather than guessing when nothing is supported", () => {
