@@ -214,6 +214,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
   const showActionBar = saveState != null && (dirty || saveState.pending);
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <SettingsFormContext.Provider value={formContext}>
@@ -226,7 +227,13 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
         <Dialog.Portal>
           <Dialog.Backdrop className="z-[42] fixed inset-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
           {/* Always "Settings", whichever page the heading below names. */}
-          <Dialog.Popup className="jv-settings-popup" aria-label={t`Settings`}>
+          <Dialog.Popup
+            className="jv-settings-popup"
+            aria-label={t`Settings`}
+            // A page on a phone, so it starts at its name. On the arrow, a tap
+            // on the row before would leave a focus ring there.
+            initialFocus={phone ? titleRef : undefined}
+          >
             <SettingsFrame frameRef={frameRef} active={!desktop}>
               {/* The window's own header — a flex sibling above the one scroll
                   owner, never sticky (DESIGN.md). A phone has one way out of
@@ -254,7 +261,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
                     <BackIcon />
                   </IconButton>
                 )}
-                <h1 className="jv-settings__title">
+                <h1 className="jv-settings__title" ref={titleRef} tabIndex={-1}>
                   {desktop ? t`Settings` : sectionLabel}
                 </h1>
                 {!phone && (

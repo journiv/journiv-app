@@ -98,6 +98,8 @@
   font-size: 1.0625rem;
   font-weight: 680;
   letter-spacing: -0.02em;
+  /* Focused only to say where you are; it can't be reached with Tab. */
+  outline: none;
 }
 
 /* The back control is compact-only. Scoped to the topbar so it out-specifies
