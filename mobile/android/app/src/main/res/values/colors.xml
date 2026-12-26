@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the page until it has painted. -->
+    <color name="background">#FFFFFF</color>
+    <color name="text">#171717</color>
+    <!-- Journiv blue, as in DESIGN.md. -->
+    <color name="brand">#405DE6</color>
+</resources>

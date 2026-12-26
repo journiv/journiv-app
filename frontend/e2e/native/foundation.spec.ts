@@ -10,6 +10,13 @@ const PHOTO = {
   ),
 };
 
+/** Where the page loads media from: the shell passes on what the WebView blocks
+ *  because the server has no HTTPS. */
+const MEDIA_ORIGIN = API_URL.replace(
+  /^http:\/\//,
+  "https://localhost/_journiv_media_/",
+);
+
 // Proves: the app's own files, under their strict script rules, work with a
 // server at another address: no cookies, the app version on every call, and no
 // request for the API or media sent to the app's own files.
@@ -37,7 +44,7 @@ test("writes an entry with a photo on the chosen server", async ({
   await expect(photo).toHaveJSProperty("naturalWidth", 1);
   await expect(photo).toHaveAttribute(
     "src",
-    new RegExp(`^${API_URL}/api/v1/media/`),
+    new RegExp(`^${MEDIA_ORIGIN}/api/v1/media/`),
   );
   await page.getByRole("button", { name: "Done", exact: true }).click();
 

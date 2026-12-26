@@ -1,3 +1,4 @@
+import { handleBackButton } from "./backButton";
 import { loadDistributionChannel } from "./distribution";
 import { isNativeApp, nativePlatform } from "./env";
 import { openExternalLinksInBrowser } from "./externalLinks";
@@ -28,6 +29,11 @@ export async function initPlatform(): Promise<void> {
   void navigator.storage?.persist?.().catch(() => {});
   openExternalLinksInBrowser();
   void clearSavedFiles().catch(() => {});
+  if (nativePlatform() === "android") {
+    void handleBackButton().catch((error) =>
+      console.error("The back button isn't handled", error),
+    );
+  }
   const results = await Promise.allSettled([
     loadServerUrl(),
     loadAppVersion(),
