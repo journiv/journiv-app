@@ -68,6 +68,9 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
 
+  /* The edge of a form control (tokens.css). */
+  --color-field-border: var(--field-border);
+
   /* Base Vega's derived radius scale, rooted at Minimal Neutral's
      `--radius: 1rem` (tokens.css). calc() is how this scale is built — the
      named steps must stay in fixed proportion, or upstream's `rounded-md`

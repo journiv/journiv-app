@@ -92,14 +92,16 @@ test.describe("settings", () => {
 
       await page.goto("/login");
       await page.getByLabel("Email").fill(journivUser.email);
-      await page.getByLabel("Password").fill(journivUser.password);
+      await page
+        .getByLabel("Password", { exact: true })
+        .fill(journivUser.password);
       await page.getByRole("button", { name: "Sign in" }).click();
 
       await expect(page.getByRole("alert")).toHaveText(
         "Sign in failed. Check your email and password.",
       );
 
-      await page.getByLabel("Password").fill(changedPassword);
+      await page.getByLabel("Password", { exact: true }).fill(changedPassword);
       await page.getByRole("button", { name: "Sign in" }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/timeline");
 
@@ -110,7 +112,9 @@ test.describe("settings", () => {
       if (passwordChanged) {
         await page.goto("/login");
         await page.getByLabel("Email").fill(journivUser.email);
-        await page.getByLabel("Password").fill(changedPassword);
+        await page
+          .getByLabel("Password", { exact: true })
+          .fill(changedPassword);
         await page.getByRole("button", { name: "Sign in" }).click();
         await expect(page).toHaveURL((url) => url.pathname === "/timeline");
 

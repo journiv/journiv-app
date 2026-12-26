@@ -39,7 +39,7 @@ function NativeSelect({
         data-slot="native-select"
         data-size={size}
         className={cn(
-          "flex w-full appearance-none items-center justify-between gap-1.5 rounded-md border border-input bg-transparent py-2 pr-8 pl-2.5 text-base whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-9 data-[size=sm]:h-8 md:text-sm dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+          "flex w-full appearance-none items-center justify-between gap-1.5 rounded-md border border-field-border bg-transparent py-2 pr-8 pl-2.5 text-base whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-9 data-[size=sm]:h-8 md:text-sm dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
           // The one native-control adjustment to the registry string above.
           // `SelectTrigger` is a button whose label overflows its box freely,
           // so `py-2` inside the fixed `h-9` is harmless there. A native

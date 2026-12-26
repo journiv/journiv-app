@@ -59,17 +59,23 @@ into the SVG, and it stays that colour in dark mode and under every user
 accent. `--brand` / `--brand-foreground` are the *customisable* UI accent and
 must never colour the mark; equally the mark's raw hex must not appear anywhere
 else. It sits in the sidebar next to the "Journiv" wordmark (which carries the
-name, so the SVG is `aria-hidden`), and centred and enlarged above the heading
-on the auth card, where it stands alone and takes an `aria-label` instead. The
+name, so the SVG is `aria-hidden`), and enlarged above the heading of the auth
+pages (centred on the card, at the left edge on a phone), where it stands alone and takes an `aria-label` instead. The
 same geometry ships pixel-identical everywhere the mark appears — favicon,
 touch icon, and PWA install assets; see
 [`docs/features/pwa.md`](docs/features/pwa.md) for that asset inventory and
 how to regenerate it.
 
-The only extra roles are line-strong, danger-surface, danger-border, success,
+The only extra roles are line-strong, field-border, danger-surface, danger-border, success,
 and theme-independent on-media values. They derive from semantic roles where
 possible so imported themes flow through. Journal, mood, and entity colours are
 API data and may be set at runtime; they are not stylesheet palette values.
+
+`--field-border` is the edge of a control you type into or tick, and the track
+of a switch that is off. It must reach 3:1 against every surface a form sits
+on, in both themes and in imported ones, so it is mixed from `--foreground` and
+`--background`. Don't use it for decoration: dividers and card edges stay
+`--border`, and `--input` is a quiet fill.
 
 Canonical token facts, checked by npm run lint:design:
 

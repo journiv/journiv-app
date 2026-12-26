@@ -54,6 +54,21 @@ test.describe("first launch", () => {
   });
 });
 
+// Proves: the sign-in page says which server it belongs to, at the bottom of the
+// screen, and lets people choose another.
+test("names the server at the bottom of the sign-in page", async ({ page }) => {
+  await page.goto("/login");
+  const change = page.getByRole("link", { name: "Change server" });
+  await expect(page.getByText(API_URL, { exact: true })).toBeVisible();
+  const box = await change.boundingBox();
+  const bottom = page.viewportSize()?.height ?? 0;
+  expect(bottom - (box ? box.y + box.height : 0)).toBeLessThan(24);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+
+  await change.click();
+  await expect(page.getByLabel("Server address")).toHaveValue(API_URL);
+});
+
 // Proves: signing out removes the stored session, so opening the app again
 // doesn't bring the account back.
 test("signing out lasts, and asks for no reason to sign in again", async ({

@@ -89,7 +89,7 @@ export async function signIn(
   user: { email: string; password: string },
 ) {
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // The sign-in page's own address can contain the next page's as `returnTo`.
   await expect(page.getByLabel("Email")).toHaveCount(0);

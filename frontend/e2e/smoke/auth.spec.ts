@@ -36,7 +36,9 @@ test.describe("authentication", { tag: "@smoke" }, () => {
       await page.goto("/login");
 
       await page.getByLabel("Email").fill(journivUser.email);
-      await page.getByLabel("Password").fill(journivUser.password);
+      await page
+        .getByLabel("Password", { exact: true })
+        .fill(journivUser.password);
       await page.getByRole("button", { name: "Sign in" }).click();
 
       await expect(page).toHaveURL(/\/timeline/);

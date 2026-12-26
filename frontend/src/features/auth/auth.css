@@ -63,32 +63,117 @@
   color: var(--muted-foreground);
 }
 
-.jv-auth__oidc {
+/* Every button of these pages, whichever variant it has. */
+.jv-auth__action {
   width: 100%;
 }
 
-.jv-auth__alternate {
-  margin: var(--space-6) 0 0;
-  text-align: center;
+/* `outline` has a hairline that can't be seen on a white page. Lighter than a
+   field's edge, so a button doesn't look like one more field. */
+.jv-auth__secondary {
+  border-color: var(--line-strong);
 }
 
-.jv-auth__alternate a {
-  color: var(--foreground);
-  font-weight: 500;
-  text-underline-offset: 0.18em;
+.jv-auth__reveal {
+  min-width: var(--tap-target);
 }
 
-.jv-auth__alternate a:hover {
-  color: var(--brand);
+.jv-auth__footer {
+  justify-content: space-between;
+  gap: var(--space-4);
 }
 
+/* A long address wraps: its end can be what tells two servers apart. */
+.jv-auth__server {
+  min-width: 0;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.jv-auth__change-server {
+  min-height: var(--tap-target);
+  padding-inline: 0;
+}
+
+/* On a phone the page is the screen: no card, and everything lines up with the
+   heading. Heights are in rem, because the text can be large. */
 @media (max-width: 860px) {
   .jv-auth {
-    place-items: start center;
-    padding: var(--space-4);
+    place-items: stretch center;
+    padding: 0;
+    background: var(--background);
   }
 
   .jv-auth__card {
-    padding: var(--space-6);
+    --card-spacing: var(--space-6);
+    max-width: 28rem;
+    padding-top: clamp(var(--space-4), 6vh, var(--space-12));
+    padding-bottom: 0;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 1rem;
+  }
+
+  .jv-auth__header {
+    justify-items: start;
+    gap: var(--space-2);
+    text-align: start;
+  }
+
+  .jv-auth__brand {
+    margin-bottom: var(--space-3);
+  }
+
+  .jv-auth__header [data-slot="card-description"],
+  .jv-auth__lede {
+    font-size: 1rem;
+  }
+
+  .jv-auth__content {
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
+  }
+
+  .jv-auth__content [data-slot="input"],
+  .jv-auth__content [data-slot="input-group"] {
+    height: auto;
+    min-height: 3.125rem;
+  }
+
+  .jv-auth__content [data-slot="input"],
+  .jv-auth__content [data-slot="input-group-control"] {
+    padding-inline: var(--space-4);
+  }
+
+  .jv-auth__content [data-slot="input-group-addon"] {
+    padding-block: 0;
+  }
+
+  .jv-auth__reveal {
+    height: var(--tap-target);
+  }
+
+  .jv-auth__action {
+    height: auto;
+    min-height: 3.125rem;
+    padding-block: var(--space-2);
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: normal;
+  }
+
+  .jv-auth__footer {
+    margin-top: auto;
+    margin-inline: var(--card-spacing);
+    padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    font-size: 0.875rem;
+  }
+
+  .jv-auth__change-server {
+    font-weight: 600;
   }
 }
