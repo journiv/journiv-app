@@ -111,10 +111,21 @@ function trackShortViewport(node: HTMLDivElement | null) {
   if (!node || !viewport) return;
   const update = () => {
     // Unzoomed, so a pinch does not read as a keyboard.
-    node.toggleAttribute(
-      "data-short",
-      viewport.height * viewport.scale < SHORT_VIEWPORT_MAX,
-    );
+    const short = viewport.height * viewport.scale < SHORT_VIEWPORT_MAX;
+    if (short === node.hasAttribute("data-short")) return;
+    node.toggleAttribute("data-short", short);
+    // Where the page itself shrank, the browser has already scrolled the field
+    // for the roomier layout, which leaves it half hidden in the tightened one.
+    // On iOS the page keeps its height and the keyboard provider scrolls.
+    const field = document.activeElement;
+    if (
+      short &&
+      window.innerHeight < SHORT_VIEWPORT_MAX &&
+      field !== node &&
+      node.contains(field)
+    ) {
+      field?.scrollIntoView({ block: "nearest" });
+    }
   };
   update();
   viewport.addEventListener("resize", update);

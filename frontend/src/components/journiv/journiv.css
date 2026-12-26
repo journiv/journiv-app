@@ -353,6 +353,8 @@
   margin: calc(var(--space-2) * -1);
   overflow-x: clip;
   overflow-y: auto;
+  /* A field scrolled into view brings its label along. */
+  scroll-padding-top: var(--space-8);
   /* Keeps a scroll gesture inside the sheet from becoming a drag on it. */
   overscroll-behavior: contain;
 }
