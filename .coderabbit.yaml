@@ -1,3 +1,19 @@
 reviews:
   path_filters:
     - "!web/**" # Ignore Flutter web build output
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Journiv is a self-hosted journal for a family: about 10 users at most, on
+        a small home server. It is not a large public service.
+
+        Report a problem only if it could realistically happen in a household and
+        it loses writing or media, exposes someone's private content, or breaks
+        sign-in, saving or upgrades. Simple one-line fixes are welcome too.
+
+        A device can be shared and one person can use several, so privacy between
+        family members and lost writing matter as much as on a big service.
+
+        Don't report split-second timing overlaps, absurd input (such as the year
+        9999), scale beyond a family, or hardening of files only this repository
+        writes. Prefer the smallest fix, without new state, locks or timers.
