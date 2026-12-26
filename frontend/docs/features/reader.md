@@ -129,6 +129,10 @@ is also the only other surface that deletes an attached recording. The Editor
 tray has no delete for a video; the reader is the only surface that deletes an
 attached video.
 
+The prose follows the entry query: a saved copy may be drawn first and is
+replaced when the server's answer differs. An answer that only re-signs media
+does not redraw the document, unless some of its media had failed to load.
+
 ### Full-screen viewer
 
 Activating a gallery image, or an inline prose image, opens the moment's media

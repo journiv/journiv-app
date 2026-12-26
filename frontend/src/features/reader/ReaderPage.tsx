@@ -386,11 +386,11 @@ export function ReaderPage() {
     mutationFn: async (entryId: string) => {
       const { blob } = await api.downloadEntryPdf(entryId);
       // The server names it after the entry's id, which says nothing later.
-      const filename = safeName(
-        [moment.data?.logged_date_tz, moment.data && momentTitle(moment.data)]
-          .filter(Boolean)
-          .join(" ") + ".pdf",
-      );
+      const name = [
+        moment.data?.logged_date_tz,
+        moment.data && momentTitle(moment.data),
+      ];
+      const filename = safeName(`${name.filter(Boolean).join(" ")}.pdf`);
       if (isNativeApp()) {
         await saveBlobInApp(blob, filename);
         return;
