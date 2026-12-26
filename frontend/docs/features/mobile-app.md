@@ -163,6 +163,16 @@ keeps the page above it and the keyboard, and the value is 0.
 Opening the app again retries the server if the page is showing offline content
 (`offlineMode.ts`): the phone may have joined a VPN without going offline.
 
+## Starting
+
+The phone's own launch screen stays until the page shows its first screen, so
+there is one logo in one place and nothing blank in between. The shells wait for
+an element in `#root` other than `#splash` (`index.html`), then for two frames:
+after only one, the page may not have been painted yet. On iOS a native view
+with the same picture takes over from the launch screen (`LaunchCover`); on
+Android the launch screen itself is held. There is no fade, because it would only
+make starting slower.
+
 ## Text size
 
 The iPhone app follows the phone's text size, also while it is open

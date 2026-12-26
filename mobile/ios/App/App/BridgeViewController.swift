@@ -7,6 +7,12 @@ import WebKit
 final class BridgeViewController: CAPBridgeViewController {
     /// Called with the page's own background, now and whenever it changes.
     var onBackgroundChange: ((UIColor) -> Void)?
+    /// Called once, when the page shows its first screen instead of its splash.
+    var onFirstScreen: (() -> Void)?
+
+    /// The page's colour while the launch screen still covers it.
+    private var backgroundBehindLaunch: UIColor?
+    private var isCovered = true
 
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         PageWebView(frame: frame, configuration: configuration)
@@ -17,7 +23,10 @@ final class BridgeViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.backgroundColor = UIColor(named: "Background")
 
-        let watcher = PageBackgroundWatcher { [weak self] in self?.pageBackgroundChanged(to: $0) }
+        let watcher = PageBackgroundWatcher(
+            onChange: { [weak self] in self?.pageBackgroundChanged(to: $0) },
+            onFirstScreen: { [weak self] in self?.firstScreenShown() }
+        )
         webView?.configuration.userContentController.add(watcher, name: PageBackgroundWatcher.name)
         webView?.configuration.userContentController.addUserScript(PageBackgroundWatcher.script)
     }
@@ -25,14 +34,26 @@ final class BridgeViewController: CAPBridgeViewController {
     /// The page has its own light, dark and custom themes, so the clock's
     /// colour follows the page and not the phone's setting.
     private func pageBackgroundChanged(to color: UIColor) {
+        onBackgroundChange?(color)
+        guard !isCovered else {
+            backgroundBehindLaunch = color
+            return
+        }
         var white: CGFloat = 1
         color.getWhite(&white, alpha: nil)
         bridge?.statusBarStyle = white < 0.5 ? .lightContent : .darkContent
-        onBackgroundChange?(color)
+    }
+
+    private func firstScreenShown() {
+        guard isCovered else { return }
+        isCovered = false
+        if let backgroundBehindLaunch { pageBackgroundChanged(to: backgroundBehindLaunch) }
+        onFirstScreen?()
     }
 }
 
-/// Reports the background colour of the screen the page shows. `underPageBackgroundColor` has it too,
+/// Reports the background colour of the screen the page shows, and when the first
+/// one has replaced the splash in index.html. `underPageBackgroundColor` has it too,
 /// but doesn't report a change of theme.
 private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
     static let name = "journivBackground"
@@ -50,21 +71,30 @@ private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
               const root = document.getElementById("root");
               let last = "";
               let screen = null;
+              const send = (message) => window.webkit.messageHandlers.\(name).postMessage(message);
+              let covered = true;
               const report = () => {
+                const first = root.firstElementChild;
+                if (covered && first && first.id !== "splash") {
+                  covered = false;
+                  // The second frame starts when the first has been painted.
+                  requestAnimationFrame(() => requestAnimationFrame(() => send("ready")));
+                }
                 if (screen !== root.firstElementChild) {
                   screen = root.firstElementChild;
                   if (screen) observer.observe(screen, { attributeFilter: ["class"] });
                 }
+                // Empty for a moment between two screens: neither has body's colour.
+                if (!screen) return;
                 context.clearRect(0, 0, 1, 1);
-                for (const element of [document.body, root.firstElementChild]) {
-                  if (!element) continue;
+                for (const element of [document.body, screen]) {
                   context.fillStyle = getComputedStyle(element).backgroundColor;
                   context.fillRect(0, 0, 1, 1);
                 }
                 const rgba = [...context.getImageData(0, 0, 1, 1).data];
                 if (rgba[3] !== 255 || String(rgba) === last) return;
                 last = String(rgba);
-                window.webkit.messageHandlers.\(name).postMessage(rgba);
+                send(rgba);
               };
               const observer = new MutationObserver(report);
               observer.observe(document.documentElement, { attributes: true });
@@ -79,12 +109,15 @@ private final class PageBackgroundWatcher: NSObject, WKScriptMessageHandler {
     )
 
     private let onChange: (UIColor) -> Void
+    private let onFirstScreen: () -> Void
 
-    init(onChange: @escaping (UIColor) -> Void) {
+    init(onChange: @escaping (UIColor) -> Void, onFirstScreen: @escaping () -> Void) {
         self.onChange = onChange
+        self.onFirstScreen = onFirstScreen
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.body as? String == "ready" { return onFirstScreen() }
         guard let rgba = message.body as? [Double], rgba.count == 4 else { return }
         onChange(UIColor(red: rgba[0] / 255, green: rgba[1] / 255, blue: rgba[2] / 255, alpha: 1))
     }
