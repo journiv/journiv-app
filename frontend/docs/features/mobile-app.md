@@ -6,8 +6,8 @@ credentials, `dist-native/`, or the app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
-to a Journiv server the user chooses. The iOS shell is in
-[`../../../mobile`](../../../mobile/README.md); there is no Android shell yet.
+to a Journiv server the user chooses. Both shells are in
+[`../../../mobile`](../../../mobile/README.md).
 
 ## Telling the app from a browser
 
@@ -39,6 +39,18 @@ send one server's access token to another.
 Plain HTTP is allowed in the app. The HTTPS rule for `VITE_API_BASE_URL` protects
 the refresh cookie, and the app sends none.
 
+On Android the page may send requests to an `http:` server, but the WebView
+never lets an `https:` page load images, sound or video from an `http:` IP
+address. So `resolveMediaUrl()` returns an address on the page's own origin,
+`/_journiv_media_/<server>/…`, which the shell answers with the server's file
+(`MediaRelay.kt`). It answers with nothing but media, because anything from there
+has the page's own rights. Use `resolveMediaUrl()` only for what an element or a
+style loads, and `serverAddress()` for requests and downloads.
+
+The Android app targets SDK 36. From 37 on, Android asks people before an app may
+reach their home network. Before raising it, the shell has to ask, and report a
+"no" as `localNetwork`, as the iOS shell does.
+
 ## Connecting
 
 `/connect` exists only in the app. Sign-in, sign-up and every signed-in page
@@ -69,6 +81,8 @@ iOS may clear the page's storage when the phone is almost full, and refuses
 `navigator.storage.persist()` to apps. So the app also keeps each unsent draft
 and each unfinished recording as files in `Library/NoCloud`, which iOS neither
 clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
+On Android they are in the app's private files, and the app is left out of
+Android's backups.
 
 - `draftRepository` and `recordingRepository` are the source of truth and the
   only callers that save or delete copies. Every new way to delete from them
@@ -136,15 +150,24 @@ allowed by every supported server first (`app/core/cors.py`).
 
 ## The edges of the screen
 
-The iOS app places the page below the clock and, in landscape, beside the notch.
+The app places the page below the clock and, in landscape, beside the camera.
 It colours the strips around it with the background of the first element in
 `#root`, or of `body` if that has none, and picks a light or dark clock to match.
 So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
 On a phone that differs between a list and an entry (`.jv-shell.is-detail`).
-The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
+The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`. On
+Android with a WebView older than 140, which reports that edge wrongly, the shell
+keeps the page above it and the keyboard, and the value is 0.
 
 Opening the app again retries the server if the page is showing offline content
 (`offlineMode.ts`): the phone may have joined a VPN without going offline.
+
+## Android's back button
+
+`backButton.ts` closes the topmost dialog, drawer or menu by sending it Escape,
+and otherwise goes back in the history. On the sign-in page and on the timeline
+without a filter it leaves the app, which stays open in the background. An overlay
+that doesn't close on Escape would not close on Back either.
 
 ## Coming back to the app
 
@@ -160,7 +183,7 @@ a query has to renew them on `visibilitychange` itself
 ## Press and hold
 
 In the iOS app, pressing and holding does not open Safari's link and image menus
-and does not select the text of buttons, menu items and
+and in both apps it does not select the text of buttons, menu items and
 rows (`base.css`). Entry text (`.jv-prose`) and the
 full-size media viewer keep the menus. Give new surfaces that show what people
 wrote one of these classes.

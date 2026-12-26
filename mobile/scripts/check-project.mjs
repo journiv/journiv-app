@@ -17,11 +17,18 @@ for (const [name, version] of Object.entries(frontend))
 
 const server = read("../pyproject.toml").match(/^version = "(\d+\.\d+\.\d+)/m);
 const settings = read("ios/App/Journiv.xcconfig");
-const app = settings.match(/^MARKETING_VERSION = (.+)$/m)?.[1];
-if (app !== server?.[1])
-  problems.push(
-    `MARKETING_VERSION in Journiv.xcconfig is ${app}, but the server is ${server?.[1]}`,
-  );
+const gradleSettings = read("android/gradle.properties");
+for (const [file, app] of [
+  ["Journiv.xcconfig", settings.match(/^MARKETING_VERSION = (.+)$/m)?.[1]],
+  [
+    "gradle.properties",
+    gradleSettings.match(/^JOURNIV_VERSION_NAME=(.+)$/m)?.[1],
+  ],
+])
+  if (app !== server?.[1])
+    problems.push(
+      `The version in ${file} is ${app}, but the server is ${server?.[1]}`,
+    );
 
 // iOS shows this one, not the display name, when someone signs in with single
 // sign-on.
@@ -37,6 +44,13 @@ for (const [file, text] of [
     problems.push(
       `${file} names an Apple team or profile. Put it in Local.xcconfig (README.md)`,
     );
+
+for (const [file, text] of [
+  ["gradle.properties", gradleSettings],
+  ["build.gradle", read("android/app/build.gradle")],
+])
+  if (/signingConfig|storeFile|storePassword|keyPassword/.test(text))
+    problems.push(`${file} names a signing key. It doesn't belong in git`);
 
 if (problems.length > 0) {
   console.error(problems.join("\n"));

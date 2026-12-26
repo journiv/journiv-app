@@ -1,0 +1,58 @@
+name: Android app
+
+# Builds the Android app without signing it, and runs its Kotlin tests.
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "frontend/**", "pyproject.toml", ".github/workflows/android-app.yml"]
+  pull_request:
+    paths: ["mobile/**", "frontend/package*.json", "pyproject.toml", ".github/workflows/android-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build the page
+        working-directory: frontend
+        run: npm ci && npm run build:native
+
+      - name: Copy it into the app
+        working-directory: mobile
+        run: npm ci && npm run sync:android
+
+      # `cap sync` writes the plugin list. A difference means it was not run
+      # after a plugin changed.
+      - name: Check that the project is up to date
+        run: git diff --exit-code -- mobile
+
+      # The build tools download the Android SDK version the project asks for.
+      - name: Run the Kotlin tests, look for mistakes, build the app
+        working-directory: mobile/android
+        run: >
+          ./gradlew :journiv-shell:testDebugUnitTest :journiv-shell:lintDebug
+          :app:lintRelease :app:assembleRelease

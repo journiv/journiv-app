@@ -18,6 +18,15 @@ const config: CapacitorConfig = {
     contentInset: "never",
     allowsLinkPreview: false,
   },
+  android: {
+    // The page is https:, and some people's servers are not. The app warns
+    // before using one.
+    allowMixedContent: true,
+  },
+  plugins: {
+    // MainActivity.kt places the page and colours the bars.
+    SystemBars: { disabled: true },
+  },
 };
 
 export default config;

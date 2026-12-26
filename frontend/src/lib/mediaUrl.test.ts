@@ -4,12 +4,18 @@ import {
   mediaBackgroundImage,
   mediaPath,
   resolveMediaUrl,
+  serverAddress,
   serverMediaUrl,
 } from "./mediaUrl";
+import { resetServerUrlForTests } from "../platform/serverUrl";
 
 const SIGNED = "/api/v1/media/a/signed?uid=u&exp=1&sig=s";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  resetServerUrlForTests();
+});
 
 describe("when the server also serves the page", () => {
   it("leaves every address exactly as the API sent it", () => {
@@ -131,5 +137,43 @@ describe("mediaBackgroundImage", () => {
     expect(mediaBackgroundImage('/media/a"b.jpg')).toBe(
       'url("https://journiv.example.com/media/a%22b.jpg")',
     );
+  });
+});
+
+describe("in the mobile app, with a server that has no HTTPS", () => {
+  const inApp = (platform: string, server: string) => {
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      getPlatform: () => platform,
+    });
+    resetServerUrlForTests(server);
+  };
+  const relay = `${window.location.origin}/_journiv_media_`;
+
+  it.each([
+    ["http://192.0.2.7:8000", "192.0.2.7:8000"],
+    ["http://journiv.example.com/diary", "journiv.example.com/diary"],
+    ["http://[2001:db8::1]:8000", "[2001:db8::1]:8000"],
+  ])("loads media through the Android shell for %s", (server, address) => {
+    inApp("android", server);
+    const loaded = resolveMediaUrl(SIGNED);
+    expect(loaded).toBe(`${relay}/${address}${SIGNED}`);
+    expect(new URL(loaded).href).toBe(loaded);
+    expect(canonicalMediaUrl(loaded)).toBe(SIGNED);
+    expect(canonicalMediaUrl(`${server}${SIGNED}`)).toBe(SIGNED);
+    expect(mediaPath(loaded)).toBe("/api/v1/media/a/signed");
+    for (const source of [SIGNED, loaded, `${server}${SIGNED}`]) {
+      expect(serverMediaUrl(source)?.pathname).toBe("/api/v1/media/a/signed");
+    }
+    expect(serverAddress(SIGNED)).toBe(`${server}${SIGNED}`);
+  });
+
+  it("loads it from the server everywhere else", () => {
+    inApp("android", "https://journiv.example.com");
+    expect(resolveMediaUrl(SIGNED)).toBe(
+      `https://journiv.example.com${SIGNED}`,
+    );
+    inApp("ios", "http://192.0.2.7:8000");
+    expect(resolveMediaUrl(SIGNED)).toBe(`http://192.0.2.7:8000${SIGNED}`);
   });
 });

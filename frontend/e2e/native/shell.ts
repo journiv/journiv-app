@@ -28,6 +28,8 @@ export class TestShell {
     switch (name) {
       case "App.getInfo":
         return { version: this.version };
+      case "App.addListener": // The back button, which no browser has.
+        return {};
       case "Preferences.get":
         return { value: this.preferences.get(options.key) ?? null };
       case "Preferences.set":
@@ -184,7 +186,7 @@ export class TestShell {
 
 /** The plugins and methods the page may call. */
 export const SHELL_PLUGINS = {
-  App: ["getInfo"],
+  App: ["getInfo", "addListener"],
   Preferences: ["get", "set", "keys", "remove"],
   Browser: ["open"],
   FileTransfer: ["downloadFile"],

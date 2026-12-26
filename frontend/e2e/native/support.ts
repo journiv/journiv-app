@@ -19,13 +19,22 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
+/** Media from a server without HTTPS, which the Android shell gets for the page
+ *  (`mediaBase` in src/lib/mediaUrl.ts). */
+const RELAY = `${APP_ORIGIN}/_journiv_media_/`;
+
 /** Serves the app's files as the shell does: any path that is not a file gets
  *  the page. */
 async function serveApp(context: BrowserContext) {
   if (!existsSync(path.join(FILES, "index.html")))
     throw new Error("dist-native/ is missing. Run `npm run build:native`.");
-  await context.route(`${APP_ORIGIN}/**`, (route) => {
-    const { pathname } = new URL(route.request().url());
+  await context.route(`${APP_ORIGIN}/**`, async (route) => {
+    const address = route.request().url();
+    if (address.startsWith(RELAY)) {
+      const url = `http://${address.slice(RELAY.length)}`;
+      return route.fulfill({ response: await route.fetch({ url }) });
+    }
+    const { pathname } = new URL(address);
     const file = path.join(FILES, pathname);
     const extension = path.extname(pathname);
     const found = extension !== "" && existsSync(file);

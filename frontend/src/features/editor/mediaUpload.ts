@@ -6,7 +6,7 @@ import {
   CLIENT_FEATURES_HEADER,
 } from "../../api/client/config";
 import type { MomentMediaResponse } from "../../api/generated/types.gen";
-import { resolveMediaUrl } from "../../lib/mediaUrl";
+import { serverAddress } from "../../lib/mediaUrl";
 import { isNativeApp } from "../../platform/env";
 import { appVersionHeaders } from "../../platform/request";
 
@@ -158,7 +158,7 @@ export function uploadMedia({
     body.append("moment_id", momentId);
     if (altText) body.append("alt_text", altText);
 
-    request.open("POST", resolveMediaUrl("/api/v1/media/upload"));
+    request.open("POST", serverAddress("/api/v1/media/upload"));
     request.timeout = UPLOAD_TIMEOUT_MS;
     const accessToken = sessionStore.getAccessToken();
     if (accessToken) {

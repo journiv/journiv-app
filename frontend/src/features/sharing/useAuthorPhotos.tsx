@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { UserSummary } from "../../api/generated/types.gen";
 import type { MomentMediaState } from "../../components/journiv/useMomentMedia";
 import { personName } from "./permissions";
-import { resolveMediaUrl } from "../../lib/mediaUrl";
+import { serverAddress } from "../../lib/mediaUrl";
 import { appVersionHeaders, requestCredentials } from "../../platform/request";
 import "./sharing.css";
 
@@ -13,7 +13,7 @@ import "./sharing.css";
 async function authorIsDisconnected(src: string): Promise<boolean> {
   const stop = new AbortController();
   try {
-    const response = await fetch(resolveMediaUrl(src), {
+    const response = await fetch(serverAddress(src), {
       credentials: requestCredentials(),
       headers: appVersionHeaders(),
       signal: stop.signal,

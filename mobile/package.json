@@ -7,9 +7,13 @@
   "scripts": {
     "check": "node scripts/check-project.mjs",
     "sync:ios": "npm run check && cap sync ios",
-    "open:ios": "cap open ios"
+    "open:ios": "cap open ios",
+    "sync:android": "npm run check && cap sync android",
+    "open:android": "cap open android",
+    "test:android": "cd android && ./gradlew :journiv-shell:testDebugUnitTest"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
     "@capacitor/app": "9.0.3",
     "@capacitor/browser": "9.0.3",
     "@capacitor/core": "9.2.1",
