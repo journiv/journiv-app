@@ -256,6 +256,25 @@ the phone's browser view, over the app. New links need nothing, including links
 people wrote in entries. Other schemes, such as `mailto:`, are left to the
 system. Don't use `window.open`, which it can't see.
 
+## Speech to text
+
+`src/platform/speechToText.ts` turns a voice note into text on the phone. Nothing
+in the interface uses it yet. The audio must never leave the phone for this: no
+speech service, and no fallback to one. When the phone can't do it, the voice
+note is saved as usual.
+
+Only the iPhone app offers it, from iOS 26 on, through the shell's
+`JournivSpeech` plugin and Apple's own models. The plugin must:
+
+- name languages as in `en-US`, and offer only those a model on this phone knows;
+- download a model only when `install` is called. The page asks people first;
+- resolve `transcribe` with `needsDownload`, `unsupported` or `unreadableAudio`
+  for what the page can explain, and reject only when the shell itself fails;
+- accept only the name of a file in the folder `speech` of the app's cache,
+  delete that file afterwards, and empty the folder when the app starts.
+
+iOS can't open WebM, so the iPhone app records MP4.
+
 ## App Store and Google Play builds
 
 The stores don't allow an app to point to buying Journiv Plus elsewhere, or to

@@ -501,7 +501,8 @@ worker re-encodes Opus/Vorbis audio to AAC-LC in an M4A (64 kbps per channel,
 `+faststart`) and stores that instead: the record becomes `audio/mp4`,
 `.m4a`, with the upload's `checksum` kept for deduplication. AAC, MP3 and PCM
 uploads are left as they are. A failed conversion keeps the original file
-rather than losing the recording. The recorder still records WebM/Opus where it
+rather than losing the recording. Except in the iPhone app
+([mobile-app.md](mobile-app.md)), the recorder still records WebM/Opus where it
 can — Chrome's AAC `MediaRecorder` fails on ordinary mono microphone input — so
 this conversion is what makes a recording playable on every device. Media
 responses and byte ranges are never gzip-encoded
