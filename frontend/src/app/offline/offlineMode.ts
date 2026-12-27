@@ -17,8 +17,8 @@ import {
  * | "restored" | normal |
  * | "unauthenticated" | unauthenticated |
  * | "offline" + a user | offline-restricted |
- * | "offline", no user | unauthenticated (LoginPage already fails closed
- * |                      honestly when instanceConfig can't load offline) |
+ * | "offline", no user | unauthenticated, but LoginPage asks about the session
+ * |                      again before it asks for a sign-in |
  */
 export type BootMode = "normal" | "unauthenticated" | "offline-restricted";
 
@@ -51,6 +51,22 @@ function deriveInitialBootMode(
   return hasUser ? "offline-restricted" : "unauthenticated";
 }
 
+/** The start got no answer about the session, and nobody was remembered. Whether
+ *  someone is signed in is unknown, so a sign-in may not be needed at all. */
+let sessionUnknown = false;
+
+export const isSessionUnknown = () => sessionUnknown;
+
+/**
+ * Asks again about a session the start got no answer for. True once it is
+ * restored. Does nothing in a signed-out tab: the shared cookie could belong to
+ * an account that another tab signed in.
+ */
+export async function retryRestore(): Promise<boolean> {
+  if (!sessionUnknown || !(await finishPendingLogout())) return false;
+  return (await attemptRefresh()) === "restored";
+}
+
 let syncStarted = false;
 let stopOnlineRetry: (() => void) | undefined;
 
@@ -79,9 +95,15 @@ export function initBootMode(restoreResult: RestoreResult) {
           sessionStore.getUserId() !== undefined,
         ),
   );
+  // A refresh that landed meanwhile may have answered "signed out".
+  sessionUnknown =
+    restoreResult === "offline" &&
+    currentMode === "unauthenticated" &&
+    !sessionStore.wasSignedOut();
   if (syncStarted) return;
   syncStarted = true;
   sessionStore.subscribe((accessToken) => {
+    sessionUnknown = false;
     setBootMode(accessToken ? "normal" : "unauthenticated");
   });
   // The retry an `online` event triggers (docs/features/pwa.md,
@@ -93,7 +115,8 @@ export function initBootMode(restoreResult: RestoreResult) {
   if (typeof window !== "undefined") {
     const onOnline = async () => {
       if (!(await finishPendingLogout())) return;
-      if (currentMode === "offline-restricted") void attemptRefresh();
+      if (currentMode === "offline-restricted" || sessionUnknown)
+        void attemptRefresh();
     };
     // Coming back to the app or tab: the server may be reachable again without
     // an `online` event, for example after turning on a VPN.
@@ -117,6 +140,7 @@ export function useBootMode(): BootMode {
 
 export function resetBootModeForTests() {
   currentMode = "unauthenticated";
+  sessionUnknown = false;
   syncStarted = false;
   stopOnlineRetry?.();
   stopOnlineRetry = undefined;

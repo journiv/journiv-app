@@ -6,6 +6,7 @@ import {
   getBootMode,
   initBootMode,
   resetBootModeForTests,
+  retryRestore,
 } from "./offlineMode";
 
 /**
@@ -58,6 +59,30 @@ describe("offlineMode", () => {
     expect(getBootMode()).toBe("unauthenticated");
   });
 
+  it("asks again only about a session the start got no answer for", async () => {
+    const refresh = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ access_token: accessTokenFor("user-1") }),
+        ),
+    );
+    vi.stubGlobal("fetch", refresh);
+
+    initBootMode("unauthenticated");
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+
+    initBootMode("offline");
+    expect(await retryRestore()).toBe(true);
+    expect(getBootMode()).toBe("normal");
+
+    // Signed out since: the cookie may now be another tab's.
+    sessionStore.clear();
+    refresh.mockClear();
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("a later restore success upgrades offline-restricted to normal in place", async () => {
     await bootOffline();
     expect(getBootMode()).toBe("offline-restricted");
@@ -97,6 +122,25 @@ describe("offlineMode", () => {
 
     expect(sessionStore.readHint()?.userId).toBe("user-b");
     expect(getBootMode()).toBe("unauthenticated");
+    expect(await retryRestore()).toBe(false);
+    expect(getBootMode()).toBe("unauthenticated");
+  });
+
+  it("a start that was already told 'signed out' never asks again", async () => {
+    // Someone else may sign in on another tab, which replaces the cookie.
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    const refresh = vi.fn(async () => new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", refresh);
+    const restoreResult = await sessionStore.restore();
+    expect(restoreResult).toBe("offline");
+    await vi.waitFor(() => expect(sessionStore.wasSignedOut()).toBe(true));
+
+    initBootMode(restoreResult);
+    refresh.mockClear();
+    window.dispatchEvent(new Event("online"));
+
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a later definite 401 moves offline-restricted to unauthenticated", async () => {

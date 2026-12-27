@@ -23,6 +23,9 @@ export class TestShell {
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
+  /** Without a connection the shell's own requests get no answer. */
+  offline = false;
+
   /** Calls that will be refused once, and in which words. */
   readonly failing = new Map<string, string>();
 
@@ -252,6 +255,7 @@ export class TestShell {
   }
 
   private async send(url: string, body?: object, accessToken?: string) {
+    if (this.offline) return null;
     try {
       return await fetch(url, {
         method: body ? "POST" : "GET",

@@ -133,6 +133,24 @@ describe("sessionStore", () => {
     expect(sessionStore.getUserId()).toBe("user-1");
   });
 
+  it("restore() remembers a session whose hint was lost, and keeps its content again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ access_token: accessTokenFor("user-1") }),
+            { status: 200 },
+          ),
+      ),
+    );
+    const subscribe = vi.fn();
+    registerOfflineCacheSubscribe(subscribe);
+    expect(await sessionStore.restore()).toBe("restored");
+    expect(sessionStore.readHint()?.userId).toBe("user-1");
+    expect(subscribe).toHaveBeenCalledWith("user-1");
+  });
+
   it("restore() clears the hint on a definite 401", async () => {
     sessionStore.adopt({ accessToken: "stale", userId: "user-1" });
     vi.stubGlobal(
