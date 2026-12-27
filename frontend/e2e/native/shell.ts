@@ -18,6 +18,8 @@ export class TestShell {
   launchActionAge = 0;
   /** What the share sheet left. Its files are in `files`, under "/shares/". */
   shares: object[] = [];
+  /** What the iPhone's speech models would hear, and the languages it has. */
+  speech: { installed: string[]; text: string } = { installed: [], text: "" };
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
@@ -83,6 +85,20 @@ export class TestShell {
         for (const file of this.files.keys())
           if (file.startsWith("/shares/")) this.files.delete(file);
         return {};
+      case "JournivSpeech.getLanguages":
+        return { languages: ["de-DE", "en-US"], preferred: "en-US" };
+      case "JournivSpeech.install":
+        this.speech.installed.push(options.language);
+        return { status: "ready" };
+      case "JournivSpeech.transcribe": {
+        const file = `speech/${options.file}`;
+        if (!this.files.get(file)?.length)
+          throw new Error(`No recording: ${file}`);
+        this.files.delete(file);
+        return this.speech.installed.includes(options.language)
+          ? { status: "done", text: this.speech.text }
+          : { status: "needsDownload" };
+      }
       case "Browser.open":
         this.openedPages.push(options.url);
         return {};
@@ -147,6 +163,15 @@ export class TestShell {
         this.files.set(path, Buffer.from(String(options.data), encoding));
         return {};
       }
+      case "Filesystem.appendFile":
+        this.files.set(
+          path,
+          Buffer.concat([
+            this.files.get(path) ?? Buffer.alloc(0),
+            Buffer.from(String(options.data), "base64"),
+          ]),
+        );
+        return {};
       case "Filesystem.readFile": {
         const { offset = 0, length = -1 } = options as Record<string, number>;
         return {
@@ -256,6 +281,7 @@ export const SHELL_PLUGINS = {
     "getUri",
     "stat",
     "writeFile",
+    "appendFile",
     "readFile",
     "readdir",
     "deleteFile",
@@ -271,6 +297,7 @@ export const SHELL_PLUGINS = {
     "discardSharedContent",
     "addListener",
   ],
+  JournivSpeech: ["getLanguages", "getSupport", "install", "transcribe"],
   JournivAuth: [
     "probeServer",
     "login",

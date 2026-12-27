@@ -128,7 +128,7 @@ describe("useDictation", () => {
 
     // Only reads: no placeholder, no embed, no edit of any kind.
     expect(new Set(s.calls)).toEqual(
-      new Set(["getSelectionIndex", "getTextAround"]),
+      new Set(["getSelectionIndex", "getTextAround", "trackPosition"]),
     );
   });
 

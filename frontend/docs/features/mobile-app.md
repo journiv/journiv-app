@@ -258,8 +258,8 @@ system. Don't use `window.open`, which it can't see.
 
 ## Speech to text
 
-`src/platform/speechToText.ts` turns a voice note into text on the phone. Nothing
-in the interface uses it yet. The audio must never leave the phone for this: no
+`src/platform/speechToText.ts` turns a voice note into text on the phone, for
+the editor to offer ([editor.md](editor.md), Voice notes). The audio must never leave the phone for this: no
 speech service, and no fallback to one. When the phone can't do it, the voice
 note is saved as usual.
 

@@ -656,6 +656,10 @@ msgstr ""
 msgid "{kind} {number} of {count}"
 msgstr ""
 
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "{language} couldn’t be downloaded. Check your connection and try again."
+msgstr ""
+
 #. placeholder {0}: formatNumber(mediaCount)
 #. placeholder {1}: formatNumber(mediaCount)
 #: src/features/settings/backup/ExportPage.tsx
@@ -1280,6 +1284,7 @@ msgid "Add the Discord ID associated with your Plus membership, if you have one.
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/VoiceNoteTextRow.tsx
 msgid "Add to entry"
 msgstr ""
 
@@ -2888,6 +2893,7 @@ msgstr ""
 #: src/features/atlas/AtlasMap.tsx
 #: src/features/editor/DictationBar.tsx
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/VoiceNoteTextRow.tsx
 #: src/features/shell/UpdateBar.tsx
 msgid "Dismiss"
 msgstr ""
@@ -2913,6 +2919,7 @@ msgid "Done"
 msgstr ""
 
 #: src/components/journiv/media/useShareMedia.ts
+#: src/features/editor/VoiceNoteTextRow.tsx
 msgid "Download"
 msgstr ""
 
@@ -2928,6 +2935,10 @@ msgstr ""
 
 #: src/features/settings/backup/exportLabels.ts
 msgid "Download PDFs (.zip)"
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "Downloading {language}…"
 msgstr ""
 
 #: src/features/reader/useEntryActions.tsx
@@ -4230,6 +4241,10 @@ msgstr ""
 
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Language"
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "Language of the voice note"
 msgstr ""
 
 #: src/features/settings/appearance/PersonalizeSection.tsx
@@ -5595,6 +5610,10 @@ msgstr ""
 msgid "No users"
 msgstr ""
 
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "No words were recognised in this voice note. Is the language right?"
+msgstr ""
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 #: src/features/library/TagDetailPage.tsx
 #: src/lib/moment.ts
@@ -5649,6 +5668,10 @@ msgstr ""
 
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 msgid "Not included"
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "Not now"
 msgstr ""
 
 #: src/features/editor/SaveStatus.tsx
@@ -8360,6 +8383,10 @@ msgstr ""
 msgid "This video may say where it was taken"
 msgstr ""
 
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "This voice note couldn’t be turned into text. The recording isn’t affected."
+msgstr ""
+
 #: src/features/editor/useDictationAttachment.ts
 msgid "This voice note is larger than this server accepts. It is kept on this device."
 msgstr ""
@@ -8435,6 +8462,10 @@ msgstr ""
 
 #: src/features/settings/backup/ExportPage.tsx
 msgid "To"
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "To turn voice notes into text, this phone first has to download {language} from Apple. The download can be large. Your recordings are never sent to Apple."
 msgstr ""
 
 #: src/features/calendar/CalendarPane.tsx
@@ -8531,6 +8562,7 @@ msgstr ""
 #: src/features/drafts/DraftsPage.tsx
 #: src/features/editor/DraftRecovery.tsx
 #: src/features/editor/EntryEditorPage.tsx
+#: src/features/editor/VoiceNoteTextRow.tsx
 #: src/features/favorites/FavoritesPage.tsx
 #: src/features/insights/SectionCard.tsx
 #: src/features/insights/SummaryStrip.tsx
@@ -8596,6 +8628,10 @@ msgstr ""
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Turn on Markdown sync"
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "Turning your voice note into text…"
 msgstr ""
 
 #. placeholder {0}: journal.title
@@ -9325,6 +9361,10 @@ msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Your unsaved writing for this entry is still stored on this device and will be offered back once Journiv can be reached."
+msgstr ""
+
+#: src/features/editor/VoiceNoteTextRow.tsx
+msgid "Your voice note as text"
 msgstr ""
 
 #: src/features/editor/EntryEditorPage.tsx

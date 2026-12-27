@@ -54,6 +54,25 @@
   font-size: 0.75rem;
 }
 
+/* ---- what was said, as text ---- */
+
+/* The region above the writing never scrolls away, so long text scrolls in it. */
+.jv-dictation__text {
+  flex: 1 1 100%;
+  max-height: min(9rem, 25dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jv-dictation__language {
+  width: auto;
+  max-width: 14rem;
+}
+
 /* ---- the live recording ---- */
 
 .jv-dictation__dot {
@@ -98,7 +117,8 @@
     flex: 1 1 100%;
   }
 
-  .jv-dictation__actions > button {
+  .jv-dictation__actions > button,
+  .jv-dictation__language {
     flex: 1 1 0;
   }
 }

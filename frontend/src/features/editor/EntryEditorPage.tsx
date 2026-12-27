@@ -1897,7 +1897,7 @@ function EntryEditorForm({
       {/* Dictation: the live recording, its upload, recovery and errors. A
           non-scrolling flex sibling like PageBar, so Stop stays on screen; it
           renders nothing while there is nothing to say. */}
-      <DictationBar dictation={dictation} />
+      <DictationBar dictation={dictation} saving={mutation.isPending} />
 
       {/* A non-scrolling flex sibling of the scroll owner, like PageBar: a
           full-width band under PageBar at regular width, and (via `order` in
