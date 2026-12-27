@@ -51,6 +51,8 @@ let tabUserId: string | undefined;
 let sessionGeneration = 0;
 /** The server ended this session; the user didn't sign out. */
 let endedByServer = false;
+/** This tab was signed out since the page loaded, whatever the reason. */
+let signedOut = false;
 const listeners = new Set<SessionListener>();
 
 function notify() {
@@ -344,6 +346,7 @@ function adopt({
 }) {
   sessionGeneration += 1;
   endedByServer = false;
+  signedOut = false;
   accessToken = token;
   tabUserId = userId;
   writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
@@ -388,6 +391,7 @@ function beginReplacement() {
 
 function clear() {
   const userId = tabUserId;
+  signedOut = true;
   sessionGeneration += 1;
   accessToken = null;
   // A hint for someone else belongs to the tab that signed them in
@@ -404,6 +408,7 @@ export function resetSessionForTests() {
   accessToken = null;
   tabUserId = undefined;
   endedByServer = false;
+  signedOut = false;
   localLastAccount = undefined;
   refreshInFlight = undefined;
   logoutsInFlight = Promise.resolve();
@@ -434,6 +439,7 @@ export const sessionStore = {
   getLastAccount: (): string | undefined => readLastAccount() || undefined,
   /** True on the sign-in page when the session expired or was revoked. */
   wasEndedByServer: (): boolean => endedByServer,
+  wasSignedOut: (): boolean => signedOut,
   readHint,
   adopt,
   beginReplacement,

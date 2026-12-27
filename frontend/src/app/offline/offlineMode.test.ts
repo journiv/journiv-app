@@ -122,6 +122,25 @@ describe("offlineMode", () => {
 
     expect(sessionStore.readHint()?.userId).toBe("user-b");
     expect(getBootMode()).toBe("unauthenticated");
+    expect(await retryRestore()).toBe(false);
+    expect(getBootMode()).toBe("unauthenticated");
+  });
+
+  it("a start that was already told 'signed out' never asks again", async () => {
+    // Someone else may sign in on another tab, which replaces the cookie.
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    const refresh = vi.fn(async () => new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", refresh);
+    const restoreResult = await sessionStore.restore();
+    expect(restoreResult).toBe("offline");
+    await vi.waitFor(() => expect(sessionStore.wasSignedOut()).toBe(true));
+
+    initBootMode(restoreResult);
+    refresh.mockClear();
+    window.dispatchEvent(new Event("online"));
+
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a later definite 401 moves offline-restricted to unauthenticated", async () => {

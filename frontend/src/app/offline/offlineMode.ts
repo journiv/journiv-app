@@ -95,8 +95,11 @@ export function initBootMode(restoreResult: RestoreResult) {
           sessionStore.getUserId() !== undefined,
         ),
   );
+  // A refresh that landed meanwhile may have answered "signed out".
   sessionUnknown =
-    restoreResult === "offline" && currentMode === "unauthenticated";
+    restoreResult === "offline" &&
+    currentMode === "unauthenticated" &&
+    !sessionStore.wasSignedOut();
   if (syncStarted) return;
   syncStarted = true;
   sessionStore.subscribe((accessToken) => {
