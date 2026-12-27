@@ -308,7 +308,14 @@ async function performRefresh(): Promise<RestoreResult> {
   }
 
   accessToken = answer.accessToken;
-  tabUserId = userId;
+  if (tabUserId === undefined) {
+    // The session outlived the hint, which a browser or phone may clear with the
+    // rest of the page's storage. Without it, the next start without a
+    // connection would ask for a sign-in, and nothing would be kept to read.
+    tabUserId = userId;
+    writeHint({ version: 1, userId, signedInAt: new Date().toISOString() });
+    offlineCacheSubscribe?.(userId);
+  }
   notify();
   return "restored";
 }

@@ -241,8 +241,11 @@ the snapshot and refreshes active cached screens in place.
 the session hint, then kept current without a reload: `"restored"` → normal;
 `"unauthenticated"` → the login route; `"offline"` with a hint → offline-
 restricted (the shell renders with cached content); `"offline"` with no hint
-→ the login route too, since `LoginPage` already fails closed honestly when
-`instanceConfig` can't load offline. The router's `protectedRoute` guard
+→ the login route too. Someone may still be signed in then, because the session
+outlives the page's storage. So `LoginPage`'s Try again and a returning connection
+ask about the session first (`retryRestore`), and open the page that was asked
+for if it is restored. A restore without a hint writes a new one, and starts
+keeping content to read offline. The router's `protectedRoute` guard
 allows both a live access token and offline-restricted; nothing else. A
 later successful `attemptRefresh()` (the original background attempt from
 boot, or the retry an `online` event triggers -- `useOnlineStatus.ts`)

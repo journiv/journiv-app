@@ -6,6 +6,7 @@ import {
   getBootMode,
   initBootMode,
   resetBootModeForTests,
+  retryRestore,
 } from "./offlineMode";
 
 /**
@@ -56,6 +57,30 @@ describe("offlineMode", () => {
   it("offline with no hint -> unauthenticated (LoginPage fails closed honestly)", () => {
     initBootMode("offline");
     expect(getBootMode()).toBe("unauthenticated");
+  });
+
+  it("asks again only about a session the start got no answer for", async () => {
+    const refresh = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ access_token: accessTokenFor("user-1") }),
+        ),
+    );
+    vi.stubGlobal("fetch", refresh);
+
+    initBootMode("unauthenticated");
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+
+    initBootMode("offline");
+    expect(await retryRestore()).toBe(true);
+    expect(getBootMode()).toBe("normal");
+
+    // Signed out since: the cookie may now be another tab's.
+    sessionStore.clear();
+    refresh.mockClear();
+    expect(await retryRestore()).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a later restore success upgrades offline-restricted to normal in place", async () => {

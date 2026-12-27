@@ -1,11 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
+import {
+  isSessionUnknown,
+  retryRestore,
+  useBootMode,
+} from "../../app/offline/offlineMode";
 import { useOverlayAutoFocus } from "../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button, buttonVariants } from "../../components/ui/button";
@@ -48,6 +53,21 @@ export function LoginPage() {
     staleTime: 0,
     refetchOnMount: "always",
   });
+
+  // Someone may still be signed in when the app started without a connection.
+  const navigate = useNavigate();
+  const [mayBeSignedIn] = useState(isSessionUnknown);
+  const restored = useBootMode() === "normal";
+  useEffect(() => {
+    if (mayBeSignedIn && restored)
+      void navigate({ href: returnTo, replace: true });
+  }, [mayBeSignedIn, navigate, restored, returnTo]);
+  const [retrying, setRetrying] = useState(false);
+  async function tryAgain() {
+    setRetrying(true);
+    if (!(await retryRestore())) await instanceConfig.refetch();
+    setRetrying(false);
+  }
 
   async function submit(form: FormData) {
     if (submitting.current) return;
@@ -108,8 +128,10 @@ export function LoginPage() {
         <Button
           className="jv-auth__action"
           variant="default"
-          onClick={() => void instanceConfig.refetch()}
+          disabled={retrying}
+          onClick={() => void tryAgain()}
         >
+          {retrying && <Spinner data-icon="inline-start" aria-hidden />}
           <Trans>Try again</Trans>
         </Button>
       </AuthCard>
