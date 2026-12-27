@@ -112,16 +112,16 @@ describe("AppConfirmDialog", () => {
 
     // The design contract (DESIGN.md): `danger` is tinted destructive text, never the
     // filled primary. Asserting the treatment, not a whole class string.
-    expect(confirm.className).toContain("text-destructive");
-    expect(cancel.className).not.toContain("text-destructive");
-    expect(confirm.className).not.toContain("bg-primary");
+    expect(confirm.className).toContain("text-(--danger-text)");
+    expect(cancel.className).not.toContain("text-(--danger-text)");
+    expect(confirm.className).not.toContain("bg-brand");
   });
 
   it("uses the primary treatment when not destructive", async () => {
     setTestViewportWidth(REGULAR);
     render(<Harness destructive={false} confirmLabel="Save" />);
     const confirm = await screen.findByRole("button", { name: "Save" });
-    expect(confirm.className).toContain("bg-primary");
+    expect(confirm.className).toContain("bg-brand");
   });
 
   it.each([
@@ -174,5 +174,32 @@ describe("AppConfirmDialog", () => {
       </Harness>,
     );
     expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
+  it.each([
+    ["regular", REGULAR],
+    ["compact", COMPACT],
+  ])("offers a second answer beside the confirm (%s)", async (_n, width) => {
+    setTestViewportWidth(width);
+    const onSelect = vi.fn();
+    const onConfirm = vi.fn();
+    render(
+      <Harness
+        title="Leave without saving?"
+        confirmLabel="Keep draft"
+        destructive={false}
+        onConfirm={onConfirm}
+        alternative={{ label: "Discard", destructive: true, onSelect }}
+      />,
+    );
+    const discard = await screen.findByRole("button", { name: "Discard" });
+    expect(discard.className).toContain("text-(--danger-text)");
+    expect(
+      screen.getByRole("button", { name: "Keep draft" }).className,
+    ).toContain("bg-brand");
+
+    await userEvent.click(discard);
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

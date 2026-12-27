@@ -115,6 +115,8 @@ describe("Journals management pane", () => {
     expect(pane().getByRole("link", { name: /Running/ })).toBeTruthy();
     // Stats line is shown (entry_count included per the product decision).
     expect(pane().getByText(/12 entries · 3,400 words/)).toBeTruthy();
+    // The one line a phone shows instead.
+    expect(pane().getByText("12 entries · Latest Aug 18, 2026")).toBeTruthy();
 
     // Archived journals live in a disclosure, collapsed by default — the route
     // the sidebar never offered.
@@ -165,7 +167,7 @@ describe("Journals management pane", () => {
   it("toggles favourite from the row", async () => {
     await renderAt("/journals");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add Running to favourites" }),
+      await screen.findByRole("button", { name: "Add Running to favorites" }),
     );
     await waitFor(() =>
       expect(api.toggleJournalFavorite).toHaveBeenCalledWith("running"),
@@ -270,7 +272,7 @@ describe("Sidebar journal navigation", () => {
     await renderAt("/journals");
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add Running to favourites" }),
+      await screen.findByRole("button", { name: "Add Running to favorites" }),
     );
 
     const nav = await screen.findByRole("navigation", { name: "Journals" });

@@ -11,6 +11,7 @@ import { formatNumber } from "../../app/i18n/i18n";
 import { StatusView } from "../../components/journiv/StatusView";
 import { MapGL, useMapGL } from "../../components/ui/map";
 import { useAtlasBasemap } from "./mapStyle";
+import { isNativeApp } from "../../platform/env";
 import { mediaBackgroundImage } from "../../lib/mediaUrl";
 
 type GetThumb = (id: string | null | undefined) => string | undefined;
@@ -237,7 +238,11 @@ export function AtlasPlacesMap({
         <div className="jv-atlas__status">
           <StatusView
             icon={<MapPinned size={20} />}
-            title={t`This browser can’t draw the map`}
+            title={
+              isNativeApp()
+                ? t`This device can’t draw the map`
+                : t`This browser can’t draw the map`
+            }
             description={t`The map needs WebGL, which is turned off or not supported here. The list still works.`}
           />
         </div>

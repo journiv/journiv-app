@@ -97,7 +97,9 @@ describe("SignUpPage", () => {
       screen.getByLabelText("Confirm password").getAttribute("autocomplete"),
     ).toBe("new-password");
 
-    await userEvent.click(screen.getByRole("link", { name: "Sign in" }));
+    await userEvent.click(
+      screen.getByRole("link", { name: "Sign in instead" }),
+    );
     await waitFor(() => {
       expect(view.router.state.location.pathname).toBe("/login");
       expect(view.router.state.location.search.returnTo).toBe(

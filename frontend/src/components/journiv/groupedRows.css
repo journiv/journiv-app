@@ -1,0 +1,82 @@
+/* Grouped rows on the canvas, like a phone's own settings (GroupedRows.tsx). */
+
+.jv-rows__heading {
+  margin-block: var(--space-6) var(--space-2);
+  padding-inline: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.jv-rows {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--background), var(--muted) 70%);
+}
+
+.jv-rows + .jv-rows {
+  margin-top: var(--space-4);
+}
+
+.jv-rows__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 1rem;
+  text-align: start;
+  text-decoration: none;
+}
+
+.jv-rows__row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Lines up with the labels, not the icons. */
+.jv-rows__row + .jv-rows__row::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--space-4) auto calc(var(--space-4) + 20px + var(--space-3));
+  border-top: 1px solid var(--border);
+}
+
+.jv-rows__row.is-disabled {
+  opacity: 0.5;
+}
+
+.jv-rows__icon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.jv-rows__label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jv-rows__detail,
+.jv-rows__value {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.jv-rows__value {
+  flex: none;
+}
+
+.jv-rows__chevron {
+  flex: none;
+  margin-inline-end: -4px;
+  color: var(--muted-foreground);
+}

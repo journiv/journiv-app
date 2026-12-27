@@ -152,6 +152,24 @@ describe("Insights", () => {
     expect(api.journalAnalytics).not.toHaveBeenCalled();
   });
 
+  it("counts the days without entries, in the text for screen readers too", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    vi.mocked(api.writingPatterns).mockResolvedValue({
+      ...writingPatterns,
+      entries_by_day: [
+        { date: shiftIsoDate(today, -9), entry_count: 1, total_words: 10 },
+        { date: shiftIsoDate(today, -2), entry_count: 3, total_words: 30 },
+      ],
+    });
+    await view();
+
+    expect(await screen.findByText(/You wrote on 2 of 30 days/)).toBeTruthy();
+    const table = screen.getByRole("table", {
+      name: "Entries written per day",
+    });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+  });
+
   it("switches to the Mood tab, keeping the period in the URL", async () => {
     const router = await view("/insights?tab=overview&period=90");
 

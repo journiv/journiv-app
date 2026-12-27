@@ -5,7 +5,10 @@ import type {
   JournalColor,
   JournalResponse,
 } from "../../api/generated/types.gen";
-import { AppAdaptiveDialog } from "../../components/journiv/AppAdaptiveDialog";
+import {
+  AppAdaptiveDialog,
+  useOverlayAutoFocus,
+} from "../../components/journiv/AppAdaptiveDialog";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -31,6 +34,7 @@ export function JournalFormDialog({
   onSubmit,
   submitting,
   failed,
+  first = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,9 +42,14 @@ export function JournalFormDialog({
   onSubmit: (values: JournalFormValues) => Promise<unknown>;
   submitting: boolean;
   failed: boolean;
+  /** The first journal, made on the way to writing: it starts with a name, so
+   *  one tap is enough, and says what comes next. */
+  first?: boolean;
 }) {
   const { t } = useLingui();
   const editing = Boolean(journal);
+  const autoFocusTitle = useOverlayAutoFocus();
+  const suggestedTitle = t`My journal`;
   const formId = useId();
   const titleId = useId();
   const descId = useId();
@@ -55,12 +64,12 @@ export function JournalFormDialog({
   // Seed from the journal each time the dialog opens.
   useEffect(() => {
     if (!open) return;
-    setTitle(journal?.title ?? "");
+    setTitle(journal?.title ?? (first ? suggestedTitle : ""));
     setDescription(journal?.description ?? "");
     setColor((journal?.color as JournalColor | undefined) ?? "");
     setIcon(journal?.icon ?? "");
     setTouched(false);
-  }, [open, journal]);
+  }, [open, journal, first, suggestedTitle]);
 
   const trimmed = title.trim();
   const invalid = trimmed.length === 0;
@@ -83,11 +92,19 @@ export function JournalFormDialog({
     <AppAdaptiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? t`Edit journal` : t`New journal`}
+      title={
+        editing
+          ? t`Edit journal`
+          : first
+            ? t`Create your first journal`
+            : t`New journal`
+      }
       description={
         editing
           ? t`Change the name, description or appearance.`
-          : t`Journals group the moments you write.`
+          : first
+            ? t`Every entry lives in a journal. Name this one, then start writing.`
+            : t`Journals group the moments you write.`
       }
       size="md"
       footer={
@@ -119,7 +136,7 @@ export function JournalFormDialog({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
-          autoFocus
+          autoFocus={autoFocusTitle}
           aria-invalid={touched && invalid}
           aria-describedby={touched && invalid ? `${titleId}-error` : undefined}
         />
@@ -147,7 +164,7 @@ export function JournalFormDialog({
 
         <fieldset className="jv-jform__group">
           <legend>
-            <Trans>Colour</Trans>
+            <Trans>Color</Trans>
           </legend>
           <div className="jv-jform__swatches">
             <label className="jv-jform__swatch jv-jform__swatch--none">
@@ -159,7 +176,7 @@ export function JournalFormDialog({
                 onChange={() => setColor("")}
               />
               <span className="sr-only">
-                <Trans>No colour</Trans>
+                <Trans>No color</Trans>
               </span>
             </label>
             {JOURNAL_COLORS.map((option) => (

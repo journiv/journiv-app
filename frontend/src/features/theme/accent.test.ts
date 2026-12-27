@@ -26,6 +26,20 @@ function oklch(value: string | undefined): Oklch {
   return parsed;
 }
 
+/** `--foreground` (tokens.css), which hover and pressed mix into a button. */
+const FOREGROUND = {
+  light: { l: 0.145, c: 0, h: 0 },
+  dark: { l: 0.985, c: 0, h: 0 },
+} satisfies Record<"light" | "dark", Oklch>;
+
+/** `color-mix(in oklab, color, neutral share)`, as button.tsx does. A neutral
+ *  has no hue, so only lightness and chroma move. */
+const mix = (color: Oklch, neutral: Oklch, share: number): Oklch => ({
+  l: color.l * (1 - share) + neutral.l * share,
+  c: color.c * (1 - share),
+  h: color.h,
+});
+
 describe("curated accent presets", () => {
   it("offers a stable set of named presets", () => {
     expect(ACCENT_PRESETS.map((preset) => i18n._(preset.label))).toEqual([
@@ -48,6 +62,15 @@ describe("curated accent presets", () => {
           const brand = oklch(preset[theme].brand);
           const fg = oklch(preset[theme]["brand-foreground"]);
           expect(contrastRatio(brand, fg)).toBeGreaterThanOrEqual(AA);
+        });
+
+        it(`keeps its label readable hovered and pressed in ${theme}`, () => {
+          const brand = oklch(preset[theme].brand);
+          const label = oklch(preset[theme]["brand-foreground"]);
+          for (const share of [0.12, 0.24])
+            expect(
+              contrastRatio(mix(brand, FOREGROUND[theme], share), label),
+            ).toBeGreaterThanOrEqual(AA);
         });
 
         for (const surface of CHECKS[theme]) {

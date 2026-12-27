@@ -106,10 +106,14 @@ test.describe("favorites", () => {
     ).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/timeline");
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    const drawer = page.getByRole("dialog", { name: "Journiv navigation" });
-    await expect(drawer).toBeVisible();
-    await drawer.getByRole("link", { name: "Favorites", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "More" })
+      .click();
+    await page
+      .getByRole("main", { name: "More" })
+      .getByRole("link", { name: "Favorites" })
+      .click();
 
     await expect(page).toHaveURL((url) => url.pathname === "/favorites");
     const favorites = page.getByRole("main", { name: "Favorites" });

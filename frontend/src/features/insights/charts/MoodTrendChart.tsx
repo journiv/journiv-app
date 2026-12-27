@@ -1,7 +1,7 @@
 import { useLingui as useLinguiContext } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMemo } from "react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { MoodDailyTrend } from "../../../api/generated/types.gen";
 import { formatLocale } from "../../../app/i18n/i18n";
 import {
@@ -12,6 +12,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "../../../components/ui/chart";
+import { daysBetween } from "../chartDays";
 import { MOOD_CATEGORY_ORDER, moodCategoryMeta } from "../moodCategories";
 import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
 
@@ -38,10 +39,15 @@ function shortDate(iso: string) {
 
 type Row = { date: string; label: string } & Record<string, number | string>;
 
-/** Pivot the flat `[{date, category, count}]` trend into one row per day with a
- *  column per mood category, zero-filled so the stack is continuous. */
-function pivot(trends: MoodDailyTrend[]): Row[] {
+/** Pivot the flat `[{date, category, count}]` trend into one row per day of the
+ *  period with a column per mood category. Days without a mood are zero. */
+function pivot(trends: MoodDailyTrend[], start: string, end: string): Row[] {
   const byDate = new Map<string, Row>();
+  for (const date of daysBetween(start, end)) {
+    const row: Row = { date, label: "" };
+    for (const category of MOOD_CATEGORY_ORDER) row[category] = 0;
+    byDate.set(date, row);
+  }
   for (const trend of trends) {
     let row = byDate.get(trend.date);
     if (!row) {
@@ -61,14 +67,25 @@ function pivot(trends: MoodDailyTrend[]): Row[] {
 
 /**
  * Mood logs per day, stacked by category over the selected Trend period. Honest
- * volume + composition, no invented mood scale. A visually-hidden table mirrors
- * the values.
+ * volume + composition, no invented mood scale, and nothing drawn between two
+ * days. A visually-hidden table mirrors the values.
  */
-export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
+export function MoodTrendChart({
+  trends,
+  start,
+  end,
+}: {
+  trends: MoodDailyTrend[];
+  start: string;
+  end: string;
+}) {
   // Re-render on a language change: the legend and dates are built here.
   useLinguiContext();
   const reduceMotion = usePrefersReducedMotion();
-  const pivoted = useMemo(() => pivot(trends), [trends]);
+  const pivoted = useMemo(
+    () => pivot(trends, start, end),
+    [trends, start, end],
+  );
   // Labels are formatted on each render, not memoised with the data, so they
   // follow a language change.
   const rows: Row[] = pivoted.map((row) => ({
@@ -76,7 +93,11 @@ export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
     label: shortDate(row.date),
   }));
 
-  if (rows.length === 0) {
+  const logged = rows.filter((row) =>
+    MOOD_CATEGORY_ORDER.some((category) => row[category]),
+  );
+
+  if (logged.length === 0) {
     return (
       <p className="jv-caption">
         <Trans>No mood logs in this period yet.</Trans>
@@ -89,8 +110,14 @@ export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
       <ChartContainer
         config={chartConfig()}
         className="jv-insights__chart aspect-auto"
+        aria-hidden="true"
       >
-        <AreaChart data={rows} margin={{ left: 4, right: 8, top: 4 }}>
+        <BarChart
+          data={rows}
+          margin={{ left: 4, right: 8, top: 4 }}
+          barCategoryGap={rows.length > 90 ? 0 : "15%"}
+          accessibilityLayer={false}
+        >
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="label"
@@ -108,20 +135,17 @@ export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
           <ChartTooltip content={<ChartTooltipContent />} />
           <ChartLegend content={<ChartLegendContent />} />
           {MOOD_CATEGORY_ORDER.map((category) => (
-            <Area
+            <Bar
               key={category}
               dataKey={category}
               name={moodCategoryMeta(category).label}
-              type="monotone"
               stackId="mood"
-              stroke={`var(--color-${category})`}
               fill={`var(--color-${category})`}
-              fillOpacity={0.2}
-              strokeWidth={2}
+              maxBarSize={24}
               isAnimationActive={!reduceMotion}
             />
           ))}
-        </AreaChart>
+        </BarChart>
       </ChartContainer>
       <figcaption className="sr-only">
         <table>
@@ -141,7 +165,7 @@ export function MoodTrendChart({ trends }: { trends: MoodDailyTrend[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {logged.map((row) => (
               <tr key={row.date}>
                 <td>{row.label}</td>
                 {MOOD_CATEGORY_ORDER.map((category) => (

@@ -21,7 +21,7 @@
     var(--nav-width)
     minmax(var(--list-width-min), var(--list-width-max))
     minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   --jv-seam: color-mix(in oklab, var(--border), transparent 60%);
   /* Behind the panes, so never seen here. The mobile app colours the strip
      behind the phone's clock with it (docs/features/mobile-app.md). */
@@ -71,10 +71,15 @@
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.jv-shell__resizer:hover::after,
 .jv-shell__resizer:focus-visible::after,
 .is-nav-resizing .jv-shell__resizer::after {
   background: var(--brand);
+}
+
+@media (hover: hover) {
+  .jv-shell__resizer:hover::after {
+    background: var(--brand);
+  }
 }
 
 .jv-shell__resizer:focus-visible {
@@ -88,6 +93,12 @@
 
 .is-nav-resizing .jv-shell__nav {
   pointer-events: none;
+}
+
+/* The list and what is open beside it are one main area for a screen reader,
+   and two places in the shell's grid. */
+.jv-shell__panes {
+  display: contents;
 }
 
 .jv-shell__list {
@@ -171,9 +182,11 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-nav__item:hover {
-  color: var(--foreground);
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-nav__item:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
 }
 
 /* Selection is carried by surface AND a rail, never by colour alone. */
@@ -412,6 +425,43 @@
   }
 }
 
+/* With the phone's tab bar there is one column. Named for every child, because
+   the New entry button lies over the pane in the same cell, and a pane left to
+   auto-placement would be pushed beside it. */
+.jv-shell.has-tab-bar > *,
+.jv-shell.has-tab-bar .jv-shell__panes > * {
+  grid-column: 1;
+}
+
+/* A phone on its side has its tabs in a column of their own (tabBar.css). */
+@media (orientation: landscape) and (max-height: 480px) {
+  .jv-shell.has-tab-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry),
+  .jv-shell.has-tab-bar .jv-shell__panes > * {
+    grid-column: 2;
+  }
+}
+
+/* The largest phones have room for two panes on their side. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 861px) {
+  .jv-shell.has-tab-bar {
+    grid-template-columns:
+      auto minmax(var(--list-width-min), 380px)
+      minmax(0, 1fr);
+  }
+  .jv-shell.has-tab-bar > :not(.jv-tab-bar, .jv-new-entry) {
+    grid-column: 2 / -1;
+  }
+  .jv-shell.has-tab-bar .jv-shell__panes > .jv-shell__list {
+    grid-column: 2;
+  }
+  .jv-shell.has-tab-bar .jv-shell__panes > .jv-shell__page {
+    grid-column: 3;
+  }
+}
+
 /* ---- PWA update bar (docs/features/pwa.md) ------------------------------ */
 
 /* Persistent chrome, not a toast: the shell's bottom grid row reserves its
@@ -488,6 +538,12 @@
   padding-top: calc(var(--space-2) + env(safe-area-inset-top));
   background: var(--muted);
   border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 620px) {
+  .jv-offline-bar__time {
+    display: none;
+  }
 }
 
 @media (display-mode: standalone) {

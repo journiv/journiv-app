@@ -88,6 +88,8 @@ export type UseLocalDraftOptions = {
   baseUpdatedAt?: string;
   /** Whether there is anything worth keeping. */
   dirty: boolean;
+  /** The editor was opened with the copy stored under `key`. */
+  startsStored?: boolean;
   /** The live document. Returns null when the editor is not ready. */
   getDocument: () => QuillDelta | null;
   /**
@@ -110,6 +112,14 @@ export type UseLocalDraftOptions = {
   seededPromptText?: string | null;
 };
 
+/**
+ * What a check for the local copy found:
+ * - `kept`: everything on screen is stored on this device.
+ * - `nothing`: there is no writing worth keeping.
+ * - `failed`: there is, and this device did not store it.
+ */
+export type KeepResult = "kept" | "nothing" | "failed";
+
 type Snapshot =
   | { kind: "nothing" }
   /** Brand-new entry with no user-written content yet (or cleared back to empty). */
@@ -129,6 +139,7 @@ export function useLocalDraft({
   loggedTimezone,
   baseUpdatedAt,
   dirty,
+  startsStored = false,
   getDocument,
   onFirstStore,
   skipWhenEmpty = false,
@@ -151,11 +162,17 @@ export function useLocalDraft({
    * `onFirstStore`.
    */
   const stored = useRef(false);
+  /** Whether the record on this device is the writing on screen, as far as the
+   *  last completed operation knows. Unlike `stored`, true from the start for a
+   *  recovered draft. */
+  const onDevice = useRef(startsStored);
   /**
    * Edits were reported that no completed write holds yet. Teardown writes only
    * then, so leaving a recovered draft untouched does not rewrite the copy.
    */
   const unstored = useRef(false);
+  /** Whether anything was edited in this session. */
+  const touched = useRef(false);
   /**
    * Set by `remove()`. A confirmed save and an explicit discard both delete the
    * record and then leave the editor — and leaving runs the teardown flush.
@@ -317,6 +334,7 @@ export function useLocalDraft({
           }
           if (seq !== opSeq.current) return;
           stored.current = false;
+          onDevice.current = false;
           if (mounted.current) {
             setStatus("idle");
             setOmittedTransientUploads(0);
@@ -339,6 +357,7 @@ export function useLocalDraft({
       try {
         await draftRepository.write(record);
         if (seq !== opSeq.current || retired.current || closing.current) return;
+        onDevice.current = true;
         if (mounted.current) {
           setStatus("saved");
           setOmittedTransientUploads(record.omittedTransientUploads ?? 0);
@@ -375,13 +394,32 @@ export function useLocalDraft({
 
   /** Write now. Used by every lifecycle flush point. */
   const flush = useCallback(() => {
+    // An opened draft nobody has changed is already here, with its own date.
+    if (onDevice.current && !touched.current) return;
     cancelPending();
     void write();
+  }, [cancelPending, write]);
+
+  /**
+   * Store what is on screen and say whether it is safe, for a question or a
+   * message that promises it is. Never answered from an earlier write: only an
+   * edit that has landed counts.
+   */
+  const keep = useCallback(async (): Promise<KeepResult> => {
+    if (unstored.current) {
+      cancelPending();
+      await write();
+    } else if (inFlight.current) {
+      await inFlight.current;
+    }
+    if (unstored.current) return "failed";
+    return onDevice.current ? "kept" : "nothing";
   }, [cancelPending, write]);
 
   /** Write in a moment, unless something else changes first. */
   const schedule = useCallback(() => {
     retired.current = false;
+    touched.current = true;
     unstored.current = true;
     cancelPending();
     timer.current = window.setTimeout(() => {
@@ -406,6 +444,7 @@ export function useLocalDraft({
     try {
       await draftRepository.delete(target);
       stored.current = false;
+      onDevice.current = false;
       if (mounted.current) {
         setStatus("idle");
         setOmittedTransientUploads(0);
@@ -494,6 +533,7 @@ export function useLocalDraft({
     omittedTransientUploads,
     schedule,
     flush,
+    keep,
     remove,
     discard,
     restore,

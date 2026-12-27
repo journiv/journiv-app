@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- frontend/src/platform/saveFile.ts writes here. Nothing else is shared. -->
+    <cache-path name="downloads" path="downloads/" />
+</paths>

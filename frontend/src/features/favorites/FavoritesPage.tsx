@@ -21,6 +21,7 @@ import { toast } from "../../components/ui/toast";
 import { formatDayLong } from "../../lib/datetime";
 import { momentLeadText, momentTitle, truncate } from "../../lib/moment";
 import { useJournalLookup } from "../../lib/useJournalLookup";
+import { lightTap } from "../../platform/haptics";
 import { LibraryWorkspace } from "../library/LibraryWorkspace";
 import "./favorites.css";
 
@@ -40,6 +41,7 @@ export function FavoritesPage() {
   const toggleFavorite = useMutation({
     mutationFn: ({ entryId }: { entryId: string; momentId: string }) =>
       api.setEntryFavorite(entryId, false),
+    onMutate: lightTap,
     onSuccess: async (updatedEntry, { momentId }) => {
       await queryClient.cancelQueries({
         queryKey: queryKeys.entry(updatedEntry.id),

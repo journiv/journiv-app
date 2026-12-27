@@ -16,6 +16,10 @@ chunk and the journals query resolve, loading uses row skeletons and
 empty/error use StatusView. Back into the list restores its scroll position
 via `usePaneScrollRestoration`.
 
+A row is the name, the description, the counts and the last entry. A phone shows
+the name and one line: who the journal is shared with and its entries, or its
+entries and when the latest was written.
+
 Ordering is the backend order: favourite first, then position, then creation.
 The shared journal-order helper is canonical. Move actions swap only within the
 same favourite group and persist that group through the reorder endpoint.

@@ -76,7 +76,6 @@ function build(node: HTMLElement, uploadId: string) {
 
   // Announced politely so a long upload does not chatter at a screen reader.
   node.setAttribute("role", "status");
-  node.setAttribute("aria-live", "polite");
   applyState(node, status, preview?.state ?? "uploading", preview?.progress);
   return node;
 }

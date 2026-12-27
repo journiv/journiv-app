@@ -1,5 +1,7 @@
 import Capacitor
 import Foundation
+import JournivShareInbox
+import UIKit
 
 /// What only the shell knows about itself.
 @objc(JournivShellPlugin)
@@ -7,7 +9,12 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "JournivShellPlugin"
     public let jsName = "JournivShell"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "overwriteSavedFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeSharedContent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "discardSharedContent", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set by JOURNIV_DISTRIBUTION_CHANNEL in ios/App/Journiv.xcconfig.
@@ -19,5 +26,103 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         call.resolve(["channel": channel])
+    }
+
+    /// Changes parts of a file in place: Capacitor's own plugin can't.
+    @objc func overwriteSavedFile(_ call: CAPPluginCall) {
+        guard let path = call.getString("path"),
+              let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              let changes = call.getArray("changes")?.map({ Self.change($0) }),
+              !changes.contains(where: { $0 == nil })
+        else {
+            call.reject("Incomplete request")
+            return
+        }
+        do {
+            try SavedFiles(cache: cache).overwrite(path, changes.compactMap { $0 })
+            call.resolve()
+        } catch {
+            call.reject("The file couldn't be changed")
+        }
+    }
+
+    private static func change(_ value: Any) -> SavedFiles.Change? {
+        guard let value = value as? [String: Any], let at = value["at"] as? NSNumber
+        else { return nil }
+        if let text = value["data"] as? String {
+            guard let data = Data(base64Encoded: text) else { return nil }
+            return .init(at: at.int64Value, content: .bytes(data))
+        }
+        guard let length = value["length"] as? NSNumber else { return nil }
+        return .init(at: at.int64Value, content: .zeros(length.int64Value))
+    }
+
+    private let inbox = ShareInbox()
+    /// Taken shares, while the page reads them.
+    private let taken = FileManager.default.temporaryDirectory
+        .appending(path: "TakenShares", directoryHint: .isDirectory)
+    /// Shares the page was told about. Each is announced once, so that someone
+    /// who stays in the entry they are writing isn't asked again and again.
+    @MainActor private var announced: Set<String> = []
+
+    override public func load() {
+        try? FileManager.default.removeItem(at: taken)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(announceShares),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
+        DispatchQueue.main.async {
+            LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
+        }
+    }
+
+    @MainActor @objc private func announceShares() {
+        if !newShares().isEmpty { notifyListeners("launchAction", data: [:]) }
+    }
+
+    @MainActor private func newShares() -> Set<String> {
+        Set(inbox?.waiting() ?? []).subtracting(announced)
+    }
+
+    @MainActor private func takeNewShares() -> (action: LaunchAction, requestedAt: Date)? {
+        let new = newShares()
+        announced.formUnion(new)
+        return new.isEmpty ? nil : (.share, Date())
+    }
+
+    /// Hands over everything that was shared, once. The page then calls
+    /// `clearSharedContent`.
+    @objc func takeSharedContent(_ call: CAPPluginCall) {
+        do {
+            let shares = try inbox?.take(into: taken) ?? []
+            call.resolve(["shares": try shares.map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }])
+        } catch {
+            call.reject("What was shared can't be read", nil, error)
+        }
+    }
+
+    @objc func clearSharedContent(_ call: CAPPluginCall) {
+        try? FileManager.default.removeItem(at: taken)
+        call.resolve()
+    }
+
+    /// What was shared for an account that is no longer signed in.
+    @objc func discardSharedContent(_ call: CAPPluginCall) {
+        inbox?.removeAll()
+        clearSharedContent(call)
+    }
+
+    /// Answers each request once. The event only says there is one: it is lost
+    /// when the page isn't running, so the page also asks when it starts.
+    @objc func takeLaunchAction(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            // The last page may have gone before it took what it was told about.
+            if call.getBool("pageStarted") ?? false { self.announced = [] }
+            guard let (action, requestedAt) = LaunchAction.take() ?? self.takeNewShares() else {
+                call.resolve([:])
+                return
+            }
+            // As JavaScript counts time: a voice note must not start long after.
+            call.resolve(["action": action.rawValue, "requestedAt": requestedAt.timeIntervalSince1970 * 1000])
+        }
     }
 }

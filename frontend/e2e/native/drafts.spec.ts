@@ -31,7 +31,6 @@ test("brings back a draft after the phone cleared the page's storage", async ({
 
   await page.goto("/drafts");
   await page.getByText(text).first().click();
-  await page.getByRole("button", { name: "Recover" }).click();
   const editor = page.getByRole("textbox", { name: "Entry body" });
   await expect(editor).toContainText(text);
 

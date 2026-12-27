@@ -1,14 +1,16 @@
-import { registerPlugin } from "@capacitor/core";
+import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 
 /**
  * The mobile app's native features. Import this only with `import()` from code
  * that runs in the app: it keeps the packages out of the web app's bundle
  * (checked by scripts/build-native.mjs). Types may be imported normally.
  */
+export { Capacitor } from "@capacitor/core";
 export { App } from "@capacitor/app";
 export { Browser } from "@capacitor/browser";
 export { FileTransfer } from "@capacitor/file-transfer";
 export { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+export { Haptics, ImpactStyle } from "@capacitor/haptics";
 export { Preferences } from "@capacitor/preferences";
 export { Share } from "@capacitor/share";
 
@@ -71,9 +73,47 @@ export interface JournivAuthPlugin {
 /** Where the installed build came from. */
 export type DistributionChannel = "sideload" | "appstore" | "play";
 
+/** What a shortcut outside the app, such as Siri, or the share sheet asked it to
+ *  open. */
+export type LaunchAction = "newEntry" | "newVoiceNote" | "share";
+
+/** One use of the share sheet. */
+export type SharedItem = {
+  /** For a web page, its title. */
+  text?: string;
+  url?: string;
+  /** `type` is a MIME type. */
+  files: { path: string; name: string; type: string }[];
+};
+
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
+  /** Writes over parts of a file, with `data` (Base64) or with `length` zeros.
+   *  `path` is in the cache, and refused outside its `downloads`. */
+  overwriteSavedFile(options: {
+    path: string;
+    changes: { at: number; data?: string; length?: number }[];
+  }): Promise<void>;
+  /** Each request is answered once. The event only says there is one.
+   *  `requestedAt` is when the person asked, in milliseconds since 1970. */
+  takeLaunchAction(options: {
+    /** A page that just started hasn't been told about any share yet. */
+    pageStarted: boolean;
+  }): Promise<
+    | { action: LaunchAction; requestedAt: number }
+    | { action?: undefined; requestedAt?: undefined }
+  >;
+  /** Everything shared since the last call, once. */
+  takeSharedContent(): Promise<{ shares: SharedItem[] }>;
+  /** The files have been read, so the shell can delete them. */
+  clearSharedContent(): Promise<void>;
+  /** Deletes everything shared, also what the page never took. */
+  discardSharedContent(): Promise<void>;
+  addListener(
+    event: "launchAction",
+    listener: () => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 /** "needsDownload" means the phone's maker has a model for the language, but it

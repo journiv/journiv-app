@@ -19,13 +19,29 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
+/** Media from a server without HTTPS, which the Android shell gets for the page
+ *  (`mediaBase` in src/lib/mediaUrl.ts). */
+const RELAY = `${APP_ORIGIN}/_journiv_media_/`;
+
+/** Where the shell serves the phone's files to the page. */
+const PHONE_FILES = "/_capacitor_file_";
+
 /** Serves the app's files as the shell does: any path that is not a file gets
  *  the page. */
-async function serveApp(context: BrowserContext) {
+async function serveApp(context: BrowserContext, shell: TestShell) {
   if (!existsSync(path.join(FILES, "index.html")))
     throw new Error("dist-native/ is missing. Run `npm run build:native`.");
-  await context.route(`${APP_ORIGIN}/**`, (route) => {
-    const { pathname } = new URL(route.request().url());
+  await context.route(`${APP_ORIGIN}/**`, async (route) => {
+    const address = route.request().url();
+    if (address.startsWith(RELAY)) {
+      const url = `http://${address.slice(RELAY.length)}`;
+      return route.fulfill({ response: await route.fetch({ url }) });
+    }
+    const { pathname } = new URL(address);
+    if (pathname.startsWith(PHONE_FILES))
+      return route.fulfill({
+        body: shell.files.get(pathname.slice(PHONE_FILES.length)),
+      });
     const file = path.join(FILES, pathname);
     const extension = path.extname(pathname);
     const found = extension !== "" && existsSync(file);
@@ -55,15 +71,28 @@ async function addShell(context: BrowserContext, shell: TestShell) {
       Capacitor: {
         isNativePlatform: () => true,
         getPlatform: () => "android",
+        convertFileSrc: (file: string) =>
+          `${location.origin}/_capacitor_file_${file}`,
         PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
           name,
           methods: methods.map((method) => ({
             name: method,
-            rtype: "promise",
+            rtype: method === "addListener" ? "callback" : "promise",
           })),
         })),
         nativePromise: (plugin: string, method: string, options: unknown) =>
           page.testShellCall(`${plugin}.${method}`, options),
+        nativeCallback: (
+          plugin: string,
+          _method: string,
+          { eventName }: { eventName: string },
+          listener: (data: object) => void,
+        ) => {
+          document.addEventListener(`${plugin}.${eventName}`, () =>
+            listener({}),
+          );
+          return "1";
+        },
       },
       policyViolations: [],
     });
@@ -80,10 +109,18 @@ export async function signIn(
   user: { email: string; password: string },
 ) {
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // The sign-in page's own address can contain the next page's as `returnTo`.
   await expect(page.getByLabel("Email")).toHaveCount(0);
+}
+
+/** Tells the page something happened, as the bridge does. */
+export function shellEvent(page: Page, name: string) {
+  return page.evaluate(
+    (event) => void document.dispatchEvent(new Event(event)),
+    name,
+  );
 }
 
 export function policyViolations(page: Page): Promise<string[]> {
@@ -112,7 +149,7 @@ export const test = base.extend<{
     await use(shell);
   },
   context: async ({ context, shell }, use) => {
-    await serveApp(context);
+    await serveApp(context, shell);
     // Chromium asks before a page may reach a server on this computer.
     await context.grantPermissions(["local-network-access"], {
       origin: APP_ORIGIN,

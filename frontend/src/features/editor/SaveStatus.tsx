@@ -1,7 +1,7 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Check, PencilLine, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Popover,
   PopoverContent,
@@ -30,7 +30,7 @@ type Tone = "saving" | "danger" | "unsaved" | "saved" | "idle";
 
 type StatusView = {
   tone: Tone;
-  /** The glanceable word beside the icon. */
+  /** The glanceable words beside the icon. */
   label: string;
   /** The sentence shown in the popover and given to assistive technology. */
   detail: string;
@@ -43,7 +43,12 @@ function describe({
   hasMoment,
   isDraft,
   localStatus,
-}: SaveStatusProps): StatusView {
+  keptBefore,
+}: SaveStatusProps & {
+  /** A copy of these edits was stored before. A newer one is always on its way
+   *  while someone types, so the words don't change with every pause. */
+  keptBefore: boolean;
+}): StatusView {
   if (saving) {
     return {
       tone: "saving",
@@ -64,23 +69,28 @@ function describe({
   }
 
   if (dirty) {
+    const onDevice = localStatus === "saved" || keptBefore;
     const detail =
       localStatus === "saved"
-        ? i18n._(
-            msg`Saved on this device, not in your journal yet. Press Done to save it.`,
-          )
+        ? i18n._(msg`It isn’t in your journal yet. Press Done to save it.`)
         : localStatus === "saving"
           ? i18n._(
               msg`Keeping a copy on this device… Press Done to save it to your journal.`,
             )
           : i18n._(
-              msg`Saved on this device as you write. Press Done to save it to your journal.`,
+              msg`A copy is kept on this device as you write. Press Done to save it to your journal.`,
             );
     return {
       tone: "unsaved",
-      label: i18n._(msg`Unsaved`),
+      label: onDevice
+        ? i18n._(msg`Saved on this device`)
+        : i18n._(msg`Not saved yet`),
       detail,
-      icon: <PencilLine aria-hidden="true" size={14} />,
+      icon: onDevice ? (
+        <Check aria-hidden="true" size={14} />
+      ) : (
+        <PencilLine aria-hidden="true" size={14} />
+      ),
     };
   }
 
@@ -98,8 +108,8 @@ function describe({
   if (hasMoment) {
     return {
       tone: "saved",
-      label: i18n._(msg`Saved`),
-      detail: i18n._(msg`Every change here is saved to your journal.`),
+      label: i18n._(msg`Saved to your journal`),
+      detail: i18n._(msg`Nothing here has changed since.`),
       icon: <Check aria-hidden="true" size={14} />,
     };
   }
@@ -120,13 +130,16 @@ function describe({
  * It folds together what used to be two separate elements: the bare
  * "Unsaved changes" / "No changes" text in the bar (hidden on compact), and the
  * "Saved on this device as you write…" line below the header. The glanceable
- * state is an icon plus one word; the full explanation is one tap away in the
+ * state is an icon plus a few words that say where the writing is; the full explanation is one tap away in the
  * popover, and is also the button's accessible name so nothing is lost when the
  * popover is closed or a screen reader is in use. Storage failures still get a
  * loud in-flow alert from `LocalDraftStatus` — this control is the calm case.
  */
 export function SaveStatus(props: SaveStatusProps) {
-  const view = describe(props);
+  const [keptBefore, setKeptBefore] = useState(false);
+  const kept = props.dirty && (keptBefore || props.localStatus === "saved");
+  if (kept !== keptBefore) setKeptBefore(kept);
+  const view = describe({ ...props, keptBefore: kept });
 
   return (
     <Popover>
@@ -141,9 +154,6 @@ export function SaveStatus(props: SaveStatusProps) {
         }
       >
         {view.icon}
-        {/* The word is dropped on the one-pane layout, where the PageBar has no
-            room for it beside the journal selector; the icon plus the button's
-            aria-label still carry the state. */}
         <span className="jv-save-status__word" aria-hidden="true">
           {view.label}
         </span>

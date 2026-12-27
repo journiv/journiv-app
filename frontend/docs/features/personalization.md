@@ -12,18 +12,22 @@ Apply only parsed, allowlisted CSS declarations through the single user-theme
 style element. The importer is lenient about CSS structure but strict about
 allowed names and safe colour-function values; reject URLs, imports, unsafe
 functions, unbalanced values, and font declarations. Export is the inverse and
-keeps fonts as a comment.
+keeps fonts as a comment. Phones don't offer the CSS box; a theme already added
+there still applies and can be removed.
 
 Accent is a light/dark brand plus brand-foreground pair, not one colour. The
 picker clamps each theme to a contrast-safe band and rejects values it cannot
-measure. Imported themes retain their own authored pairs. Curated presets are
+measure. Imported themes retain their own authored pairs.
+The accent also fills the main button of every surface; a theme that sets only
+`--primary` changes checkboxes, switches and badges, not buttons. Curated presets are
 tested against background, card, and foreground in both modes.
 
 System and editor font pickers are independent and use bundled fonts. Prose
 scale changes prose only, and title size scales only the entry title and
 untitled date heading via `--title-font-scale` (`data-title-size` on `html`),
-never root rem sizing. The dormant UI-feel experiment layer has no mounted
-control; keep it isolated until deliberately removed.
+never root rem sizing, which belongs to the phone's own text size
+([`mobile-app.md`](mobile-app.md)). The dormant UI-feel experiment layer has no
+mounted control; keep it isolated until deliberately removed.
 
 ## Known gaps
 

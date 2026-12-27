@@ -89,8 +89,10 @@
   cursor: pointer;
 }
 
-.jv-details__result:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-details__result:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-details__current {
@@ -175,8 +177,10 @@
   cursor: pointer;
 }
 
-.jv-details__suggest-chip:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-details__suggest-chip:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-details__suggest-chip:disabled {

@@ -167,6 +167,38 @@ describe("QuillSurface", () => {
     ).toBe("Continue writing…");
   });
 
+  it("adds lines below the writing without its formatting", () => {
+    const append = (text: string, attributes?: Record<string, unknown>) => {
+      const ref = createRef<QuillSurfaceHandle>();
+      const view = render(
+        <QuillSurface
+          ref={ref}
+          editorId="append"
+          initialContent={{
+            ops: [{ insert: text }, { insert: "\n", attributes }],
+          }}
+        />,
+      );
+      let end = 0;
+      act(() => {
+        end = ref.current?.appendLines([{ insert: "New\n" }]) ?? 0;
+      });
+      const ops = ref.current?.getContents().ops;
+      view.unmount();
+      return { ops, end };
+    };
+    expect(append("")).toEqual({ ops: [{ insert: "New\n\n" }], end: 4 });
+    expect(append("Old")).toEqual({
+      ops: [{ insert: "Old\nNew\n\n" }],
+      end: 8,
+    });
+    expect(append("Old", { list: "bullet" }).ops).toEqual([
+      { insert: "Old" },
+      { insert: "\n", attributes: { list: "bullet" } },
+      { insert: "New\n\n" },
+    ]);
+  });
+
   it("round-trips inline media without gaining newlines, unlike flutter_quill", () => {
     // flutter_quill grows a newline after every video embed on each load; see
     // docs/known-gaps.md. Quill JS must not, or the web client would corrupt

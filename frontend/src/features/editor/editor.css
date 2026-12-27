@@ -23,11 +23,6 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  /* Height of the compact bottom formatting bar (30px control + var(--space-1)
-     padding either side). Used only in the compact scroll-padding below; the
-     regular-width band is a flex sibling above this scroll owner and never
-     overlaps it. */
-  --jv-bottom-bar-height: 40px;
   /* Where a caret scrolled into view is allowed to land. Both the browser's own
      caret tracking and Quill's `scrollRectIntoView` honour scroll-padding. The
      top only needs a small breathing gutter now that the toolbar no longer
@@ -97,7 +92,9 @@
    (DESIGN.md), and its tone carried by icon + word, never colour alone. */
 .jv-save-status {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
   min-height: 32px;
@@ -112,12 +109,28 @@
   transition: background var(--duration-fast);
 }
 
-.jv-save-status:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-save-status:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-save-status > svg {
   flex: 0 0 auto;
+}
+
+.jv-save-status__word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What the entry is saved to and whether it is saved, together. */
+.jv-editor__title-slot {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .jv-save-status[data-tone="unsaved"] {
@@ -127,7 +140,7 @@
 .jv-save-status[data-tone="danger"] {
   border-color: var(--danger-border);
   background: var(--danger-surface);
-  color: var(--destructive);
+  color: var(--danger-text);
 }
 
 .jv-save-status__detail {
@@ -153,17 +166,25 @@
   margin-top: var(--space-4);
 }
 
-.jv-editor__cancel-error {
+.jv-editor__cancel-error,
+.jv-editor__unsent {
   flex: none;
   width: auto;
   margin: var(--space-2) var(--space-4) 0;
+}
+
+.jv-editor__unsent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .jv-editor__photo-suggestions {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-block: var(--space-4) var(--space-6);
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -220,6 +241,28 @@
   background: var(--danger-surface);
   color: var(--foreground);
   font-size: 0.875rem;
+}
+
+/* What is still missing, and the button that settles it. Nothing went wrong, so
+   it does not wear the error's colours. */
+.jv-editor__next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.jv-editor__next-step > span {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 
 /* The save the server refused. Shares the danger surface with the other
@@ -537,19 +580,45 @@
    shell that hosts it in the toolbar stays here. */
 
 @media (max-width: 860px) {
-  .jv-details-popover {
-    width: min(22rem, calc(100vw - var(--space-6)));
-  }
-  /* One-pane layout: the PageBar carries the journal selector, save status,
-     Cancel and Done on a phone-width row. The save status drops to its icon and
-     the selector drops its "Journal" caption (both keep their name through
-     aria-label) so the row does not overflow. */
-  .jv-save-status__word,
+  /* One-pane layout: the PageBar carries the journal selector, the save status,
+     Cancel and Done on a phone-width row. The selector drops its "Journal"
+     caption (it keeps its name through aria-label), and the save status goes
+     under it as one quiet line, so that its words still fit. */
   .jv-editor__journal-label {
     display: none;
   }
-  .jv-save-status {
-    padding: var(--space-1);
+  .jv-editor__title-slot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  /* Two lines in the height of the bar: the selector loses its frame and lines
+     up with the words below it. */
+  .jv-editor__title-slot .jv-editor__journal {
+    max-width: 100%;
+  }
+  .jv-editor__title-slot select {
+    min-height: 24px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 500;
+  }
+  .jv-editor__title-slot .jv-save-status {
+    position: relative;
+    gap: var(--space-1);
+    min-height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+  /* A full-size target for a line of text. The selector above keeps its own. */
+  .jv-editor__title-slot .jv-save-status::after {
+    position: absolute;
+    inset: 0 calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+    content: "";
   }
   .jv-editor__column {
     padding-top: var(--space-6);
@@ -561,21 +630,14 @@
   /* Compact: the formatting band re-orders below the scroll owner and docks at
      the bottom, above the on-screen keyboard. `useKeyboardInset.ts` writes the
      visual viewport to `--jv-vv-*` on `.jv-editor` (and
-     `data-kbd="open"` while a keyboard is up). The band is off-screen until the
-     prose surface holds focus or a keyboard is up, so it never covers the
-     writing while the writer is only reading back, and title editing does not
-     raise it. */
+     `data-kbd="open"` while a keyboard is up). It takes its own space rather
+     than covering the writing, and it stays while the text is not focused: a
+     photo or the Moment's details are not tied to the caret. */
   .jv-toolbar {
     order: 1;
     border-top: 1px solid var(--border);
     border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom);
-    transform: translateY(100%);
-    transition: transform var(--duration-fast);
-  }
-  .jv-editor:has(.jv-editor__surface:focus-within) .jv-toolbar,
-  .jv-editor[data-kbd="open"] .jv-toolbar {
-    transform: none;
   }
   /* While the keyboard is up the editor is pinned to the visual viewport, so
      iOS panning the page to reveal the caret cannot scroll the header away or
@@ -599,18 +661,49 @@
   .jv-toolbar__inner {
     max-width: none;
     margin-inline: 0;
-    padding-inline: var(--space-2);
+    padding: 0 var(--space-1);
+    gap: 0;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+  }
+  .jv-toolbar__group {
+    gap: 0;
+  }
+  .jv-toolbar button {
+    width: 44px;
+    height: 44px;
+  }
+  .jv-toolbar button > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .jv-toolbar__divider {
+    align-self: center;
+    height: 20px;
+  }
+  /* The row fades out where it goes on, so it doesn't look complete. */
+  .jv-toolbar__inner[data-more-before] {
+    --jv-fade-before: var(--space-8);
+  }
+  .jv-toolbar__inner[data-more-after] {
+    --jv-fade-after: var(--space-8);
+  }
+  .jv-toolbar__inner {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--jv-fade-before, 0px),
+      black calc(100% - var(--jv-fade-after, 0px)),
+      transparent
+    );
   }
   .jv-toolbar__inner::-webkit-scrollbar {
     display: none;
   }
-  /* Before the keyboard pin applies (focus lands a beat before the viewport
-     reports the keyboard) the docked band floats over the bottom of the
-     scrollport, so the caret must clear it when writing near the end. */
+  /* Little room is left above a keyboard: more would scroll the date and title
+     of a new entry away as it opens. */
   .jv-editor__scroll {
-    scroll-padding-bottom: calc(var(--jv-bottom-bar-height) + var(--space-6));
+    scroll-padding-bottom: var(--space-4);
   }
 }
 
@@ -672,6 +765,7 @@
 
 .jv-date-control__trigger {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -688,10 +782,16 @@
     color var(--duration-fast) var(--ease);
 }
 
-.jv-date-control__trigger:hover,
 .jv-date-control__trigger[data-popup-open] {
   background: var(--muted);
   color: var(--foreground);
+}
+
+@media (hover: hover) {
+  .jv-date-control__trigger:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
 }
 
 .jv-date-control__trigger:disabled {
@@ -704,14 +804,14 @@
   color: var(--muted-foreground);
 }
 
-.jv-date-control__popover {
+.jv-date-control {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.jv-date-control__popover .jv-section-title {
-  margin: 0;
+.jv-date-control__popover {
+  gap: var(--space-3);
 }
 
 .jv-date-control__field {
@@ -728,21 +828,63 @@
    classes; this only supplies the frame and today/hover polish the token
    bridge cannot express through utilities. */
 .jv-date-control__calendar {
+  /* Fills a phone's sheet, for full-size days, but not a tablet's. */
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
   padding: var(--space-1) var(--space-1) 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--card);
 }
 
+/* The day that is both today and chosen keeps round corners. */
+.jv-date-control__calendar .rdp-today {
+  border-radius: var(--radius-md);
+}
+
+/* In a phone's sheet the time comes first, on one line: below a full-width
+   calendar it would be out of sight on a small screen. */
+.jv-overlay--sheet .jv-date-control__field--time {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  order: -1;
+}
+
+.jv-overlay--sheet .jv-date-control__calendar .rdp-week {
+  margin-top: 0;
+}
+
 .jv-date-control__time {
+  /* iOS gives a time field a width of its own, wider than its container, for as
+     long as it draws the field natively. */
+  appearance: none;
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--foreground);
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+
+.jv-overlay--sheet .jv-date-control__time {
+  width: 9rem;
+}
+
+.jv-date-control__time::-webkit-date-and-time-value {
+  text-align: start;
+}
+
+.jv-date-control__time::-webkit-calendar-picker-indicator {
+  margin-inline-start: auto;
 }
 
 .jv-date-control__time:focus-visible {

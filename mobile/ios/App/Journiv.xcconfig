@@ -9,6 +9,8 @@ JOURNIV_DISTRIBUTION_CHANNEL = sideload
 
 JOURNIV_BUNDLE_ID = com.journiv.app
 PRODUCT_BUNDLE_IDENTIFIER = $(JOURNIV_BUNDLE_ID)
+// The folder the app and its share sheet both can open.
+JOURNIV_APP_GROUP = group.$(JOURNIV_BUNDLE_ID)
 
 // Your own team and bundle ID, to run the app on a phone. Not in git: see
 // mobile/README.md.

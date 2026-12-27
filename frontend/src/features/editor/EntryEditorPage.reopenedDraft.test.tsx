@@ -82,7 +82,6 @@ const moment: MomentResponse = {
 beforeEach(async () => {
   vi.clearAllMocks();
   await draftRepository.deleteForUser(user.id);
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   sessionStore.adopt({ accessToken: "a", userId: user.id });
   vi.mocked(api.me).mockResolvedValue(user);
   vi.mocked(api.journals).mockResolvedValue([journal]);
@@ -114,7 +113,11 @@ const record = (over: Partial<EditorDraftV1> = {}): EditorDraftV1 => ({
   ...over,
 });
 
-async function open(path = "/timeline/moment-1/edit", recover = false) {
+async function open(
+  path = "/timeline/moment-1/edit",
+  recover = false,
+  until = "Done",
+) {
   const router = createAppRouter(
     createMemoryHistory({ initialEntries: [path] }),
   );
@@ -134,7 +137,7 @@ async function open(path = "/timeline/moment-1/edit", recover = false) {
         { timeout: 10_000 },
       ),
     );
-  await screen.findByRole("button", { name: "Done" }, { timeout: 10_000 });
+  await screen.findByRole("button", { name: until }, { timeout: 10_000 });
   return router;
 }
 
@@ -159,6 +162,16 @@ describe("a draft reopened from Drafts", () => {
     });
   }, 25_000);
 
+  /** Answers the question asked before leaving, and returns its text. */
+  const discard = async (name = "Discard") => {
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Leave without saving?",
+    });
+    const text = dialog.textContent ?? "";
+    await userEvent.click(screen.getByRole("button", { name }));
+    return text;
+  };
+
   it("survives Cancel, which goes back to the list", async () => {
     const router = await open();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -179,7 +192,6 @@ describe("a draft reopened from Drafts", () => {
       await draftRepository.write(stored);
       const router = await open(
         `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
-        true,
       );
       const title = screen.getByRole("textbox", { name: "Entry title" });
       await userEvent.type(title, " edited");
@@ -187,15 +199,77 @@ describe("a draft reopened from Drafts", () => {
         expect((await draftRepository.read(KEY))?.title).toContain("edited"),
       );
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await discard()).toContain("stays in Drafts");
       await waitFor(() =>
         expect(router.state.location.pathname).toBe("/drafts"),
-      );
-      expect(window.confirm).toHaveBeenCalledWith(
-        expect.stringContaining("stays in Drafts"),
       );
       expect(api.deleteEntry).not.toHaveBeenCalled();
       expect(api.deleteMoment).not.toHaveBeenCalled();
       expect(await draftRepository.read(KEY)).toEqual(stored);
+    },
+    25_000,
+  );
+
+  it("opens at once and leaves without a question when nothing changed", async () => {
+    const stored = record();
+    await draftRepository.write(stored);
+    const router = await open(
+      `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
+    );
+    expect(screen.getByText("Kept words.")).toBeTruthy();
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("pagehide"));
+
+    await userEvent.click(
+      screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline"),
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Untouched, so its "Edited" date in Drafts is too.
+    expect(await draftRepository.read(KEY)).toEqual(stored);
+    expect(api.deleteMoment).not.toHaveBeenCalled();
+  }, 25_000);
+
+  it("stores an edit that was undone, not the edit", async () => {
+    await draftRepository.write(record());
+    await open(`/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`);
+    const title = screen.getByRole("textbox", { name: "Entry title" });
+    await userEvent.type(title, "!");
+    await waitFor(async () =>
+      expect((await draftRepository.read(KEY))?.title).toBe("Half a thought!"),
+    );
+    await userEvent.type(title, "{Backspace}");
+    await waitFor(async () =>
+      expect((await draftRepository.read(KEY))?.title).toBe("Half a thought"),
+    );
+  }, 25_000);
+
+  it.each([
+    [
+      "the entry changed elsewhere",
+      "/timeline/moment-1/edit?fromDrafts=true",
+      record({
+        key: `${user.id}:entry:${entry.id}`,
+        localDraftId: undefined,
+        baseUpdatedAt: "2026-11-01T09:00:00Z",
+      }),
+      /changed somewhere else/,
+    ],
+    [
+      "a file was still uploading",
+      `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
+      record({ omittedTransientUploads: 1 }),
+      /still uploading/,
+    ],
+  ])(
+    "still asks when %s",
+    async (_name, path, stored, warning) => {
+      await draftRepository.write(stored);
+      await open(path, false, "Recover");
+      expect(screen.getByText(warning)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     },
     25_000,
   );
@@ -219,10 +293,8 @@ describe("a draft reopened from Drafts", () => {
     );
     await screen.findByRole("button", { name: "Recover" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await discard("Leave")).toContain("stays on this device");
     await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining("stays on this device"),
-    );
     // Listed again, so it was still there when the list was read.
     expect(
       await screen.findByRole("link", { name: /Voice note/ }),
@@ -236,7 +308,6 @@ describe("a draft reopened from Drafts", () => {
     await draftRepository.write(stored);
     const router = await open(
       `/timeline/new?draft=${LOCAL_ID}&fromDrafts=true`,
-      true,
     );
     const title = screen.getByRole("textbox", { name: "Entry title" });
     await userEvent.type(title, " edited");
@@ -248,6 +319,7 @@ describe("a draft reopened from Drafts", () => {
       .spyOn(draftRepository, "write")
       .mockRejectedValueOnce(new DraftStorageError("full"));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await discard();
     const alert = await screen.findByText(/changes couldn’t be discarded/);
     expect(alert).toBeTruthy();
     expect(router.state.location.pathname).toBe("/timeline/new");
@@ -259,18 +331,16 @@ describe("a draft reopened from Drafts", () => {
       expect((await draftRepository.read(KEY))?.title).toContain("more"),
     );
     // ...and asks before leaving.
-    vi.mocked(window.confirm).mockClear().mockReturnValue(false);
     await userEvent.click(
       screen.getAllByRole("link", { name: "Timeline" })[0] as HTMLElement,
     );
-    expect(window.confirm).toHaveBeenCalledOnce();
+    await discard("Keep editing");
     expect(router.state.location.pathname).toBe("/timeline/new");
 
     // Trying again does not ask twice.
-    vi.mocked(window.confirm).mockClear();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/drafts"));
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(await draftRepository.read(KEY)).toEqual(stored);
   }, 25_000);
 
@@ -278,6 +348,7 @@ describe("a draft reopened from Drafts", () => {
     await draftRepository.write(record());
     const router = await open(`/timeline/new?draft=${LOCAL_ID}`, true);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await discard();
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline"),
     );

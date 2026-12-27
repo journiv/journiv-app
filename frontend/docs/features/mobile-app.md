@@ -6,8 +6,8 @@ credentials, `dist-native/`, or the app's Content Security Policy.
 
 The app is the same build as the web app, bundled in a Capacitor shell. The page
 lives at `https://localhost` (Android) or `capacitor://localhost` (iOS) and talks
-to a Journiv server the user chooses. The iOS shell is in
-[`../../../mobile`](../../../mobile/README.md); there is no Android shell yet.
+to a Journiv server the user chooses. Both shells are in
+[`../../../mobile`](../../../mobile/README.md).
 
 ## Telling the app from a browser
 
@@ -39,6 +39,18 @@ send one server's access token to another.
 Plain HTTP is allowed in the app. The HTTPS rule for `VITE_API_BASE_URL` protects
 the refresh cookie, and the app sends none.
 
+On Android the page may send requests to an `http:` server, but the WebView
+never lets an `https:` page load images, sound or video from an `http:` IP
+address. So `resolveMediaUrl()` returns an address on the page's own origin,
+`/_journiv_media_/<server>/…`, which the shell answers with the server's file
+(`MediaRelay.kt`). It answers with nothing but media, because anything from there
+has the page's own rights. Use `resolveMediaUrl()` only for what an element or a
+style loads, and `serverAddress()` for requests and downloads.
+
+The Android app targets SDK 36. From 37 on, Android asks people before an app may
+reach their home network. Before raising it, the shell has to ask, and report a
+"no" as `localNetwork`, as the iOS shell does.
+
 ## Connecting
 
 `/connect` exists only in the app. Sign-in, sign-up and every signed-in page
@@ -69,6 +81,8 @@ iOS may clear the page's storage when the phone is almost full, and refuses
 `navigator.storage.persist()` to apps. So the app also keeps each unsent draft
 and each unfinished recording as files in `Library/NoCloud`, which iOS neither
 clears nor backs up (`secondCopies.ts`, `draftCopies.ts`, `recordingCopies.ts`).
+On Android they are in the app's private files, and the app is left out of
+Android's backups.
 
 - `draftRepository` and `recordingRepository` are the source of truth and the
   only callers that save or delete copies. Every new way to delete from them
@@ -109,7 +123,12 @@ describes the session itself. The plugin must:
   page has its own, shorter limit only for `refresh` and `probeServer`;
 - report redirects from `probeServer` without following them;
 - run single sign-on in the phone's browser with its own PKCE verifier, opening
-  `oidcOrigin`, the address the provider returns to;
+  `oidcOrigin`, the address the provider returns to. The first sign-in to a
+  server may use the browser's session at the provider. Later ones, and any
+  after a refused account, must not: it would bring the same person back, with
+  no way to choose another. A 401 from the exchange is such a refusal too, and
+  reaches the page as `account_inactive`. `clearSession` is no sign of a sign-out here, as the
+  page also calls it for a server someone has just chosen;
 - after `clearSession`, even one that failed, report `refresh` as
   `unauthenticated` until the next sign-in, also after a restart. The page's own
   note of a sign-out is lost when iOS clears its storage.
@@ -118,7 +137,8 @@ Signing out calls `clearSession`. If that fails, the sign-out tombstone keeps th
 session from being restored until it succeeds. Switching servers writes the
 tombstone too, so a session left behind by a failed sign-out is deleted if
 someone returns to that server. Single sign-out at the provider
-is not done in the app, because its page would replace the app.
+is not done in the app, because its page would replace the app; the next single
+sign-on asks who signs in instead.
 
 ## Requests
 
@@ -131,15 +151,58 @@ allowed by every supported server first (`app/core/cors.py`).
 
 ## The edges of the screen
 
-The iOS app places the page below the clock and, in landscape, beside the notch.
+The app places the page below the clock and, in landscape, beside the camera.
 It colours the strips around it with the background of the first element in
 `#root`, or of `body` if that has none, and picks a light or dark clock to match.
 So `.jv-shell` and `.jv-auth` each need the background that shows at their top.
 On a phone that differs between a list and an entry (`.jv-shell.is-detail`).
-The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`.
+What dims or covers the page (`[data-slot$="-overlay"]`, the photo viewer) is
+added to that colour, frame by frame while it fades. A new kind of overlay needs
+such a `data-slot`, or the strips stay bright.
+The page handles the bottom edge itself, with `env(safe-area-inset-bottom)`. On
+Android with a WebView older than 140, which reports that edge wrongly, the shell
+keeps the page above it and the keyboard, and the value is 0.
 
 Opening the app again retries the server if the page is showing offline content
 (`offlineMode.ts`): the phone may have joined a VPN without going offline.
+
+## Starting
+
+The phone's own launch screen stays until the page shows its first screen, so
+there is one logo in one place and nothing blank in between. The shells wait for
+an element in `#root` other than `#splash` (`index.html`), then for two frames:
+after only one, the page may not have been painted yet. On iOS a native view
+with the same picture takes over from the launch screen (`LaunchCover`); on
+Android the launch screen itself is held. There is no fade, because it would only
+make starting slower.
+
+## Text size
+
+The iPhone app follows the phone's text size, also while it is open
+(`textSize.ts`): it sets the root font size, so everything in `rem` grows,
+spacing included. It stops at 150%, where a small phone still has room for a few
+words per line. iOS itself goes up to 310%. Android's web view follows the system
+by itself, and enlarges only text. So don't fix the height of anything that
+holds text, and let text wrap.
+
+## Going back
+
+Android's back button (`backButton.ts`) closes the topmost dialog, drawer or menu
+by sending it Escape, and otherwise goes one page up. From the first page of
+another tab it goes to the timeline. On the sign-in page and on the timeline
+without a filter it leaves the app, which stays open in the background. An overlay
+that doesn't close on Escape would not close on Back either.
+
+On iPhone a swipe from the left edge goes back (`backSwipe.ts`). It is the web
+view's own gesture, so it follows the finger. The web view has to be told
+beforehand when it may: not on a tab's first page, under a sheet, or while an
+entry has unsaved changes (`data-unsaved` on `<html>`, set by `useLeaveGuard`),
+because it would leave without asking.
+
+## Touch feedback
+
+`lightTap()` (`haptics.ts`) gives a light tap for saving, favoriting, choosing
+a mood and opening an entry's menu by holding it, and for nothing else. The phone's own setting turns it off.
 
 ## Coming back to the app
 
@@ -155,9 +218,10 @@ a query has to renew them on `visibilitychange` itself
 ## Press and hold
 
 In the iOS app, pressing and holding does not open Safari's link and image menus
-and does not select the text of buttons, menu items and
+and in both apps it does not select the text of buttons, menu items and
 rows (`base.css`). Entry text (`.jv-prose`) and the
-full-size media viewer keep the menus. Give new surfaces that show what people
+full-size media viewer keep the menus. Rows of the timeline open a menu of their
+own ([timeline](timeline.md)), on the website too. Give new surfaces that show what people
 wrote one of these classes.
 
 ## Saving files
@@ -166,8 +230,14 @@ A WebView has no downloads. `src/platform/saveFile.ts` puts the file in the app'
 cache and opens the share sheet; closing that sheet is not an error.
 
 - `saveUrlInApp()` streams to a file, for exports of any size. The address must
-  carry its own permission, because no headers are sent. The plugin's 60-second
-  timeout is for silence, not for the whole download.
+  carry its own permission, because no headers are sent. The media viewer shares
+  photos and videos with it, too, and removes the place from the copy first
+  ([reader.md](reader.md)). The plugin's 60-second timeout is for silence, not
+  for the whole download.
+- `JournivShell.overwriteSavedFile()` writes over parts of a saved file, however
+  large, which Capacitor's own plugin can't. The shell must refuse paths that
+  lead out of the cache's `downloads` folder, also through `..` or a link, and
+  parts that don't fit in the file.
 - `saveBlobInApp()` is for small files already in memory, such as one entry's
   PDF.
 
@@ -219,6 +289,49 @@ shown in every build.
 
 The old Flutter interface is not offered in the app: it is on the web server, not
 among the app's files.
+
+## Siri and shortcuts
+
+"New Entry" and "New Voice Note" are offered to Siri, Spotlight, the Shortcuts
+app and the Action button by `mobile/ios/App/App/Shortcuts.swift`. They only open
+the app and leave a request, which `src/app/launchActions.ts` takes with
+`JournivShell.takeLaunchAction` at start and after each `launchAction` event. The
+shell keeps the request until then and answers it once.
+
+An entry being written is never replaced: the voice note goes into a new entry
+that is already open. The microphone must never be started by an address, only by
+such a request (`voiceNoteRequest.ts`), and not when signing in or a slow start
+came between: the shell says when the person asked, and the request expires 30
+seconds after that. It is also dropped when its entry is left, or being saved.
+Someone without a journal creates one first: its form covers the editor, and
+nothing may record behind it. English and German phrases are in
+`AppShortcuts.xcstrings`.
+
+## Sharing to Journiv
+
+`mobile/ios/App/Share/` puts Journiv in the share sheet of other apps, for up to
+20 photos, 5 videos, a link and text. It has no account and no network. It copies
+what was shared to a folder it has in common with the app (`ShareInbox.swift`)
+and opens the app, which leaves the request `share` as for a shortcut. iOS has no
+direct way for a share sheet to open its app; if that fails, it says to open
+Journiv, and the app looks in the folder each time it comes to the front.
+
+`src/features/editor/sharedContent.ts` adds it below what is written in a new
+entry, one that is already open or else an empty one. It waits there through
+signing in, or until someone who chose to stay in another entry starts a new one.
+It never waits for another account: signing out, switching servers or signing in
+as someone else deletes it. A session the server ended doesn't. The app
+remembers whose session that was, also after a restart. Something shared after
+signing out is for whoever signs in next.
+An entry that is being saved takes nothing: the share then waits for the next.
+The shell hands it over once, so that a file the page can't cope with doesn't
+stop the app again at every start. From then on the page must not lose it: the
+editor keeps the files until an upload has them, doesn't save before that, and
+gives them back if it is left while they are read. A share is limited to 500 MB
+because the page holds the files in memory.
+
+The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
+it works, but offers no sharing.
 
 ## Script rules
 

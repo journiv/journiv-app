@@ -6,16 +6,19 @@ import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
+import { useOverlayAutoFocus } from "../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../components/ui/alert";
-import { Button } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Spinner } from "../../components/ui/spinner";
+import { cx } from "../../lib/cx";
 import { getServerUrl } from "../../platform/serverUrl";
 import { ServerLine } from "../connect/ServerLine";
 import { AuthCard } from "./AuthCard";
 import { OidcAction } from "./oidc";
+import { PasswordInput } from "./PasswordInput";
 import { useCompleteSignIn } from "./useCompleteSignIn";
 import "./auth.css";
 
@@ -31,6 +34,7 @@ function SessionEndedNotice() {
 
 export function LoginPage() {
   const { t } = useLingui();
+  const autoFocus = useOverlayAutoFocus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -83,10 +87,9 @@ export function LoginPage() {
             <Trans>Checking how this Journiv instance accepts sign-ins…</Trans>
           </p>
         }
-      >
-        {/* An unreachable server can take minutes to fail. */}
-        <ServerLine />
-      </AuthCard>
+        // An unreachable server can take minutes to fail.
+        footer={<ServerLine />}
+      />
     );
   }
 
@@ -100,11 +103,15 @@ export function LoginPage() {
             ? t`Journiv couldn’t reach ${serverUrl}. Check your connection, or that you’re on the right network or VPN.`
             : t`Journiv couldn’t check the sign-in methods available on this instance.`
         }
+        footer={<ServerLine />}
       >
-        <Button variant="default" onClick={() => void instanceConfig.refetch()}>
+        <Button
+          className="jv-auth__action"
+          variant="default"
+          onClick={() => void instanceConfig.refetch()}
+        >
           <Trans>Try again</Trans>
         </Button>
-        <ServerLine />
       </AuthCard>
     );
   }
@@ -116,10 +123,10 @@ export function LoginPage() {
       <AuthCard
         heading={t`Welcome back`}
         lede={t`This Journiv instance uses single sign-on. Continue with your identity provider to access your journal.`}
+        footer={<ServerLine />}
       >
         {sessionEnded && <SessionEndedNotice />}
         <OidcAction returnTo={returnTo} primary />
-        <ServerLine />
       </AuthCard>
     );
   }
@@ -128,6 +135,7 @@ export function LoginPage() {
     <AuthCard
       heading={t`Welcome back`}
       lede={t`Sign in to continue to your journal.`}
+      footer={<ServerLine />}
     >
       <form className="jv-auth__form" action={submit}>
         {sessionEnded && <SessionEndedNotice />}
@@ -142,7 +150,7 @@ export function LoginPage() {
               name="email"
               type="email"
               autoComplete="email"
-              autoFocus
+              autoFocus={autoFocus}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -151,11 +159,10 @@ export function LoginPage() {
             <FieldLabel htmlFor="password">
               <Trans>Password</Trans>
             </FieldLabel>
-            <Input
+            <PasswordInput
               id="password"
               required
               name="password"
-              type="password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -167,11 +174,29 @@ export function LoginPage() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" variant="default" disabled={pending}>
+        <Button
+          className="jv-auth__action"
+          type="submit"
+          variant="default"
+          disabled={pending}
+        >
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
           {pending ? t`Signing in…` : t`Sign in`}
         </Button>
       </form>
+
+      {!disable_signup && (
+        <Link
+          className={cx(
+            buttonVariants({ variant: "outline" }),
+            "jv-auth__action jv-auth__secondary",
+          )}
+          to="/signup"
+          search={{ returnTo }}
+        >
+          <Trans>Create an account</Trans>
+        </Link>
+      )}
 
       {oidc_enabled && (
         <>
@@ -185,18 +210,6 @@ export function LoginPage() {
           <OidcAction returnTo={returnTo} />
         </>
       )}
-
-      {!disable_signup && (
-        <p className="jv-auth__alternate jv-caption">
-          <Trans>
-            New to Journiv?{" "}
-            <Link to="/signup" search={{ returnTo }}>
-              Create an account
-            </Link>
-          </Trans>
-        </p>
-      )}
-      <ServerLine />
     </AuthCard>
   );
 }

@@ -60,9 +60,11 @@
   transform: translate(-50%, -50%);
 }
 
-.jv-integrations-row__guide:hover {
-  background: var(--muted);
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-integrations-row__guide:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
 }
 
 /* The "more coming" row is informational — no hover affordance, quieter text. */
@@ -71,31 +73,31 @@
   font-weight: 500;
 }
 
-.jv-integrations-row--soon:hover {
-  background: transparent;
+@media (hover: hover) {
+  .jv-integrations-row--soon:hover {
+    background: transparent;
+  }
 }
 
-/* Narrow: let the status pill + info control drop onto their own line below the
-   name rather than crushing the title. The wrapped line is indented to the
-   row's text column — `Item size="sm"` inline padding, the 32px tile and the
-   item gap — so it still reads as part of that provider's row rather than as a
-   loose control under the card. Covers both row variants: the grid (unlinked
-   provider) and the flex `--link` (linked provider). 620px matches
-   settings.css's row-layout switch. */
+/* Narrow: the status pill and info control drop onto their own line below the
+   name rather than crushing it, indented to the row's text column. 620px
+   matches settings.css's row-layout switch. */
 @media (max-width: 620px) {
   .jv-integrations-row.jv-lib-row {
-    grid-template-columns: auto minmax(0, 1fr);
+    flex-wrap: wrap;
     row-gap: var(--space-2);
   }
   .jv-integrations-row.jv-lib-row--link {
-    flex-wrap: wrap;
     padding-bottom: var(--space-2);
   }
   .jv-integrations-row.jv-lib-row--link .jv-lib-row__hit {
     flex: 1 1 100%;
   }
+  .jv-integrations-row.jv-lib-row > [data-slot="item-content"] {
+    flex: 1 1 8rem;
+  }
   .jv-integrations-list .jv-lib-row__actions {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
     justify-content: flex-start;
     padding-left: calc(var(--space-3) + var(--space-8) + var(--space-2));
   }
@@ -114,6 +116,8 @@
   text-decoration: none;
 }
 
-.jv-integrations__back:hover {
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-integrations__back:hover {
+    color: var(--foreground);
+  }
 }

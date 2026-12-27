@@ -13,6 +13,21 @@
 
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import {
+  BadgeCheck,
+  CircleHelp,
+  FolderInput,
+  FolderOutput,
+  FolderSync,
+  Info,
+  LockKeyhole,
+  type LucideIcon,
+  Palette,
+  Plug,
+  Smartphone,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { isNativeApp } from "../../platform/env";
 
 export type SettingsRouteTo =
@@ -45,6 +60,8 @@ export type SettingsNavItem = {
     | "help"
     | "about";
   label: MessageDescriptor;
+  /** Shown in the list on the first page, where rows look like More's. */
+  icon: LucideIcon;
   to: SettingsRouteTo;
 };
 
@@ -61,8 +78,18 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     label: msg`Account`,
     items: [
-      { id: "profile", label: msg`Profile`, to: "/settings/profile" },
-      { id: "security", label: msg`Security`, to: "/settings/security" },
+      {
+        id: "profile",
+        icon: UserRound,
+        label: msg`Profile`,
+        to: "/settings/profile",
+      },
+      {
+        id: "security",
+        icon: LockKeyhole,
+        label: msg`Security`,
+        to: "/settings/security",
+      },
     ],
   },
   {
@@ -70,6 +97,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     items: [
       {
         id: "appearance",
+        icon: Palette,
         label: msg`Theme & time`,
         to: "/settings/appearance",
       },
@@ -80,6 +108,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     items: [
       {
         id: "app",
+        icon: Smartphone,
         label: isNativeApp() ? msg`Server & offline` : msg`Install & offline`,
         to: "/settings/app",
       },
@@ -90,6 +119,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     items: [
       {
         id: "integrations",
+        icon: Plug,
         label: msg`Providers`,
         to: "/settings/integrations",
       },
@@ -99,9 +129,15 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
     label: msg`Administration`,
     adminOnly: true,
     items: [
-      { id: "users", label: msg`Users`, to: "/settings/admin/users" },
+      {
+        id: "users",
+        icon: Users,
+        label: msg`Users`,
+        to: "/settings/admin/users",
+      },
       {
         id: "updatesLicense",
+        icon: BadgeCheck,
         label: msg`Updates & license`,
         to: "/settings/admin/updates-license",
       },
@@ -110,10 +146,21 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     label: msg`Data & backup`,
     items: [
-      { id: "import", label: msg`Import`, to: "/settings/data/import" },
-      { id: "export", label: msg`Export`, to: "/settings/data/export" },
+      {
+        id: "import",
+        icon: FolderInput,
+        label: msg`Import`,
+        to: "/settings/data/import",
+      },
+      {
+        id: "export",
+        icon: FolderOutput,
+        label: msg`Export`,
+        to: "/settings/data/export",
+      },
       {
         id: "markdownSync",
+        icon: FolderSync,
         label: msg`Markdown sync`,
         to: "/settings/data/markdown-sync",
       },
@@ -122,8 +169,18 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     label: msg`Support`,
     items: [
-      { id: "help", label: msg`Help & feedback`, to: "/settings/support/help" },
-      { id: "about", label: msg`About`, to: "/settings/support/about" },
+      {
+        id: "help",
+        icon: CircleHelp,
+        label: msg`Help & feedback`,
+        to: "/settings/support/help",
+      },
+      {
+        id: "about",
+        icon: Info,
+        label: msg`About`,
+        to: "/settings/support/about",
+      },
     ],
   },
 ];

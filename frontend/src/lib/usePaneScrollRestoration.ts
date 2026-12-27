@@ -2,9 +2,35 @@ import { useLayoutEffect, useRef } from "react";
 
 const scrollPositions = new Map<string, number>();
 
+/** Where a pane was left, for a list that draws only what is on screen. */
+export function savedScrollPosition(key: string): number {
+  return scrollPositions.get(key) ?? 0;
+}
+
 /** Gestures that mean the reader has taken over: restoration stops rather
  *  than yanking them back to where they were last time. */
 const USER_GESTURES = ["wheel", "touchstart", "keydown"] as const;
+
+/** Marks the element that scrolls a page, for `scrollPaneToTop`. */
+const PANE_ATTRIBUTE = "data-scroll-pane";
+export const scrollPane = { [PANE_ATTRIBUTE]: "" };
+
+/** Scrolls the page on screen back to its top. False when it is there already,
+ *  or has nothing to scroll. */
+export function scrollPaneToTop(): boolean {
+  let moved = false;
+  for (const pane of document.querySelectorAll(`[${PANE_ATTRIBUTE}]`)) {
+    if (pane.clientHeight === 0 || pane.scrollTop <= 0) continue;
+    pane.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+    moved = true;
+  }
+  return moved;
+}
 
 /**
  * Restores a pane's own scroll position across an unmount/remount caused by
@@ -28,11 +54,13 @@ export function usePaneScrollRestoration<T extends HTMLElement>(
   key: string,
   isLoading = false,
 ) {
+  const shownKey = useRef(key);
   const ref = useRef<T | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.setAttribute(PANE_ATTRIBUTE, "");
 
     // Read once, up front. `scrollTop` clamps to whatever content exists at
     // this instant, and the browser fires a real `scroll` event for that
@@ -42,6 +70,11 @@ export function usePaneScrollRestoration<T extends HTMLElement>(
     // we are done, and is why the target lives in a local rather than being
     // re-read from the map on each attempt.
     const target = scrollPositions.get(key) ?? 0;
+    // The same pane now shows another list, which starts where it was left.
+    if (shownKey.current !== key) {
+      shownKey.current = key;
+      el.scrollTop = target;
+    }
     let restoring = target > 0;
     let observer: MutationObserver | undefined;
 

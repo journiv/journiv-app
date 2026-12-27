@@ -50,7 +50,7 @@ jobs:
         run: |
           set -eo pipefail
           device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone.*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -quiet -scheme JournivShell -destination "platform=iOS Simulator,id=$device"
+          xcodebuild test -quiet -scheme JournivShell-Package -destination "platform=iOS Simulator,id=$device"
 
       - name: Build the app
         working-directory: mobile/ios/App

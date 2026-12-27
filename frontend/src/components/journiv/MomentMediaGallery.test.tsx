@@ -332,7 +332,7 @@ describe("MomentMediaGallery", () => {
     const onOpenItem = vi.fn();
     renderMedia(moment(1), undefined, undefined, onOpenItem);
     const button = await screen.findByRole("button", {
-      name: "View photo: Torii gates in the rain",
+      name: "Torii gates in the rain",
     });
     fireEvent.click(button);
     expect(onOpenItem).toHaveBeenCalledWith("media-9");
@@ -501,9 +501,11 @@ describe("MomentMediaGallery audio", () => {
     vi.mocked(api.momentMedia).mockResolvedValue([recording()]);
     renderMedia(moment(1));
     expect(
-      await screen.findByRole("slider", { name: "Seek audio" }),
+      await screen.findByRole("slider", { name: /^Seek Recording/ }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Play audio" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Play Recording/ }),
+    ).toBeTruthy();
   });
 
   it("still plays audio that has no waveform yet", async () => {
@@ -524,7 +526,7 @@ describe("MomentMediaGallery audio", () => {
       <button type="button">{`Add ${item.id}`}</button>
     ));
     expect(
-      await screen.findByRole("slider", { name: "Seek audio" }),
+      await screen.findByRole("slider", { name: /^Seek Recording/ }),
     ).toBeTruthy();
     const row = container.querySelector(".jv-media__tile--audio");
     expect(row).toBeTruthy();
@@ -554,10 +556,56 @@ describe("MomentMediaGallery audio", () => {
       new Set(["/api/v1/media/audio-1/signed"]),
       (item) => <button type="button">{`Add ${item.id}`}</button>,
     );
-    await screen.findByRole("slider", { name: "Seek audio" });
+    await screen.findByRole("slider", { name: /^Seek Recording/ });
     expect(
       container.querySelector(".jv-media__tile--audio.jv-media__tile--added"),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add audio-1" })).toBeNull();
+  });
+});
+
+describe("many photos in the reader", () => {
+  const photos = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      image({
+        id: `media-${index}`,
+        alt_text: `Photo ${index}`,
+        signed_url: `/api/v1/media/media-${index}/signed?sig=abc`,
+        signed_thumbnail_url: `/api/v1/media/media-${index}/thumb?sig=abc`,
+      }),
+    );
+  const show = (items: MomentMediaResponse[], onOpenItem?: () => void) => {
+    vi.mocked(api.momentMedia).mockResolvedValue(items);
+    return render(
+      <QueryClientProvider client={createAppQueryClient()}>
+        <Harness moment={moment(items.length)} onOpenItem={onOpenItem} />
+      </QueryClientProvider>,
+    );
+  };
+
+  it("become a grid of thumbnails that open the whole photo", async () => {
+    const onOpenItem = vi.fn();
+    const { container } = show(
+      [...photos(4), image({ id: "clip", media_type: "audio" })],
+      onOpenItem,
+    );
+    const tiles = await screen.findAllByRole("button", {
+      name: /^Photo \d/,
+    });
+    expect(tiles).toHaveLength(4);
+    const grid = container.querySelector(".jv-media__grid") as HTMLElement;
+    expect(within(grid).getAllByRole("listitem")).toHaveLength(4);
+    expect(grid.querySelector("img")?.getAttribute("src")).toContain("thumb");
+    // A recording is played where it is, not opened.
+    expect(container.querySelector(".jv-media__audio")).toBeTruthy();
+
+    fireEvent.click(tiles[2]);
+    expect(onOpenItem).toHaveBeenCalledWith("media-2");
+  });
+
+  it("keeps a few photos whole", async () => {
+    const { container } = show(photos(3), vi.fn());
+    await screen.findAllByRole("button", { name: /^Photo \d/ });
+    expect(container.querySelector(".jv-media__grid")).toBeNull();
   });
 });

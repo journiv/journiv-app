@@ -8,11 +8,11 @@ import type { PlusCapabilityState } from "../plus/usePlusCapability";
 import { NavigationButton } from "../shell/NavigationButton";
 
 /**
- * The non-Plus state for `/atlas`. The nav item is always shown, so the route
- * always renders something: a quiet explanation over a static, non-interactive
+ * The non-Plus state for `/atlas`. The menus leave Map out then, but a link or
+ * a bookmark still leads here, so the route always renders something: a quiet explanation over a static, non-interactive
  * sample map. Mirrors the Tag-analytics locked pattern (docs/features/library.md):
  *  - `available && !isSupporter` → an upsell with a link to Plus
- *  - `!available` → "not included in this build", no call to action
+ *  - `!available` → it isn't on this server, no call to action
  *  - neither in a store build (`!canOffer`): only that it isn't available here
  *  - `failed` → the capability is unknown, so an error with a retry
  */
@@ -52,18 +52,16 @@ export function AtlasLocked({ plus }: { plus: PlusCapabilityState }) {
             <StatusView
               icon={<MapPinned size={20} />}
               title={
-                !plus.canOffer
-                  ? t`The map isn’t available on this server`
-                  : plus.available
-                    ? t`Map is part of Journiv Plus`
-                    : t`Map is not included in this build`
+                plus.canOffer && plus.available
+                  ? t`Map is part of Journiv Plus`
+                  : t`The map isn’t available on this server`
               }
               description={
                 !plus.canOffer
-                  ? undefined
+                  ? t`Places you add to your entries are kept, and you still see them there.`
                   : plus.available
                     ? t`See every located moment on a clustered map, and revisit the places you keep coming back to. A Journiv Plus license unlocks it.`
-                    : t`This Journiv instance was built without the Plus features module.`
+                    : t`It needs the Journiv Plus version of the server. Places you add to your entries are kept, and you still see them there.`
               }
               action={
                 plus.available && plus.canOffer ? (

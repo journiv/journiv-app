@@ -67,8 +67,8 @@
 
   /* ---- Journiv brand — the one identity colour ----------------------- */
   /* Hue 269, the same blue the Flutter client ships (#405DE6). Allowed in
-     exactly four places (DESIGN.md): the one filled `brand` Button, the
-     focus ring, the selection rail, and links in prose. A user's accent
+     few places (DESIGN.md): the main button of a surface, the focus ring, the
+     selection rail, the current tab, and links in prose. A user's accent
      picker rewrites these; that is the point. */
   --brand: oklch(0.545 0.192 269);
   --brand-foreground: oklch(0.985 0.003 269);
@@ -91,6 +91,10 @@
      name `--shadow-*`, so declaring them in both places would be circular.
      They are still `var(--shadow-xs)` … `var(--shadow-xl)` in scoped CSS. */
 
+  /* Under the phone's New entry button, the one control that floats over
+     content. It has to separate from photos as well as from the page. */
+  --shadow-floating: 0 4px 12px oklch(0 0 0 / 0.22);
+
   /* ---- Journiv derived roles ----------------------------------------- */
   /* Only what the stock set does not name. Each is a `color-mix` of a stock
      token, so an imported user theme flows through it for free. Hover uses
@@ -98,14 +102,28 @@
      and need no alias. */
 
   /* A border that must read as heavier than a structural hairline: the prose
-     blockquote rule and the reader's note rule. Nothing else. */
+     blockquote rule, the reader's note rule, and the secondary buttons of the
+     sign-in pages. Nothing else. */
   --line-strong: color-mix(in oklab, var(--border), var(--foreground) 22%);
+
+  /* The edge of a control you type into or tick: inputs, text areas, selects,
+     checkboxes, radio buttons, and the track of a switch that is off. It has
+     to reach 3:1 against any surface a form sits on (WCAG 1.4.11), which the
+     stock `--input` misses by far, in Minimal Neutral as in most imported
+     themes. Mixed from the page's own text and background, so it holds in
+     those themes too (src/features/theme/fieldBorder.test.ts). `--input` stays
+     the quiet fill and divider colour, and `--border` the decorative hairline. */
+  --field-border: color-mix(in oklab, var(--foreground) 52%, var(--background));
 
   /* The destructive tint pair, matching Vega's own `bg-destructive/10` and
      `border-destructive/40` so a hand-built surface and a `Button
      variant="destructive"` cannot drift apart. */
   --danger-surface: color-mix(in oklab, var(--destructive) 10%, transparent);
   --danger-border: color-mix(in oklab, var(--destructive) 40%, transparent);
+  /* Text on that tint: `--destructive` itself is 3.97:1 there in light mode.
+     Mixed towards the page's text, so it holds in dark mode and in imported
+     themes as well. */
+  --danger-text: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
 
   /* Used only for a saved/success role="status" notice (editor autosave-style
      confirmations). Not a general "positive" accent. */
@@ -143,6 +161,11 @@
   --library-measure: 52rem;
   --reader-gutter: clamp(24px, 5vw, 64px);
   --tap-target: 44px;
+  /* Free space after the last row of a list, so it scrolls clear of the home
+     indicator. More where a button floats above the list (tabBar.css). */
+  /* The phone's tab bar, measured by TabBar.tsx while there is one. */
+  --tab-bar-height: 0px;
+  --pane-end-space: max(var(--space-8), env(safe-area-inset-bottom));
   /* Tallest an adaptive dialog may grow (DESIGN.md, "Adaptive overlays").
      `svh`, not `vh`: on iOS Safari `vh` measures the *largest* viewport, so a
      `vh`-tall dialog puts its footer under the browser chrome. */

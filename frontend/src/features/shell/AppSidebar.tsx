@@ -57,6 +57,7 @@ import { preloadListPane } from "./listPanes";
 import { QUICK_LOG_ENABLED, useShell } from "./shellContext";
 import "./shell.css";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
+import { usePlusCapability } from "../plus/usePlusCapability";
 
 /** Most journals the rail shows before it defers the rest to "All journals". */
 const SIDEBAR_MAX = 8;
@@ -116,10 +117,9 @@ export function AppSidebar({
 
       {/* Styled as a button, never as a nav item: it must not pick up the
           selected-route treatment. That regression made it unreadable before.
-          This is the product's one filled brand control (DESIGN.md, brand
-          use #1) — writing is the thing Journiv exists for. */}
+          The sidebar is a surface of its own, and writing is its one action. */}
       <Button
-        variant="brand"
+        variant="default"
         className="jv-nav__new"
         disabled={offline}
         title={offline ? t`New entries need a connection` : t`New entry`}
@@ -146,7 +146,7 @@ export function AppSidebar({
       {QUICK_LOG_ENABLED ? (
         /* The quieter sibling of "New entry": a lightweight capture that opens
            the Quick Log sheet rather than routing anywhere (docs/features/quicklog.md).
-           Outline, not brand — writing a full entry stays the emphasised action. */
+           Outline — writing a full entry stays the emphasised action. */
         <Button
           variant="outline"
           className="jv-nav__quick-log"
@@ -457,8 +457,11 @@ function InsightsNavItem({ onNavigate }: { onNavigate?: () => void }) {
  *  Insights — it is a small standalone link. */
 function MapNavItem({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useLingui();
+  const plus = usePlusCapability();
   const matchRoute = useMatchRoute();
   const selected = Boolean(matchRoute({ to: "/atlas", fuzzy: true }));
+  // Only where the server has it, as in the More tab. A link still explains.
+  if (!plus.isSupporter) return null;
   return (
     <Link
       to="/atlas"

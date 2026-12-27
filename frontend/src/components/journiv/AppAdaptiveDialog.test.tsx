@@ -144,4 +144,28 @@ describe("AppAdaptiveDialog", () => {
     );
     expect(screen.getAllByLabelText("Title")).toHaveLength(1);
   });
+
+  it("marks the sheet's viewport short while the keyboard leaves little room", async () => {
+    setTestViewportWidth(COMPACT);
+    const visualViewport = Object.assign(new EventTarget(), {
+      height: 640,
+      scale: 1,
+      offsetTop: 0,
+    });
+    vi.stubGlobal("visualViewport", visualViewport);
+    try {
+      render(<Harness />);
+      const dialog = await screen.findByRole("dialog");
+      const viewport = dialog.closest('[data-slot="drawer-viewport"]');
+      expect(viewport?.hasAttribute("data-short")).toBe(false);
+
+      visualViewport.height = 330;
+      act(() => {
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+      expect(viewport?.hasAttribute("data-short")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

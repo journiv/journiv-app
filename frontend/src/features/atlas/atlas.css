@@ -203,10 +203,12 @@
   font-size: 0.75rem;
 }
 
-.jv-map-cluster:hover {
-  box-shadow:
-    var(--shadow-md),
-    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+@media (hover: hover) {
+  .jv-map-cluster:hover {
+    box-shadow:
+      var(--shadow-md),
+      0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
 }
 
 .jv-map-pin {
@@ -230,10 +232,12 @@
   border-radius: 999px;
 }
 
-.jv-map-pin:hover {
-  box-shadow:
-    var(--shadow-md),
-    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+@media (hover: hover) {
+  .jv-map-pin:hover {
+    box-shadow:
+      var(--shadow-md),
+      0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
 }
 
 /* A single located Moment that carries media: a photo chip once its signed
@@ -339,8 +343,10 @@
   cursor: pointer;
 }
 
-.jv-atlas-peek__row:hover {
-  background: var(--accent);
+@media (hover: hover) {
+  .jv-atlas-peek__row:hover {
+    background: var(--accent);
+  }
 }
 
 .jv-atlas-peek__row:focus-visible {
@@ -443,8 +449,10 @@
   font-weight: 500;
 }
 
-.jv-atlas-link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .jv-atlas-link:hover {
+    text-decoration: underline;
+  }
 }
 
 /* ---- media thumb ---- */
@@ -598,15 +606,26 @@
   border-block-start: 1px solid var(--border);
 }
 
-.jv-atlas-place-row:hover,
 .jv-atlas-place-row.is-active {
   background: var(--accent);
   border-color: transparent;
 }
 
-.jv-atlas-place-row:hover + .jv-atlas-place-row,
+@media (hover: hover) {
+  .jv-atlas-place-row:hover {
+    background: var(--accent);
+    border-color: transparent;
+  }
+}
+
 .jv-atlas-place-row.is-active + .jv-atlas-place-row {
   border-color: transparent;
+}
+
+@media (hover: hover) {
+  .jv-atlas-place-row:hover + .jv-atlas-place-row {
+    border-color: transparent;
+  }
 }
 
 .jv-atlas-place-row__main {
@@ -664,10 +683,15 @@
     background var(--duration-fast) ease;
 }
 
-.jv-atlas-place-row:hover .jv-atlas-place-row__tomap,
 .jv-atlas-place-row.is-active .jv-atlas-place-row__tomap,
 .jv-atlas-place-row__tomap:focus-visible {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .jv-atlas-place-row:hover .jv-atlas-place-row__tomap {
+    opacity: 1;
+  }
 }
 
 /* Nothing to hover on a touch screen. */
@@ -679,9 +703,11 @@
   }
 }
 
-.jv-atlas-place-row__tomap:hover {
-  background: var(--card);
-  color: var(--foreground);
+@media (hover: hover) {
+  .jv-atlas-place-row__tomap:hover {
+    background: var(--card);
+    color: var(--foreground);
+  }
 }
 
 .jv-atlas-place-row__tomap:focus-visible {
@@ -727,10 +753,12 @@
   color: var(--muted-foreground);
 }
 
-.jv-place-marker:hover {
-  box-shadow:
-    var(--shadow-md),
-    0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+@media (hover: hover) {
+  .jv-place-marker:hover {
+    box-shadow:
+      var(--shadow-md),
+      0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
 }
 
 .jv-place-marker.is-active {
@@ -817,8 +845,10 @@
   text-decoration: none;
 }
 
-.jv-atlas-detail__row:hover {
-  background: var(--accent);
+@media (hover: hover) {
+  .jv-atlas-detail__row:hover {
+    background: var(--accent);
+  }
 }
 
 .jv-atlas-detail__row:focus-visible {

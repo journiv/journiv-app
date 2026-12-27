@@ -104,6 +104,9 @@ describe("Settings · Security", () => {
     expect(await view.findByLabelText("Current password")).toBeTruthy();
     expect(view.getByLabelText("New password")).toBeTruthy();
     expect(view.getByLabelText("Confirm new password")).toBeTruthy();
+    // Its button comes with the first character.
+    expect(view.queryByRole("button", { name: "Change password" })).toBeNull();
+    await userEvent.type(view.getByLabelText("Current password"), "x");
     expect(view.getByRole("button", { name: "Change password" })).toBeTruthy();
   });
 

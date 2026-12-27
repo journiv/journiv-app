@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
@@ -15,6 +15,8 @@ import type {
 import { queryKeys } from "../../api/query/keys";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { FakeRecorder } from "./dictationTestKit";
+import { requestVoiceNote } from "./voiceNoteRequest";
 
 vi.mock("../../api/client/api", () => ({
   api: {
@@ -99,6 +101,8 @@ beforeEach(() => {
   vi.mocked(api.updateMoment).mockResolvedValue(createdMoment);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 async function renderNewEntry() {
   const history = createMemoryHistory({ initialEntries: ["/timeline/new"] });
   const router = createAppRouter(history);
@@ -113,43 +117,111 @@ async function renderNewEntry() {
     </StrictMode>,
   );
   await router.load();
+  return queryClient;
 }
 
+const bodyText = () => screen.getByLabelText("Entry body").textContent;
+
 describe("EntryEditorPage when no journal exists", () => {
-  it("guides the user to create a journal inline without losing drafted content", async () => {
+  it("asks for the first journal in one step, then puts the caret in the text", async () => {
     const person = userEvent.setup();
     await renderNewEntry();
 
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create your first journal",
+    });
     expect(
-      await screen.findByText(
-        "Create a journal first so you can save this entry.",
-      ),
-    ).toBeTruthy();
+      (within(dialog).getByLabelText("Title") as HTMLInputElement).value,
+    ).toBe("My journal");
+    await person.click(
+      within(dialog).getByRole("button", { name: "Create journal" }),
+    );
 
-    const titleInput = screen.getByLabelText("Entry title");
-    await person.type(titleInput, "My first drafted entry");
-
-    const createButtons = screen.getAllByRole("button", {
-      name: "Create a journal",
-    });
-    await person.click(createButtons[0]);
-
-    const dialogTitleInput = await screen.findByLabelText("Title");
-    await person.type(dialogTitleInput, "My First Journal");
-
-    const submitJournalButton = screen.getByRole("button", {
-      name: "Create journal",
-    });
-    await person.click(submitJournalButton);
-
-    await waitFor(() => {
+    await waitFor(() =>
       expect(api.createJournal).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "My First Journal" }),
-      );
+        expect.objectContaining({ title: "My journal" }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("Entry body")),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  }, 45_000);
+
+  it("starts a shortcut's voice note only once there is a journal", async () => {
+    // The form covers the editor, and with it the button that stops recording.
+    const microphone = vi.fn(() => new Promise<MediaStream>(() => {}));
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    vi.stubGlobal("isSecureContext", true);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: microphone },
+    });
+    const person = userEvent.setup();
+    await renderNewEntry();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create your first journal",
     });
 
+    act(() => requestVoiceNote(Date.now()));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(microphone).not.toHaveBeenCalled();
+
+    await person.click(
+      within(dialog).getByRole("button", { name: "Create journal" }),
+    );
+    await waitFor(() => expect(microphone).toHaveBeenCalledOnce());
+  }, 45_000);
+
+  it("keeps what was typed when Done leads to the first journal", async () => {
+    const person = userEvent.setup();
+    await renderNewEntry();
+    const cancel = async () =>
+      person.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Cancel",
+        }),
+      );
+    await cancel();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Said calmly, with the way forward beside it.
+    expect(
+      screen.getByRole("button", { name: "Create a journal" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    await person.type(screen.getByLabelText("Entry title"), "My first entry");
+    await person.type(screen.getByLabelText("Entry body"), "Harbour lights.");
+    await person.click(screen.getByRole("button", { name: "Done" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create your first journal",
+    });
+    expect(api.createMoment).not.toHaveBeenCalled();
+    await person.click(
+      within(dialog).getByRole("button", { name: "Create journal" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(
       (screen.getByLabelText("Entry title") as HTMLTextAreaElement).value,
-    ).toBe("My first drafted entry");
+    ).toBe("My first entry");
+    expect(bodyText()).toContain("Harbour lights.");
+
+    await person.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalledOnce());
+  }, 45_000);
+
+  it("keeps the editor open when a refresh of the journals fails", async () => {
+    const queryClient = await renderNewEntry();
+    const title = await screen.findByLabelText("Entry title");
+
+    vi.mocked(api.journals).mockRejectedValue(new Error("offline"));
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.journals }),
+    );
+
+    expect(queryClient.getQueryState(queryKeys.journals)?.status).toBe("error");
+    expect(screen.getByLabelText("Entry title")).toBe(title);
   }, 45_000);
 });

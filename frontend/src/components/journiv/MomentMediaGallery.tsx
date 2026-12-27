@@ -6,6 +6,7 @@ import {
   ImageOff,
   Loader2,
   Paperclip,
+  Play,
   TriangleAlert,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -15,6 +16,7 @@ import { mediaPath, resolveMediaUrl } from "../../lib/mediaUrl";
 import { isUploadBusy } from "../../lib/uploadStatus";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
+import { describeMedia } from "./mediaDescription";
 import { WaveformPlayer } from "./media/WaveformPlayer";
 import "./momentMedia.css";
 import type { MomentMediaState } from "./useMomentMedia";
@@ -25,7 +27,8 @@ import type { MomentMediaState } from "./useMomentMedia";
  * Two treatments, one data source:
  *
  * - `variant="content"` (default, the Reader): full-bleed, uncropped, one
- *   column — this media *is* the entry's content. `alt_text` is alt text, never
+ *   column — this media *is* the entry's content. Many photos become a grid of
+ *   squares instead, each opening the whole photo. `alt_text` is alt text, never
  *   a caption. Media referenced inline by the prose is excluded so it does not
  *   appear twice.
  * - `variant="tray"` (the Editor): a labelled panel of small cropped
@@ -60,11 +63,23 @@ type MomentMediaGalleryProps = {
    * corner "expand" control instead, so play/seek/volume are untouched.
    */
   onOpenItem?: (id: string) => void;
+  /** Where and when the moment was (`mediaOrigin`), for the descriptions of
+   *  photos, videos and recordings that nobody described. */
+  origin?: string;
 };
 
-/** What assistive tech calls one audio item: its alt text, else just "audio". */
-const audioLabel = (item: MomentMediaResponse) =>
-  item.alt_text?.trim() || "audio";
+/** What assistive tech calls each item, among the others of its kind. */
+function descriptions(items: MomentMediaResponse[], origin?: string) {
+  return new Map(
+    items.map((item) => {
+      const alike = items.filter(
+        (other) => other.media_type === item.media_type,
+      );
+      const position = { index: alike.indexOf(item), count: alike.length };
+      return [item.id, describeMedia(item, origin, position)];
+    }),
+  );
+}
 
 export function MomentMediaGallery(props: MomentMediaGalleryProps) {
   return props.variant === "tray" ? (
@@ -73,6 +88,13 @@ export function MomentMediaGallery(props: MomentMediaGalleryProps) {
     <ContentGallery {...props} />
   );
 }
+
+/** From this many photos and videos on, the Reader shows a grid: one column of
+ *  whole photos would put several screens between the title and the text. */
+const GRID_FROM = 4;
+
+const isVisual = (item: MomentMediaResponse) =>
+  item.media_type === "image" || item.media_type === "video";
 
 /* -------------------------------------------------------------------------
  * Reader: media as entry content.
@@ -83,6 +105,7 @@ function ContentGallery({
   excludePaths,
   renderItemAction,
   onOpenItem,
+  origin,
 }: MomentMediaGalleryProps) {
   const { t } = useLingui();
   if (media.isLoading) {
@@ -111,30 +134,121 @@ function ContentGallery({
   );
   if (!items.length) return null;
 
+  const labels = descriptions(items, origin);
+  const visual = items.filter(isVisual);
+  const asGrid = Boolean(onOpenItem) && visual.length >= GRID_FROM;
+
   return (
     <div className="jv-media">
-      {items.map((item) => (
-        <MediaItem
-          key={item.id}
-          item={item}
-          broken={Boolean(media.broken[item.id])}
-          onLoadError={media.reportLoadFailure}
-          action={renderItemAction?.(item)}
-          onOpen={onOpenItem ? () => onOpenItem(item.id) : undefined}
-        />
-      ))}
+      {asGrid && (
+        <ul className="jv-media__grid">
+          {visual.map((item) => (
+            <GridTile
+              key={item.id}
+              item={item}
+              label={labels.get(item.id) ?? ""}
+              broken={Boolean(media.broken[item.id])}
+              onLoadError={media.reportLoadFailure}
+              onOpen={() => onOpenItem?.(item.id)}
+            />
+          ))}
+        </ul>
+      )}
+      {(asGrid ? items.filter((item) => !isVisual(item)) : items).map(
+        (item) => (
+          <MediaItem
+            key={item.id}
+            item={item}
+            label={labels.get(item.id) ?? ""}
+            broken={Boolean(media.broken[item.id])}
+            onLoadError={media.reportLoadFailure}
+            action={renderItemAction?.(item)}
+            onOpen={onOpenItem ? () => onOpenItem(item.id) : undefined}
+          />
+        ),
+      )}
     </div>
+  );
+}
+
+/** One of many: a square that opens the whole photo or video. */
+function GridTile({
+  item,
+  label: description,
+  broken,
+  onLoadError,
+  onOpen,
+}: {
+  item: MomentMediaResponse;
+  label: string;
+  broken: boolean;
+  onLoadError: (id: string) => void;
+  onOpen: () => void;
+}) {
+  const { t } = useLingui();
+  const video = item.media_type === "video";
+
+  if (isUploadBusy(item.upload_status)) {
+    return (
+      <li className="jv-media__tile" title={t`Processing`}>
+        <Loader2 className="jv-spin" aria-label={t`Processing`} size={18} />
+      </li>
+    );
+  }
+  if (item.upload_status === "failed" || broken || !item.signed_url) {
+    const label = video ? t`Media unavailable` : t`Photo unavailable`;
+    return (
+      <li className="jv-media__tile" title={label}>
+        <ImageOff aria-label={label} size={18} />
+      </li>
+    );
+  }
+
+  const still = item.signed_thumbnail_url ?? (video ? null : item.signed_url);
+  return (
+    <li className="jv-media__tile">
+      <button
+        type="button"
+        className="jv-media__open"
+        onClick={onOpen}
+        aria-label={description}
+      >
+        {still ? (
+          <img
+            src={resolveMediaUrl(still)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => onLoadError(item.id)}
+          />
+        ) : (
+          <video
+            src={resolveMediaUrl(item.signed_url)}
+            muted
+            preload="metadata"
+            onError={() => onLoadError(item.id)}
+          />
+        )}
+        {video && (
+          <span className="jv-media__tile-badge">
+            <Play aria-hidden="true" size={12} />
+          </span>
+        )}
+      </button>
+    </li>
   );
 }
 
 function MediaItem({
   item,
+  label,
   broken,
   onLoadError,
   action,
   onOpen,
 }: {
   item: MomentMediaResponse;
+  label: string;
   broken: boolean;
   onLoadError: (id: string) => void;
   action?: ReactNode;
@@ -200,6 +314,7 @@ function MediaItem({
           className={cx("jv-media__element", "jv-media__element--contain")}
           src={resolveMediaUrl(item.signed_url)}
           poster={resolveMediaUrl(item.signed_thumbnail_url)}
+          aria-label={label}
           controls
           preload="metadata"
           onError={() => onLoadError(item.id)}
@@ -225,7 +340,7 @@ function MediaItem({
           src={item.signed_url}
           peaks={item.waveform_peaks}
           durationHint={item.duration}
-          label={audioLabel(item)}
+          label={label}
           onLoadError={() => onLoadError(item.id)}
         />
       </div>,
@@ -250,7 +365,7 @@ function MediaItem({
     <img
       className={cx("jv-media__element", "jv-media__element--contain")}
       src={resolveMediaUrl(item.signed_url)}
-      alt={item.alt_text ?? ""}
+      alt={label}
       width={item.width ?? undefined}
       height={item.height ?? undefined}
       loading="lazy"
@@ -266,9 +381,7 @@ function MediaItem({
           type="button"
           className="jv-media__open"
           onClick={onOpen}
-          aria-label={
-            item.alt_text ? t`View photo: ${item.alt_text}` : t`View photo`
-          }
+          aria-label={label}
         >
           {picture}
         </button>
@@ -287,6 +400,7 @@ function MediaTray({
   media,
   excludePaths,
   renderItemAction,
+  origin,
 }: MomentMediaGalleryProps) {
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
@@ -332,6 +446,7 @@ function MediaTray({
 
   const items = media.items ?? [];
   if (!items.length) return null;
+  const labels = descriptions(items, origin);
 
   const isAdded = (item: MomentMediaResponse) =>
     Boolean(excludePaths?.has(mediaPath(item.signed_url ?? "")));
@@ -379,6 +494,7 @@ function MediaTray({
             <TrayTile
               key={item.id}
               item={item}
+              description={labels.get(item.id) ?? ""}
               added={added}
               broken={Boolean(media.broken[item.id])}
               onLoadError={media.reportLoadFailure}
@@ -393,12 +509,14 @@ function MediaTray({
 
 function TrayTile({
   item,
+  description,
   added,
   broken,
   onLoadError,
   action,
 }: {
   item: MomentMediaResponse;
+  description: string;
   added: boolean;
   broken: boolean;
   onLoadError: (id: string) => void;
@@ -438,7 +556,7 @@ function TrayTile({
             src={item.signed_url ?? ""}
             peaks={item.waveform_peaks}
             durationHint={item.duration}
-            label={audioLabel(item)}
+            label={description}
             onLoadError={() => onLoadError(item.id)}
           />
         )}
@@ -470,7 +588,7 @@ function TrayTile({
     body = (
       <img
         src={resolveMediaUrl(item.signed_url ?? "")}
-        alt={item.alt_text ?? ""}
+        alt={description}
         loading="lazy"
         decoding="async"
         onError={() => onLoadError(item.id)}
@@ -481,6 +599,7 @@ function TrayTile({
       <video
         src={resolveMediaUrl(item.signed_url ?? "")}
         poster={resolveMediaUrl(item.signed_thumbnail_url)}
+        aria-label={description}
         muted
         preload="metadata"
         onError={() => onLoadError(item.id)}

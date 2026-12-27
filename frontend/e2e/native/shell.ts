@@ -12,22 +12,49 @@ export class TestShell {
   readonly openedPages: string[] = [];
   /** The app's cache and its folder for draft copies: path to content. */
   readonly files = new Map<string, Buffer>();
+  /** What a shortcut asked for, until the page takes it. */
+  launchAction?: "newEntry" | "newVoiceNote" | "share";
+  /** How long before the page takes it that was, in milliseconds. */
+  launchActionAge = 0;
+  /** What the share sheet left. Its files are in `files`, under "/shares/". */
+  shares: object[] = [];
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
+
+  /** Calls that will be refused once, and in which words. */
+  readonly failing = new Map<string, string>();
 
   constructor(
     private readonly version: string,
     private readonly channel: string,
   ) {}
 
+  private download: Buffer | undefined;
+
+  /** Every download from now on is this, whatever its address. */
+  answerDownloadsWith(content: Buffer) {
+    this.download = content;
+  }
+
+  failNext(name: string, message: string) {
+    this.failing.set(name, message);
+  }
+
   /** Answers one plugin call, as the bridge does. */
   async call(name: string, options: Record<string, string>): Promise<unknown> {
-    if (/^(Filesystem|FileTransfer|Share)\./.test(name))
+    const failure = this.failing.get(name);
+    if (failure) {
+      this.failing.delete(name);
+      throw new Error(failure);
+    }
+    if (/^(Filesystem|FileTransfer|Share)\.|SavedFile$/.test(name))
       return this.fileCall(name, options);
     const { serverUrl } = options;
     switch (name) {
       case "App.getInfo":
         return { version: this.version };
+      case "App.addListener": // The back button, which no browser has.
+        return {};
       case "Preferences.get":
         return { value: this.preferences.get(options.key) ?? null };
       case "Preferences.set":
@@ -40,6 +67,22 @@ export class TestShell {
         return {};
       case "JournivShell.getDistributionChannel":
         return { channel: this.channel };
+      case "JournivShell.takeLaunchAction": {
+        const action = this.launchAction;
+        this.launchAction = undefined;
+        return action
+          ? { action, requestedAt: Date.now() - this.launchActionAge }
+          : {};
+      }
+      case "JournivShell.takeSharedContent":
+        return { shares: this.shares.splice(0) };
+      case "JournivShell.discardSharedContent":
+        this.shares.length = 0;
+        return this.call("JournivShell.clearSharedContent", {});
+      case "JournivShell.clearSharedContent":
+        for (const file of this.files.keys())
+          if (file.startsWith("/shares/")) this.files.delete(file);
+        return {};
       case "Browser.open":
         this.openedPages.push(options.url);
         return {};
@@ -95,6 +138,8 @@ export class TestShell {
     switch (name) {
       case "Filesystem.mkdir":
         return {};
+      case "Filesystem.stat":
+        return { size: this.files.get(path)?.length };
       case "Filesystem.getUri":
         return { uri: `file:///cache/${path}` };
       case "Filesystem.writeFile": {
@@ -102,12 +147,15 @@ export class TestShell {
         this.files.set(path, Buffer.from(String(options.data), encoding));
         return {};
       }
-      case "Filesystem.readFile":
+      case "Filesystem.readFile": {
+        const { offset = 0, length = -1 } = options as Record<string, number>;
         return {
           data: this.files
             .get(path)
-            ?.toString(options.encoding === "utf8" ? "utf8" : "base64"),
+            ?.subarray(offset, length > 0 ? offset + length : undefined)
+            .toString(options.encoding === "utf8" ? "utf8" : "base64"),
         };
+      }
       case "Filesystem.readdir":
         return {
           files: [...this.files.keys()]
@@ -127,9 +175,24 @@ export class TestShell {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         this.files.set(
           path.replace("file:///cache/", ""),
-          Buffer.from(await response.arrayBuffer()),
+          this.download ?? Buffer.from(await response.arrayBuffer()),
         );
         return { path };
+      }
+      case "JournivShell.overwriteSavedFile": {
+        const file = this.files.get(path);
+        if (!file || !path.startsWith("downloads/"))
+          throw new Error("Not a saved file");
+        for (const change of options.changes as {
+          at: number;
+          data?: string;
+          length?: number;
+        }[])
+          (change.data === undefined
+            ? Buffer.alloc(change.length ?? 0)
+            : Buffer.from(change.data, "base64")
+          ).copy(file, change.at);
+        return {};
       }
       case "Share.share":
         for (const uri of options.files as string[]) {
@@ -184,13 +247,14 @@ export class TestShell {
 
 /** The plugins and methods the page may call. */
 export const SHELL_PLUGINS = {
-  App: ["getInfo"],
+  App: ["getInfo", "addListener"],
   Preferences: ["get", "set", "keys", "remove"],
   Browser: ["open"],
   FileTransfer: ["downloadFile"],
   Filesystem: [
     "mkdir",
     "getUri",
+    "stat",
     "writeFile",
     "readFile",
     "readdir",
@@ -198,7 +262,15 @@ export const SHELL_PLUGINS = {
     "rmdir",
   ],
   Share: ["share"],
-  JournivShell: ["getDistributionChannel"],
+  JournivShell: [
+    "getDistributionChannel",
+    "overwriteSavedFile",
+    "takeLaunchAction",
+    "takeSharedContent",
+    "clearSharedContent",
+    "discardSharedContent",
+    "addListener",
+  ],
   JournivAuth: [
     "probeServer",
     "login",

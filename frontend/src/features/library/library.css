@@ -74,7 +74,7 @@
 }
 
 .jv-library__body {
-  padding-bottom: max(var(--space-16), env(safe-area-inset-bottom));
+  padding-bottom: max(var(--space-16), var(--pane-end-space));
 }
 
 .jv-library__body .jv-search-wrap {
@@ -151,7 +151,7 @@
    length or whether a menu is present. */
 .jv-lib-section__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto var(--space-8);
+  grid-template-columns: minmax(0, 1fr) auto minmax(var(--space-8), auto);
   align-items: center;
   column-gap: var(--space-2);
 }
@@ -171,8 +171,10 @@
   cursor: pointer;
 }
 
-.jv-lib-section__toggle:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-lib-section__toggle:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-lib-section__chevron {
@@ -209,7 +211,7 @@
 
 .jv-lib-section__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: var(--space-1) var(--space-3);
   margin: var(--space-2) 0 0;
   padding: var(--space-2);
@@ -355,8 +357,10 @@
   border-radius: var(--radius-sm);
 }
 
-.jv-library-checklist [data-slot="field"]:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-library-checklist [data-slot="field"]:hover {
+    background: var(--muted);
+  }
 }
 
 /* The dialog body already scrolls. A second, capped scroller inside it cut the
@@ -458,14 +462,15 @@
   border-style: dashed;
 }
 
+/* The ring is part of the swatch, so no scrolling edge can cut it off. */
 .jv-groups-form__swatch:has(input:checked) {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  border: 2px solid var(--primary);
+  box-shadow: inset 0 0 0 2px var(--popover);
 }
 
 .jv-groups-form__swatch:has(input:focus-visible) {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .jv-groups-form__icons {
@@ -505,10 +510,18 @@
 }
 
 @media (max-width: 1100px) {
-  /* The PageBar already names the pane below desktop. */
-  .jv-library__heading,
   .jv-library__intro {
     display: none;
+  }
+  /* The PageBar already names the pane below desktop, except on a phone's first
+     pages, which have none. Screen readers get the heading everywhere. */
+  :root:not([data-tab-page="first"]) .jv-library__heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .jv-library__header {

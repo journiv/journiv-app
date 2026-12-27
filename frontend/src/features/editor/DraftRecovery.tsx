@@ -2,11 +2,14 @@ import { i18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CloudOff, FileClock, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { AppConfirmDialog } from "../../components/journiv/AppConfirmDialog";
 import { StatusView } from "../../components/journiv/StatusView";
 import { Button } from "../../components/ui/button";
 import { formatDateMedium, formatTimeOfDay } from "../../lib/datetime";
 import { draftPlainText } from "./draftCanonical";
 import type { EditorDraftV1 } from "./draftRepository";
+import { isNativeApp } from "../../platform/env";
 import type { DraftStatus } from "./useLocalDraft";
 
 /**
@@ -38,11 +41,28 @@ function writtenWhen(record: EditorDraftV1) {
  * Discarding is the one irreversible thing either surface can do — the writing
  * is gone and there is no server copy to fall back on. It always asks first.
  */
-function confirmDiscard() {
-  return window.confirm(
-    i18n._(
-      msg`Discard this local draft? The writing kept on this device will be deleted, and it was never saved to your journal.`,
-    ),
+function DiscardDraftButton({ onDiscard }: { onDiscard: () => void }) {
+  const { t } = useLingui();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" onClick={() => setAsking(true)}>
+        <Trans>Discard draft</Trans>
+      </Button>
+      <AppConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={t`Discard this draft?`}
+        description={t`The writing kept on this device will be deleted. It was never saved to your journal.`}
+        confirmLabel={t`Discard draft`}
+        cancelLabel={t`Keep draft`}
+        destructive
+        onConfirm={() => {
+          setAsking(false);
+          onDiscard();
+        }}
+      />
+    </>
   );
 }
 
@@ -115,14 +135,7 @@ export function DraftRecoveryPrompt({
             <Button variant="default" onClick={onRecover}>
               <Trans>Recover</Trans>
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (confirmDiscard()) onDiscard();
-              }}
-            >
-              <Trans>Discard draft</Trans>
-            </Button>
+            <DiscardDraftButton onDiscard={onDiscard} />
           </>
         }
       />
@@ -169,14 +182,7 @@ export function DraftMediaUnreachable({
             <Button variant="default" onClick={onRetry}>
               <Trans>Try again</Trans>
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (confirmDiscard()) onDiscard();
-              }}
-            >
-              <Trans>Discard draft</Trans>
-            </Button>
+            <DiscardDraftButton onDiscard={onDiscard} />
           </>
         }
       />
@@ -207,7 +213,9 @@ export function localDraftFailureMessage(status: DraftStatus): string | null {
       );
     case "unavailable":
       return i18n._(
-        msg`This browser won’t keep a local copy. Press Done before leaving this page.`,
+        isNativeApp()
+          ? msg`This device won’t keep a local copy. Press Done before leaving this page.`
+          : msg`This browser won’t keep a local copy. Press Done before leaving this page.`,
       );
     case "unsupported":
       // Nothing was stored, and the line must not imply otherwise. This entry

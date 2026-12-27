@@ -3,10 +3,11 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import { instanceConfigQuery } from "../../api/query/options";
+import { useOverlayAutoFocus } from "../../components/journiv/AppAdaptiveDialog";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button, buttonVariants } from "../../components/ui/button";
 import {
@@ -19,9 +20,11 @@ import {
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Spinner } from "../../components/ui/spinner";
+import { cx } from "../../lib/cx";
 import { ServerLine } from "../connect/ServerLine";
 import { AuthCard } from "./AuthCard";
 import { OidcAction } from "./oidc";
+import { PasswordInput } from "./PasswordInput";
 import { useCompleteSignIn } from "./useCompleteSignIn";
 import "./auth.css";
 
@@ -47,8 +50,33 @@ export function signUpErrorMessage(error: unknown): string {
   return i18n._(msg`We couldn’t create your account. Try again.`);
 }
 
+function SignInLink({
+  returnTo,
+  primary = false,
+  children,
+}: {
+  returnTo: string;
+  primary?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      className={cx(
+        buttonVariants({ variant: primary ? "default" : "outline" }),
+        "jv-auth__action",
+        !primary && "jv-auth__secondary",
+      )}
+      to="/login"
+      search={{ returnTo }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function SignUpPage() {
   const { t } = useLingui();
+  const autoFocus = useOverlayAutoFocus();
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
@@ -144,17 +172,16 @@ export function SignUpPage() {
         heading={t`Sign up unavailable`}
         lede={t`Journiv couldn’t check whether this instance accepts new accounts.`}
       >
-        <Button variant="default" onClick={() => void instanceConfig.refetch()}>
+        <Button
+          className="jv-auth__action"
+          variant="default"
+          onClick={() => void instanceConfig.refetch()}
+        >
           <Trans>Try again</Trans>
         </Button>
-        <p className="jv-auth__alternate jv-caption">
-          <Trans>
-            Already have an account?{" "}
-            <Link to="/login" search={{ returnTo }}>
-              Sign in
-            </Link>
-          </Trans>
-        </p>
+        <SignInLink returnTo={returnTo}>
+          <Trans>Sign in instead</Trans>
+        </SignInLink>
       </AuthCard>
     );
   }
@@ -178,14 +205,9 @@ export function SignUpPage() {
           lede={t`You can still continue with single sign-on. Your administrator controls whether new Journiv accounts are created through the identity provider.`}
         >
           <OidcAction returnTo={returnTo} primary />
-          <p className="jv-auth__alternate jv-caption">
-            <Trans>
-              Already have an account?{" "}
-              <Link to="/login" search={{ returnTo }}>
-                Return to sign in
-              </Link>
-            </Trans>
-          </p>
+          <SignInLink returnTo={returnTo}>
+            <Trans>Return to sign in</Trans>
+          </SignInLink>
         </AuthCard>
       );
     }
@@ -194,13 +216,9 @@ export function SignUpPage() {
         heading={t`Sign up is disabled`}
         lede={t`This Journiv instance is not accepting new accounts. An administrator can enable sign up in the server configuration and restart Journiv.`}
       >
-        <Link
-          className={buttonVariants({ variant: "default" })}
-          to="/login"
-          search={{ returnTo }}
-        >
+        <SignInLink returnTo={returnTo} primary>
           <Trans>Return to sign in</Trans>
-        </Link>
+        </SignInLink>
       </AuthCard>
     );
   }
@@ -211,13 +229,9 @@ export function SignUpPage() {
         heading={t`Account created`}
         lede={t`Your account is ready, but we couldn’t sign you in automatically. Sign in to continue to your journal.`}
       >
-        <Link
-          className={buttonVariants({ variant: "default" })}
-          to="/login"
-          search={{ returnTo }}
-        >
+        <SignInLink returnTo={returnTo} primary>
           <Trans>Sign in</Trans>
-        </Link>
+        </SignInLink>
       </AuthCard>
     );
   }
@@ -226,6 +240,7 @@ export function SignUpPage() {
     <AuthCard
       heading={t`Create your account`}
       lede={t`A private place for the moments you want to remember.`}
+      footer={<ServerLine />}
     >
       <form className="jv-auth__form" noValidate onSubmit={submit}>
         <FieldGroup className="jv-auth__fields">
@@ -238,7 +253,7 @@ export function SignUpPage() {
               name="name"
               value={name}
               autoComplete="name"
-              autoFocus
+              autoFocus={autoFocus}
               aria-invalid={touched && Boolean(nameError)}
               aria-describedby={
                 touched && nameError ? `${nameId}-error` : undefined
@@ -278,10 +293,9 @@ export function SignUpPage() {
             <FieldLabel htmlFor={passwordId}>
               <Trans>Password</Trans>
             </FieldLabel>
-            <Input
+            <PasswordInput
               id={passwordId}
               name="password"
-              type="password"
               value={password}
               autoComplete="new-password"
               aria-invalid={touched && Boolean(passwordError)}
@@ -306,10 +320,9 @@ export function SignUpPage() {
             <FieldLabel htmlFor={confirmId}>
               <Trans>Confirm password</Trans>
             </FieldLabel>
-            <Input
+            <PasswordInput
               id={confirmId}
               name="confirm-password"
-              type="password"
               value={confirm}
               autoComplete="new-password"
               aria-invalid={touched && Boolean(confirmError)}
@@ -330,11 +343,20 @@ export function SignUpPage() {
           </Alert>
         )}
 
-        <Button type="submit" variant="default" disabled={pending}>
+        <Button
+          className="jv-auth__action"
+          type="submit"
+          variant="default"
+          disabled={pending}
+        >
           {pending && <Spinner data-icon="inline-start" aria-hidden />}
           {pending ? t`Creating account…` : t`Create account`}
         </Button>
       </form>
+
+      <SignInLink returnTo={returnTo}>
+        <Trans>Sign in instead</Trans>
+      </SignInLink>
 
       {instanceConfig.data.oidc_enabled && (
         <>
@@ -348,16 +370,6 @@ export function SignUpPage() {
           <OidcAction returnTo={returnTo} />
         </>
       )}
-
-      <p className="jv-auth__alternate jv-caption">
-        <Trans>
-          Already have an account?{" "}
-          <Link to="/login" search={{ returnTo }}>
-            Sign in
-          </Link>
-        </Trans>
-      </p>
-      <ServerLine />
     </AuthCard>
   );
 }

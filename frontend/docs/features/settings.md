@@ -13,20 +13,26 @@ adding settings-nav data, and implementing the page; do not add modal-local
 state or pathname parsing.
 
 Above 1100px Settings is a centred two-column routed modal. At or below 1100px
-it is a full-screen routed flow: the index lists sections and a section has a
-back control. The one matchMedia read at index navigation is deliberate,
+it is a full-screen routed flow: the index lists sections, in the More tab's
+rows (`GroupedRows`), and a section has a back control. On a phone
+(`usePhone()`) every page, the index included, has the back arrow and no close
+button: one way out, which leads where the iPhone's swipe and Android's Back
+lead. After a link there is nothing to go back to, and `pageAbove` in
+`app/router/tabs.ts` names the page above for both the arrow and Android's Back. The one matchMedia read at index navigation is deliberate,
 one-shot route selection; all other presentation is CSS.
 
 Opening from the app records the origin href. Close, escape, and backdrop return
 there, or /timeline after a deep link. Section changes and dismissal share the
-existing unsaved-changes guard. Successful saves do not close Settings. Never
+existing unsaved-changes guard (`useLeaveGuard` with an `AppConfirmDialog`). Successful saves do not close Settings. Never
 store password or API-key fields in drafts or persistent client storage.
 
 ## Presentation
 
 The modal is a real overlay with one close control and restrained navigation.
 Its content pane is a single plain surface — no muted canvas, no per-section
-card. A section is an `h3` heading, an optional one-line intro, and its
+card. The page has one `h1` in the bar (the window's name on desktop, the page's below)
+and one `main`. A section is an `h2` heading, left out where it would repeat the
+bar, an optional one-line intro, and its
 controls, with a hairline separating adjacent sections (`SettingsSection`). The
 design contract's "Settings and management surfaces" section is authoritative
 for the surface, measure, hierarchy, and row rules; this file only adds
@@ -42,7 +48,10 @@ default;
 
 Each editable section registers its one primary Save through `useSettingsForm`;
 the modal renders it in a fixed action bar (a flex sibling of the scroll owner)
-with a single primary button and no Cancel — Escape, ✕, backdrop and Back all
+with a single primary button and no Cancel, only while something is unsaved: it
+goes once the change is saved or undone by hand. Below the desktop width the
+window is pinned to the visible area while the keyboard is open
+(`useKeyboardInset`), so the bar stays above it and the field in view. Escape, ✕, backdrop and Back all
 dismiss and pass through the unsaved-changes guard. A section's own settled
 actions (Connect, Start import, register a license) live in that section's
 footer, not the action bar. Desktop and compact share one visual grammar;
@@ -126,6 +135,11 @@ confirmation.
   refreshed when the run stops. The header pill reads Disabled, Syncing,
   Attention needed, Not yet synced, Synced with warnings (last run `partial`)
   or Synced. Rebuild vault is confirmed with its cost but is not destructive.
+- On a phone, on the website too, Personalize leaves out the boxes with theme
+  code. Colours from a theme imported earlier keep working there, and a Remove
+  theme row takes them away without touching fonts and sizes.
+- Texts say "this device" in the apps and "this browser" only on the website,
+  where the browser is what matters.
 - Appearance → Personalize includes a per-device preference for suggesting
   photo dates and GPS from uploaded image files. Parsing stays in the browser,
   and extracted values are only saved when the writer accepts an editor

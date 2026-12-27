@@ -32,6 +32,33 @@ identity by removing `search` rather than by listing fields, so a filter added
 to `momentsQuery` later is covered without touching it — put any new rule
 there, not in a feature-local check.
 
+`MomentList` draws only the rows near the screen, inside the document flow so
+the sticky day headings keep working. The next page loads by itself when the
+end comes near. If that fails, the list says so and "Load more" is the way on.
+Row heights are measured and remembered for as long as the app is open, which
+is what lets the list return to the exact place. Find in page (Ctrl+F) only
+finds rows that are drawn: use the app's search. After a new entry is saved,
+the list scrolls to it (`revealMoment.ts`).
+
+Resting a finger on a row, a right click or the keyboard's menu key opens the
+entry's menu (`EntryMenu`, `useRowMenuGesture.ts`): favorite, edit, download as
+PDF, delete. It is a shortcut to what the reader has, never the only way.
+Actions, permissions and the question before deleting come from
+`useEntryActions` in the reader; add new ones there. Shift with a right click
+opens the browser's own menu.
+
+Above the unfiltered timeline, `OnThisDay` shows what was written on this date
+in earlier years, by the timezone in the person's settings. It is asked for after
+the timeline, and there is no row, not even an empty one, without entries. It
+must never move a list in use (`useQuietArrival.ts`): kept from last time it is
+there at once, later it opens only over an untouched list, and otherwise it takes
+its place above what is on screen. "Hide for today" is kept on the device.
+
+In the apps, pulling down at the very top refreshes the list
+(`usePullToRefresh.ts`): only its first page, the rest loads again when it is
+scrolled to. In the calendar, a sideways swipe changes the month on every touch
+screen (`useSwipeMonths.ts`).
+
 Selecting a moment keeps the list's scroll natively: `/timeline` and
 `/timeline/$momentId` both render `Workspace`, which React reconciles rather
 than remounts. Arriving back from a *sibling* route — Journals, a Library

@@ -111,18 +111,18 @@ export function PromptInsightsTab() {
         </CardContent>
       </Card>
 
-      <Card role="region" aria-label={t`Favourite categories`}>
+      <Card role="region" aria-label={t`Favorite categories`}>
         <CardHeader>
           <CardTitle>
             <h2 className="jv-label">
-              <Trans>Favourite categories</Trans>
+              <Trans>Favorite categories</Trans>
             </h2>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <ul
             className="jv-prompts__categories"
-            aria-label={t`Favourite categories`}
+            aria-label={t`Favorite categories`}
           >
             {data.favorite_categories.map((category) => (
               <li key={category.category}>

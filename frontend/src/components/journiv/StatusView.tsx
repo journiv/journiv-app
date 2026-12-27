@@ -26,6 +26,7 @@ export function StatusView({
   tone = "neutral",
   role,
   className,
+  heading = false,
 }: {
   icon?: ReactNode;
   title: string;
@@ -34,6 +35,8 @@ export function StatusView({
   tone?: StatusTone;
   role?: "status" | "alert";
   className?: string;
+  /** The state is the whole screen, so its title is the main heading. */
+  heading?: boolean;
 }) {
   return (
     <Empty
@@ -51,7 +54,9 @@ export function StatusView({
             {icon}
           </EmptyMedia>
         )}
-        <EmptyTitle className="text-balance">{title}</EmptyTitle>
+        <EmptyTitle className="text-balance">
+          {heading ? <h1>{title}</h1> : title}
+        </EmptyTitle>
         {description && (
           <EmptyDescription className="text-pretty">
             {description}

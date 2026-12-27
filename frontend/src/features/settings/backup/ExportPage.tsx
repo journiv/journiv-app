@@ -227,7 +227,8 @@ export function ExportPage() {
         footer={
           jobId && !failed && !cancelled && !ready ? undefined : (
             <Button
-              variant="default"
+              // Once an export is ready, downloading it is the main action.
+              variant={ready ? "outline" : "default"}
               // Hold the action until history loads: only then is it known
               // whether an export is already running from another visit or tab.
               disabled={create.isPending || busy || !valid || history.isLoading}

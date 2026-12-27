@@ -42,19 +42,27 @@ vi.mock("../../api/client/api", () => ({
   },
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * 140,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        key: index,
-        index,
-        start: index * 140,
-        size: 140,
-      })),
-    measure: () => {},
-    measureElement: () => {},
-  }),
+// The timeline beside the editor has rows of its own, but no layout in jsdom.
+vi.mock("@tanstack/react-virtual", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-virtual")>()),
+  useVirtualizer: ({ count }: { count: number }) => {
+    const rows = Array.from({ length: count }, (_, index) => ({
+      key: index,
+      index,
+      start: index * 140,
+      end: (index + 1) * 140,
+      size: 140,
+      lane: 0,
+    }));
+    return {
+      getTotalSize: () => count * 140,
+      getVirtualItems: () => rows,
+      measurementsCache: rows,
+      measure: vi.fn(),
+      measureElement: vi.fn(),
+      scrollToIndex: vi.fn(),
+    };
+  },
 }));
 
 const now = "2026-08-24T08:30:00Z";
@@ -264,12 +272,14 @@ describe("EntryEditorPage · attached moment media", () => {
   });
 
   it("keeps the attached media on the Moment when the editor is cancelled before saving", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const { router } = await openEditor();
     const adds = screen.getAllByRole("button", { name: "Add to entry" });
     await userEvent.click(adds[0]);
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Discard" }),
+    );
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/timeline/moment-1"),

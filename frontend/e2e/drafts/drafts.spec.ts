@@ -93,17 +93,21 @@ test.describe("drafts", () => {
       Boolean(url.searchParams.get("draft")),
     );
 
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.getByRole("button", { name: "Keep draft" }).click();
     const drafts = page.getByRole("main", { name: "Drafts" });
     await drafts.getByRole("link", { name: body }).click();
-    await page.getByRole("button", { name: "Recover" }).click();
     await expect(
       page.getByRole("textbox", { name: "Entry body" }),
     ).toContainText(body);
+
+    // Nothing was changed, so nothing is asked and the draft stays.
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page).toHaveURL(/\/drafts/);
+    await expect(drafts.getByRole("link", { name: body })).toBeVisible();
   });
 
-  test("Cancel on a recovered draft keeps it and returns to the list", async ({
+  test("Cancel on a changed draft keeps it and returns to the list", async ({
     page,
     data,
   }) => {
@@ -136,11 +140,10 @@ test.describe("drafts", () => {
     await expect(photo).toBeVisible();
     await expect.poll(() => storedDrafts(page)).toContain('{"image":');
 
-    page.on("dialog", (dialog) => void dialog.accept());
     await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.getByRole("button", { name: "Keep draft" }).click();
     const drafts = page.getByRole("main", { name: "Drafts" });
     await drafts.getByRole("link", { name: body }).click();
-    await page.getByRole("button", { name: "Recover" }).click();
     await editor.click();
     await page.keyboard.press("End");
     await page.keyboard.type(" and an unwanted edit");
@@ -149,6 +152,7 @@ test.describe("drafts", () => {
       if (request.method() === "DELETE") deleted = true;
     });
     await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Discard" }).click();
 
     await expect(page).toHaveURL(/\/drafts/);
     await expect(drafts.getByRole("link", { name: body })).toBeVisible();
@@ -157,7 +161,6 @@ test.describe("drafts", () => {
     // The writing is as it was when the draft was opened, photo included.
     await page.reload();
     await drafts.getByRole("link", { name: body }).click();
-    await page.getByRole("button", { name: "Recover" }).click();
     await expect(editor).toContainText(body);
     await expect(editor).not.toContainText("unwanted");
     await expect(photo).toBeVisible();

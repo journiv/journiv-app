@@ -120,6 +120,15 @@ export function formatTimeOfDay(utc: string, timezone: string) {
   return format(utc, timezone, { hour: "numeric", minute: "2-digit" });
 }
 
+/** What people call a time zone ("Pacific Time"), not its database name. */
+export function formatZoneName(utc: string, timezone: string) {
+  return (
+    dateTimeFormatter(timezone, { timeZoneName: "longGeneric" })
+      .formatToParts(new Date(utc))
+      .find((part) => part.type === "timeZoneName")?.value ?? timezone
+  );
+}
+
 export function formatDayLong(utc: string, timezone: string) {
   return format(utc, timezone, {
     weekday: "long",
@@ -146,6 +155,26 @@ export function formatDateMedium(utc: string) {
   return new Intl.DateTimeFormat(formatLocale(), {
     day: "numeric",
     month: "long",
+    year: "numeric",
+    timeZone: viewerTimezone(),
+  }).format(new Date(utc));
+}
+
+/** A calendar date (YYYY-MM-DD) in words, whatever zone it was in. */
+export function formatIsoDate(isoDate: string) {
+  return new Intl.DateTimeFormat(formatLocale(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+/** The same as `formatDateMedium` where there is little room ("17 Aug 2026"). */
+export function formatDateShort(utc: string) {
+  return new Intl.DateTimeFormat(formatLocale(), {
+    day: "numeric",
+    month: "short",
     year: "numeric",
     timeZone: viewerTimezone(),
   }).format(new Date(utc));

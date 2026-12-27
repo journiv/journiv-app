@@ -2,9 +2,8 @@
 
    The overlay itself is owned by `yet-another-react-lightbox`; this file only
    maps its theming custom properties onto Journiv's on-media tokens so the
-   viewer matches the rest of the product in both themes, and styles the two
-   Journiv-authored pieces (the unavailable/processing placeholder and the
-   filename footer). The lightbox sits on a photograph, not a Journiv surface,
+   viewer matches the rest of the product in both themes, and styles the one
+   Journiv-authored piece (the unavailable/processing placeholder). The lightbox sits on a photograph, not a Journiv surface,
    so — like every other on-media treatment — it is deliberately
    theme-independent (DESIGN.md, "on-media values").
 
@@ -18,6 +17,12 @@
   --yarl__color_button_active: var(--text-on-overlay);
   --yarl__slide_icon_loading_color: var(--text-on-overlay);
   --yarl__slide_icon_error_color: var(--text-on-overlay);
+}
+
+/* It takes focus as it opens, and the focus style's round corners would show the
+   page behind it at the edges of the screen. */
+.jv-media-viewer .yarl__container {
+  border-radius: 0;
 }
 
 .jv-media-viewer .yarl__slide_title {
@@ -42,18 +47,76 @@
   line-height: 1.4;
 }
 
-/* Filename / counter footer, positioned by the lightbox's own footer slot. */
-.jv-media-viewer__footer {
+/* As light as the library's own icons, which have a margin inside. */
+.jv-media-viewer .yarl__toolbar .lucide {
+  padding: 4px;
+}
+
+/* What sharing has to say. */
+.jv-media-viewer__note {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  padding: var(--space-3) var(--space-4)
-    calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  inset: auto var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--overlay-scrim-strong);
   color: var(--text-on-overlay);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-align: center;
-  text-shadow: 0 1px 2px var(--overlay-scrim);
   pointer-events: none;
+}
+
+/* Not hidden: screen readers announce only what was there before its text. */
+.jv-media-viewer__note:empty {
+  padding: 0;
+}
+
+.jv-media-viewer__question {
+  position: absolute;
+  inset: auto var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.jv-media-viewer__question-title {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+.jv-media-viewer__question-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+@media (pointer: coarse) {
+  /* On a phone the photo has the whole screen, and it is black: nothing of the
+     page shows through, and that includes what the apps colour like the page,
+     the status bar and the strip beside a camera cutout. */
+  .jv-media-viewer {
+    --yarl__color_backdrop: black;
+  }
+  html[data-media-viewer] :is(body, #root > :first-child) {
+    background: black;
+  }
+  /* Swiping is how a touch screen moves between photos; arrows on top of the
+     photo only cover it. They stay reachable for assistive technology. */
+  .jv-media-viewer :is(.yarl__navigation_prev, .yarl__navigation_next) {
+    inset-block-start: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

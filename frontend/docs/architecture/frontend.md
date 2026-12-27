@@ -49,7 +49,29 @@ pane one scroll owner. Global page-breakpoint, container-query, and adaptive
 overlay rules are owned by [`DESIGN.md`](../../DESIGN.md); do not restate or
 override them here. `useCompactViewport()` is reserved for the adaptive-overlay
 primitive selection; feature code does not inspect viewport width to choose its
-own layout.
+own layout. `usePhone()` is the one other reading: it selects the navigation, as
+`DESIGN.md` ("Phones") describes.
+
+### Tabs on phones
+
+The browser has one history for the whole app, and the tabs share it.
+[`tabs.ts`](../../src/app/router/tabs.ts) records which tab each history entry
+belongs to: the first pages, Library and Settings always belong to one; readers
+and filtered lists stay in the tab they were opened from. A page may name its tab
+in the history state (`tab`), as the journal choice does. The record lives in
+`sessionStorage` for a reload, and is dropped at sign-out.
+
+- Opening a tab leads to its first page as it was left: its search, view, chosen
+  journal and scroll position. It does not reopen an entry that was being read
+  there; the browser's Back does.
+- Tapping the current tab scrolls to the top. When already there, or on a second
+  tap, it leads to the first page, and then clears its filters.
+- A page's own Back button uses `goUp`, and the end of an editor uses `returnTo`.
+  Both go back in the history rather than add to it, so lists keep their place
+  and Back never leads into a finished editor.
+- Android's Back closes what is open on top, then goes back inside the tab, then
+  to the timeline, then leaves the app (`goBackOnPhone`).
+- Every pane's scroller carries `scrollPane`, by which a tap on the tab finds it.
 
 ## API and server state
 

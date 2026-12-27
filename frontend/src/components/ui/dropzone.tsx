@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { formatBytes } from "@/lib/formatBytes";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,6 +48,8 @@ export function Dropzone({
   className,
 }: DropzoneProps) {
   const { t } = useLingui();
+  // Nothing can be dragged onto a page with a finger.
+  const canDrop = !useMediaQuery("(hover: none)");
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
@@ -100,10 +103,11 @@ export function Dropzone({
       data-dragging={dragging || undefined}
       data-disabled={disabled || undefined}
       className={cn(
-        "flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-input px-4 py-6 text-center transition-colors",
+        "flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-field-border px-4 py-6 text-center transition-colors",
         "hover:bg-muted/40 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring",
         "data-[dragging]:border-ring data-[dragging]:bg-muted/60",
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+        canDrop && "border-dashed",
         className,
       )}
       onDragEnter={(event) => {
@@ -121,10 +125,16 @@ export function Dropzone({
     >
       <UploadIcon aria-hidden="true" className="size-5 text-muted-foreground" />
       <span className="text-sm">
-        <Trans>
-          Drop a file here or{" "}
-          <span className="text-brand underline">browse</span>
-        </Trans>
+        {canDrop ? (
+          <Trans>
+            Drop a file here or{" "}
+            <span className="text-brand underline">browse</span>
+          </Trans>
+        ) : (
+          <span className="font-medium">
+            <Trans>Choose a file</Trans>
+          </span>
+        )}
       </span>
       {hint ? (
         <span className="text-xs text-muted-foreground">{hint}</span>

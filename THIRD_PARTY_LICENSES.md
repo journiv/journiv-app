@@ -137,6 +137,7 @@ Runtime dependencies of the React frontend (`journiv-backend/frontend`).
 | @capacitor/core            | MIT          | [https://github.com/ionic-team/capacitor](https://github.com/ionic-team/capacitor)                     |
 | @capacitor/file-transfer   | MIT          | [https://github.com/ionic-team/capacitor-file-transfer](https://github.com/ionic-team/capacitor-file-transfer) |
 | @capacitor/filesystem      | MIT          | [https://github.com/ionic-team/capacitor-filesystem](https://github.com/ionic-team/capacitor-filesystem) |
+| @capacitor/haptics         | MIT          | [https://github.com/ionic-team/capacitor-plugins](https://github.com/ionic-team/capacitor-plugins)     |
 | @capacitor/preferences     | MIT          | [https://github.com/ionic-team/capacitor-plugins](https://github.com/ionic-team/capacitor-plugins)     |
 | @capacitor/share           | MIT          | [https://github.com/ionic-team/capacitor-plugins](https://github.com/ionic-team/capacitor-plugins)     |
 | react / react-dom          | MIT          | [https://github.com/facebook/react](https://github.com/facebook/react)                                 |

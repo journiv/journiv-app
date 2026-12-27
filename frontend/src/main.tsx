@@ -4,12 +4,16 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import "./styles/index.css";
-import { isNativeApp } from "./platform/env";
+import { setInAppBack } from "./platform/backButton";
+import { followBackSwipe } from "./platform/backSwipe";
+import { isNativeApp, nativePlatform } from "./platform/env";
 import { initPlatform, markNativeDocument } from "./platform/initPlatform";
 import { hasServer } from "./platform/serverUrl";
 import { router } from "./app/router";
+import { canSwipeBack, goBackOnPhone } from "./app/router/tabs";
+import { isPhone } from "./lib/usePhone";
 import { createAppQueryClient } from "./app/queryClient";
-import { applyTheme, readTheme } from "./app/theme";
+import { applyTheme, followDeviceTheme, readTheme } from "./app/theme";
 import { applyUserTheme } from "./features/theme/applyUserTheme";
 import { readUserTheme } from "./features/theme/themeStorage";
 import {
@@ -19,6 +23,7 @@ import {
 import { restoreDrafts } from "./features/editor/restoreDrafts";
 import { restoreRecordings } from "./features/editor/restoreRecordings";
 import { finishErasing } from "./features/editor/unsavedWriting";
+import { startLaunchActions } from "./app/launchActions";
 import { retireRootFlutterWorker } from "./app/retireRootFlutterWorker";
 import {
   hydrateOfflineCache,
@@ -47,6 +52,9 @@ import {
 
 markNativeDocument();
 
+// iOS shows `:active` only on a page that listens for touches (touch.css).
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Missing application root");
 const root = createRoot(rootElement);
@@ -54,6 +62,7 @@ const queryClient = createAppQueryClient();
 // English is bundled and active from the start (docs/architecture/i18n.md).
 activateEnglish();
 applyTheme(readTheme());
+followDeviceTheme();
 // Personalization layer (colour / font / text size) — a <style> we render from
 // the stored structured theme. Applied after applyTheme so there is no flash.
 applyUserTheme(readUserTheme());
@@ -79,6 +88,20 @@ registerOfflineCacheSubscribe((userId) => {
 
 /** Restoring goes on after this; the app only stops waiting for it. */
 const RESTORE_TIMEOUT_MS = 2000;
+
+/** A phone's own ways back lead through the tabs. */
+function followBackGestures() {
+  const { history } = router;
+  setInAppBack(() => (isPhone() ? goBackOnPhone(history) : undefined));
+  if (nativePlatform() !== "ios") return;
+  followBackSwipe({
+    canGoBack: () => isPhone() && canSwipeBack(history),
+    onPageChange: (listener) => {
+      history.subscribe(listener);
+      router.subscribe("onRendered", listener);
+    },
+  });
+}
 
 async function boot() {
   // The app's server address, which every request below needs.
@@ -129,6 +152,7 @@ async function boot() {
   void unsubscribeBootMode; // kept alive for the app's lifetime
   void unsubscribeOfflineCache; // kept alive for the app's lifetime
 
+  followBackGestures();
   root.render(
     <StrictMode>
       <I18nProvider i18n={i18n}>
@@ -140,6 +164,8 @@ async function boot() {
       </I18nProvider>
     </StrictMode>,
   );
+
+  void startLaunchActions(router);
 
   // After first render, not before: a registration competing with the boot
   // restore request above would slow down the launch the user sees.

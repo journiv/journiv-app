@@ -149,7 +149,7 @@ export function ImportPage() {
     <div className="jv-settings__body">
       <SettingsSection
         title={t`Import`}
-        intro={t`Bring in an export from Journiv or another journalling app. The import runs as a background job and reports item progress.`}
+        intro={t`Bring in an export from Journiv or another journaling app. The import runs as a background job and reports item progress.`}
         footer={
           jobId && !failed && !cancelled ? undefined : (
             <Button

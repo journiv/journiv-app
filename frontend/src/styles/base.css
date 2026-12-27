@@ -45,7 +45,7 @@ img {
   display: block;
 }
 
-/* ---- the iOS app (docs/features/mobile-app.md) -------------------------- */
+/* ---- the mobile app (docs/features/mobile-app.md) ----------------------- */
 
 /* Pressing and holding a button, a menu item or a row must not open Safari's link and
    image menus or select its label. What people wrote, and full-size photos,
@@ -56,7 +56,7 @@ html[data-platform="ios"] {
 html[data-platform="ios"] :where(.jv-prose, .jv-media-viewer) {
   -webkit-touch-callout: default;
 }
-html[data-platform="ios"] :where(button, [role="button"], a:not(.jv-prose a)) {
+html[data-native="true"] :where(button, [role="button"], a:not(.jv-prose a)) {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -102,6 +102,8 @@ html[data-platform="ios"] :where(button, [role="button"], a:not(.jv-prose a)) {
 }
 
 .jv-moment-title {
+  /* A single long word breaks, so that the "…" of a clamped title shows. */
+  overflow-wrap: anywhere;
   font-size: 0.9375rem; /* 15px */
   font-weight: 600;
   line-height: 1.35;

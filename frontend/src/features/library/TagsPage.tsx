@@ -160,7 +160,7 @@ export function TagsPage() {
               <Trans>Clean up {unusedCount} unused</Trans>
             </Button>
           )}
-          <Button variant="default" onClick={() => setCreating(true)}>
+          <Button variant="secondary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" size={16} />
             <Trans>New tag</Trans>
           </Button>

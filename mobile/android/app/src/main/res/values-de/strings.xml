@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_web_view">Journiv braucht eine neuere Version von Android System WebView. Aktualisiere sie im Play Store oder in den Android-Einstellungen und öffne Journiv dann erneut.</string>
+</resources>

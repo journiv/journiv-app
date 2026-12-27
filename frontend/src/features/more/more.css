@@ -1,0 +1,41 @@
+/* The phone's More tab. Its rows are the shared ones, GroupedRows.tsx. */
+
+.jv-more {
+  grid-row: 2;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+}
+
+@media (max-width: 860px) {
+  .jv-more {
+    grid-column: span 1;
+  }
+}
+
+/* The single scroll owner for this page. */
+.jv-more__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) var(--pane-end-space);
+}
+
+.jv-more__scroll > * {
+  max-width: var(--library-measure);
+  margin-inline: auto;
+}
+
+.jv-more__title {
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.jv-more__offline {
+  margin-block: 0 var(--space-4);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}

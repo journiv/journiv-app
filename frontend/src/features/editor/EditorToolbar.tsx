@@ -59,6 +59,7 @@ import type {
   QuillSurfaceHandle,
 } from "./QuillSurface";
 import { toolbarPlan, useElementWidth } from "./toolbarFit";
+import { useEdgeFade } from "./useEdgeFade";
 
 type EditorToolbarProps = {
   /**
@@ -135,6 +136,7 @@ export function EditorToolbar({
     hasPromptCta: Boolean(onPickPrompt),
     hasDictation: Boolean(dictation),
   });
+  useEdgeFade(barRef);
   const indentLevel =
     typeof state.formats.indent === "number" ? state.formats.indent : 0;
 
@@ -277,6 +279,62 @@ export function EditorToolbar({
     </ToolbarButton>
   );
 
+  const boldItalicControls = (
+    <>
+      <ToolbarButton
+        label={t`Bold`}
+        pressed={state.formats.bold === true}
+        disabled={disabled}
+        onClick={() => toggleInline("bold")}
+      >
+        <Bold aria-hidden="true" size={16} />
+      </ToolbarButton>
+      <ToolbarButton
+        label={t`Italic`}
+        pressed={state.formats.italic === true}
+        disabled={disabled}
+        onClick={() => toggleInline("italic")}
+      >
+        <Italic aria-hidden="true" size={16} />
+      </ToolbarButton>
+    </>
+  );
+
+  const bulletListControl = (
+    <ToolbarButton
+      label={t`Bullet list`}
+      pressed={state.formats.list === "bullet"}
+      disabled={disabled}
+      onClick={() => toggleLine("list", "bullet")}
+    >
+      <List aria-hidden="true" size={16} />
+    </ToolbarButton>
+  );
+
+  const checklistControl = (
+    <ToolbarButton
+      label={t`Checklist`}
+      pressed={checklistActive}
+      disabled={disabled}
+      onClick={() => toggleLine("list", "unchecked")}
+    >
+      <ListChecks aria-hidden="true" size={16} />
+    </ToolbarButton>
+  );
+
+  const linkControl = (
+    <ToolbarButton
+      label={linkActive ? t`Edit link` : t`Add link`}
+      pressed={linkActive}
+      disabled={disabled || (!linkActive && state.selectionLength === 0)}
+      onClick={openLink}
+    >
+      <Link aria-hidden="true" size={16} />
+    </ToolbarButton>
+  );
+
+  const divider = <span className="jv-toolbar__divider" aria-hidden="true" />;
+
   return (
     <>
       {/* Outer band: full-width chrome under PageBar at regular width, docked
@@ -350,56 +408,44 @@ export function EditorToolbar({
               <span className="jv-toolbar__divider" aria-hidden="true" />
             </>
           )}
-          <ToolbarButton
-            label={t`Bold`}
-            pressed={state.formats.bold === true}
-            disabled={disabled}
-            onClick={() => toggleInline("bold")}
-          >
-            <Bold aria-hidden="true" size={16} />
-          </ToolbarButton>
-          <ToolbarButton
-            label={t`Italic`}
-            pressed={state.formats.italic === true}
-            disabled={disabled}
-            onClick={() => toggleInline("italic")}
-          >
-            <Italic aria-hidden="true" size={16} />
-          </ToolbarButton>
-          {onBar.has("emphasis") && emphasisControls}
-          <span className="jv-toolbar__divider" aria-hidden="true" />
-          {onBar.has("headings") && headingControls}
-          <ToolbarButton
-            label={t`Bullet list`}
-            pressed={state.formats.list === "bullet"}
-            disabled={disabled}
-            onClick={() => toggleLine("list", "bullet")}
-          >
-            <List aria-hidden="true" size={16} />
-          </ToolbarButton>
-          {onBar.has("ordered") && orderedListControl}
-          <ToolbarButton
-            label={t`Checklist`}
-            pressed={checklistActive}
-            disabled={disabled}
-            onClick={() => toggleLine("list", "unchecked")}
-          >
-            <ListChecks aria-hidden="true" size={16} />
-          </ToolbarButton>
-          {onBar.has("nesting") && nestingControls}
-          {onBar.has("blockquote") && blockquoteControl}
-          <span className="jv-toolbar__divider" aria-hidden="true" />
-          <ToolbarButton
-            label={linkActive ? t`Edit link` : t`Add link`}
-            pressed={linkActive}
-            disabled={disabled || (!linkActive && state.selectionLength === 0)}
-            onClick={openLink}
-          >
-            <Link aria-hidden="true" size={16} />
-          </ToolbarButton>
-          {onBar.has("history") && historyControls}
-          <span className="jv-toolbar__divider" aria-hidden="true" />
-          {onBar.has("reference") && helpControl}
+          {compact ? (
+            /* A phone shows about seven of these at once, so the row starts with
+               what is used most and the rest is a swipe away. */
+            <>
+              {boldItalicControls}
+              {bulletListControl}
+              {checklistControl}
+              {nestingControls}
+              {divider}
+              {headingControls}
+              {divider}
+              {orderedListControl}
+              {blockquoteControl}
+              {linkControl}
+              {divider}
+              {emphasisControls}
+              {divider}
+              {historyControls}
+              {helpControl}
+            </>
+          ) : (
+            <>
+              {boldItalicControls}
+              {onBar.has("emphasis") && emphasisControls}
+              {divider}
+              {onBar.has("headings") && headingControls}
+              {bulletListControl}
+              {onBar.has("ordered") && orderedListControl}
+              {checklistControl}
+              {onBar.has("nesting") && nestingControls}
+              {onBar.has("blockquote") && blockquoteControl}
+              {divider}
+              {linkControl}
+              {onBar.has("history") && historyControls}
+              {divider}
+              {onBar.has("reference") && helpControl}
+            </>
+          )}
           {needsMore && (
             /* Everything the bar could not hold, in the order it would have had. */
             <Popover>

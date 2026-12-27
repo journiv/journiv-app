@@ -51,7 +51,8 @@ function prefersReducedMotion(): boolean {
  * Back and Forward swap at once too. A view transition holds the update for
  * a frame while the old screen is captured, and a key pressed in that frame
  * reaches the old screen: Escape on a deep-linked media viewer was lost this
- * way. Browsers also animate a back swipe themselves.
+ * way. Browsers also animate a back swipe themselves. Switching tabs on a phone
+ * is instant too, as it is in the phone's own apps.
  */
 export function crossFadePageChanges(router: AnyRouter): void {
   let lastAction: HistoryAction = "PUSH";
@@ -66,6 +67,7 @@ export function crossFadePageChanges(router: AnyRouter): void {
       typeof document.startViewTransition !== "function" ||
       prefersReducedMotion() ||
       (lastAction !== "PUSH" && lastAction !== "REPLACE") ||
+      to.state?.tabSwitch ||
       !isPageChange(from, to)
     ) {
       return update();

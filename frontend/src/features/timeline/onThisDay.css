@@ -1,0 +1,122 @@
+/* "On this day" above the timeline (OnThisDay.tsx). A filled row, because it is
+   not one of the timeline's own. */
+.jv-memories {
+  display: grid;
+}
+
+.jv-memories.is-opening {
+  animation: jv-memories-open var(--duration-enter) var(--ease);
+}
+
+@keyframes jv-memories-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* The space below it is inside, so that it opens and closes with the rest. */
+.jv-memories__box {
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: var(--space-2);
+}
+
+.jv-memories__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.jv-memories__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.jv-memories__icon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.jv-memories__hide {
+  color: var(--muted-foreground);
+}
+
+.jv-memories__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.jv-memories__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.jv-memories__chevron {
+  flex: none;
+  color: var(--muted-foreground);
+  transition: rotate var(--duration-fast) var(--ease);
+}
+
+[aria-expanded="true"] > .jv-memories__chevron {
+  rotate: 180deg;
+}
+
+.jv-memories__entries {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-memories__entry {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: var(--tap-target);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.jv-memories__entry[aria-current="page"] {
+  background: var(--accent);
+}
+
+@media (hover: hover) {
+  .jv-memories__head:has(> .jv-memories__main:hover) {
+    background: var(--accent);
+  }
+  .jv-memories__entry:hover {
+    background: var(--muted);
+  }
+}
+
+@media (hover: none) {
+  .jv-memories__head:has(> .jv-memories__main:active),
+  .jv-memories__entry:active {
+    background: var(--accent);
+  }
+}

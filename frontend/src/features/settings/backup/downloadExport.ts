@@ -1,6 +1,6 @@
 import type { ExportJobStatusResponse } from "../../../api/generated/types.gen";
 import { api } from "../../../api/client/api";
-import { resolveMediaUrl } from "../../../lib/mediaUrl";
+import { serverAddress } from "../../../lib/mediaUrl";
 import { isNativeApp } from "../../../platform/env";
 import { saveUrlInApp } from "../../../platform/saveFile";
 
@@ -13,7 +13,7 @@ export function exportDownloadUrl(signedUrl: string): string {
   const { pathname, search } = new URL(signedUrl, window.location.origin);
   // A proxy may or may not have told the server about a sub-path.
   const start = Math.max(0, pathname.indexOf("/api/v1/"));
-  return resolveMediaUrl(`${pathname.slice(start)}${search}`);
+  return serverAddress(`${pathname.slice(start)}${search}`);
 }
 
 type Export = Pick<

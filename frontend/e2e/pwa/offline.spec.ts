@@ -21,7 +21,7 @@ test.describe("offline", () => {
     await page.reload();
 
     await expect(page).toHaveURL(/\/timeline/);
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
   });
 
   test("a previously read moment stays readable offline, and mutations are honestly disabled", async ({
@@ -47,11 +47,54 @@ test.describe("offline", () => {
     await page.context().setOffline(true);
     await page.reload();
 
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(
+      page.locator(".jv-reader").getByText("Read me offline."),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "New entry" }),
     ).toBeDisabled();
+  });
+
+  test("offline, a moment that was never opened says so, and an opened one still opens", async ({
+    page,
+    data,
+  }) => {
+    const journal = await data.journal();
+    const opened = data.label("Opened");
+    const unopened = data.label("Unopened");
+    const read = await data.moment({
+      journalId: journal.id,
+      title: opened,
+      body: "Kept text.",
+    });
+    const other = await data.moment({
+      journalId: journal.id,
+      title: unopened,
+      body: "Never loaded.",
+    });
+
+    await page.goto(`/timeline/${read.id}`);
+    await waitForActiveServiceWorker(page);
+    await expect(page.getByText("Kept text.").last()).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.context().setOffline(true);
+
+    // Twice: a refresh that failed must not have wiped the saved copy.
+    for (let launch = 0; launch < 2; launch += 1) {
+      await page.goto(`/timeline/${read.id}`);
+      await expect(
+        page.locator(".jv-reader").getByText("Kept text."),
+      ).toBeVisible();
+      await page.waitForTimeout(1500);
+    }
+
+    await page.goto(`/timeline/${other.id}`);
+    await expect(
+      page.getByText("This moment isn’t saved on this device"),
+    ).toBeVisible();
+    await expect(page.getByText("Moment not found")).toBeHidden();
   });
 
   test("reconnecting upgrades the session in place, no reload", async ({
@@ -63,12 +106,12 @@ test.describe("offline", () => {
 
     await page.context().setOffline(true);
     await page.reload();
-    await expect(page.getByText(/you.?re offline/i)).toBeVisible();
+    await expect(page.locator(".jv-offline-bar")).toBeVisible();
 
     await page.context().setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
 
-    await expect(page.getByText(/you.?re offline/i)).toBeHidden();
+    await expect(page.locator(".jv-offline-bar")).toBeHidden();
     await expect(page.getByRole("button", { name: "New entry" })).toBeEnabled();
     // No reload happened -- the offline reload above is the only navigation.
     await expect(page).toHaveURL(/\/timeline/);

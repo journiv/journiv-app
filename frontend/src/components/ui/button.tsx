@@ -1,6 +1,6 @@
 /**
- * shadcn base-vega Button, kept at upstream. The one Journiv addition is the
- * `brand` variant — see the comment on it, and DESIGN.md.
+ * shadcn base-vega Button, kept at upstream except for the colours and the
+ * focus ring of `default` — see the comment on it, and DESIGN.md.
  */
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -12,14 +12,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
         /**
-         * Journiv's one filled brand control (DESIGN.md, brand use #1):
-         * the top-level "New entry" action. Blue is deliberately rare — do not
-         * reach for this variant anywhere else. Everything that is merely the
-         * primary action on its own surface uses `default`.
+         * The one action that completes what someone does on this surface, in
+         * Journiv's blue (DESIGN.md, "Global accessibility and states"). Never
+         * two on one surface. Hover and pressed move away from the label's
+         * colour, so the label gains contrast; the fade that answers a finger
+         * elsewhere (touch.css) would take it away. The focus ring is the same blue, so it is solid
+         * and stands clear of the button.
          */
-        brand: "bg-brand text-brand-foreground hover:bg-brand/90",
+        default:
+          "bg-brand text-brand-foreground hover:bg-[color-mix(in_oklab,var(--brand),var(--foreground)_12%)] active:bg-[color-mix(in_oklab,var(--brand),var(--foreground)_24%)] active:opacity-100 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         outline:
           "border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -27,7 +29,7 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-destructive/10 text-(--danger-text) hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

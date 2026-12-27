@@ -10,6 +10,7 @@
 .jv-journals__header {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -17,9 +18,15 @@
 }
 
 @media (max-width: 1100px) {
-  /* The PageBar already names the pane below desktop. */
-  .jv-journals__heading {
-    display: none;
+  /* The PageBar already names the pane below desktop, except on a phone's first
+     pages, which have none. Screen readers get the heading everywhere. */
+  :root:not([data-tab-page="first"]) .jv-journals__heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -34,7 +41,7 @@
 
 @media (max-width: 860px) {
   .jv-journals__scroll {
-    padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
+    padding-bottom: var(--pane-end-space);
   }
 }
 
@@ -57,8 +64,10 @@
   border-radius: var(--radius-md);
 }
 
-.jv-jrow:hover {
-  background: var(--muted);
+@media (hover: hover) {
+  .jv-jrow:hover {
+    background: var(--muted);
+  }
 }
 
 .jv-jrow__link {
@@ -107,6 +116,37 @@
    clipped mid-word (DESIGN.md). Each line truncates on its own if it must. */
 .jv-jrow__last {
   color: var(--muted-foreground);
+}
+
+/* A phone gets the name and one line, so that several journals fit. */
+.jv-jrow__phone {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+
+.jv-jrow__phone svg {
+  flex: none;
+}
+
+/* With large text it takes a second line rather than losing the date. */
+.jv-jrow__phone > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-tab-bar] .jv-jrow__phone {
+  display: flex;
+}
+
+[data-tab-bar] :is(.jv-jrow__desc, .jv-jrow__stats) {
+  display: none;
 }
 
 .jv-jrow__actions {
@@ -193,14 +233,15 @@
   border-style: dashed;
 }
 
+/* The ring is part of the swatch, so no scrolling edge can cut it off. */
 .jv-jform__swatch:has(input:checked) {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  border: 2px solid var(--primary);
+  box-shadow: inset 0 0 0 2px var(--popover);
 }
 
 .jv-jform__swatch:has(input:focus-visible) {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .jv-jform__icons {

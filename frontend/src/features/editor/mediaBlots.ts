@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import Quill from "quill";
 import { canonicalMediaUrl, resolveMediaUrl } from "../../lib/mediaUrl";
 
@@ -23,6 +25,13 @@ type AnyBlot = any;
 const BlockEmbed: AnyBlot = Quill.import("blots/block/embed");
 const Image: AnyBlot = Quill.import("formats/image");
 
+/** Names it for screen readers. Not `alt`, which Quill would store in the entry;
+ *  the reader replaces it with where and when it is from (QuillReader). */
+function describe(node: HTMLElement, label: string) {
+  node.setAttribute("aria-label", label);
+  return node;
+}
+
 /** Shared setup so a media element can never behave like an editable control. */
 function prepare(node: HTMLElement, source: string, className: string) {
   node.setAttribute("src", resolveMediaUrl(source));
@@ -41,9 +50,10 @@ function prepare(node: HTMLElement, source: string, className: string) {
 class ImageBlot extends Image {
   static create(value: unknown): HTMLElement {
     // biome-ignore lint/complexity/noThisInStatic: Quill blot pattern; see VideoBlot.
-    return super.create(
+    const node = super.create(
       typeof value === "string" ? resolveMediaUrl(value) : value,
     );
+    return describe(node, i18n._(msg`Photo`));
   }
 
   static value(node: HTMLElement): string {
@@ -58,7 +68,9 @@ class VideoBlot extends BlockEmbed {
   static create(value: unknown): HTMLElement {
     // No autoplay, ever: a journal must not start making noise when opened.
     // biome-ignore lint/complexity/noThisInStatic: Quill's documented blot subclassing pattern — the base class builds the element.
-    return prepare(super.create(value), String(value ?? ""), "jv-prose__video");
+    const node = super.create(value);
+    prepare(node, String(value ?? ""), "jv-prose__video");
+    return describe(node, i18n._(msg`Video`));
   }
 
   static value(node: HTMLElement): string {
@@ -72,7 +84,9 @@ class AudioBlot extends BlockEmbed {
 
   static create(value: unknown): HTMLElement {
     // biome-ignore lint/complexity/noThisInStatic: Quill blot pattern; see above.
-    return prepare(super.create(value), String(value ?? ""), "jv-prose__audio");
+    const node = super.create(value);
+    prepare(node, String(value ?? ""), "jv-prose__audio");
+    return describe(node, i18n._(msg`Recording`));
   }
 
   static value(node: HTMLElement): string {

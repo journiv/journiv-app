@@ -8,7 +8,12 @@ import { api } from "../../../api/client/api";
 import type { UserSettingsResponse } from "../../../api/generated/types.gen";
 import { createAppQueryClient } from "../../../app/queryClient";
 import { createAppRouter } from "../../../app/router";
-import { clearUserTheme, readUserTheme } from "../../theme/themeStorage";
+import { setTestViewportWidth } from "../../../test/viewport";
+import {
+  clearUserTheme,
+  readUserTheme,
+  writeUserTheme,
+} from "../../theme/themeStorage";
 
 vi.mock("../../../api/client/api", () => ({
   api: {
@@ -91,7 +96,33 @@ async function view() {
 }
 
 describe("Settings · Appearance", () => {
-  it("initialises account defaults and disables a no-op save", async () => {
+  it("keeps the theme code to wider windows, and an imported theme removable", async () => {
+    setTestViewportWidth(390);
+    writeUserTheme({
+      version: 1,
+      light: { primary: "oklch(0.5 0.2 20)" },
+      dark: {},
+      titleSize: "large",
+    });
+    const page = await view();
+    const remove = await page.findByRole("button", { name: "Remove theme" });
+    expect(page.queryByLabelText("Import theme")).toBeNull();
+    expect(page.queryByText("Export theme")).toBeNull();
+
+    await userEvent.click(remove);
+    expect(readUserTheme()).toMatchObject({ light: {}, titleSize: "large" });
+    expect(page.queryByRole("button", { name: "Remove theme" })).toBeNull();
+  });
+
+  it("doesn't call a chosen accent an imported theme", async () => {
+    setTestViewportWidth(390);
+    const page = await view();
+    await userEvent.click(await page.findByRole("button", { name: "Teal" }));
+    expect(readUserTheme().light.brand).toBeTruthy();
+    expect(page.queryByRole("button", { name: "Remove theme" })).toBeNull();
+  });
+
+  it("initialises account defaults and offers no save without a change", async () => {
     const page = await view();
     expect(
       ((await page.findByLabelText("Account theme")) as HTMLSelectElement)
@@ -100,10 +131,7 @@ describe("Settings · Appearance", () => {
     expect(
       (page.getByLabelText("Temperature unit") as HTMLSelectElement).value,
     ).toBe("celsius");
-    expect(
-      (page.getByRole("button", { name: "Save changes" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(page.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("saves all appearance defaults and invalidates the shared settings query", async () => {
