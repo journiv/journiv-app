@@ -315,10 +315,10 @@ after someone accepts it, and coordinates stand in when that fails. Immich media
 
 The Voice note control (a microphone toggle at the end of the Insert group, after
 Add media) records speech and attaches it to the Moment. **A voice note is an
-audio attachment and nothing else. No text is inserted into the entry — there
-is no transcription, and no words appear when the recording stops.** Because
-there is no transcript, a voice note is not searchable: Moment search matches the
-note, the entry title and the entry text (`_apply_search_filter`), never audio.
+audio attachment and nothing else. No text is ever inserted into the entry by
+itself.** Where the phone can turn it into text, that is offered (below). Audio
+is not searchable: Moment search matches the note, the entry title and the entry
+text (`_apply_search_filter`), so what was said can be found once it was added.
 
 The code keeps this feature's original name, "dictation" (`useDictation`,
 `DictationBar`, `dictationFormat.ts`, the `jv-dictation` classes); the product
@@ -395,13 +395,30 @@ does not warn about a recording, because there is none.
   again the next time that entry is edited. Keep draft keeps it with the
   writing. A draft reopened from Drafts counts as an existing entry here.
 
+**As text.** In the iPhone app from iOS 26 on
+([mobile-app.md](mobile-app.md), Speech to text), a stopped or recovered recording
+is also turned into text on the phone, beside its upload. `useVoiceNoteText`
+holds what is offered, `VoiceNoteTextRow` shows it in `DictationBar`:
+
+- The writer reads the text and taps Add to entry or Dismiss. It goes where the
+  caret was when the recording started, after anything typed there since
+  (`trackPosition`). A recovered recording uses its anchor, or the end of the
+  entry if the text there changed.
+- Another language can be chosen, which tries again. It is remembered on the
+  phone once it worked.
+- A language that Apple's model is missing for is downloaded only after a yes.
+  Not now also counts for later voice notes, until the app restarts.
+- Text that was not added is gone after saving or leaving; the recording is not.
+  So it never blocks Done and is not asked about.
+- Where the device can't do it, nothing is said. The recording and its upload
+  never depend on any of this.
+
 **The anchor.** When recording *starts* — before anything can steal focus — the
 caret index and 32 characters of text on each side (`getSelectionIndex`,
 `getTextAround` on the surface handle) are captured. The index alone means
 nothing once the document has changed, so the context is what makes it
-trustworthy (`anchorMatches` compares it). It records where in the entry a
-transcript would go. No transcription exists, so nothing reads it; it is kept so
-that one could place text without guessing.
+trustworthy (`anchorMatches` compares it). It says where in the entry the text of
+a recovered recording goes. The copies kept per media id are not read yet.
 
 It is **device-local**: it lives only in the `anchors` store of
 `journiv-recordings`, keyed by media id, and is never sent to the server or
@@ -510,8 +527,8 @@ responses and byte ranges are never gzip-encoded
 
 ### Voice note known gaps
 
-- There is no transcript, so a recording cannot be searched or read as text; it
-  is only played.
+- Only a new or recovered recording is offered as text, and only in the iPhone
+  app. One that is already attached is only played.
 - Anchor pruning runs against the media list this device loads, so an anchor can
   outlive media deleted elsewhere until this device next opens that Moment.
 - iOS Safari and Android Chrome behaviour — a recorder that ends when the tab is

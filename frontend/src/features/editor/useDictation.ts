@@ -28,6 +28,7 @@ import {
   type RecorderStaging,
   useDictationRecorder,
 } from "./useDictationRecorder";
+import { useVoiceNoteText } from "./useVoiceNoteText";
 
 /**
  * Dictation, end to end: record at the caret, stage crash-safely, attach the
@@ -36,9 +37,9 @@ import {
  *   capture anchor -> record (chunks staged as they arrive) -> stop ->
  *   assemble -> upload as a Moment attachment -> delete the staged copy
  *
- * The prose is never touched: a dictation recording is a Moment attachment shown
- * in the editor tray and the reader gallery, and Phase 1 inserts nothing into
- * the entry. The staged copy is deleted only after the upload succeeds, and an
+ * The prose is never touched by itself: a dictation recording is a Moment
+ * attachment shown in the editor tray and the reader gallery. Where the device can
+ * turn it into text, that is offered beside it (useVoiceNoteText). The staged copy is deleted only after the upload succeeds, and an
  * unfinished one is offered back for recovery (docs/features/editor.md,
  * Voice notes).
  */
@@ -55,6 +56,8 @@ export type StagedRecording = RecordingSession & { incomplete: boolean };
 type ActiveSession = {
   id: string;
   anchor: DictationAnchor;
+  /** Where the anchor is now, after any writing since. */
+  position?: () => number;
   mimeType: string | null;
   startedAt: string | null;
 };
@@ -173,6 +176,8 @@ export function useDictation({
     onUploaded,
   });
   const { attach } = attachment;
+  const spokenText = useVoiceNoteText(surfaceRef);
+  const { begin: beginText } = spokenText;
 
   const staging = useMemo<RecorderStaging>(
     () => ({
@@ -291,10 +296,11 @@ export function useDictation({
           ),
         );
       }
+      void beginText(file, session.anchor, session.position);
       await attach(file, { sessionId, anchor: session.anchor });
       await refreshStaged();
     },
-    [attach, refreshStaged],
+    [attach, beginText, refreshStaged],
   );
 
   const finalize = useCallback(
@@ -332,6 +338,7 @@ export function useDictation({
     const mine: ActiveSession = {
       id: uuid(),
       anchor: { index, ...around },
+      position: surface?.trackPosition(index),
       mimeType: null,
       startedAt: null,
     };
@@ -403,6 +410,7 @@ export function useDictation({
         await recordingRepository
           .updateSession(sessionId, { status: "stopped" })
           .catch(() => undefined);
+        void beginText(file, stored.anchor);
         await attach(file, { sessionId, anchor: stored.anchor });
         await refreshStaged();
         return true;
@@ -410,7 +418,7 @@ export function useDictation({
         recovering.current.delete(sessionId);
       }
     },
-    [attach, refreshStaged],
+    [attach, beginText, refreshStaged],
   );
 
   /** Deletes a staged recording for good. Callers confirm with the writer. */
@@ -514,6 +522,7 @@ export function useDictation({
     stop,
     discard: discardRecording,
     uploads: attachment,
+    spokenText,
     discardFailed,
     recoverable,
     recover,

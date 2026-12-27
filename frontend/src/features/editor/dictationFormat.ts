@@ -136,6 +136,22 @@ export function anchorMatches(
   return current.before === anchor.before && current.after === anchor.after;
 }
 
+/** Languages written without spaces between sentences. */
+const UNSPACED = /^(ja|zh|yue|th|lo|km|my)\b/;
+
+/** What was said, with the spaces it needs between `before` and `after`. */
+export function spokenTextBetween(
+  text: string,
+  { before, after }: { before: string; after: string },
+  language: string,
+): string {
+  if (UNSPACED.test(language)) return text;
+  const start = /[^\s\uFFFC]$/.test(before) ? " " : "";
+  // Not before a full stop or comma that is already there.
+  const end = /^[\p{L}\p{N}]/u.test(after) ? " " : "";
+  return `${start}${text}${end}`;
+}
+
 /**
  * A rolling window of recent amplitude samples, resampled to a fixed number of
  * bars for the live display.

@@ -199,6 +199,45 @@ describe("QuillSurface", () => {
     ]);
   });
 
+  it("puts what was said where the caret was, however the text changed since", () => {
+    const say = (
+      insert: string,
+      index: number,
+      language = "en-US",
+      edit?: (surface: QuillSurfaceHandle) => void,
+    ) => {
+      const ref = createRef<QuillSurfaceHandle>();
+      const view = render(
+        <QuillSurface
+          ref={ref}
+          editorId="spoken"
+          initialContent={{ ops: [{ insert }] }}
+        />,
+      );
+      let text: unknown;
+      act(() => {
+        const surface = ref.current as QuillSurfaceHandle;
+        const position = surface.trackPosition(index);
+        edit?.(surface);
+        surface.insertSpokenText(position(), "Said.", language);
+        text = surface.getContents().ops?.[0]?.insert;
+      });
+      view.unmount();
+      return text;
+    };
+    expect(say("\n", 1)).toBe("Said.\n");
+    expect(say("Before\nafter\n", 6)).toBe("Before Said.\nafter\n");
+    expect(say("One two\n", 3)).toBe("One Said. two\n");
+    expect(say("One two\n", 4)).toBe("One Said. two\n");
+    expect(say("End.\n", Number.POSITIVE_INFINITY)).toBe("End. Said.\n");
+    expect(say("前。後\n", 2, "ja-JP")).toBe("前。Said.後\n");
+    expect(
+      say("One two\n", 3, "en-US", (surface) =>
+        surface.insertSpokenText(0, "Earlier.", "en-US"),
+      ),
+    ).toBe("Earlier. One Said. two\n");
+  });
+
   it("round-trips inline media without gaining newlines, unlike flutter_quill", () => {
     // flutter_quill grows a newline after every video embed on each load; see
     // docs/known-gaps.md. Quill JS must not, or the web client would corrupt

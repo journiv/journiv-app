@@ -53,55 +53,64 @@ async function serveApp(context: BrowserContext, shell: TestShell) {
 }
 
 /** Connects the page to the shell through the bridge a real shell provides. */
-async function addShell(context: BrowserContext, shell: TestShell) {
+async function addShell(
+  context: BrowserContext,
+  shell: TestShell,
+  platform: "android" | "ios",
+) {
   await context.exposeFunction(
     "testShellCall",
     (name: string, options: Record<string, string> | undefined) =>
       shell.call(name, options ?? {}),
   );
-  await context.addInitScript((plugins) => {
-    type Page = {
-      testShellCall: (name: string, options: unknown) => Promise<unknown>;
-      policyViolations: string[];
-    };
-    const page = window as unknown as Page;
-    Object.assign(window, {
-      // How Capacitor's library recognises the Android shell.
-      androidBridge: {},
-      Capacitor: {
-        isNativePlatform: () => true,
-        getPlatform: () => "android",
-        convertFileSrc: (file: string) =>
-          `${location.origin}/_capacitor_file_${file}`,
-        PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
-          name,
-          methods: methods.map((method) => ({
-            name: method,
-            rtype: method === "addListener" ? "callback" : "promise",
+  await context.addInitScript(
+    ([plugins, platform]) => {
+      type Page = {
+        testShellCall: (name: string, options: unknown) => Promise<unknown>;
+        policyViolations: string[];
+      };
+      const page = window as unknown as Page;
+      Object.assign(window, {
+        // How Capacitor's library recognises each shell.
+        ...(platform === "ios"
+          ? { webkit: { messageHandlers: { bridge: {} } } }
+          : { androidBridge: {} }),
+        Capacitor: {
+          isNativePlatform: () => true,
+          getPlatform: () => platform,
+          convertFileSrc: (file: string) =>
+            `${location.origin}/_capacitor_file_${file}`,
+          PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
+            name,
+            methods: methods.map((method) => ({
+              name: method,
+              rtype: method === "addListener" ? "callback" : "promise",
+            })),
           })),
-        })),
-        nativePromise: (plugin: string, method: string, options: unknown) =>
-          page.testShellCall(`${plugin}.${method}`, options),
-        nativeCallback: (
-          plugin: string,
-          _method: string,
-          { eventName }: { eventName: string },
-          listener: (data: object) => void,
-        ) => {
-          document.addEventListener(`${plugin}.${eventName}`, () =>
-            listener({}),
-          );
-          return "1";
+          nativePromise: (plugin: string, method: string, options: unknown) =>
+            page.testShellCall(`${plugin}.${method}`, options),
+          nativeCallback: (
+            plugin: string,
+            _method: string,
+            { eventName }: { eventName: string },
+            listener: (data: object) => void,
+          ) => {
+            document.addEventListener(`${plugin}.${eventName}`, () =>
+              listener({}),
+            );
+            return "1";
+          },
         },
-      },
-      policyViolations: [],
-    });
-    document.addEventListener("securitypolicyviolation", (event) =>
-      page.policyViolations.push(
-        `${event.effectiveDirective} ${event.blockedURI}`,
-      ),
-    );
-  }, SHELL_PLUGINS);
+        policyViolations: [],
+      });
+      document.addEventListener("securitypolicyviolation", (event) =>
+        page.policyViolations.push(
+          `${event.effectiveDirective} ${event.blockedURI}`,
+        ),
+      );
+    },
+    [SHELL_PLUGINS, platform] as const,
+  );
 }
 
 export async function signIn(
@@ -135,6 +144,8 @@ export const test = base.extend<{
   serverUrl: string;
   /** Where the build says it was installed from. */
   installedFrom: "sideload" | "appstore" | "play";
+  /** Which app the page finds itself in. Its address stays Android's. */
+  platform: "android" | "ios";
   shell: TestShell;
   /** Requests that reached the server, and requests for API or media paths
    *  that went to the app's own files by mistake. */
@@ -143,18 +154,19 @@ export const test = base.extend<{
   session: "none",
   serverUrl: [API_URL, { option: true }],
   installedFrom: ["sideload", { option: true }],
+  platform: ["android", { option: true }],
   shell: async ({ serverUrl, installedFrom }, use) => {
     const shell = new TestShell(APP_VERSION, installedFrom);
     if (serverUrl) shell.preferences.set("journiv.server-url.v1", serverUrl);
     await use(shell);
   },
-  context: async ({ context, shell }, use) => {
+  context: async ({ context, shell, platform }, use) => {
     await serveApp(context, shell);
     // Chromium asks before a page may reach a server on this computer.
     await context.grantPermissions(["local-network-access"], {
       origin: APP_ORIGIN,
     });
-    await addShell(context, shell);
+    await addShell(context, shell, platform);
     await use(context);
   },
   traffic: async ({ page }, use) => {

@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/button";
 import { IconButton } from "../../components/ui/icon-button";
 import { formatDuration } from "./dictationFormat";
 import type { StagedRecording, useDictation } from "./useDictation";
+import { VoiceNoteTextRow } from "./VoiceNoteTextRow";
 import { isNativeApp } from "../../platform/env";
 import "./dictation.css";
 
@@ -22,8 +23,8 @@ type Confirm =
 
 /**
  * Everything dictation has to say, in one non-scrolling region under the
- * PageBar: the live recording, an upload in progress or failed, a recording
- * left over from an earlier session, and errors.
+ * PageBar: the live recording, an upload in progress or failed, what was said as
+ * text, a recording left over from an earlier session, and errors.
  *
  * It is a flex sibling of the scroll owner like PageBar and the toolbar — never
  * a sticky layer over the prose — so the Stop control is on screen however far
@@ -35,8 +36,10 @@ type Confirm =
  */
 export function DictationBar({
   dictation,
+  saving = false,
 }: {
   dictation: DictationController;
+  saving?: boolean;
 }) {
   const { t } = useLingui();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -49,6 +52,7 @@ export function DictationBar({
     uploads,
     recoverable,
     crashSafe,
+    spokenText,
   } = dictation;
 
   const uploading = uploads.items.filter((item) => item.status === "uploading");
@@ -58,6 +62,7 @@ export function DictationBar({
     !error &&
     !notice &&
     uploads.items.length === 0 &&
+    spokenText.items.length === 0 &&
     recoverable.length === 0;
 
   const confirmCopy = confirm
@@ -143,6 +148,15 @@ export function DictationBar({
                   : "…"}
               </span>
             </p>
+          ))}
+
+          {spokenText.items.map((item) => (
+            <VoiceNoteTextRow
+              key={item.id}
+              item={item}
+              spokenText={spokenText}
+              disabled={saving}
+            />
           ))}
 
           {uploads.failed.map((item) => (

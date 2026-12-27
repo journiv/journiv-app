@@ -28,6 +28,7 @@ import {
   stripOrphanIndent,
   stripUploadPlaceholders,
 } from "./deltaProfile";
+import { spokenTextBetween } from "./dictationFormat";
 import { durableMediaId } from "./draftCanonical";
 import { installMarkdownShortcuts } from "./markdownShortcuts";
 import "./mediaBlots";
@@ -56,6 +57,15 @@ export interface QuillSurfaceHandle {
     index: number,
     radius: number,
   ): { before: string; after: string };
+  /**
+   * Follows a place in the text while the writing around it changes. Text typed
+   * at the place itself ends up before it. Listens for as long as this editor is
+   * open.
+   */
+  trackPosition(index: number): () => number;
+  /** Inserts what was said in a voice note, with the spaces it needs, and puts
+   *  the caret after it. An index past the end means the end. */
+  insertSpokenText(index: number, text: string, language: string): void;
   /**
    * Adds whole lines below everything written so far, and returns the index of
    * the empty line after them.
@@ -443,6 +453,30 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
             before: read(start, at - start),
             after: read(at, Math.min(radius, length - at)),
           };
+        },
+        trackPosition: (index) => {
+          let at = index;
+          quillRef.current?.on("text-change", (delta: Delta) => {
+            at = delta.transformPosition(at);
+          });
+          return () => at;
+        },
+        insertSpokenText: (index, text, language) => {
+          const quill = quillRef.current;
+          if (!quill) return;
+          // Before the line break every document ends with.
+          const at = Math.min(Math.max(index, 0), quill.getLength() - 1);
+          const character = (from: number) => {
+            const insert = quill.getContents(from, 1).ops[0]?.insert;
+            return typeof insert === "string" ? insert : "\uFFFC";
+          };
+          const spoken = spokenTextBetween(
+            text,
+            { before: at > 0 ? character(at - 1) : "", after: character(at) },
+            language,
+          );
+          quill.insertText(at, spoken, "user");
+          quill.setSelection(at + spoken.trimEnd().length, 0, "user");
         },
         appendLines: (ops) => {
           const quill = quillRef.current;
