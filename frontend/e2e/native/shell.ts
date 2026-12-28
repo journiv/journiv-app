@@ -27,6 +27,8 @@ export class TestShell {
   shares: object[] = [];
   /** What the iPhone's speech models would hear, and the languages it has. */
   speech: { installed: string[]; text: string } = { installed: [], text: "" };
+  /** Whether the page asked to go on recording with the screen off. */
+  isRecording = false;
   /** Files handed to the share sheet, by name. */
   readonly shared = new Map<string, Buffer>();
 
@@ -112,6 +114,9 @@ export class TestShell {
           ? { action, requestedAt: Date.now() - this.launchActionAge }
           : {};
       }
+      case "JournivShell.setRecording":
+        this.isRecording = Boolean(options.recording);
+        return {};
       case "JournivShell.takeSharedContent":
         return { shares: this.shares.splice(0) };
       case "JournivShell.discardSharedContent":
@@ -339,6 +344,7 @@ export const SHELL_PLUGINS = {
     "getAppLock",
     "setAppLock",
     "takeLaunchAction",
+    "setRecording",
     "takeSharedContent",
     "clearSharedContent",
     "discardSharedContent",

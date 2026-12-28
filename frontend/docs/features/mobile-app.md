@@ -355,6 +355,29 @@ because the page holds the files in memory.
 The iPhone's folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
 it works, but offers no sharing.
 
+## Recording with the screen off
+
+A voice note goes on when the screen goes off or another app opens. The page
+records it either way, and the phone has to allow that:
+
+- **Android** silences the microphone a few seconds after the app is left, and
+  the page can't tell: the recording goes on, without sound. So the page calls
+  `JournivShell.setRecording` when it starts and stops. Meanwhile
+  `RecordingService.kt` runs, with a notification that says only that a voice
+  note is being recorded. It ends with the recording, with the page and when the
+  app is swiped away.
+- **iPhone** pauses the whole app unless `UIBackgroundModes` in `Info.plist` has
+  `audio`. WebKit does the rest. The Simulator can't show it: WebKit has no right
+  to record in the background there, so the recording ends as interrupted.
+  Not checked on a real iPhone yet.
+
+This would also let a voice note play on aloud, or start from the lock screen
+where app lock doesn't ask. `backgroundSound.ts` pauses everything while the app
+isn't on screen.
+
+An app store asks why the app does this: it is only for voice notes that the
+writer started.
+
 ## App lock
 
 Settings → Security has a lock for this phone, off at first. The shell keeps the

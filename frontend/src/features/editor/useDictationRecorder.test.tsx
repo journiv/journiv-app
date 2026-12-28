@@ -8,6 +8,9 @@ import {
   useDictationRecorder,
 } from "./useDictationRecorder";
 
+const setRecording = vi.hoisted(() => vi.fn());
+vi.mock("../../platform/recording", () => ({ setRecording }));
+
 let getUserMedia: ReturnType<typeof vi.fn>;
 let current: ReturnType<typeof fakeStream>;
 
@@ -113,6 +116,25 @@ describe("useDictationRecorder permission and hardware errors", () => {
 });
 
 describe("useDictationRecorder recording", () => {
+  // The phone keeps the microphone on for as long as it was told to.
+  it.each(["stop", "discard", "unmount"] as const)(
+    "tells the phone when it records, and on %s that it no longer does",
+    async (ending) => {
+      setRecording.mockClear();
+      const { result, unmount } = renderHook(() => useDictationRecorder());
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(setRecording.mock.calls).toEqual([[true]]);
+      if (ending === "unmount") unmount();
+      else
+        await act(async () => {
+          await result.current[ending]();
+        });
+      expect(setRecording).toHaveBeenLastCalledWith(false);
+    },
+  );
+
   it("negotiates webm/opus first, with a timeslice", async () => {
     const { result } = renderHook(() => useDictationRecorder());
     await act(async () => {

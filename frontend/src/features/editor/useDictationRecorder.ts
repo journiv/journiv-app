@@ -2,6 +2,7 @@ import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isNativeApp } from "../../platform/env";
+import { setRecording } from "../../platform/recording";
 import {
   LOW_TIME_WARNING_MS,
   maxRecordingMs,
@@ -238,6 +239,7 @@ export function useDictationRecorder({
       for (const timer of active.timers) window.clearInterval(timer);
       active.timers = [];
       releaseStream(active.stream);
+      setRecording(false);
       if (active.audio) {
         void active.audio.context.close().catch(() => undefined);
         active.audio = null;
@@ -508,6 +510,7 @@ export function useDictationRecorder({
         setStatus("idle");
         return false;
       }
+      setRecording(true);
       setStatus("recording");
       return true;
     }

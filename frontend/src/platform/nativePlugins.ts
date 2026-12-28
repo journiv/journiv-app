@@ -102,6 +102,9 @@ export interface JournivShellPlugin {
   getAppLock(): Promise<AppLock>;
   /** Asks for the phone's owner, and answers with how it is afterwards. */
   setAppLock(options: { enabled: boolean }): Promise<AppLock>;
+  /** Android only, while the app is on screen: it would otherwise silence the
+   *  microphone soon after the app is left. iOS sees by itself who records. */
+  setRecording(options: { recording: boolean }): Promise<void>;
   /** Each request is answered once, and none while the app is locked. The event only says there is one.
    *  `requestedAt` is when the person asked, in milliseconds since 1970. */
   takeLaunchAction(options: {
