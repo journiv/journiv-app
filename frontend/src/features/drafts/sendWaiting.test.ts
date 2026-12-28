@@ -104,6 +104,32 @@ it("stops when the account signs out in between", async () => {
   expect(await left()).toEqual(["bb"]);
 });
 
+it("leaves out an entry deleted while the one before it was sent", async () => {
+  await draftRepository.write(waiting("a"));
+  await draftRepository.write(waiting("bb"));
+  vi.mocked(api.createMoment).mockImplementationOnce(async () => {
+    await draftRepository.delete(waiting("bb").key);
+    return { id: "moment-1" } as never;
+  });
+  expect(await sendWaiting("user-1", never)).toEqual({ sent: 1, refused: 0 });
+  expect(api.createMoment).toHaveBeenCalledTimes(1);
+});
+
+it("doesn't put older text over what was saved in the meantime", async () => {
+  const record = waiting("a");
+  await draftRepository.write({
+    ...record,
+    send: { ...record.send, key: "key-a", changed: true },
+  });
+  vi.mocked(api.createMoment).mockImplementationOnce(async () => {
+    // Done in the editor saved a newer version and dropped the draft.
+    await draftRepository.delete(record.key);
+    return { id: "moment-1", entry: { id: "entry-1" } } as never;
+  });
+  await sendWaiting("user-1", never);
+  expect(api.updateMoment).not.toHaveBeenCalled();
+});
+
 it("keeps a version that was changed while the first was on its way", async () => {
   await draftRepository.write(waiting("a"));
   const edited = { ...waiting("a"), title: "edited", modifiedAt: "2026-12-28" };

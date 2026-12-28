@@ -37,12 +37,15 @@ export function nextTry(
   return { key: send.key, body, ...(changed ? { changed: true } : {}) };
 }
 
+/** `isCurrent` is asked before newer text goes on top: in the meantime, the
+ *  person may have saved something newer still. */
 export async function sendEntry(
   send: EntrySend & { body: string },
+  isCurrent: () => Promise<boolean> = async () => true,
 ): Promise<MomentResponse> {
   const { entry, ...details } = JSON.parse(send.body) as MomentCreate;
   const saved = await api.createMoment({ ...details, entry }, send.key);
-  if (!send.changed || !entry) return saved;
+  if (!send.changed || !entry || !(await isCurrent())) return saved;
   const body: MomentUpdate = saved.entry
     ? { ...details, entry_update: entry }
     : { ...details, entry_create: entry };

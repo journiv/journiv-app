@@ -45,8 +45,10 @@ async function run(
       break;
     // Being read or changed in the editor, whose Done sends it.
     if (!send?.body || isOpen(record.localDraftId)) continue;
+    // Deleted or changed while the ones before it were sent.
+    if (!(await isUnchanged(record))) continue;
     try {
-      await sendEntry({ ...send, body: send.body });
+      await sendEntry({ ...send, body: send.body }, () => isUnchanged(record));
     } catch (error) {
       if (!isRefused(error)) break;
       // Another journal needs another key: the old one may belong to an entry

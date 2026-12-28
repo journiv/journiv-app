@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { isNotFound } from "../../api/client/errors";
+import { sessionStore } from "../../api/auth/session";
 import { queryKeys } from "../../api/query/keys";
 import {
   currentUserQuery,
@@ -20,8 +21,10 @@ import { localDraftsQuery } from "./localDraftsQuery";
  *  (docs/features/drafts.md). */
 export function useDraftList() {
   const user = useQuery(currentUserQuery());
-  const userId = user.data?.id;
   const offline = useBootMode() === "offline-restricted";
+  // Offline, the account may not be among what is stored on the device.
+  const userId =
+    user.data?.id ?? (offline ? sessionStore.getUserId() : undefined);
   const drafts = useInfiniteQuery({ ...draftsQuery(), enabled: !offline });
   const local = useQuery(localDraftsQuery(userId));
   // For voice notes whose draft is gone. A database of its own, so it can fail

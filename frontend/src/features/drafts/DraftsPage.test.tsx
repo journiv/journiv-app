@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -535,6 +535,19 @@ describe("Drafts", () => {
       expect((singleDelete as HTMLButtonElement).disabled).toBe(false);
       expect(screen.queryByText("Title a")).toBeNull();
       expect(api.drafts).not.toHaveBeenCalled();
+
+      onlineManager.setOnline(false);
+      try {
+        const actor = userEvent.setup();
+        await actor.click(singleDelete);
+        const dialog = within(await screen.findByRole("alertdialog"));
+        await actor.click(dialog.getByRole("button", { name: /^Delete/ }));
+        await waitFor(async () =>
+          expect(await draftRepository.read(LOCAL_KEY)).toBeNull(),
+        );
+      } finally {
+        onlineManager.setOnline(true);
+      }
     });
 
     it("confirms with the draft count and deletes both server and local drafts", async () => {

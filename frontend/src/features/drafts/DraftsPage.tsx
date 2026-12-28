@@ -138,6 +138,8 @@ export function DraftsPage() {
   /** For a delete that has to be retried; see `deleteDraft`. */
   const resolvedEntries = useRef(new Map<string, string>());
   const remove = useMutation({
+    // A draft on this device can be deleted without a connection.
+    networkMode: "always",
     mutationFn: async (item: DraftItem) => {
       if (!userId) throw new Error("The signed-in user is not known");
       await deleteDraft(item, userId, resolvedEntries.current);
