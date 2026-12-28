@@ -20,6 +20,7 @@ kotlin {
 dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.biometric:biometric:$rootProject.ext.androidxBiometricVersion"
     implementation "androidx.browser:browser:$rootProject.ext.androidxBrowserVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$rootProject.ext.kotlinxCoroutinesVersion"
 

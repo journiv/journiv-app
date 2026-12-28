@@ -1,10 +1,15 @@
 package com.journiv.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.graphics.ColorUtils
@@ -16,9 +21,23 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.webkit.WebViewCompat
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.android.R as CapacitorR
+import com.journiv.shell.AppLock
 
 /** The one screen of the app: the web view with the page in it. */
-class MainActivity : BridgeActivity() {
+class MainActivity : BridgeActivity(), AppLock.Host {
+    override lateinit var appLock: AppLock
+        private set
+
+    /** Over the page while the app is locked. */
+    private var cover: View? = null
+
+    /** The back button must not reach the page behind it. */
+    private val leaveWhileLocked = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            moveTaskToBack(true)
+        }
+    }
+
     /** Null until the page has painted. */
     private var pageIsLight: Boolean? = null
 
@@ -26,15 +45,73 @@ class MainActivity : BridgeActivity() {
     private var hasFirstScreen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appLock = AppLock(this, ::showLock)
         // Held until then, because the page's own splash has a smaller logo in
         // another place, and starts later.
         installSplashScreen().apply {
-            setKeepOnScreenCondition { !hasFirstScreen }
+            setKeepOnScreenCondition { !hasFirstScreen && !appLock.state.isLocked }
             // Without Android's fade: it would only make people wait longer.
             setOnExitAnimationListener { it.remove() }
         }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // After the page's own, so this one comes first.
+        onBackPressedDispatcher.addCallback(this, leaveWhileLocked)
+        showLock()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appLock.state.returned()
+        showLock()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (appLock.state.appeared()) appLock.unlock()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        appLock.state.left()
+        showLock()
+    }
+
+    @Deprecated("Everything newer still goes through this")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        appLock.state.startedPicking()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    private fun showLock() {
+        val state = appLock.state
+        // Nothing of the journal among the recent apps. Before Android 13 that
+        // also stops screenshots.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!state.isEnabled)
+        else window.setFlags(if (state.isEnabled) FLAG_SECURE else 0, FLAG_SECURE)
+
+        if (state.isLocked == (cover != null)) return
+        leaveWhileLocked.isEnabled = state.isLocked
+        val content = findViewById<ViewGroup>(android.R.id.content)
+        val page = content.getChildAt(0)
+        (page as? ViewGroup)?.descendantFocusability =
+            if (state.isLocked) ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            else ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        if (state.isLocked) {
+            // Neither the keyboard nor a screen reader reaches what is behind.
+            WindowCompat.getInsetsController(window, page).hide(Type.ime())
+            page.clearFocus()
+            page.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            cover = layoutInflater.inflate(R.layout.lock, content, false).also {
+                it.findViewById<View>(R.id.unlock).setOnClickListener { appLock.unlock() }
+                content.addView(it)
+            }
+        } else {
+            content.removeView(cover)
+            cover = null
+            page.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        colourTheBars()
     }
 
     /** Called when the web view is there, before the page is loaded into it. */
@@ -70,7 +147,9 @@ class MainActivity : BridgeActivity() {
     /** The page has its own light, dark and custom themes, so the clock's colour
      *  follows the page and not the phone's setting. */
     private fun colourTheBars() {
-        val light = pageIsLight ?: return
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val light = if (cover != null) night != Configuration.UI_MODE_NIGHT_YES
+        else pageIsLight ?: return
         WindowCompat.getInsetsController(window, window.decorView).run {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light

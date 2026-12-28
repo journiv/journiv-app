@@ -335,6 +335,28 @@ because the page holds the files in memory.
 The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
 it works, but offers no sharing.
 
+## App lock
+
+Settings → Security has a lock for this phone, off at first. The shell keeps the
+setting and draws the lock above everything, so it is there before the page runs
+and also covers share sheets and photo pickers. It asks for a face, a
+fingerprint or the phone's passcode when the app starts and each time it was left
+(`AppLock` in `mobile/plugins/journiv-shell`, drawn by `SceneDelegate.swift` and
+`MainActivity.kt`). Turning it on or off asks as well.
+
+- It covers the screen. It encrypts nothing, and the session and offline entries
+  are stored as without it.
+- The page keeps running behind it, so nothing may open there, and above all
+  nothing may record: `takeLaunchAction` answers with nothing while the app is
+  locked, and unlocking sends `launchAction` again.
+- A phone whose passcode was removed opens without asking. Removing it took the
+  passcode, and staying locked would keep people from writing that was never sent.
+- On an iPhone the cover is also there whenever the app isn't in front, such as in
+  the app switcher or under a notice from iOS. Android shows no picture of the app
+  among the recent ones; before Android 13 that also stops screenshots.
+- Android opens the camera, the photo picker and the share sheet as other apps.
+  Coming back from them within two minutes doesn't ask.
+
 ## Script rules
 
 `npm run build:native` builds the web app and copies it to `dist-native/` with a

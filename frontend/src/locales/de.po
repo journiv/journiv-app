@@ -1456,6 +1456,14 @@ msgstr "API-Schlüssel"
 msgid "App"
 msgstr "App"
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock"
+msgstr "App-Sperre"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock couldn’t be changed. Try again."
+msgstr "Die App-Sperre konnte nicht geändert werden. Versuche es erneut."
+
 #: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/settingsNav.ts
@@ -1517,6 +1525,10 @@ msgstr "Archiviert ({0})"
 #: src/features/library/PeoplePage.tsx
 msgid "Archiving…"
 msgstr "Wird archiviert …"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Asks for your face, fingerprint or the phone’s passcode each time you open Journiv."
+msgstr "Fragt jedes Mal, wenn du Journiv öffnest, nach deinem Gesicht, deinem Fingerabdruck oder dem Code des Telefons."
 
 #: src/features/settings/security/SecurityPage.tsx
 msgid "At least 8 characters, including a letter and a number."
@@ -4251,6 +4263,10 @@ msgstr "Sprachnotiz behalten"
 msgid "Keeping a copy on this device… Press Done to save it to your journal."
 msgstr "Kopie wird auf diesem Gerät gesichert… Tippe auf „Fertig“, um ihn in deinem Journal zu speichern."
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Keeps your journal closed to anyone else who picks up this phone."
+msgstr "Hält dein Tagebuch für alle anderen verschlossen, die dieses Telefon in die Hand nehmen."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "Kept on this device on {when}, and never saved to your journal."
 msgstr "Am {when} auf diesem Gerät gesichert und nie in deinem Journal gespeichert."
@@ -4720,6 +4736,10 @@ msgstr "Ort gespeichert, aber das Wetter konnte nicht abgerufen werden. Versuch 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Location saved."
 msgstr "Ort gespeichert."
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Lock Journiv"
+msgstr "Journiv sperren"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Log moment"
@@ -7025,6 +7045,10 @@ msgstr "Server & offline"
 #: src/features/connect/ConnectPage.tsx
 msgid "Server address"
 msgstr "Serveradresse"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Set up a passcode or screen lock in this phone’s settings first."
+msgstr "Richte zuerst in den Einstellungen dieses Telefons einen Code oder eine Displaysperre ein."
 
 #: src/features/more/MorePage.tsx
 #: src/features/settings/SettingsModal.tsx
