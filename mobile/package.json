@@ -21,6 +21,7 @@
     "@capacitor/filesystem": "9.0.0",
     "@capacitor/haptics": "9.0.0",
     "@capacitor/ios": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1",
     "@capacitor/preferences": "9.0.3",
     "@capacitor/share": "9.0.3",
     "journiv-shell": "file:plugins/journiv-shell"

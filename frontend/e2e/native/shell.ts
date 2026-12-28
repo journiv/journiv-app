@@ -14,6 +14,11 @@ export class TestShell {
   readonly files = new Map<string, Buffer>();
   /** What a shortcut asked for, until the page takes it. */
   launchAction?: "newEntry" | "newVoiceNote" | "share";
+  /** Whether the phone's owner allows notifications when asked. */
+  allowsNotifications = true;
+  private mayNotify = false;
+  /** What the phone will show each day, by id. */
+  readonly notifications = new Map<number, Record<string, unknown>>();
   /** How long before the page takes it that was, in milliseconds. */
   launchActionAge = 0;
   /** `isOwner` is whether the phone recognises who is holding it. */
@@ -62,6 +67,24 @@ export class TestShell {
         return { version: this.version };
       case "App.addListener": // The back button, which no browser has.
         return {};
+      case "LocalNotifications.requestPermissions":
+        this.mayNotify = this.allowsNotifications;
+        return this.call("LocalNotifications.checkPermissions", {});
+      case "LocalNotifications.checkPermissions":
+        return { display: this.mayNotify ? "granted" : "denied" };
+      case "LocalNotifications.createChannel":
+        return {};
+      case "LocalNotifications.schedule":
+      case "LocalNotifications.cancel": {
+        const { notifications } = options as unknown as {
+          notifications: { id: number }[];
+        };
+        for (const notification of notifications)
+          if (name.endsWith("cancel"))
+            this.notifications.delete(notification.id);
+          else this.notifications.set(notification.id, notification);
+        return { notifications };
+      }
       case "Preferences.get":
         return { value: this.preferences.get(options.key) ?? null };
       case "Preferences.set":
@@ -287,6 +310,14 @@ export class TestShell {
 /** The plugins and methods the page may call. */
 export const SHELL_PLUGINS = {
   App: ["getInfo", "addListener"],
+  LocalNotifications: [
+    "requestPermissions",
+    "checkPermissions",
+    "createChannel",
+    "schedule",
+    "cancel",
+    "addListener",
+  ],
   Preferences: ["get", "set", "keys", "remove"],
   Browser: ["open"],
   FileTransfer: ["downloadFile"],

@@ -76,6 +76,7 @@ confirmation.
   clears the local session only after a success response, then returns to login.
   An uncertain request stays open with an honest retry/sign-in message because
   a failed response is not proof that deletion did not complete.
+- Daily reminder is only in the mobile app ([`mobile-app.md`](mobile-app.md)).
 - Install & offline is Server & offline in the mobile app: the connected server
   replaces the install section ([`mobile-app.md`](mobile-app.md)).
 - Appearance writes account theme defaults, time format, and first day together.

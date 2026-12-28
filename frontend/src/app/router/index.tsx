@@ -538,6 +538,17 @@ const settingsAppRoute = createRoute({
   staticData: { settings: "app" },
   component: SettingsBackground,
 });
+const settingsReminderRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/settings/reminder",
+  validateSearch: timelineSearch,
+  staticData: { settings: "reminder" },
+  // Only the app has this page.
+  beforeLoad: ({ search }) => {
+    if (!isNativeApp()) throw redirect({ to: "/settings", search });
+  },
+  component: SettingsBackground,
+});
 const settingsUsersRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/settings/admin/users",
@@ -913,6 +924,7 @@ const routeTree = rootRoute.addChildren([
     settingsSecurityRoute,
     settingsAppearanceRoute,
     settingsAppRoute,
+    settingsReminderRoute,
     settingsUsersRoute,
     settingsUpdatesLicenseRoute,
     settingsTagsRedirectRoute,
@@ -972,6 +984,7 @@ declare module "@tanstack/react-router" {
       | "security"
       | "appearance"
       | "app"
+      | "reminder"
       | "users"
       | "updatesLicense"
       | "integrations"

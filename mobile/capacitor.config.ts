@@ -26,6 +26,8 @@ const config: CapacitorConfig = {
   plugins: {
     // MainActivity.kt places the page and colours the bars.
     SystemBars: { disabled: true },
+    // For Android. The icon is in res/drawable.
+    LocalNotifications: { smallIcon: "reminder", iconColor: "#405DE6" },
   },
 };
 
