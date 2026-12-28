@@ -1456,6 +1456,14 @@ msgstr "API key"
 msgid "App"
 msgstr "App"
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock"
+msgstr "App lock"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock couldn’t be changed. Try again."
+msgstr "App lock couldn’t be changed. Try again."
+
 #: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/settingsNav.ts
@@ -1517,6 +1525,10 @@ msgstr "Archived ({0})"
 #: src/features/library/PeoplePage.tsx
 msgid "Archiving…"
 msgstr "Archiving…"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Asks for your face, fingerprint or the phone’s passcode each time you open Journiv."
+msgstr "Asks for your face, fingerprint or the phone’s passcode each time you open Journiv."
 
 #: src/features/settings/security/SecurityPage.tsx
 msgid "At least 8 characters, including a letter and a number."
@@ -4251,6 +4263,10 @@ msgstr "Keep voice note"
 msgid "Keeping a copy on this device… Press Done to save it to your journal."
 msgstr "Keeping a copy on this device… Press Done to save it to your journal."
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Keeps your journal closed to anyone else who picks up this phone."
+msgstr "Keeps your journal closed to anyone else who picks up this phone."
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "Kept on this device on {when}, and never saved to your journal."
 msgstr "Kept on this device on {when}, and never saved to your journal."
@@ -4720,6 +4736,10 @@ msgstr "Location saved, but weather couldn't be fetched. Try again."
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Location saved."
 msgstr "Location saved."
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Lock Journiv"
+msgstr "Lock Journiv"
 
 #: src/features/quicklog/QuickLogSheet.tsx
 msgid "Log moment"
@@ -7025,6 +7045,10 @@ msgstr "Server & offline"
 #: src/features/connect/ConnectPage.tsx
 msgid "Server address"
 msgstr "Server address"
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Set up a passcode or screen lock in this phone’s settings first."
+msgstr "Set up a passcode or screen lock in this phone’s settings first."
 
 #: src/features/more/MorePage.tsx
 #: src/features/settings/SettingsModal.tsx

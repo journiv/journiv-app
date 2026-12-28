@@ -16,6 +16,8 @@ export class TestShell {
   launchAction?: "newEntry" | "newVoiceNote" | "share";
   /** How long before the page takes it that was, in milliseconds. */
   launchActionAge = 0;
+  /** `isOwner` is whether the phone recognises who is holding it. */
+  appLock = { available: true, enabled: false, isOwner: true };
   /** What the share sheet left. Its files are in `files`, under "/shares/". */
   shares: object[] = [];
   /** What the iPhone's speech models would hear, and the languages it has. */
@@ -72,6 +74,14 @@ export class TestShell {
         return {};
       case "JournivShell.getDistributionChannel":
         return { channel: this.channel };
+      case "JournivShell.setAppLock":
+        if (this.appLock.isOwner)
+          this.appLock.enabled = Boolean(options.enabled);
+        return this.call("JournivShell.getAppLock", {});
+      case "JournivShell.getAppLock": {
+        const { available, enabled } = this.appLock;
+        return { available, enabled };
+      }
       case "JournivShell.takeLaunchAction": {
         const action = this.launchAction;
         this.launchAction = undefined;
@@ -295,6 +305,8 @@ export const SHELL_PLUGINS = {
   JournivShell: [
     "getDistributionChannel",
     "overwriteSavedFile",
+    "getAppLock",
+    "setAppLock",
     "takeLaunchAction",
     "takeSharedContent",
     "clearSharedContent",

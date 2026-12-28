@@ -11,6 +11,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getDistributionChannel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "overwriteSavedFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAppLock", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAppLock", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeLaunchAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeSharedContent", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearSharedContent", returnType: CAPPluginReturnPromise),
@@ -72,7 +74,25 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
             name: UIApplication.didBecomeActiveNotification, object: nil)
         DispatchQueue.main.async {
             LaunchAction.onRequest = { [weak self] in self?.notifyListeners("launchAction", data: [:]) }
+            AppLock.shared.onUnlock = LaunchAction.onRequest
         }
+    }
+
+    @objc func getAppLock(_ call: CAPPluginCall) {
+        Task { @MainActor in Self.resolveAppLock(call) }
+    }
+
+    /// Asks for the phone's owner first. The answer says how it is afterwards.
+    @objc func setAppLock(_ call: CAPPluginCall) {
+        guard let enabled = call.getBool("enabled") else { return call.reject("Incomplete request") }
+        Task { @MainActor in
+            await AppLock.shared.setEnabled(enabled)
+            Self.resolveAppLock(call)
+        }
+    }
+
+    @MainActor private static func resolveAppLock(_ call: CAPPluginCall) {
+        call.resolve(["available": AppLock.shared.isAvailable, "enabled": AppLock.shared.isEnabled])
     }
 
     @MainActor @objc private func announceShares() {
@@ -117,6 +137,9 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             // The last page may have gone before it took what it was told about.
             if call.getBool("pageStarted") ?? false { self.announced = [] }
+            // Nothing opens, and above all nothing records, behind the lock.
+            // Unlocking sends the event again.
+            guard !AppLock.shared.isLocked else { return call.resolve([:]) }
             guard let (action, requestedAt) = LaunchAction.take() ?? self.takeNewShares() else {
                 call.resolve([:])
                 return

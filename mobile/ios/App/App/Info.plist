@@ -53,6 +53,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos and videos to add to your entries.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock Journiv when app lock is on.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to a Journiv server on your home network.</string>
 	<key>NSMicrophoneUsageDescription</key>

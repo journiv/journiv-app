@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unlock_journiv">Unlock Journiv</string>
+    <string name="change_app_lock">Change app lock</string>
+</resources>

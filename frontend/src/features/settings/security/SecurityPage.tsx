@@ -20,6 +20,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { useSettingsForm } from "../SettingsModal";
 import { SettingsSection } from "../SettingsSection";
 import { AccountDeletionSection } from "./AccountDeletionSection";
+import { AppLockSection } from "./AppLockSection";
 import { SignOutDevicesSection } from "./SignOutDevicesSection";
 import { usePasswordForm } from "./usePasswordForm";
 
@@ -73,6 +74,7 @@ function PasswordForm({ email }: { email: string }) {
         form.submit();
       }}
     >
+      <AppLockSection />
       <SettingsSection
         title={t`Password`}
         intro={t`Change the password you use to sign in to Journiv.`}
@@ -185,6 +187,7 @@ function OidcNotice({ ssoEnabled }: { ssoEnabled: boolean }) {
   const { t } = useLingui();
   return (
     <div className="jv-settings__body">
+      <AppLockSection />
       <SettingsSection title={t`Password`}>
         <Alert>
           <AlertDescription>
@@ -208,17 +211,21 @@ export function SecurityPage() {
   if (user.isLoading) return <SecuritySkeleton />;
   if (user.isError || !user.data)
     return (
-      <StatusView
-        tone="danger"
-        role="alert"
-        title={t`We couldn’t load your security settings`}
-        description={t`Something went wrong reaching the server.`}
-        action={
-          <Button variant="secondary" onClick={() => user.refetch()}>
-            <Trans>Try again</Trans>
-          </Button>
-        }
-      />
+      <div className="jv-settings__body">
+        {/* It works without the server. */}
+        <AppLockSection />
+        <StatusView
+          tone="danger"
+          role="alert"
+          title={t`We couldn’t load your security settings`}
+          description={t`Something went wrong reaching the server.`}
+          action={
+            <Button variant="secondary" onClick={() => user.refetch()}>
+              <Trans>Try again</Trans>
+            </Button>
+          }
+        />
+      </div>
     );
 
   if (user.data.is_oidc_user)

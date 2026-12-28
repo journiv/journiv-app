@@ -30,6 +30,24 @@ class JournivShellPlugin : Plugin() {
         else call.resolve(JSObject().put("channel", channel))
     }
 
+    @PluginMethod
+    fun getAppLock(call: PluginCall) = activity.runOnUiThread { resolveAppLock(call) }
+
+    /** Asks for the phone's owner first. The answer says how it is afterwards. */
+    @PluginMethod
+    fun setAppLock(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: return call.reject("Incomplete request")
+        activity.runOnUiThread { appLock.setEnabled(enabled) { resolveAppLock(call) } }
+    }
+
+    private val appLock get() = (activity as AppLock.Host).appLock
+
+    private fun resolveAppLock(call: PluginCall) = call.resolve(
+        JSObject()
+            .put("available", appLock.isAvailable)
+            .put("enabled", appLock.state.isEnabled),
+    )
+
     /** Changes parts of a file in place: Capacitor's own plugin can't. */
     @PluginMethod
     fun overwriteSavedFile(call: PluginCall) {

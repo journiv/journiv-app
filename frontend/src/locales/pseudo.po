@@ -1456,6 +1456,14 @@ msgstr ""
 msgid "App"
 msgstr ""
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock"
+msgstr ""
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "App lock couldn’t be changed. Try again."
+msgstr ""
+
 #: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
 #: src/features/settings/settingsNav.ts
@@ -1516,6 +1524,10 @@ msgstr ""
 
 #: src/features/library/PeoplePage.tsx
 msgid "Archiving…"
+msgstr ""
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Asks for your face, fingerprint or the phone’s passcode each time you open Journiv."
 msgstr ""
 
 #: src/features/settings/security/SecurityPage.tsx
@@ -4251,6 +4263,10 @@ msgstr ""
 msgid "Keeping a copy on this device… Press Done to save it to your journal."
 msgstr ""
 
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Keeps your journal closed to anyone else who picks up this phone."
+msgstr ""
+
 #: src/features/editor/DraftRecovery.tsx
 msgid "Kept on this device on {when}, and never saved to your journal."
 msgstr ""
@@ -4719,6 +4735,10 @@ msgstr ""
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Location saved."
+msgstr ""
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Lock Journiv"
 msgstr ""
 
 #: src/features/quicklog/QuickLogSheet.tsx
@@ -7024,6 +7044,10 @@ msgstr ""
 
 #: src/features/connect/ConnectPage.tsx
 msgid "Server address"
+msgstr ""
+
+#: src/features/settings/security/AppLockSection.tsx
+msgid "Set up a passcode or screen lock in this phone’s settings first."
 msgstr ""
 
 #: src/features/more/MorePage.tsx

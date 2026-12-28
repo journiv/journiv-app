@@ -86,6 +86,9 @@ export type SharedItem = {
   files: { path: string; name: string; type: string }[];
 };
 
+/** `available` is false on a phone without a passcode or screen lock. */
+export type AppLock = { available: boolean; enabled: boolean };
+
 /** What only the shell knows about itself. */
 export interface JournivShellPlugin {
   getDistributionChannel(): Promise<{ channel: DistributionChannel }>;
@@ -95,7 +98,10 @@ export interface JournivShellPlugin {
     path: string;
     changes: { at: number; data?: string; length?: number }[];
   }): Promise<void>;
-  /** Each request is answered once. The event only says there is one.
+  getAppLock(): Promise<AppLock>;
+  /** Asks for the phone's owner, and answers with how it is afterwards. */
+  setAppLock(options: { enabled: boolean }): Promise<AppLock>;
+  /** Each request is answered once, and none while the app is locked. The event only says there is one.
    *  `requestedAt` is when the person asked, in milliseconds since 1970. */
   takeLaunchAction(options: {
     /** A page that just started hasn't been told about any share yet. */

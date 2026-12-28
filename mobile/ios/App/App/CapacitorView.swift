@@ -23,8 +23,8 @@ struct AppScreen: View {
 /// The same picture as LaunchScreen.storyboard, in the same place. It takes over
 /// from it without a visible change, and stays until the page's first screen is
 /// there. The page's own splash can't: it starts later, and its middle is lower,
-/// because the page begins below the clock.
-private struct LaunchCover: View {
+/// because the page begins below the clock. The app lock covers the page with it too.
+struct LaunchCover: View {
     var body: some View {
         Color("Background")
             .overlay {
