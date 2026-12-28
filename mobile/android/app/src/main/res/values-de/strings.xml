@@ -4,4 +4,8 @@
     <string name="new_entry">Neuer Eintrag</string>
     <string name="new_voice_note">Neue Sprachnotiz</string>
     <string name="widget_description">Beginne einen neuen Eintrag oder eine Sprachnotiz.</string>
+    <string name="share_adding">Wird zu Journiv hinzugefügt…</string>
+    <string name="share_nothing_usable">Journiv kann Fotos, Videos, Links und Text übernehmen.</string>
+    <string name="share_too_large">Das ist zu groß zum Teilen. Füge es stattdessen direkt in Journiv hinzu.</string>
+    <string name="share_failed">Das konnte nicht geteilt werden. Versuche es erneut.</string>
 </resources>

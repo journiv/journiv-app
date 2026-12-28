@@ -14,6 +14,13 @@
          picker's header. The dark one is in values-night. -->
     <style name="PickerDialog" parent="android:Theme.DeviceDefault.Light.Dialog" />
 
+    <style name="ShareDialog" parent="PickerDialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/widget_background</item>
+        <item name="android:windowMinWidthMajor">50%</item>
+        <item name="android:windowMinWidthMinor">80%</item>
+    </style>
+
     <!-- Capacitor switches to this one by name when the app has started. -->
     <style name="AppTheme.NoActionBar" />
 
