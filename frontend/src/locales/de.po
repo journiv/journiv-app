@@ -533,6 +533,10 @@ msgstr "{count, plural, one {{n} Person} other {{n} Personen}}"
 msgid "{count, plural, one {{n} tag} other {{n} tags}}"
 msgstr "{count, plural, one {{n} Tag} other {{n} Tags}}"
 
+#: src/features/editor/HealthSection.tsx
+msgid "{count, plural, one {{steps} step} other {{steps} steps}}"
+msgstr "{count, plural, one {{steps} Schritt} other {{steps} Schritte}}"
+
 #: src/lib/moment.ts
 msgid "{count, plural, one {# audio clip} other {# audio clips}}"
 msgstr "{count, plural, one {# Audioclip} other {# Audioclips}}"
@@ -600,6 +604,14 @@ msgstr "{elapsed} von unbekannter Länge"
 msgid "{entryCount, plural, one {{0} entry} other {{1} entries}}"
 msgstr "{entryCount, plural, one {{0} Eintrag} other {{1} Einträge}}"
 
+#: src/features/editor/HealthSection.tsx
+msgid "{hours} h"
+msgstr "{hours} Std."
+
+#: src/features/editor/HealthSection.tsx
+msgid "{hours} h {rest} min"
+msgstr "{hours} Std. {rest} Min."
+
 #: src/features/library/immich/ImmichPeopleImportDialog.tsx
 msgid "{imported} {failedCount} failed."
 msgstr "{imported} {failedCount} fehlgeschlagen."
@@ -664,6 +676,10 @@ msgstr "{kind} {number} von {count}"
 msgid "{language} couldn’t be downloaded. Check your connection and try again."
 msgstr "{language} konnte nicht heruntergeladen werden. Prüfe deine Verbindung und versuch es noch einmal."
 
+#: src/features/editor/HealthSection.tsx
+msgid "{line}, added"
+msgstr "{line}, hinzugefügt"
+
 #. placeholder {0}: formatNumber(mediaCount)
 #. placeholder {1}: formatNumber(mediaCount)
 #: src/features/settings/backup/ExportPage.tsx
@@ -679,6 +695,10 @@ msgstr "{members, plural, one {{0} Mitglied} other {{1} Mitglieder}}"
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
 msgstr "{minutes, plural, one {# Minute} other {# Minuten}}"
+
+#: src/features/editor/HealthSection.tsx
+msgid "{minutes} min"
+msgstr "{minutes} Min."
 
 #. placeholder {0}: formatNumber(momentCount)
 #. placeholder {1}: formatNumber(momentCount)
@@ -1161,6 +1181,10 @@ msgstr "Hinzufügen"
 #: src/features/journals/JournalRow.tsx
 msgid "Add {0} to favorites"
 msgstr "{0} zu den Favoriten hinzufügen"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Add {line}"
+msgstr "{line} hinzufügen"
 
 #: src/features/library/GoalsPage.tsx
 msgid "Add a goal or create a group to begin tracking what matters."
@@ -2503,6 +2527,10 @@ msgstr "Aktuelle Version"
 msgid "Cyan"
 msgstr "Cyan"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Cycling, {time}"
+msgstr "Radfahren, {time}"
+
 #: src/features/library/GoalsPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Daily"
@@ -3637,9 +3665,14 @@ msgstr "Überschrift (## und ### für kleinere Überschriften)"
 msgid "Heading {level}"
 msgstr "Überschrift {level}"
 
+#: src/features/editor/HealthSection.tsx
 #: src/features/prompts/promptDisplay.ts
 msgid "Health"
 msgstr "Gesundheit"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Health data couldn't be read. Try again."
+msgstr "Gesundheitsdaten konnten nicht gelesen werden. Versuche es noch einmal."
 
 #: src/lib/journalIcons.ts
 msgid "Heart"
@@ -3665,6 +3698,10 @@ msgstr "Für heute ausblenden"
 #: src/features/journals/JournalRow.tsx
 msgid "Hide from my timeline"
 msgstr "In meiner Zeitleiste ausblenden"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Hiking, {time}"
+msgstr "Wandern, {time}"
 
 #: src/features/library/GoalHistoryDialog.tsx
 msgid "History could not be loaded"
@@ -4188,6 +4225,10 @@ msgstr "Journiv ist auf diesem Gerät installiert."
 #: src/features/connect/ConnectPage.tsx
 msgid "Journiv is running there, but it only accepts its own address. Use the address set as DOMAIN_NAME on the server."
 msgstr "Dort läuft Journiv, akzeptiert aber nur seine eigene Adresse. Verwende die Adresse, die auf dem Server als DOMAIN_NAME eingestellt ist."
+
+#: src/features/editor/HealthSection.tsx
+msgid "Journiv isn't allowed to read health data. Allow it in Health Connect, in your phone's settings."
+msgstr "Journiv darf keine Gesundheitsdaten lesen. Erlaube es in Health Connect in den Einstellungen deines Telefons."
 
 #: src/features/connect/ConnectPage.tsx
 msgid "Journiv isn’t allowed to use your local network. Allow it in iOS Settings under Privacy & Security, Local Network."
@@ -5025,6 +5066,10 @@ msgstr "Der Mikrofonzugriff ist blockiert. Erlaube das Mikrofon für diese Seite
 msgid "Mindfulness"
 msgstr "Achtsamkeit"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Mindfulness, {time}"
+msgstr "Achtsamkeit, {time}"
+
 #: src/features/library/GoalHistoryDialog.tsx
 msgid "Missed"
 msgstr "Verpasst"
@@ -5771,6 +5816,14 @@ msgstr "Notizen übersprungen"
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
 msgid "Notes written"
 msgstr "Notizen geschrieben"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Nothing found for this day."
+msgstr "Für diesen Tag wurde nichts gefunden."
+
+#: src/features/editor/HealthSection.tsx
+msgid "Nothing found for this day. If that's wrong, check what Journiv may read in the Health app: your profile picture, then Apps."
+msgstr "Für diesen Tag wurde nichts gefunden. Falls das nicht stimmt, prüfe in der Health-App, was Journiv lesen darf: dein Profilbild, dann Apps."
 
 #: src/features/editor/SaveStatus.tsx
 msgid "Nothing here has changed since."
@@ -6800,6 +6853,10 @@ msgstr "Laufübersicht"
 msgid "Running"
 msgstr "Läuft"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Running, {time}"
+msgstr "Laufen, {time}"
+
 #: src/features/settings/appearance/LanguageSection.tsx
 msgid "Same as this browser"
 msgstr "Wie dieser Browser"
@@ -7153,6 +7210,10 @@ msgstr "Ältere Aktivität zeigen"
 msgid "Show password"
 msgstr "Passwort anzeigen"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Show this day's health data"
+msgstr "Gesundheitsdaten dieses Tages anzeigen"
+
 #. placeholder {0}: formatNumber(data?.length ?? 0)
 #: src/features/atlas/AtlasMap.tsx
 msgid "Showing your newest {0} moments. Choose a journal or date range to see older ones."
@@ -7263,6 +7324,10 @@ msgstr "Himmelblau"
 #: src/lib/journalColors.ts
 msgid "Slate"
 msgstr "Schiefer"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Slept {time}"
+msgstr "{time} geschlafen"
 
 #: src/features/prompts/promptDisplay.ts
 msgid "Social"
@@ -7423,6 +7488,10 @@ msgstr "Wird beendet…"
 msgid "Storage used"
 msgstr "Belegter Speicher"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Strength training, {time}"
+msgstr "Krafttraining, {time}"
+
 #: src/features/editor/EditorToolbar.tsx
 msgid "Strike"
 msgstr "Durchgestrichen"
@@ -7474,6 +7543,10 @@ msgstr "Hilfe"
 #: src/features/library/TagDetailPage.tsx
 msgid "Supporter licences unlock usage trends, peak months and growth for every tag."
 msgstr "Unterstützer-Lizenzen schalten Verwendungstrends, Spitzenmonate und Wachstum für jeden Tag frei."
+
+#: src/features/editor/HealthSection.tsx
+msgid "Swimming, {time}"
+msgstr "Schwimmen, {time}"
 
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "Switch server"
@@ -9027,6 +9100,10 @@ msgstr "Warten auf das Mikrofon…"
 msgid "Waiting for your server"
 msgstr "Wartet auf deinen Server"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Walking, {time}"
+msgstr "Gehen, {time}"
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -9145,6 +9222,10 @@ msgstr "Wörter"
 msgid "Words this month"
 msgstr "Wörter in diesem Monat"
 
+#: src/features/editor/HealthSection.tsx
+msgid "Workout, {time}"
+msgstr "Training, {time}"
+
 #: src/features/prompts/PromptLibraryPage.tsx
 #: src/features/reader/ReaderPage.tsx
 #: src/features/timeline/EntryMenu.tsx
@@ -9242,6 +9323,10 @@ msgstr "Gelb"
 #: src/lib/datetime.ts
 msgid "Yesterday"
 msgstr "Gestern"
+
+#: src/features/editor/HealthSection.tsx
+msgid "Yoga, {time}"
+msgstr "Yoga, {time}"
 
 #: src/features/settings/admin/UsersPage.tsx
 msgid "You"

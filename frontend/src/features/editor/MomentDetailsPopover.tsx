@@ -6,6 +6,7 @@ import {
   type MomentDetailsPanelProps,
 } from "../../components/journiv/MomentDetailsPanel";
 import { IconButton } from "../../components/ui/icon-button";
+import { HealthSection } from "./HealthSection";
 import { ImmichSuggestedPeople } from "./immich/ImmichSuggestedPeople";
 
 // The metadata field group itself now lives in components/journiv (a second
@@ -25,9 +26,11 @@ export {
  * group as a single "Details" control (docs/features/editor.md) because five
  * separate toolbar buttons would crowd the bar. A bottom sheet on phones.
  */
-export function MomentDetailsPopover(props: MomentDetailsPanelProps) {
+export function MomentDetailsPopover(
+  props: MomentDetailsPanelProps & { onAddLine: (text: string) => void },
+) {
   const { t } = useLingui();
-  const { hasImmichMedia = false, ...panelProps } = props;
+  const { hasImmichMedia = false, onAddLine, ...panelProps } = props;
   return (
     <AppAdaptivePopover
       /* No onPointerDown/preventDefault here: unlike the formatting buttons,
@@ -47,25 +50,34 @@ export function MomentDetailsPopover(props: MomentDetailsPanelProps) {
            reopen the popover instead of typing. */
       finalFocus={(closeType) => closeType === "keyboard"}
     >
-      <MomentDetailsPanel
-        {...panelProps}
-        renderPeopleSuggestions={({
-          momentId,
-          selectedIds,
-          busy,
-          onAdd,
-          onAddAll,
-        }) => (
-          <ImmichSuggestedPeople
-            momentId={momentId}
-            enabled={hasImmichMedia && Boolean(momentId)}
-            selectedIds={selectedIds}
-            busy={busy}
-            onAdd={onAdd}
-            onAddAll={onAddAll}
-          />
-        )}
-      />
+      <div className="jv-details">
+        <HealthSection
+          // What was read belongs to one day.
+          key={`${props.loggedAtUtc} ${props.loggedTimezone}`}
+          loggedAtUtc={props.loggedAtUtc}
+          loggedTimezone={props.loggedTimezone}
+          onAddLine={onAddLine}
+        />
+        <MomentDetailsPanel
+          {...panelProps}
+          renderPeopleSuggestions={({
+            momentId,
+            selectedIds,
+            busy,
+            onAdd,
+            onAddAll,
+          }) => (
+            <ImmichSuggestedPeople
+              momentId={momentId}
+              enabled={hasImmichMedia && Boolean(momentId)}
+              selectedIds={selectedIds}
+              busy={busy}
+              onAdd={onAdd}
+              onAddAll={onAddAll}
+            />
+          )}
+        />
+      </div>
     </AppAdaptivePopover>
   );
 }

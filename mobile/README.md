@@ -91,6 +91,7 @@ app on people's phones. `npm run check` looks for them.
 | `ios/App/Share/` | "Journiv" in the share sheet of other apps |
 | `ios/App/Widgets/` | Widgets for the Home Screen, the Lock Screen and Control Center |
 | `ios/App/Journiv.xcconfig` | Version, bundle ID and distribution channel |
+| `ios/App/*.entitlements` | What Apple has to allow: `App` for the app, `Journiv` for its share sheet entry |
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |
 | `android/app/src/main/` | The Android app's screen, widget, share sheet entry, icon, launch screen, permissions, and network and backup rules |
 | `android/gradle.properties` | Version and distribution channel |

@@ -57,6 +57,8 @@
 	<string>Unlock Journiv when app lock is on.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to a Journiv server on your home network.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Show what you did on the day of an entry, such as a workout or your sleep, so that you can add it to the entry.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record voice notes, and sound for videos you add to your entries.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

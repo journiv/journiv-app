@@ -27,6 +27,9 @@ export class TestShell {
   shares: object[] = [];
   /** What the iPhone's speech models would hear, and the languages it has. */
   speech: { installed: string[]; text: string } = { installed: [], text: "" };
+  /** What Apple Health or Health Connect answers, and how often it was asked. */
+  health: object = { status: "done", items: [] };
+  healthReads = 0;
   /** Whether the page asked to go on recording with the screen off. */
   isRecording = false;
   /** Files handed to the share sheet, by name. */
@@ -126,6 +129,11 @@ export class TestShell {
         for (const file of this.files.keys())
           if (file.startsWith("/shares/")) this.files.delete(file);
         return {};
+      case "JournivHealth.isAvailable":
+        return { available: true };
+      case "JournivHealth.getDay":
+        this.healthReads += 1;
+        return this.health;
       case "JournivSpeech.getLanguages":
         return { languages: ["de-DE", "en-US"], preferred: "en-US" };
       case "JournivSpeech.install":
@@ -350,6 +358,7 @@ export const SHELL_PLUGINS = {
     "discardSharedContent",
     "addListener",
   ],
+  JournivHealth: ["isAvailable", "getDay"],
   JournivSpeech: ["getLanguages", "getSupport", "install", "transcribe"],
   JournivAuth: [
     "probeServer",

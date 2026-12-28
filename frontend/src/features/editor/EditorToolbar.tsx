@@ -384,7 +384,13 @@ export function EditorToolbar({
                   </ToolbarButton>
                 )}
                 {details && (
-                  <MomentDetailsPopover {...details} disabled={disabled} />
+                  <MomentDetailsPopover
+                    {...details}
+                    disabled={disabled}
+                    onAddLine={(text) =>
+                      editor.current?.appendLines([{ insert: `${text}\n` }])
+                    }
+                  />
                 )}
                 {onPickPrompt && (
                   <ToolbarButton

@@ -147,7 +147,32 @@ export interface JournivSpeechPlugin {
   }): Promise<SpeechAnswer>;
 }
 
+/** `kind` is one the page has words for, or "workout". Sleep, mindfulness and
+ *  each workout have `minutes`, steps have `count`. */
+export type HealthItem = { kind: string; minutes?: number; count?: number };
+
+/** iOS doesn't tell whether reading is allowed: a refusal looks like a day
+ *  without anything. */
+export type HealthAnswer =
+  | { status: "done"; items: HealthItem[] }
+  | { status: "notAllowed" };
+
+/** Apple Health and Health Connect. Never writes to them. */
+export interface JournivHealthPlugin {
+  isAvailable(): Promise<{ available: boolean }>;
+  /** Asks for permission first if nobody has answered yet. All times are in
+   *  milliseconds since 1970; the night is where this day's sleep may be. */
+  getDay(options: {
+    start: number;
+    end: number;
+    nightStart: number;
+    nightEnd: number;
+  }): Promise<HealthAnswer>;
+}
+
 export const JournivShell = registerPlugin<JournivShellPlugin>("JournivShell");
 export const JournivAuth = registerPlugin<JournivAuthPlugin>("JournivAuth");
 export const JournivSpeech =
   registerPlugin<JournivSpeechPlugin>("JournivSpeech");
+export const JournivHealth =
+  registerPlugin<JournivHealthPlugin>("JournivHealth");

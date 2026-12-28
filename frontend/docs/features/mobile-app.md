@@ -385,6 +385,28 @@ isn't on screen.
 An app store asks why the app does this: it is only for voice notes that the
 writer started.
 
+## Health data
+
+Moment details in the editor can show what the phone knows about the entry's day:
+workouts, sleep, steps and, on iPhone, mindful minutes. `JournivHealth.getDay`
+reads Apple Health (`HealthData.swift`) or Health Connect (`HealthData.kt`).
+
+- It is read only when the writer asks, and never kept: not in a cache, not on
+  the server. A tap adds one line of plain text to the entry (`HealthSection`),
+  so nothing gets into a shared journal unless the writer puts it there.
+- It doesn't choose activities or complete goals: nothing says which of the
+  writer's own activities is the one for running.
+- The day is the entry's, in the entry's timezone. Its night lasts from 18:00 the
+  evening before (`healthDay`). What two apps recorded at the same time counts
+  once, except workouts, which are listed as they are.
+- iOS never tells an app that reading was refused, so an empty day says where to
+  check. Android stops asking after two refusals, and the page then names the
+  settings. Android also gives only the 30 days before permission was given.
+- Android shows no app's question without a screen about privacy:
+  `HealthPrivacyActivity.kt`.
+- The app never writes health data. On iPhone it needs the HealthKit entitlement
+  (`App.entitlements`), which a free Apple ID can sign.
+
 ## App lock
 
 Settings → Security has a lock for this phone, off at first. The shell keeps the
