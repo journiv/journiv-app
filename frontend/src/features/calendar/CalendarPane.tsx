@@ -417,22 +417,15 @@ function SelectedDay({
           <Button
             variant="secondary"
             size="sm"
-            disabled={offline}
-            title={offline ? t`New entries need a connection` : t`New entry`}
-            {...(offline
-              ? {}
-              : {
-                  nativeButton: false,
-                  render: (
-                    <Link
-                      to={
-                        journalId ? "/journals/$journalId/new" : "/timeline/new"
-                      }
-                      params={journalId ? { journalId } : undefined}
-                      search={{ q, date }}
-                    />
-                  ),
-                })}
+            title={t`New entry`}
+            nativeButton={false}
+            render={
+              <Link
+                to={journalId ? "/journals/$journalId/new" : "/timeline/new"}
+                params={journalId ? { journalId } : undefined}
+                search={{ q, date }}
+              />
+            }
           >
             <Plus aria-hidden="true" size={14} />
             <Trans>New entry</Trans>

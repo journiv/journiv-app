@@ -62,4 +62,7 @@ deletes can be retried cleanly.
 
 - The list cannot show that a draft holds photos; `GET /entries/drafts` does not
   report media.
-- Like all Library routes, `/drafts` is unavailable in offline-restricted mode.
+- Offline, `/drafts` lists only what is entirely on this device, and says so. A
+  finished entry that waits for the server says "Waiting for your server"; one
+  the server refused says that it couldn't be added
+  ([editor.md](editor.md#writing-without-a-connection)).

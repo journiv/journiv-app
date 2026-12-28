@@ -71,6 +71,20 @@ let syncStarted = false;
 let stopOnlineRetry: (() => void) | undefined;
 
 /**
+ * The retry an `online` event triggers (docs/features/pwa.md,
+ * useOnlineStatus.ts) -- opportunistic only. attemptRefresh() is single-flight,
+ * so this can never race the boot attempt or a runtime 401 retry already in
+ * progress. A signed-out tab never retries: the shared cookie could belong to
+ * an account that another tab signed in. A sign-out made offline is finished
+ * first, so a refresh can never undo it.
+ */
+export async function reconnect(): Promise<void> {
+  if (!(await finishPendingLogout())) return;
+  if (currentMode === "offline-restricted" || sessionUnknown)
+    void attemptRefresh();
+}
+
+/**
  * Call once from main.tsx after the first `restore()` settles. Sets the
  * initial mode and then keeps it current as the session resolves further:
  * a background `attemptRefresh()` succeeding upgrades an offline-restricted
@@ -106,22 +120,12 @@ export function initBootMode(restoreResult: RestoreResult) {
     sessionUnknown = false;
     setBootMode(accessToken ? "normal" : "unauthenticated");
   });
-  // The retry an `online` event triggers (docs/features/pwa.md,
-  // useOnlineStatus.ts) -- opportunistic only. attemptRefresh() is
-  // single-flight, so this can never race the boot attempt or a runtime 401
-  // retry already in progress. A signed-out tab never retries: the shared
-  // cookie could belong to an account that another tab signed in. A sign-out
-  // made offline is finished first, so a refresh can never undo it.
   if (typeof window !== "undefined") {
-    const onOnline = async () => {
-      if (!(await finishPendingLogout())) return;
-      if (currentMode === "offline-restricted" || sessionUnknown)
-        void attemptRefresh();
-    };
+    const onOnline = () => void reconnect();
     // Coming back to the app or tab: the server may be reachable again without
     // an `online` event, for example after turning on a VPN.
     const onReturn = () => {
-      if (document.visibilityState === "visible") void onOnline();
+      if (document.visibilityState === "visible") onOnline();
     };
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onReturn);

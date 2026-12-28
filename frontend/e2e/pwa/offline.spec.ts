@@ -24,7 +24,7 @@ test.describe("offline", () => {
     await expect(page.locator(".jv-offline-bar")).toBeVisible();
   });
 
-  test("a previously read moment stays readable offline, and mutations are honestly disabled", async ({
+  test("a previously read moment stays readable offline, and a new entry can be started", async ({
     page,
     data,
   }) => {
@@ -52,9 +52,8 @@ test.describe("offline", () => {
     await expect(
       page.locator(".jv-reader").getByText("Read me offline."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "New entry" }),
-    ).toBeDisabled();
+    await page.getByRole("button", { name: "New entry" }).click();
+    await expect(page.getByLabel("Entry body")).toBeVisible();
   });
 
   test("offline, a moment that was never opened says so, and an opened one still opens", async ({

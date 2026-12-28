@@ -17,10 +17,13 @@ import type { KeepResult } from "./useLocalDraft";
 export function SaveUnsent({
   kept,
   onSaveAgain,
+  onSendLater,
   onCopy,
 }: {
   kept: KeepResult;
   onSaveAgain: () => void;
+  /** A new entry can go by itself once the server answers. */
+  onSendLater?: () => void;
   onCopy: () => void;
 }) {
   const { t } = useLingui();
@@ -80,6 +83,11 @@ export function SaveUnsent({
           <Button variant="secondary" size="sm" onClick={onSaveAgain}>
             <Trans>Save again</Trans>
           </Button>
+          {onSendLater && !failed && (
+            <Button variant="ghost" size="sm" onClick={onSendLater}>
+              <Trans>Send it later</Trans>
+            </Button>
+          )}
           {failed && (
             <Button variant="ghost" size="sm" onClick={onCopy}>
               <Trans>Copy my text</Trans>

@@ -24,3 +24,7 @@
   justify-content: center;
   padding-top: var(--space-4);
 }
+
+.jv-drafts__offline {
+  margin-bottom: var(--space-4);
+}

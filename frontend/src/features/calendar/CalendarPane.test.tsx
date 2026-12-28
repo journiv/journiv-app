@@ -524,7 +524,7 @@ describe("CalendarPane", () => {
     expect(screen.getByRole("checkbox", { name: "page-one.jpg" })).toBeTruthy();
   });
 
-  it("disables new entry creation and skips Immich fetches in offline-restricted mode", async () => {
+  it("offers New entry but skips Immich fetches in offline-restricted mode", async () => {
     const readHintSpy = vi
       .spyOn(sessionStore, "readHint")
       .mockReturnValue({ userId: "u1", email: "cal@example.com" } as never);
@@ -551,8 +551,8 @@ describe("CalendarPane", () => {
       });
       expect(buttons.length).toBeGreaterThan(0);
       expect(
-        buttons.every((button) => (button as HTMLButtonElement).disabled),
-      ).toBe(true);
+        buttons.some((button) => (button as HTMLButtonElement).disabled),
+      ).toBe(false);
       expect(api.immichAssets).not.toHaveBeenCalled();
     } finally {
       readHintSpy.mockRestore();

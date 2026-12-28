@@ -1451,8 +1451,17 @@ export const api = {
       ),
     };
   },
-  createMoment: (body: MomentCreate) =>
-    data(createMomentApiV1MomentsPost({ ...options(), body })),
+  /** With a key, a repeat returns the Moment the first request created. */
+  createMoment: (body: MomentCreate, idempotencyKey?: string) =>
+    data(
+      createMomentApiV1MomentsPost({
+        ...options(),
+        body,
+        ...(idempotencyKey
+          ? { headers: { "Idempotency-Key": idempotencyKey } }
+          : {}),
+      }),
+    ),
   updateMoment: (moment_id: string, body: MomentUpdate) =>
     data(
       updateMomentApiV1MomentsMomentIdPut({

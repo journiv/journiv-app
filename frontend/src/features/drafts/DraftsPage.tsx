@@ -62,6 +62,9 @@ function draftLink(item: DraftItem) {
 
 /** Where the writing is, when it is not all on the server. */
 function storageNote(item: DraftItem) {
+  if (item.waiting) return i18n._(msg`Waiting for your server`);
+  if (item.refused)
+    return i18n._(msg`Couldn’t be added. Open it to choose another journal`);
   if (!item.localKeys.length) return null;
   return item.server || item.unverified
     ? i18n._(msg`Writing only on this device`)
@@ -239,6 +242,15 @@ export function DraftsPage() {
     >
       {loading && <DraftsSkeleton />}
 
+      {offline && (
+        <p className="jv-meta jv-drafts__offline" role="status">
+          <Trans>
+            Only what is entirely on this device is shown. Your other drafts
+            need a connection.
+          </Trans>
+        </p>
+      )}
+
       {!loading && drafts.isError && (
         <StatusView
           role="alert"
@@ -304,7 +316,7 @@ export function DraftsPage() {
                 actions={
                   <IconButton
                     label={t`Delete draft: ${draftName(item)}`}
-                    disabled={offline || removeAll.isPending}
+                    disabled={removeAll.isPending}
                     onClick={() => {
                       remove.reset();
                       setTarget(item);

@@ -79,7 +79,10 @@ export function MorePage() {
         </h1>
         {offline && (
           <p className="jv-more__offline">
-            <Trans>These need a connection to your Journiv server.</Trans>
+            <Trans>
+              Everything but your drafts needs a connection to your Journiv
+              server.
+            </Trans>
           </p>
         )}
 
@@ -100,7 +103,6 @@ export function MorePage() {
             icon={FilePen}
             link={{ to: "/drafts", search: { q: "" } }}
             value={<DraftCount />}
-            disabled={offline}
           >
             {t`Drafts`}
           </RowLink>

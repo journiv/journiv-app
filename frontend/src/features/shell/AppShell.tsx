@@ -17,6 +17,7 @@ import { IconButton } from "../../components/ui/icon-button";
 import { cx } from "../../lib/cx";
 import { useKeyboardOpen } from "../../lib/useKeyboardOpen";
 import { usePhone } from "../../lib/usePhone";
+import { useSendWaiting } from "../drafts/useSendWaiting";
 import type { SettingsSection } from "../settings/SettingsModal";
 import { AppSidebar } from "./AppSidebar";
 import { OfflineBar } from "./OfflineBar";
@@ -67,6 +68,7 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQuery());
   const offline = useBootMode() === "offline-restricted";
+  useSendWaiting();
   const sidebar = useSidebarLayout();
   const phone = usePhone();
   const keyboardOpen = useKeyboardOpen();

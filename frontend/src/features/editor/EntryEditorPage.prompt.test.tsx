@@ -178,6 +178,7 @@ describe("new entry from a prompt", () => {
     await waitFor(() => expect(api.createMoment).toHaveBeenCalled());
     expect(api.createMoment).toHaveBeenCalledWith(
       expect.objectContaining({ prompt_id: PROMPT_ID }),
+      expect.any(String),
     );
   });
 
@@ -220,6 +221,7 @@ describe("new entry from a prompt", () => {
     await waitFor(() => expect(api.createMoment).toHaveBeenCalled());
     expect(api.createMoment).toHaveBeenCalledWith(
       expect.objectContaining({ prompt_id: PROMPT_ID }),
+      expect.any(String),
     );
   });
 

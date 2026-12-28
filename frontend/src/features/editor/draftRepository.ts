@@ -11,6 +11,7 @@ import {
   draftCopies,
   saveDraftCopy,
 } from "./draftCopies";
+import type { EntrySend } from "./sendEntry";
 
 /**
  * Local persistence for unsaved writing. Nothing more.
@@ -77,6 +78,12 @@ export interface EditorDraftV1 {
    * cannot represent does not produce a record at all; see `useLocalDraft`.
    */
   omittedTransientUploads?: number;
+  /**
+   * How a new entry has been sent so far (`sendEntry.ts`). `waiting`: it is
+   * finished and goes to the server by itself once that answers. `refused`: the
+   * server didn't take it. Any edit makes it an ordinary draft again.
+   */
+  send?: EntrySend & { waiting?: true; refused?: true };
 }
 
 interface JournivDraftDb extends DBSchema {

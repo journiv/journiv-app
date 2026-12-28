@@ -498,8 +498,9 @@ describe("Drafts", () => {
       expect((button as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it("is disabled in offline-restricted mode", async () => {
+    it("is disabled offline, where only this device's drafts are listed", async () => {
       vi.mocked(api.drafts).mockResolvedValue([draft("a")]);
+      await writeLocal("Written at sea");
       resetSessionForTests();
       resetBootModeForTests();
       await bootOffline();
@@ -529,9 +530,11 @@ describe("Drafts", () => {
       });
       expect((deleteAllButton as HTMLButtonElement).disabled).toBe(true);
       const singleDelete = screen.getByRole("button", {
-        name: "Delete draft: Title a",
+        name: "Delete draft: Written at sea",
       });
-      expect((singleDelete as HTMLButtonElement).disabled).toBe(true);
+      expect((singleDelete as HTMLButtonElement).disabled).toBe(false);
+      expect(screen.queryByText("Title a")).toBeNull();
+      expect(api.drafts).not.toHaveBeenCalled();
     });
 
     it("confirms with the draft count and deletes both server and local drafts", async () => {

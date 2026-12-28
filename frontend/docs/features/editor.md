@@ -570,8 +570,31 @@ offers **Save again**; it changes its words when the connection returns. It says
 the entry is stored only after `useLocalDraft.keep()` confirmed it. When this
 device could not store a copy either, it becomes a warning and offers to copy the
 text. The save uses `networkMode: "always"`: the default would hold a save made
-offline and show "Saving…" for as long as it takes. Nothing is sent again by
-itself.
+offline and show "Saving…" for as long as it takes. An edit of an existing entry
+is not sent again by itself. A new entry offers **Send it later**, which does what
+Done does offline.
+
+### Writing without a connection
+
+A new entry can be started and finished in offline-restricted mode, in the app
+and in the browser. It is text only: photos, voice notes, prompts and details
+need the server, and the editor says so. Done stores the entry as a local draft
+marked `send.waiting` (`useLocalDraft.keepForSending`) with the date it was
+written for. `useSendWaiting`, mounted by the shell, sends it when the server can
+be reached: on start, on `online`, when the page is shown again, when the page
+changes, and every 30 seconds while something waits.
+
+- Only the signed-in account's entries are sent, and never the one open in the
+  editor. Editing a waiting entry makes it an ordinary draft until Done.
+- Every try of a new entry, from Done or later, carries the same
+  `Idempotency-Key` (`sendEntry.ts`), stored with the draft. A lost answer
+  therefore can't add the entry twice. The server answers a repeat with what it
+  saved first, so text changed since then is sent once more as an update.
+- No answer, a 5xx, 401, 408 or 429 leaves the entry waiting. Any other 4xx is a
+  refusal, for example of a journal that is gone: the entry stays in Drafts with
+  a new key, says so, and isn't tried again by itself.
+- If the entry was saved, its answer got lost and it was then deleted on another
+  device, sending it again brings it back. Nothing is lost, so this is accepted.
 
 ### Leaving
 

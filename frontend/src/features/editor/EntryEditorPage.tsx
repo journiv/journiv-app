@@ -7,7 +7,7 @@ import {
   useRouter,
   useSearch,
 } from "@tanstack/react-router";
-import { Plus, Trash2, TriangleAlert } from "lucide-react";
+import { CloudOff, Plus, Trash2, TriangleAlert } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -33,6 +33,7 @@ import type {
   UserSummary,
 } from "../../api/generated/types.gen";
 import { queryKeys } from "../../api/query/keys";
+import { useBootMode } from "../../app/offline/offlineMode";
 import {
   currentUserQuery,
   entryQuery,
@@ -123,6 +124,13 @@ import {
 } from "./QuillSurface";
 import { SaveStatus } from "./SaveStatus";
 import { SaveUnsent } from "./SaveUnsent";
+import {
+  type EntrySend,
+  isRefused,
+  newSend,
+  nextTry,
+  sendEntry,
+} from "./sendEntry";
 import { isExplicitSaveShortcut } from "./shortcuts";
 import { UPLOAD_BLOT_NAME } from "./uploadPlaceholder";
 import { useAnchorPruning } from "./useAnchorPruning";
@@ -602,6 +610,12 @@ function EntryEditorForm({
   const { q = "" } = useSearch({ strict: false }) as { q?: string };
   const router = useRouter();
   const queryClient = useQueryClient();
+  /** Started without a connection: text only, sent later. */
+  const offline = useBootMode() === "offline-restricted";
+  /** One key for this entry, however often it is sent (`sendEntry.ts`). */
+  const sendRef = useRef<EntrySend>(
+    moment ? newSend() : trySoFar(recoveredRecord),
+  );
   const surfaceRef = useRef<QuillSurfaceHandle>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -811,6 +825,7 @@ function EntryEditorForm({
     loggedTimezone:
       !moment && dateChosen.current ? draftAt.timezone : undefined,
     baseUpdatedAt: serverUpdatedAt,
+    getSend: () => (moment ? undefined : sendRef.current),
     // The writing of an opened draft is only here, changed or not: undoing an
     // edit must be stored like the edit was.
     dirty: dirty || Boolean(recoveredRecord),
@@ -856,6 +871,7 @@ function EntryEditorForm({
    * the entry route, so media, details, the date and the journal are locked.
    */
   const editingOthers = moment?.can_edit === false;
+  const textOnly = editingOthers || offline;
   // Say it while Undo still helps, not only when the server refuses the save.
   const authorMedia = new Set(inlineMediaPaths(initialContent));
   const authorMediaChanged =
@@ -1044,7 +1060,7 @@ function EntryEditorForm({
   // Waits for the server's size limit, which decides how long it may record, and
   // for a journal: the form for the first one would cover the Stop button.
   const canTakeVoiceNote =
-    !moment && !instanceConfig.isLoading && !needsFirstJournal;
+    !moment && !offline && !instanceConfig.isLoading && !needsFirstJournal;
   useEffect(() => {
     if (!canTakeVoiceNote) return;
     return onVoiceNoteRequest(() => {
@@ -1346,6 +1362,47 @@ function EntryEditorForm({
       ),
   });
 
+  /** The document, if everything it needs is there. Throws what is missing. */
+  function readyToSave(): QuillDelta {
+    const contentDelta = surfaceRef.current?.getContents();
+    if (!contentDelta) throw new Error("Editor is not ready");
+    if (!journalId) throw new Error(t`Choose a Journal before saving`);
+    if (!activeJournals.some((journal) => journal.id === journalId))
+      throw new Error(t`Choose an active Journal before saving`);
+    if (
+      media.pending > 0 ||
+      immichMedia.pending > 0 ||
+      takingShared.current > 0 ||
+      sharedFilesRef.current.length > 0
+    )
+      throw new Error(t`Wait for uploads to finish before saving`);
+    if (dictation.recording)
+      throw new Error(t`Stop the recording before saving`);
+    if (dictation.uploads.pending > 0)
+      throw new Error(
+        t`Wait for the voice note to finish uploading before saving`,
+      );
+    if (
+      !moment &&
+      (dictation.uploads.failed.length > 0 || dictation.recoverable.length > 0)
+    )
+      throw new Error(t`Retry or discard the voice note before saving`);
+    return contentDelta;
+  }
+
+  const newMoment = (contentDelta: QuillDelta): MomentCreate => ({
+    entry: {
+      title: title.trim() || null,
+      content_delta: contentDelta,
+      journal_id: journalId,
+    },
+    logged_at_utc: draftAt.utc,
+    logged_timezone: draftAt.timezone,
+    // The prompt this entry was written from (docs/features/prompts.md).
+    ...(promptId ? { prompt_id: promptId } : {}),
+  });
+  const sendingLater = useRef(false);
+
   const mutation = useMutation({
     // Without this a save made offline waits, silently, for a connection.
     networkMode: "always",
@@ -1358,30 +1415,7 @@ function EntryEditorForm({
       setError("");
       setUnsent(null);
       setCancelFailed(false);
-      const contentDelta = surfaceRef.current?.getContents();
-      if (!contentDelta) throw new Error("Editor is not ready");
-      if (!journalId) throw new Error(t`Choose a Journal before saving`);
-      if (!activeJournals.some((journal) => journal.id === journalId))
-        throw new Error(t`Choose an active Journal before saving`);
-      if (
-        media.pending > 0 ||
-        immichMedia.pending > 0 ||
-        takingShared.current > 0 ||
-        sharedFilesRef.current.length > 0
-      )
-        throw new Error(t`Wait for uploads to finish before saving`);
-      if (dictation.recording)
-        throw new Error(t`Stop the recording before saving`);
-      if (dictation.uploads.pending > 0)
-        throw new Error(
-          t`Wait for the voice note to finish uploading before saving`,
-        );
-      if (
-        !moment &&
-        (dictation.uploads.failed.length > 0 ||
-          dictation.recoverable.length > 0)
-      )
-        throw new Error(t`Retry or discard the voice note before saving`);
+      const contentDelta = readyToSave();
       const entryPayload = {
         title: title.trim() || null,
         content_delta: contentDelta,
@@ -1408,14 +1442,9 @@ function EntryEditorForm({
         return api.moment(moment.id);
       }
       if (!moment && !draft.draft) {
-        const body: MomentCreate = {
-          entry: entryPayload,
-          logged_at_utc: draftAt.utc,
-          logged_timezone: draftAt.timezone,
-          // The prompt this entry was written from (docs/features/prompts.md).
-          ...(promptId ? { prompt_id: promptId } : {}),
-        };
-        return api.createMoment(body);
+        const send = nextTry(sendRef.current, newMoment(contentDelta));
+        sendRef.current = send;
+        return sendEntry(send);
       }
       // A draft Moment was created to own uploaded media. Finalise through it,
       // clearing `is_draft` so the entry leaves the drafts pile and appears in
@@ -1473,11 +1502,14 @@ function EntryEditorForm({
     onError: async (caught) => {
       if (isUnreachable(caught)) {
         setConflict(false);
+        // The copy also has to say that this was tried.
+        if (!moment) keepLocally();
         // Said only once it is true.
         setUnsent(await localDraft.keep());
         return;
       }
-      if (isConflict(caught)) {
+      if (!moment && isRefused(caught)) sendRef.current = newSend();
+      if (moment && isConflict(caught)) {
         // Not a failure to write — a refusal to overwrite. It gets its own
         // surface, because the only useful next step is a decision.
         const body = (caught as ApiError).body as {
@@ -1508,9 +1540,48 @@ function EntryEditorForm({
       );
     },
   });
+  const isUnsentEntry = !moment && !draft.draft;
+  /** Done without a connection: the entry waits on this device and goes to the
+   *  server by itself (`useSendWaiting`). */
+  const sendLater = async () => {
+    if (sendingLater.current) return;
+    sendingLater.current = true;
+    setError("");
+    try {
+      const send = nextTry(sendRef.current, newMoment(readyToSave()));
+      const kept = await localDraft.keepForSending(send, draftAt);
+      if (kept === "nothing") {
+        setError(t`Write something first. This entry is still empty.`);
+        return;
+      }
+      if (kept === "failed") {
+        setUnsent("failed");
+        return;
+      }
+      lightTap();
+      allowNavigationRef.current = true;
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.localDrafts(draftUserId ?? ""),
+      });
+      toast.add({
+        type: "success",
+        description: t`Saved on this device. It goes into your journal once your server can be reached.`,
+      });
+      goBack();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : t`Entry could not be saved. Your text is still here; try again.`,
+      );
+    } finally {
+      sendingLater.current = false;
+    }
+  };
   /** Done, and the save shortcut. */
   const save = () => {
     if (needsFirstJournal) openCreateJournal();
+    else if (offline && isUnsentEntry) void sendLater();
     else mutation.mutate(false);
   };
   // A saved entry is left at once, but not in the same moment: what arrives in
@@ -1555,7 +1626,8 @@ function EntryEditorForm({
 
   // While it is being saved, a new entry takes nothing more: what was shared
   // stays with the shell, for this editor if the save fails, else for the next.
-  const canTakeShared = !moment && !savedOrSaving;
+  // Nor without a connection, as files could not be uploaded.
+  const canTakeShared = !moment && !offline && !savedOrSaving;
   useEffect(() => {
     if (!canTakeShared) return;
     return onSharedContent(() => void addSharedContentRef.current());
@@ -1889,9 +1961,22 @@ function EntryEditorForm({
       {unsent && !mutation.isPending && (
         <SaveUnsent
           kept={unsent}
-          onSaveAgain={() => mutation.mutate(false)}
+          onSaveAgain={save}
+          onSendLater={isUnsentEntry ? () => void sendLater() : undefined}
           onCopy={copyWriting}
         />
+      )}
+
+      {offline && !unsent && (
+        <Alert role="status" className="jv-editor__unsent">
+          <CloudOff aria-hidden="true" />
+          <AlertDescription>
+            <Trans>
+              You’re offline. Your entry goes into your journal once your server
+              can be reached. Photos, voice notes and details need a connection.
+            </Trans>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Dictation: the live recording, its upload, recovery and errors. A
@@ -1911,10 +1996,11 @@ function EntryEditorForm({
         state={editorState}
         disabled={mutation.isPending}
         // On someone else's entry only the text is yours to change: no
-        // media, recordings, prompt or details (sharing plan §5.11).
-        onAddMedia={editingOthers ? undefined : openMediaPicker}
+        // media, recordings, prompt or details (sharing plan §5.11). Offline,
+        // the rest needs the server.
+        onAddMedia={textOnly ? undefined : openMediaPicker}
         dictation={
-          editingOthers
+          textOnly
             ? undefined
             : {
                 recording: dictation.recording || dictation.starting,
@@ -1923,12 +2009,12 @@ function EntryEditorForm({
         }
         onRemoveMedia={editingOthers ? undefined : removeSelectedMedia}
         onPickPrompt={
-          showPromptCta && !editingOthers
+          showPromptCta && !textOnly
             ? () => setPromptPickerOpen(true)
             : undefined
         }
         details={
-          editingOthers
+          textOnly
             ? undefined
             : {
                 moment: momentForDisplay,
@@ -2302,7 +2388,7 @@ function EntryEditorForm({
             initialContent={initialContent}
             formats={EDITOR_FORMATS}
             onFiles={
-              editingOthers
+              textOnly
                 ? undefined
                 : (files, index) => void media.attach(files, index)
             }
@@ -2492,6 +2578,13 @@ function SaveConflict({
       </div>
     </div>
   );
+}
+
+/** Goes on with the key a stored draft was sent under, if it ever was. */
+function trySoFar(record?: EditorDraftV1): EntrySend {
+  if (!record?.send) return newSend();
+  const { waiting: _, refused: __, ...send } = record.send;
+  return send;
 }
 
 function EditorSkeleton() {
