@@ -197,7 +197,13 @@ export function useDraftRecovery({
 
     // Settle what the server says about the draft's Moment before anything is
     // decided from the record's memory of it.
-    if (recordedMomentId && !momentGone && draftMoment.isPending) {
+    // Paused is the device being offline: nothing answers until that changes.
+    if (
+      recordedMomentId &&
+      !momentGone &&
+      draftMoment.isPending &&
+      !draftMoment.isPaused
+    ) {
       return { phase: "resolving", draft: record };
     }
 
@@ -208,7 +214,7 @@ export function useDraftRecovery({
         // rather than guessing.
         return { phase: "unreachable-media", draft: record, retry: retryMedia };
       }
-      if (media.isPending || media.isFetching) {
+      if ((media.isPending && !media.isPaused) || media.isFetching) {
         return { phase: "resolving", draft: record };
       }
       if (media.isError || !media.data) {
@@ -276,11 +282,13 @@ export function useDraftRecovery({
     media.isError,
     media.isFetching,
     media.isPending,
+    media.isPaused,
     mediaIds,
     mediaMomentId,
     momentGone,
     draftMoment.data,
     draftMoment.isPending,
+    draftMoment.isPaused,
     recordedMomentId,
     needsMedia,
     record,

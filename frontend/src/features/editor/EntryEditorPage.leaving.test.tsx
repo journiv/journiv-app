@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import Quill from "quill";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../api/auth/session";
+import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import type {
@@ -19,8 +19,10 @@ import type {
   MomentResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
+import { resetBootModeForTests } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { bootOffline } from "../../test/bootOffline";
 import type { DurableDraftDelta } from "./draftCanonical";
 import {
   DraftStorageError,
@@ -476,6 +478,75 @@ describe("Done without a connection", () => {
       expect(router.state.location.pathname).toBe("/timeline/moment-1"),
     );
     expect(await stored()).toEqual([]);
+  }, 25_000);
+
+  it("sends a new entry again under the same key", async () => {
+    await open("/timeline/new");
+    write("Once only. ");
+    vi.mocked(api.createMoment).mockRejectedValueOnce(
+      new ApiError("Bad gateway", { status: 502 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save again" }));
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(api.createMoment).mock.calls;
+    expect(first[1]).toEqual(expect.any(String));
+    expect(second).toEqual(first);
+    await waitFor(async () => expect(await stored()).toEqual([]));
+  }, 25_000);
+
+  it("keeps offline writing, and opens it again, without a stored profile", async () => {
+    resetSessionForTests();
+    resetBootModeForTests();
+    await bootOffline();
+    try {
+      vi.mocked(api.me).mockRejectedValue(new ApiError("offline"));
+      const first = await open("/timeline/new");
+      write("Written offline. ");
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(async () =>
+        expect((await stored())[0]?.send?.waiting).toBe(true),
+      );
+      first.unmount();
+
+      const [record] = await stored();
+      await open(`/timeline/new?draft=${record.localDraftId}&fromDrafts=true`);
+      expect(quill().getText()).toContain("Written offline.");
+    } finally {
+      resetBootModeForTests();
+    }
+  }, 25_000);
+
+  it("leaves a new entry to be sent later", async () => {
+    const { router } = await open("/timeline/new");
+    write("For later. ");
+    vi.mocked(api.createMoment).mockRejectedValue(
+      new ApiError("Bad gateway", { status: 502 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send it later" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/timeline"),
+    );
+    const [record] = await stored();
+    expect(record.send?.waiting).toBe(true);
+    expect(record.send?.key).toBe(vi.mocked(api.createMoment).mock.calls[0][1]);
+    expect(record.send?.body).toContain("For later.");
+  }, 25_000);
+
+  it("uses a new key after the server refused the entry", async () => {
+    await open("/timeline/new");
+    write("Refused. ");
+    vi.mocked(api.createMoment).mockRejectedValueOnce(
+      new ApiError("No such journal", { status: 404 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(api.createMoment).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(api.createMoment).mock.calls;
+    expect(second[1]).not.toBe(first[1]);
   }, 25_000);
 
   it("does not claim a copy this device could not store", async () => {

@@ -51,6 +51,10 @@ test("a voice note’s text can be added to the entry", async ({
   await expect(writing).toHaveText(`Sunday. ${words}`);
   expect([...shell.files.keys()].join()).not.toContain("speech/");
 
+  // Done is refused while the recording uploads.
+  await expect(
+    page.getByRole("button", { name: /^Play Recording/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page).not.toHaveURL(/\/(new|edit)/);
   await expect(page.locator(".ql-editor")).toHaveText(`Sunday. ${words}`);

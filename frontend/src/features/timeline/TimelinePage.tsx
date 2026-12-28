@@ -10,6 +10,7 @@ import { NotebookPen, SearchX, TriangleAlert, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { queryKeys } from "../../api/query/keys";
 import { momentsQuery } from "../../api/query/options";
+import { WaitingNotice } from "../drafts/WaitingNotice";
 import { useBootMode } from "../../app/offline/offlineMode";
 import { PaneHeading } from "../../components/journiv/PaneHeading";
 import { ListViewSwitch } from "../../components/journiv/ListViewSwitch";
@@ -189,6 +190,8 @@ export function TimelinePage() {
         aria-busy={data.isPlaceholderData || undefined}
       >
         {(data.isLoading || scope.isResolving) && <TimelineSkeleton />}
+
+        {scope.kind === "all" && !search.q && <WaitingNotice />}
 
         {/* A failed refresh leaves what was loaded or saved before in place.
             Offline, the bar above the page says so already. */}

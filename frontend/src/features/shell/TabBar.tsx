@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "../../app/i18n/i18n";
-import { useBootMode } from "../../app/offline/offlineMode";
 import {
   journalLeftOn,
   openTab,
@@ -21,7 +20,6 @@ import {
   useActiveTab,
   useIsFirstPage,
 } from "../../app/router/tabs";
-import { toast } from "../../components/ui/toast";
 import { cx } from "../../lib/cx";
 import { useJournalLookup } from "../../lib/useJournalLookup";
 import { scrollPaneToTop } from "../../lib/usePaneScrollRestoration";
@@ -171,7 +169,6 @@ function NewEntryButton() {
   const { history } = useRouter();
   const { journalId } = useParams({ strict: false }) as { journalId?: string };
   const journals = useJournalLookup();
-  const offline = useBootMode() === "offline-restricted";
   const inJournal =
     journalId && journalPermissions(journals.get(journalId)).can_create_entry;
   const href = inJournal ? `/journals/${journalId}/new` : "/timeline/new";
@@ -180,16 +177,7 @@ function NewEntryButton() {
       href={href}
       className="jv-new-entry"
       aria-label={t`New entry`}
-      aria-disabled={offline || undefined}
       onClick={(event) => {
-        if (offline) {
-          event.preventDefault();
-          toast.add({
-            type: "info",
-            description: t`New entries need a connection`,
-          });
-          return;
-        }
         if (isModified(event)) return;
         event.preventDefault();
         history.push(href);

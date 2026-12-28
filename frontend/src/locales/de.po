@@ -549,6 +549,10 @@ msgstr "{count, plural, one {# Foto} other {# Fotos}}"
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# Video} other {# Videos}}"
 
+#: src/features/drafts/WaitingNotice.tsx
+msgid "{count, plural, one {1 entry is waiting for your server.} other {# entries are waiting for your server.}}"
+msgstr "{count, plural, one {1 Eintrag wartet auf deinen Server.} other {# Einträge warten auf deinen Server.}}"
+
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "{count, plural, one {Review {shown} invitation} other {Review {shown} invitations}}"
 msgstr "{count, plural, one {{shown} Einladung ansehen} other {{shown} Einladungen ansehen}}"
@@ -763,6 +767,10 @@ msgstr "{selectedCount} ausgewählt"
 #: src/features/media/AssetGridPicker.tsx
 msgid "{selectedCount} selected (max {maxSelection})"
 msgstr "{selectedCount} ausgewählt (max. {maxSelection})"
+
+#: src/features/drafts/useSendWaiting.ts
+msgid "{sent, plural, one {Your entry is in your journal now.} other {# entries are in your journals now.}}"
+msgstr "{sent, plural, one {Dein Eintrag ist jetzt in deinem Journal.} other {# Einträge sind jetzt in deinen Journalen.}}"
 
 #. placeholder {0}: formatNumber(stubCount)
 #. placeholder {1}: formatNumber(stubCount)
@@ -1407,6 +1415,10 @@ msgstr "Ein Administrator hat keinen Immich-Server eingerichtet."
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "An administrator has not mounted a sync destination for this instance."
 msgstr "Ein Administrator hat für diese Instanz kein Synchronisierungsziel eingebunden."
+
+#: src/features/drafts/useSendWaiting.ts
+msgid "An entry couldn’t be added to its journal. It is in Drafts."
+msgstr "Ein Eintrag konnte nicht zu seinem Journal hinzugefügt werden. Du findest ihn unter „Entwürfe“."
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "An entry you leave before pressing Done waits for you here."
@@ -2282,6 +2294,10 @@ msgstr "Dieses Element aus Immich konnte nicht hinzugefügt werden. Versuch es e
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Couldn’t attach the selected Immich photos. Try again."
 msgstr "Die ausgewählten Immich-Fotos konnten nicht angehängt werden. Versuche es erneut."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Couldn’t be added. Open it to choose another journal"
+msgstr "Konnte nicht hinzugefügt werden. Öffne ihn, um ein anderes Journal zu wählen"
 
 #: src/features/editor/immich/ImmichSuggestedPeople.tsx
 msgid "Couldn’t check Immich for people."
@@ -3238,6 +3254,10 @@ msgstr "Alle anderen verlieren den Zugriff, und offene Einladungen werden zurüc
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Everything"
 msgstr "Alles"
+
+#: src/features/more/MorePage.tsx
+msgid "Everything but your drafts needs a connection to your Journiv server."
+msgstr "Alles außer deinen Entwürfen braucht eine Verbindung zu deinem Journiv-Server."
 
 #: src/features/shell/AppSidebar.tsx
 msgid "Expand sidebar"
@@ -5223,12 +5243,6 @@ msgstr "Nie"
 msgid "Never signed in"
 msgstr "Nie angemeldet"
 
-#: src/features/calendar/CalendarPane.tsx
-#: src/features/shell/AppSidebar.tsx
-#: src/features/shell/TabBar.tsx
-msgid "New entries need a connection"
-msgstr "Neue Einträge brauchen eine Verbindung"
-
 #: src/app/router/index.tsx
 #: src/features/calendar/CalendarPane.tsx
 #: src/features/reader/NewEntryPlaceholder.tsx
@@ -5860,6 +5874,10 @@ msgstr "Das kann nur, wem das Journal gehört."
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only what could be loaded is shown below. Check your connection and try again."
 msgstr "Unten steht nur, was geladen werden konnte. Prüfe deine Verbindung und versuch es noch einmal."
+
+#: src/features/drafts/DraftsPage.tsx
+msgid "Only what is entirely on this device is shown. Your other drafts need a connection."
+msgstr "Du siehst nur, was vollständig auf diesem Gerät liegt. Für deine anderen Entwürfe ist eine Verbindung nötig."
 
 #: src/app/router/index.tsx
 msgid "Open a journal to browse its moments, or create a new one."
@@ -6793,6 +6811,10 @@ msgstr "Einstellungen speichern"
 msgid "Saved on this device"
 msgstr "Lokal gespeichert"
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Saved on this device. It goes into your journal once your server can be reached."
+msgstr "Auf diesem Gerät gespeichert. Der Eintrag kommt in dein Journal, sobald dein Server erreichbar ist."
+
 #: src/features/editor/SaveStatus.tsx
 msgid "Saved to your journal"
 msgstr "Im Journal gespeichert"
@@ -6987,6 +7009,10 @@ msgstr "Selbstfürsorge"
 msgid "Self-discovery"
 msgstr "Selbsterkenntnis"
 
+#: src/features/editor/SaveUnsent.tsx
+msgid "Send it later"
+msgstr "Später senden"
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "Server"
@@ -7056,6 +7082,7 @@ msgid "Sharing your location needs a secure (https) connection. Search for a pla
 msgstr "Zum Teilen deines Standorts ist eine sichere (https-)Verbindung nötig. Suche stattdessen nach einem Ort."
 
 #: src/components/journiv/MomentMediaGallery.tsx
+#: src/features/drafts/WaitingNotice.tsx
 msgid "Show"
 msgstr "Anzeigen"
 
@@ -8071,10 +8098,6 @@ msgstr "Diese Anhänge erscheinen bei diesem Moment. Füge die hinzu, die du auc
 msgid "These changes couldn’t be saved. Try again."
 msgstr "Diese Änderungen konnten nicht gespeichert werden. Versuche es erneut."
 
-#: src/features/more/MorePage.tsx
-msgid "These need a connection to your Journiv server."
-msgstr "Dafür wird eine Verbindung zu deinem Journiv-Server benötigt."
-
 #: src/features/library/TagsPage.tsx
 msgid "These tags can’t be merged — they may differ only by case."
 msgstr "Diese Tags lassen sich nicht zusammenführen – sie unterscheiden sich vielleicht nur in der Groß- und Kleinschreibung."
@@ -8941,6 +8964,10 @@ msgstr "Warte vor dem Speichern, bis alle Uploads fertig sind"
 msgid "Waiting for the microphone…"
 msgstr "Warten auf das Mikrofon…"
 
+#: src/features/drafts/DraftsPage.tsx
+msgid "Waiting for your server"
+msgstr "Wartet auf deinen Server"
+
 #: src/features/settings/backup/ExportDetailsDialog.tsx
 #: src/features/settings/backup/ImportDetailsDialog.tsx
 #: src/features/settings/markdownSync/SyncRunDetailsDialog.tsx
@@ -9085,6 +9112,10 @@ msgstr "Mit einem Schreibimpuls beginnen"
 msgid "Write from a prompt to begin seeing your progress here."
 msgstr "Schreib zu einem Schreibimpuls, dann siehst du hier deinen Fortschritt."
 
+#: src/features/editor/EntryEditorPage.tsx
+msgid "Write something first. This entry is still empty."
+msgstr "Schreib zuerst etwas. Dieser Eintrag ist noch leer."
+
 #: src/features/prompts/PromptLibraryPage.tsx
 msgid "Write with this prompt"
 msgstr "Mit diesem Schreibimpuls schreiben"
@@ -9221,6 +9252,10 @@ msgstr "Du bist wieder online"
 #: src/features/editor/SaveUnsent.tsx
 msgid "You’re offline"
 msgstr "Du bist offline"
+
+#: src/features/editor/EntryEditorPage.tsx
+msgid "You’re offline. Your entry goes into your journal once your server can be reached. Photos, voice notes and details need a connection."
+msgstr "Du bist offline. Dein Eintrag kommt in dein Journal, sobald dein Server erreichbar ist. Für Fotos, Sprachnotizen und Details ist eine Verbindung nötig."
 
 #: src/features/prompts/DailyPromptCard.tsx
 msgid "You’ve started an entry from today’s prompt. A new one arrives tomorrow."

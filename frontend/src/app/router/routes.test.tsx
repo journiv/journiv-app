@@ -303,32 +303,31 @@ function stubPdfDownloadDom() {
 
 describe("Phase B routes", () => {
   it.each([
-    ["/timeline/new", "/timeline"],
+    // Writing and finding what is on this device both work.
+    ["/timeline/new", "/timeline/new"],
+    ["/drafts", "/drafts"],
     ["/timeline/moment-1/edit?q=rain", "/timeline/moment-1"],
     ["/journals/journal-1/moment-1/edit", "/journals/journal-1/moment-1"],
     ["/settings/data/import", "/timeline"],
-  ])(
-    "redirects offline-restricted mutation route %s to %s",
-    async (path, destination) => {
-      // A real offline boot has the persisted hint from beforeEach's adopt(),
-      // but no live in-memory access token. A live token correctly outranks a
-      // provisional offline restore result (offlineMode.ts).
-      resetSessionForTests();
-      resetBootModeForTests();
-      await bootOffline();
+  ])("offline, %s leads to %s", async (path, destination) => {
+    // A real offline boot has the persisted hint from beforeEach's adopt(),
+    // but no live in-memory access token. A live token correctly outranks a
+    // provisional offline restore result (offlineMode.ts).
+    resetSessionForTests();
+    resetBootModeForTests();
+    await bootOffline();
 
-      const view = await renderRoute(path);
+    const view = await renderRoute(path);
 
-      await waitFor(() =>
-        expect(view.router.state.location.pathname).toBe(destination),
-      );
-      if (path.includes("?q=rain")) {
-        expect(view.router.state.location.search.q).toBe("rain");
-      }
-      expect(api.createMoment).not.toHaveBeenCalled();
-      expect(api.updateMoment).not.toHaveBeenCalled();
-    },
-  );
+    await waitFor(() =>
+      expect(view.router.state.location.pathname).toBe(destination),
+    );
+    if (path.includes("?q=rain")) {
+      expect(view.router.state.location.search.q).toBe("rain");
+    }
+    expect(api.createMoment).not.toHaveBeenCalled();
+    expect(api.updateMoment).not.toHaveBeenCalled();
+  });
 
   it("shows a read-only prompt attribution for a prompted Moment", async () => {
     vi.mocked(api.moment).mockResolvedValue({
@@ -633,6 +632,7 @@ describe("Phase B routes", () => {
           logged_at_utc: expect.any(String),
           logged_timezone: expect.any(String),
         }),
+        expect.any(String),
       ),
     );
     await waitFor(() =>
@@ -669,6 +669,7 @@ describe("Phase B routes", () => {
         expect.objectContaining({
           entry: expect.objectContaining({ journal_id: otherJournal.id }),
         }),
+        expect.any(String),
       ),
     );
     await waitFor(() =>

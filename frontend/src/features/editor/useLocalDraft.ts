@@ -15,6 +15,7 @@ import {
   draftRepository,
   type EditorDraftV1,
 } from "./draftRepository";
+import type { EntrySend } from "./sendEntry";
 
 /**
  * Keeping unsaved writing on this device.
@@ -86,6 +87,8 @@ export type UseLocalDraftOptions = {
   loggedTimezone?: string;
   /** `entry.updated_at` when the editor opened, for the changed-server check. */
   baseUpdatedAt?: string;
+  /** How a new entry was sent so far, if at all. Read at write time. */
+  getSend?: () => EntrySend | undefined;
   /** Whether there is anything worth keeping. */
   dirty: boolean;
   /** The editor was opened with the copy stored under `key`. */
@@ -138,6 +141,7 @@ export function useLocalDraft({
   loggedAtUtc,
   loggedTimezone,
   baseUpdatedAt,
+  getSend,
   dirty,
   startsStored = false,
   getDocument,
@@ -204,6 +208,7 @@ export function useLocalDraft({
     loggedAtUtc,
     loggedTimezone,
     baseUpdatedAt,
+    getSend,
     dirty,
     getDocument,
     onFirstStore,
@@ -220,6 +225,7 @@ export function useLocalDraft({
     loggedAtUtc,
     loggedTimezone,
     baseUpdatedAt,
+    getSend,
     dirty,
     getDocument,
     onFirstStore,
@@ -272,6 +278,7 @@ export function useLocalDraft({
 
     if (!current.dirty) return { kind: "nothing" };
 
+    const send = current.getSend?.();
     const record: EditorDraftV1 = {
       key: current.key,
       userId: current.identity.userId,
@@ -298,6 +305,7 @@ export function useLocalDraft({
       ...(current.baseUpdatedAt
         ? { baseUpdatedAt: current.baseUpdatedAt }
         : {}),
+      ...(send?.body ? { send } : {}),
       modifiedAt: new Date().toISOString(),
       dirty: true,
       ...(omitted ? { omittedTransientUploads: omitted } : {}),
@@ -429,6 +437,39 @@ export function useLocalDraft({
   }, [cancelPending, write]);
 
   /**
+   * Done without a connection: store the finished entry to be sent later, with
+   * the date it was written for. Nothing is stored from this editor after that.
+   */
+  const keepForSending = useCallback(
+    async (
+      send: EntrySend,
+      logged: { utc: string; timezone: string },
+    ): Promise<KeepResult> => {
+      const next = snapshot();
+      if (next.kind === "unsupported") return "failed";
+      if (next.kind !== "record") return "nothing";
+      cancelPending();
+      closing.current = true;
+      opSeq.current += 1;
+      try {
+        await inFlight.current;
+        await draftRepository.write({
+          ...next.record,
+          loggedAtUtc: logged.utc,
+          loggedTimezone: logged.timezone,
+          send: { ...send, waiting: true },
+        });
+        return "kept";
+      } catch {
+        closing.current = false;
+        schedule();
+        return "failed";
+      }
+    },
+    [cancelPending, schedule, snapshot],
+  );
+
+  /**
    * Forget the local copy.
    *
    * Only two things may call this: a CONFIRMED server save, and the user
@@ -537,6 +578,7 @@ export function useLocalDraft({
     remove,
     discard,
     restore,
+    keepForSending,
   };
 }
 

@@ -164,7 +164,9 @@ Android with a WebView older than 140, which reports that edge wrongly, the shel
 keeps the page above it and the keyboard, and the value is 0.
 
 Opening the app again retries the server if the page is showing offline content
-(`offlineMode.ts`): the phone may have joined a VPN without going offline.
+(`offlineMode.ts`): the phone may have joined a VPN without going offline. Entries
+written meanwhile are sent then, while the app is open; nothing is sent in the
+background ([editor.md](editor.md#writing-without-a-connection)).
 
 ## Starting
 

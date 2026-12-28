@@ -351,17 +351,15 @@ const rootRoute = createRootRoute({
   ),
 });
 
-/** Offline-restricted sessions may enter only the cached reading routes. An
- *  editor deep link falls back to its reader; every other server-mutation
- *  surface falls back to the cached timeline. */
+/** Offline-restricted sessions may enter only the cached reading routes, and
+ *  write a new entry (`/timeline/new` and `/journals/$id/new` match below),
+ *  which waits on this device. Editing an existing entry falls back to its
+ *  reader; every other server-mutation surface to the cached timeline. */
 function offlineReadOnlyDestination(pathname: string): string | null {
   const timelineEdit = pathname.match(/^\/timeline\/([^/]+)\/edit$/);
   if (timelineEdit) return `/timeline/${timelineEdit[1]}`;
   const journalEdit = pathname.match(/^\/journals\/([^/]+)\/([^/]+)\/edit$/);
   if (journalEdit) return `/journals/${journalEdit[1]}/${journalEdit[2]}`;
-  if (pathname === "/timeline/new") return "/timeline";
-  const journalNew = pathname.match(/^\/journals\/([^/]+)\/new$/);
-  if (journalNew) return `/journals/${journalNew[1]}`;
 
   const cachedReadRoute =
     pathname === "/" ||
@@ -371,6 +369,8 @@ function offlineReadOnlyDestination(pathname: string): string | null {
     pathname === "/journals" ||
     pathname === "/insights" ||
     pathname === "/more" ||
+    // What was written on this device, sent or not.
+    pathname === "/drafts" ||
     /^\/timeline\/[^/]+$/.test(pathname) ||
     /^\/journals\/[^/]+$/.test(pathname) ||
     /^\/journals\/[^/]+\/[^/]+$/.test(pathname);

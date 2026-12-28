@@ -1,34 +1,32 @@
 import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { isNotFound } from "../../api/client/errors";
+import { sessionStore } from "../../api/auth/session";
 import { queryKeys } from "../../api/query/keys";
 import {
   currentUserQuery,
   draftsQuery,
   momentQuery,
 } from "../../api/query/options";
-import { draftRepository } from "../editor/draftRepository";
+import { useBootMode } from "../../app/offline/offlineMode";
 import { recordingRepository } from "../editor/recordingRepository";
 import {
   buildDraftList,
   type ServerDraft,
   unresolvedMomentIds,
 } from "./draftList";
+import { localDraftsQuery } from "./localDraftsQuery";
 
 /** Every draft there is, on the server and on this device, as one list
  *  (docs/features/drafts.md). */
 export function useDraftList() {
   const user = useQuery(currentUserQuery());
-  const userId = user.data?.id;
-  const drafts = useInfiniteQuery(draftsQuery());
-  const local = useQuery({
-    queryKey: queryKeys.localDrafts(userId ?? ""),
-    queryFn: () => draftRepository.listForUser(userId ?? ""),
-    enabled: Boolean(userId),
-    networkMode: "always",
-    retry: false,
-    staleTime: 0,
-  });
+  const offline = useBootMode() === "offline-restricted";
+  // Offline, the account may not be among what is stored on the device.
+  const userId =
+    user.data?.id ?? (offline ? sessionStore.getUserId() : undefined);
+  const drafts = useInfiniteQuery({ ...draftsQuery(), enabled: !offline });
+  const local = useQuery(localDraftsQuery(userId));
   // For voice notes whose draft is gone. A database of its own, so it can fail
   // when the drafts can be read.
   const recordings = useQuery({
@@ -57,13 +55,14 @@ export function useDraftList() {
     !user.isLoading &&
     [local, recordings].every((query) => query.isFetched || !query.isLoading);
   const momentIds = useMemo(
-    () => (settled ? unresolvedMomentIds(entries, local.data ?? []) : []),
-    [settled, entries, local.data],
+    () =>
+      settled && !offline ? unresolvedMomentIds(entries, local.data ?? []) : [],
+    [settled, offline, entries, local.data],
   );
   const moments = useQueries({
     queries: momentIds.map((id) => ({ ...momentQuery(id), staleTime: 0 })),
   });
-  const items = buildDraftList(
+  const all = buildDraftList(
     entries,
     local.data ?? [],
     new Map(
@@ -75,6 +74,16 @@ export function useDraftList() {
     // Without the drafts there is no telling which voice notes lost theirs.
     local.data ? recordings.data : [],
   );
+  // Offline, only what is entirely on this device can be opened.
+  const items = offline
+    ? all.filter(
+        (item) =>
+          item.localDraftId &&
+          !item.server &&
+          !item.momentId &&
+          !item.voiceNote,
+      )
+    : all;
   // Every side settles first, so a draft never shows as empty and then fills in.
   const loading = !settled || moments.some((moment) => moment.isLoading);
 

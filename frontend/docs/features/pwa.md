@@ -256,16 +256,16 @@ LAN-reachable while the OS reports no connectivity; it only ever decides
 *when* to check, both at boot and while running.
 
 The route guard admits only cached reading destinations while the mode is
-offline-restricted: timeline and journal lists plus their Moment readers.
-Editor deep links redirect to the corresponding reader; new-entry, Settings,
-Import, Library-management, and other mutation-oriented routes redirect to a
+offline-restricted: timeline and journal lists plus their Moment readers, Drafts
+and the editor for a new entry
+([editor.md](editor.md#writing-without-a-connection)). Deep links to the editor of
+an existing entry redirect to the corresponding reader; Settings, Import, Library-management, and other mutation-oriented routes redirect to a
 cached read route. Normal authenticated routing and unauthenticated login
 redirects are unchanged.
 
 In offline-restricted mode, `OfflineBar` (`src/features/shell/`) states
 plainly that what is shown was saved on this device. Wider screens add a relative
-timestamp from the freshest query in the cache. The sidebar's "New entry" action is disabled with a
-reason rather than left to fail; controls embedded inside otherwise readable
+timestamp from the freshest query in the cache. Controls embedded inside otherwise readable
 routes still have the narrower gap documented in `docs/known-gaps.md`.
 
 **A fresh sign-in has no hint yet at boot.** `main.tsx` subscribes the

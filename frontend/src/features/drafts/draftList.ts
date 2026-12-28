@@ -38,6 +38,10 @@ export type DraftItem = {
   localDraftId?: string;
   /** Only an unfinished voice note is left of it, no writing. */
   voiceNote?: true;
+  /** Finished: it goes to the server by itself. */
+  waiting?: true;
+  /** The server didn't take it. */
+  refused?: true;
 };
 
 const collapse = (text?: string | null) =>
@@ -189,6 +193,8 @@ export function buildDraftList(
         localKeys: [record.key],
         localDraftId: record.localDraftId,
         momentId: record.momentId,
+        ...(record.send?.waiting ? { waiting: true } : {}),
+        ...(record.send?.refused ? { refused: true } : {}),
         unverified:
           Boolean(record.momentId) &&
           momentEntries.get(record.momentId ?? "") === undefined,
