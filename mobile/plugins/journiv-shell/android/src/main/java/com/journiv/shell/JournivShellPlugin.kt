@@ -18,6 +18,29 @@ import java.util.Base64
 class JournivShellPlugin : Plugin() {
     override fun load() {
         bridge.webViewClient = PageClient(bridge)
+        LaunchAction.onRequest = tellPage
+    }
+
+    private val tellPage = { notifyListeners("launchAction", JSObject()) }
+
+    override fun handleOnDestroy() {
+        // A new activity may have its own by now.
+        if (LaunchAction.onRequest === tellPage) LaunchAction.onRequest = null
+    }
+
+    /** Answers each request once. The event only says there is one: it is lost
+     *  when the page isn't running, so the page also asks when it starts. */
+    @PluginMethod
+    fun takeLaunchAction(call: PluginCall) = activity.runOnUiThread {
+        // Nothing opens, and above all nothing records, behind the lock.
+        // Unlocking sends the event again.
+        val request = if (appLock.state.isLocked) null else LaunchAction.take()
+        call.resolve(JSObject().apply {
+            if (request != null) {
+                put("action", request.action.name)
+                put("requestedAt", request.requestedAt)
+            }
+        })
     }
 
     /** Set by `distributionChannel` in android/app/build.gradle. */

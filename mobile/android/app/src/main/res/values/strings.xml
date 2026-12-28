@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">Journiv</string>
     <string name="old_web_view">Journiv needs a newer version of Android System WebView. Update it in the Play Store or in Android’s settings, then open Journiv again.</string>
+    <string name="new_entry">New Entry</string>
+    <string name="new_voice_note">New Voice Note</string>
+    <string name="widget_description">Start a new entry or a voice note.</string>
 </resources>

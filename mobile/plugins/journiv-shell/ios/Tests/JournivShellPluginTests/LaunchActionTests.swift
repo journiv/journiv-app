@@ -1,5 +1,5 @@
 import XCTest
-@testable import JournivShellPlugin
+import JournivLaunch
 
 @MainActor
 final class LaunchActionTests: XCTestCase {

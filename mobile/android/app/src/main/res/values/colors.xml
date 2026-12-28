@@ -3,6 +3,8 @@
     <!-- Behind the page until it has painted. -->
     <color name="background">#FFFFFF</color>
     <color name="text">#171717</color>
+    <color name="text_secondary">#636363</color>
+    <color name="tile">#EDEDED</color>
     <!-- Journiv blue, as in DESIGN.md. -->
     <color name="brand">#405DE6</color>
 </resources>

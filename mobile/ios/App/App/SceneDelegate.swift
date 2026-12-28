@@ -1,3 +1,4 @@
+import JournivLaunch
 import JournivShellPlugin
 import SwiftUI
 import UIKit

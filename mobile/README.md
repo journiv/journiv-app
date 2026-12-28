@@ -89,9 +89,10 @@ app on people's phones. `npm run check` looks for them.
 | `plugins/journiv-shell/` | Signing in, secure storage, where the build came from, and changing saved files in place |
 | `ios/App/App/` | The iPhone app's screen, icon, launch screen and permission texts |
 | `ios/App/Share/` | "Journiv" in the share sheet of other apps |
+| `ios/App/Widgets/` | Widgets for the Home Screen, the Lock Screen and Control Center |
 | `ios/App/Journiv.xcconfig` | Version, bundle ID and distribution channel |
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |
-| `android/app/src/main/` | The Android app's screen, icon, launch screen, permissions, and network and backup rules |
+| `android/app/src/main/` | The Android app's screen, widget, icon, launch screen, permissions, and network and backup rules |
 | `android/gradle.properties` | Version and distribution channel |
 | `android/capacitor.settings.gradle`, `android/app/capacitor.build.gradle` | Written by `cap sync`; don't edit them |
 
