@@ -93,7 +93,7 @@ const comeBack = async (page: Page, shell: TestShell) => {
 };
 
 /** What the server has, not a copy on the device. */
-async function inTimeline(page: Page, text: string) {
+async function expectInTimeline(page: Page, text: string, times: number) {
   const answered = page.waitForResponse(
     (response) =>
       /\/moments\/?\?/.test(response.url()) &&
@@ -102,7 +102,7 @@ async function inTimeline(page: Page, text: string) {
   await page.goto("/timeline");
   await answered;
   await expect(timeline(page)).toContainText("Read me offline.");
-  return timeline(page).getByText(text).count();
+  await expect(timeline(page).getByText(text)).toHaveCount(times);
 }
 
 // Proves: an entry written offline waits, survives a restart, can be changed,
@@ -129,7 +129,7 @@ test("an entry written offline goes into the journal later", async ({
   await comeBack(page, shell);
   await expect(timeline(page)).toContainText("Written at sea, twice.");
   await expect(page.getByText(/waiting for your server/)).toBeHidden();
-  expect(await inTimeline(page, "Written at sea")).toBe(1);
+  await expectInTimeline(page, "Written at sea", 1);
 });
 
 // Proves: an answer that got lost doesn't make a second entry, and the text
@@ -149,6 +149,6 @@ test("a lost answer doesn't add the entry twice", async ({ page }) => {
   await page.getByRole("button", { name: "Save again" }).click();
   await expect(page.locator(".jv-reader")).toContainText("Final words.");
   expect(lost).toBe(2);
-  expect(await inTimeline(page, "Final words.")).toBe(1);
+  await expectInTimeline(page, "Final words.", 1);
   await expect(timeline(page).getByText("First words.")).toHaveCount(0);
 });

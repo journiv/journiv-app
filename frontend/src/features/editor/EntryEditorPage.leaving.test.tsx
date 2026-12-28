@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import Quill from "quill";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStore } from "../../api/auth/session";
+import { resetSessionForTests, sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import { ApiError } from "../../api/client/errors";
 import type {
@@ -19,8 +19,10 @@ import type {
   MomentResponse,
   UserResponse,
 } from "../../api/generated/types.gen";
+import { resetBootModeForTests } from "../../app/offline/offlineMode";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createAppRouter } from "../../app/router";
+import { bootOffline } from "../../test/bootOffline";
 import type { DurableDraftDelta } from "./draftCanonical";
 import {
   DraftStorageError,
@@ -491,6 +493,28 @@ describe("Done without a connection", () => {
     expect(first[1]).toEqual(expect.any(String));
     expect(second).toEqual(first);
     await waitFor(async () => expect(await stored()).toEqual([]));
+  }, 25_000);
+
+  it("keeps offline writing, and opens it again, without a stored profile", async () => {
+    resetSessionForTests();
+    resetBootModeForTests();
+    await bootOffline();
+    try {
+      vi.mocked(api.me).mockRejectedValue(new ApiError("offline"));
+      const first = await open("/timeline/new");
+      write("Written offline. ");
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(async () =>
+        expect((await stored())[0]?.send?.waiting).toBe(true),
+      );
+      first.unmount();
+
+      const [record] = await stored();
+      await open(`/timeline/new?draft=${record.localDraftId}&fromDrafts=true`);
+      expect(quill().getText()).toContain("Written offline.");
+    } finally {
+      resetBootModeForTests();
+    }
   }, 25_000);
 
   it("leaves a new entry to be sent later", async () => {

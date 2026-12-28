@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { sessionStore } from "../../api/auth/session";
 import { api } from "../../api/client/api";
 import {
   ApiError,
@@ -224,6 +225,9 @@ export function EntryEditorPage() {
   // Drafts are scoped to the signed-in account. Without an id there is nothing
   // safe to key a record on, so nothing is stored at all.
   const currentUser = useQuery(currentUserQuery());
+  // Offline, the profile may not be stored on this device. The session knows
+  // whose it is.
+  const userId = currentUser.data?.id ?? sessionStore.getUserId();
 
   /**
    * The id a NEW entry's draft is filed under, held steady for this editing
@@ -234,7 +238,7 @@ export function EntryEditorPage() {
   const localDraftId = momentId ? undefined : localDraftIdRef.current;
 
   const draftKey = draftKeyFor({
-    userId: currentUser.data?.id,
+    userId,
     entryId: moment.data?.entry?.id,
     momentId,
     localDraftId,
@@ -503,7 +507,7 @@ export function EntryEditorPage() {
       moment={moment.data}
       routeJournalId={journalId}
       draftKey={draftKey}
-      draftUserId={currentUser.data?.id}
+      draftUserId={userId}
       localDraftId={localDraftId}
       serverUpdatedAt={entry.data?.updated_at}
       lastEditedBy={entry.data?.last_edited_by}
