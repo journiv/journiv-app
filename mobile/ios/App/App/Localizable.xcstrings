@@ -12,6 +12,17 @@
         }
       }
     },
+    "Journiv" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journiv"
+          }
+        }
+      }
+    },
     "New Entry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -52,6 +63,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnet Journiv mit einem leeren Eintrag."
+          }
+        }
+      }
+    },
+    "Start a new entry or a voice note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginne einen neuen Eintrag oder eine Sprachnotiz."
           }
         }
       }

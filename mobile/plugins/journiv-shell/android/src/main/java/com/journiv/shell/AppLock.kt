@@ -53,6 +53,8 @@ class AppLock(private val activity: FragmentActivity, private val onChange: () -
     private fun open() {
         state.unlock()
         onChange()
+        // The page got no answer while it was locked.
+        LaunchAction.onRequest?.invoke()
     }
 
     private fun ask(title: Int, onAnswer: (Boolean) -> Unit) {

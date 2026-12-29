@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import JournivLaunch
 import JournivShareInbox
 import UIKit
 

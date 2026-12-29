@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the app's icon is held. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@mipmap/shortcut_new_entry"
+        android:shortcutId="new_entry"
+        android:shortcutShortLabel="@string/new_entry">
+        <intent
+            android:action="com.journiv.app.NEW_ENTRY"
+            android:targetClass="com.journiv.app.RequestActivity"
+            android:targetPackage="com.journiv.app" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/shortcut_new_voice_note"
+        android:shortcutId="new_voice_note"
+        android:shortcutShortLabel="@string/new_voice_note">
+        <intent
+            android:action="com.journiv.app.NEW_VOICE_NOTE"
+            android:targetClass="com.journiv.app.RequestActivity"
+            android:targetPackage="com.journiv.app" />
+    </shortcut>
+</shortcuts>

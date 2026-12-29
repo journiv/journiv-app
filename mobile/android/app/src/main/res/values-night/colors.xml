@@ -2,4 +2,6 @@
 <resources>
     <color name="background">#171717</color>
     <color name="text">#FAFAFA</color>
+    <color name="text_secondary">#A3A3A3</color>
+    <color name="tile">#333333</color>
 </resources>

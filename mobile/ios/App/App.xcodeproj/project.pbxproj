@@ -26,6 +26,13 @@
 		A10000000000000000000023 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Localizable.xcstrings */; };
 		A10000000000000000000024 /* JournivShareInbox in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* JournivShareInbox */; };
 		A10000000000000000000025 /* Share.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* Share.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000036 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* Intents.swift */; };
+		A10000000000000000000037 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* Intents.swift */; };
+		A10000000000000000000038 /* Widgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000027 /* Widgets.swift */; };
+		A10000000000000000000039 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* Localizable.xcstrings */; };
+		A1000000000000000000003A /* JournivLaunch in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000034 /* JournivLaunch */; };
+		A1000000000000000000003B /* JournivLaunch in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* JournivLaunch */; };
+		A1000000000000000000003C /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000026 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +42,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000016;
 			remoteInfo = Share;
+		};
+		A10000000000000000000030 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1000000000000000000002B;
+			remoteInfo = Widgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -46,6 +60,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A10000000000000000000025 /* Share.appex in Embed Foundation Extensions */,
+				A1000000000000000000003C /* Widgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -75,6 +90,10 @@
 		A10000000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000013 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A10000000000000000000014 /* Journiv.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Journiv.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000026 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000027 /* Widgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widgets.swift; sourceTree = "<group>"; };
+		A10000000000000000000028 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000029 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +102,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				A1000000000000000000003B /* JournivLaunch in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,6 +111,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000024 /* JournivShareInbox in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000002D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000003A /* JournivLaunch in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,6 +132,7 @@
 				A10000000000000000000014 /* Journiv.entitlements */,
 				504EC3061FED79650016851F /* App */,
 				A10000000000000000000015 /* Share */,
+				A1000000000000000000002A /* Widgets */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,6 +142,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A10000000000000000000010 /* Share.appex */,
+				A10000000000000000000026 /* Widgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -130,6 +160,7 @@
 				A1000000000000000000000A /* AppShortcuts.xcstrings */,
 				A10000000000000000000008 /* Localizable.xcstrings */,
 				A10000000000000000000006 /* Shortcuts.swift */,
+				A10000000000000000000029 /* Intents.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -149,6 +180,15 @@
 			path = Share;
 			sourceTree = "<group>";
 		};
+		A1000000000000000000002A /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000027 /* Widgets.swift */,
+				A10000000000000000000028 /* Info.plist */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -165,10 +205,12 @@
 			);
 			dependencies = (
 				A1000000000000000000001B /* PBXTargetDependency */,
+				A1000000000000000000002F /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				A10000000000000000000035 /* JournivLaunch */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -192,6 +234,26 @@
 			);
 			productName = Share;
 			productReference = A10000000000000000000010 /* Share.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A1000000000000000000002B /* Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000033 /* Build configuration list for PBXNativeTarget "Widgets" */;
+			buildPhases = (
+				A1000000000000000000002C /* Sources */,
+				A1000000000000000000002D /* Frameworks */,
+				A1000000000000000000002E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Widgets;
+			packageProductDependencies = (
+				A10000000000000000000034 /* JournivLaunch */,
+			);
+			productName = Widgets;
+			productReference = A10000000000000000000026 /* Widgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -230,6 +292,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A10000000000000000000016 /* Share */,
+				A1000000000000000000002B /* Widgets */,
 			);
 		};
 /* End PBXProject section */
@@ -258,6 +321,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000002E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000039 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -271,6 +342,7 @@
 				A10000000000000000000001 /* BridgeViewController.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				A10000000000000000000007 /* Shortcuts.swift in Sources */,
+				A10000000000000000000036 /* Intents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -282,6 +354,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000002C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000038 /* Widgets.swift in Sources */,
+				A10000000000000000000037 /* Intents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -289,6 +370,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000016 /* Share */;
 			targetProxy = A1000000000000000000001C /* PBXContainerItemProxy */;
+		};
+		A1000000000000000000002F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1000000000000000000002B /* Widgets */;
+			targetProxy = A10000000000000000000030 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -490,6 +576,44 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(JOURNIV_BUNDLE_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(JOURNIV_BUNDLE_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -520,6 +644,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A10000000000000000000033 /* Build configuration list for PBXNativeTarget "Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000031 /* Debug */,
+				A10000000000000000000032 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -543,6 +676,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000020 /* XCLocalSwiftPackageReference "../../plugins/journiv-shell" */;
 			productName = JournivShareInbox;
+		};
+		A10000000000000000000034 /* JournivLaunch */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000020 /* XCLocalSwiftPackageReference "../../plugins/journiv-shell" */;
+			productName = JournivLaunch;
+		};
+		A10000000000000000000035 /* JournivLaunch */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000020 /* XCLocalSwiftPackageReference "../../plugins/journiv-shell" */;
+			productName = JournivLaunch;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

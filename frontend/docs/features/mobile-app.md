@@ -292,11 +292,12 @@ shown in every build.
 The old Flutter interface is not offered in the app: it is on the web server, not
 among the app's files.
 
-## Siri and shortcuts
+## Siri, shortcuts and widgets
 
 "New Entry" and "New Voice Note" are offered to Siri, Spotlight, the Shortcuts
-app and the Action button by `mobile/ios/App/App/Shortcuts.swift`. They only open
-the app and leave a request, which `src/app/launchActions.ts` takes with
+app and the Action button by `mobile/ios/App/App/Shortcuts.swift`, and by the
+widgets below. On Android they are also in the menu of the app's icon
+(`res/xml/shortcuts.xml`). They only open the app and leave a request, which `src/app/launchActions.ts` takes with
 `JournivShell.takeLaunchAction` at start and after each `launchAction` event. The
 shell keeps the request until then and answers it once.
 
@@ -308,6 +309,18 @@ seconds after that. It is also dropped when its entry is left, or being saved.
 Someone without a journal creates one first: its form covers the editor, and
 nothing may record behind it. English and German phrases are in
 `AppShortcuts.xcstrings`.
+
+The widgets have those two buttons and today's date. Never show anything of the
+journal in one, not even a count: others can see it, also with app lock on, and
+it stays there after signing out.
+
+- iPhone (`mobile/ios/App/Widgets/`): a small and a medium one for the Home
+  Screen, a round one per button for the Lock Screen, and from iOS 18 on a button
+  each for Control Center. `Intents.swift` is built into both the app and the
+  widgets, because iOS runs it in the app and refuses to if it isn't there.
+- Android (`TodayWidget.kt`): one for the home screen. It and the icon's menu go
+  through `RequestActivity`, which must stay unexported: the main activity is open
+  to every app, and none may start a recording.
 
 ## Sharing to Journiv
 

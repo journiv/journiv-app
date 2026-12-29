@@ -57,7 +57,31 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="journiv" android:host="oidc-finish" />
             </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- For the widget and the shortcuts. Never export it: it can start a
+             recording. -->
+        <activity
+            android:name=".RequestActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <receiver
+            android:name=".TodayWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget" />
+        </receiver>
 
         <!-- Lets another app read a file that was shared with it. -->
         <provider
