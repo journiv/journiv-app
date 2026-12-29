@@ -4,8 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Voice notes. The second one needs no answer from anybody. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Voice notes, with what the plugin's manifest asks for. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

@@ -2,4 +2,6 @@
 <resources>
     <string name="unlock_journiv">Unlock Journiv</string>
     <string name="change_app_lock">Change app lock</string>
+    <string name="voice_notes">Voice notes</string>
+    <string name="recording_voice_note">Recording a voice note</string>
 </resources>

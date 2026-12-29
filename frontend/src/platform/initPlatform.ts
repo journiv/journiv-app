@@ -1,4 +1,5 @@
 import { handleBackButton } from "./backButton";
+import { pauseSoundInBackground } from "./backgroundSound";
 import { loadDistributionChannel } from "./distribution";
 import { isNativeApp, nativePlatform } from "./env";
 import { openExternalLinksInBrowser } from "./externalLinks";
@@ -31,6 +32,7 @@ export async function initPlatform(): Promise<void> {
   // iOS refuses, so both also have a second copy (secondCopies.ts).
   void navigator.storage?.persist?.().catch(() => {});
   openExternalLinksInBrowser();
+  pauseSoundInBackground();
   void clearSavedFiles().catch(() => {});
   if (nativePlatform() === "android") {
     void handleBackButton().catch((error) =>

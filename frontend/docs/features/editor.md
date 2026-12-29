@@ -531,6 +531,8 @@ responses and byte ranges are never gzip-encoded
   app. One that is already attached is only played.
 - Anchor pruning runs against the media list this device loads, so an anchor can
   outlive media deleted elsewhere until this device next opens that Moment.
+- In the mobile app a recording goes on in the background
+  ([mobile-app.md](mobile-app.md), Recording with the screen off).
 - iOS Safari and Android Chrome behaviour — a recorder that ends when the tab is
   backgrounded, the `audio/mp4` container, and the keyboard-inset interplay — is
   implemented against the platform contracts but has not been verified on a real

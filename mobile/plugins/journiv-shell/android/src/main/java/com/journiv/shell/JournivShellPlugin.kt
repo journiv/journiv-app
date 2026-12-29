@@ -1,6 +1,8 @@
 package com.journiv.shell
 
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -36,7 +38,32 @@ class JournivShellPlugin : Plugin() {
 
     private val tellPage = { notifyListeners("launchAction", JSObject()) }
 
+    private var isRecording = false
+    private var isOnScreen = true
+    private val keepPageRunning = Runnable { setPageVisible(true) }
+
+    override fun handleOnStart() {
+        isOnScreen = true
+        bridge.webView.removeCallbacks(keepPageRunning)
+    }
+
+    /**
+     * The web view stops a page that has been hidden for some minutes, and then
+     * nothing of a recording is kept any more until the app is opened again. So
+     * it is told that the page can be seen, once the page has dealt with being
+     * hidden (it pauses sound and keeps the draft).
+     */
+    override fun handleOnStop() {
+        isOnScreen = false
+        if (isRecording) bridge.webView.postDelayed(keepPageRunning, 1_000)
+    }
+
+    private fun setPageVisible(isVisible: Boolean) = bridge.webView
+        .dispatchWindowVisibilityChanged(if (isVisible) View.VISIBLE else View.GONE)
+
     override fun handleOnDestroy() {
+        bridge.webView.removeCallbacks(keepPageRunning)
+        RecordingService.stop(context)
         // A new activity may have its own by now.
         if (LaunchAction.onRequest === tellPage) LaunchAction.onRequest = null
     }
@@ -85,6 +112,25 @@ class JournivShellPlugin : Plugin() {
             .put("available", appLock.isAvailable)
             .put("enabled", appLock.state.isEnabled),
     )
+
+    /** Called when the page starts and stops recording a voice note. */
+    @PluginMethod
+    fun setRecording(call: PluginCall) {
+        val isRecording = call.getBoolean("recording") ?: return call.reject("Incomplete request")
+        activity.runOnUiThread {
+            this.isRecording = isRecording
+            if (!isRecording && !isOnScreen) {
+                bridge.webView.removeCallbacks(keepPageRunning)
+                setPageVisible(false)
+            }
+        }
+        try {
+            if (isRecording) RecordingService.start(context) else RecordingService.stop(context)
+            call.resolve()
+        } catch (_: IllegalStateException) {
+            call.reject("The app isn't on screen")
+        }
+    }
 
     private fun takeNewShares(): LaunchAction.Request? {
         val waiting = inbox.waiting().toSet()
@@ -135,6 +181,12 @@ class JournivShellPlugin : Plugin() {
 /** Answers the page's requests for media from a server without HTTPS. */
 private class PageClient(private val bridge: Bridge) : BridgeWebViewClient(bridge) {
     private val relay = MediaRelay()
+
+    /** The last page was recording if it went without a word. */
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        super.onPageStarted(view, url, favicon)
+        RecordingService.stop(view.context)
+    }
 
     override fun shouldInterceptRequest(
         view: WebView,
