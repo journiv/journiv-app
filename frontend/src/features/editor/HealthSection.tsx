@@ -65,6 +65,8 @@ export function HealthSection({
   const available = useQuery({
     queryKey: ["health-available"],
     queryFn: isHealthAvailable,
+    // It is all on the phone.
+    networkMode: "always",
     staleTime: Number.POSITIVE_INFINITY,
   });
   const [added, setAdded] = useState<ReadonlySet<number>>(new Set());
@@ -73,6 +75,7 @@ export function HealthSection({
     mutationFn: () => readHealthDay(loggedAtUtc, loggedTimezone),
     onMutate: () => setAdded(new Set()),
     gcTime: 0,
+    networkMode: "always",
   });
   if (!available.data) return null;
 
@@ -85,7 +88,7 @@ export function HealthSection({
       : answer?.items.length === 0
         ? isIphone
           ? t`Nothing found for this day. If that's wrong, check what Journiv may read in the Health app: your profile picture, then Apps.`
-          : t`Nothing found for this day.`
+          : t`Nothing found for this day. Journiv can only look back to 30 days before you allowed it.`
         : null;
 
   return (

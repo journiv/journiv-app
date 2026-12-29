@@ -5818,12 +5818,12 @@ msgid "Notes written"
 msgstr "Notizen geschrieben"
 
 #: src/features/editor/HealthSection.tsx
-msgid "Nothing found for this day."
-msgstr "Für diesen Tag wurde nichts gefunden."
-
-#: src/features/editor/HealthSection.tsx
 msgid "Nothing found for this day. If that's wrong, check what Journiv may read in the Health app: your profile picture, then Apps."
 msgstr "Für diesen Tag wurde nichts gefunden. Falls das nicht stimmt, prüfe in der Health-App, was Journiv lesen darf: dein Profilbild, dann Apps."
+
+#: src/features/editor/HealthSection.tsx
+msgid "Nothing found for this day. Journiv can only look back to 30 days before you allowed it."
+msgstr "Für diesen Tag wurde nichts gefunden. Journiv kann nur bis 30 Tage vor deiner Erlaubnis zurückblicken."
 
 #: src/features/editor/SaveStatus.tsx
 msgid "Nothing here has changed since."

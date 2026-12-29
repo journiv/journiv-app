@@ -37,6 +37,8 @@ test("a workout can be added to the entry", async ({ page, shell }) => {
   await expect(
     page.getByRole("button", { name: "Running, 32 min, added" }),
   ).toBeDisabled();
+  // A phone would open its keyboard over the sheet.
+  await expect(writing).not.toBeFocused();
   await page.getByRole("button", { name: "Add Slept 7 h 20 min" }).click();
   await page.keyboard.press("Escape");
   const lines = ["Sunday.", "Running, 32 min", "Slept 7 h 20 min"];
@@ -45,6 +47,28 @@ test("a workout can be added to the entry", async ({ page, shell }) => {
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page).not.toHaveURL(/\/(new|edit)/);
   await expect(page.locator(".ql-editor")).toContainText(lines.join(""));
+});
+
+// Proves: what is on the phone can be read without a connection.
+test("a workout can be added after the connection is lost", async ({
+  page,
+  shell,
+  context,
+}) => {
+  shell.health = {
+    status: "done",
+    items: [{ kind: "running", minutes: 32 }],
+  };
+  const details = page.getByRole("button", { name: "Moment details" });
+  await expect(details).toBeVisible();
+  await context.setOffline(true);
+  await details.click();
+  await page
+    .getByRole("button", { name: "Show this day's health data" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Add Running, 32 min" }),
+  ).toBeVisible();
 });
 
 test("says what to do when health data isn't allowed", async ({
