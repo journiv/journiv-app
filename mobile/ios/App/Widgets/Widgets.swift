@@ -51,6 +51,7 @@ private struct Days: TimelineProvider {
 private struct TodayView: View {
     let date: Date
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         if family == .systemMedium {
@@ -83,7 +84,8 @@ private struct TodayView: View {
 
     @ViewBuilder private var buttons: some View {
         Button(intent: NewEntryIntent()) { NewEntryLabel() }
-            .buttonStyle(Tile(isMain: true))
+            // Tinted and clear Home Screens make every colour the same one.
+            .buttonStyle(Tile(isMain: renderingMode == .fullColor))
         Button(intent: NewVoiceNoteIntent()) { NewVoiceNoteLabel() }
             .buttonStyle(Tile(isMain: false))
     }
@@ -125,7 +127,7 @@ private struct NewVoiceNoteLabel: View {
 struct NewEntryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NewEntry", provider: Days()) { _ in
-            Round { Button(intent: NewEntryIntent()) { NewEntryLabel() } }
+            Round { Button(intent: NewEntryIntent()) { NewEntryLabel().fillingTheCircle() } }
         }
         .configurationDisplayName("New Entry")
         .description("Opens Journiv with an empty entry.")
@@ -136,11 +138,19 @@ struct NewEntryWidget: Widget {
 struct NewVoiceNoteWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NewVoiceNote", provider: Days()) { _ in
-            Round { Button(intent: NewVoiceNoteIntent()) { NewVoiceNoteLabel() } }
+            Round { Button(intent: NewVoiceNoteIntent()) { NewVoiceNoteLabel().fillingTheCircle() } }
         }
         .configurationDisplayName("New Voice Note")
         .description("Opens Journiv with an empty entry and starts recording.")
         .supportedFamilies([.accessoryCircular])
+    }
+}
+
+private extension View {
+    /// Inside the button, or only the symbol would be one, and a tap beside it
+    /// would just open the app.
+    func fillingTheCircle() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.circle)
     }
 }
 
