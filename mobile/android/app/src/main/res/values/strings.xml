@@ -7,6 +7,7 @@
     <string name="widget_description">Start a new entry or a voice note.</string>
     <string name="share_adding">Adding to Journiv…</string>
     <string name="share_nothing_usable">Journiv can take photos, videos, links and text.</string>
+    <string name="share_incomplete">Some of this was left out. Journiv can take photos, videos, links and text.</string>
     <string name="share_too_large">This is too large to share. Add it from within Journiv instead.</string>
     <string name="share_failed">This couldn’t be shared. Try again.</string>
 </resources>

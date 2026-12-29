@@ -9313,8 +9313,8 @@ msgid "You’re offline"
 msgstr "You’re offline"
 
 #: src/features/editor/EntryEditorPage.tsx
-msgid "You’re offline. Your entry goes into your journal once your server can be reached. Photos, voice notes and details need a connection."
-msgstr "You’re offline. Your entry goes into your journal once your server can be reached. Photos, voice notes and details need a connection."
+msgid "You’re offline. Your entry goes into your journal once your server can be reached. Photos, voice notes and details need a connection. What you shared to Journiv is added to a new entry once there is one."
+msgstr "You’re offline. Your entry goes into your journal once your server can be reached. Photos, voice notes and details need a connection. What you shared to Journiv is added to a new entry once there is one."
 
 #: src/features/prompts/DailyPromptCard.tsx
 msgid "You’ve started an entry from today’s prompt. A new one arrives tomorrow."

@@ -1978,6 +1978,8 @@ function EntryEditorForm({
             <Trans>
               You’re offline. Your entry goes into your journal once your server
               can be reached. Photos, voice notes and details need a connection.
+              What you shared to Journiv is added to a new entry once there is
+              one.
             </Trans>
           </AlertDescription>
         </Alert>

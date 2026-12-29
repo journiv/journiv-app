@@ -10,6 +10,7 @@ import android.view.View
 import android.webkit.MimeTypeMap
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.journiv.shell.LaunchAction
 import com.journiv.shell.ShareInbox
@@ -30,6 +31,10 @@ class ShareActivity : Activity() {
 
     @Volatile
     private var isCancelled = false
+
+    /** Whether something else was shared along with what the page can take. */
+    @Volatile
+    private var isIncomplete = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +67,7 @@ class ShareActivity : Activity() {
         if (problem == null) {
             // A page that isn't running looks for shares when it starts.
             LaunchAction.onShare()
+            if (isIncomplete) Toast.makeText(this, R.string.share_incomplete, Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
             return
@@ -95,7 +101,9 @@ class ShareActivity : Activity() {
         var room = LARGEST_SHARE
         // A file: address could name one of the app's own private files.
         for (uri in streams().filter { it.scheme == ContentResolver.SCHEME_CONTENT }) {
-            val type = contentResolver.getType(uri) ?: intent.type ?: continue
+            // Providers say "some bytes" of a file whose name has no ending.
+            val type = contentResolver.getType(uri).takeUnless { it == "application/octet-stream" }
+                ?: intent.type.orEmpty()
             if (type.startsWith("image/") || type.startsWith("video/")) {
                 val copy = File(folder, "${files.size + 1}")
                 room -= copy(uri, copy, room)
@@ -105,6 +113,8 @@ class ShareActivity : Activity() {
                 copy(uri, copy, LARGEST_TEXT)
                 texts += copy.readText()
                 copy.delete()
+            } else {
+                isIncomplete = true
             }
         }
         val subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString().orEmpty().trim()
@@ -153,7 +163,9 @@ class ShareActivity : Activity() {
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
             ?: type.substringBefore("/")
         val ending = MimeTypeMap.getSingleton().getExtensionFromMimeType(type)
-        return if ("." in name || ending == null) name else "$name.$ending"
+        // Not every dot is the start of an ending, as in "Photo 12.30".
+        val hasEnding = MimeTypeMap.getSingleton().hasExtension(name.substringAfterLast(".", "").lowercase())
+        return if (hasEnding || ending == null) name else "$name.$ending"
     }
 
     private companion object {
