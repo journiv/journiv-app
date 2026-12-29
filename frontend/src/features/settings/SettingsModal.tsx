@@ -29,6 +29,7 @@ import { BackIcon } from "../shell/NavigationButton";
 import { UpdatesLicensePage } from "./admin/UpdatesLicensePage";
 import { UsersPage } from "./admin/UsersPage";
 import { AppSettingsPage } from "./app/AppSettingsPage";
+import { ReminderPage } from "./reminder/ReminderPage";
 import { AppearancePage } from "./appearance/AppearancePage";
 import { ExportPage } from "./backup/ExportPage";
 import { ImportPage } from "./backup/ImportPage";
@@ -304,6 +305,7 @@ export function SettingsModal({ section }: { section: SettingsSection }) {
                     {section === "security" && <SecurityPage />}
                     {section === "appearance" && <AppearancePage />}
                     {section === "app" && <AppSettingsPage />}
+                    {section === "reminder" && <ReminderPage />}
                     {section === "integrations" && <IntegrationsPage />}
                     {section === "users" && isAdmin && <UsersPage />}
                     {section === "updatesLicense" && isAdmin && (

@@ -947,6 +947,10 @@ msgstr "Eine Stimmung kann zu mehreren Gruppen gehören. Wählst du keine, kommt
 msgid "A new version of Journiv is ready."
 msgstr "Eine neue Version von Journiv ist bereit."
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "A notification from this phone, once a day. It shows nothing from your journal."
+msgstr "Eine Mitteilung von diesem Telefon, einmal am Tag. Sie zeigt nichts aus deinem Tagebuch."
+
 #: src/features/library/PeoplePage.tsx
 msgid "A person can belong to more than one group."
 msgstr "Eine Person kann zu mehreren Gruppen gehören."
@@ -1447,6 +1451,10 @@ msgstr "Die Auswertung konnte nicht geladen werden"
 #: src/lib/journalIcons.ts
 msgid "Anchor"
 msgstr "Anker"
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Android can show it up to an hour later, to save battery."
+msgstr "Android kann sie bis zu eine Stunde später zeigen, um Akku zu sparen."
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "API key"
@@ -2499,6 +2507,12 @@ msgstr "Cyan"
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Daily"
 msgstr "Täglich"
+
+#: src/features/settings/reminder/ReminderPage.tsx
+#: src/features/settings/settingsNav.ts
+#: src/platform/reminder.ts
+msgid "Daily reminder"
+msgstr "Tägliche Erinnerung"
 
 #: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
@@ -6548,6 +6562,10 @@ msgstr "Wird registriert…"
 msgid "Relationships"
 msgstr "Beziehungen"
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Remind me to write"
+msgstr "Ans Schreiben erinnern"
+
 #: src/features/library/GoalsPage.tsx
 msgid "Reminder time"
 msgstr "Erinnerungszeit"
@@ -7590,6 +7608,10 @@ msgstr "Tags entstehen, wenn du sie Momenten hinzufügst. Du kannst hier auch ei
 msgid "Tags could not be loaded"
 msgstr "Tags konnten nicht geladen werden"
 
+#: src/platform/reminder.ts
+msgid "Take a moment for your journal."
+msgstr "Nimm dir einen Moment für dein Tagebuch."
+
 #: src/lib/journalIcons.ts
 msgid "Target"
 msgstr "Zielscheibe"
@@ -7984,6 +8006,10 @@ msgstr "Die Aufnahme wird von diesem Moment entfernt und endgültig gelöscht. D
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "The release service is rate limiting this installation. Try again in {0}."
 msgstr "Der Release-Dienst begrenzt die Abfragen dieser Installation. Versuche es in {0} erneut."
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "The reminder couldn’t be changed. Try again."
+msgstr "Die Erinnerung konnte nicht geändert werden. Versuche es erneut."
 
 #: src/features/library/MoodsPage.tsx
 msgid "The score determines whether Journiv categorises this mood as positive, neutral or negative."
@@ -8380,6 +8406,10 @@ msgstr "Dadurch werden dein Journiv-Konto und alles darin endgültig gelöscht. 
 msgid "This permanently removes the goal and its completion history. This cannot be undone."
 msgstr "Dadurch werden das Ziel und sein Erfüllungsverlauf endgültig entfernt. Das kann nicht rückgängig gemacht werden."
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "This phone doesn’t show notifications from Journiv. Allow them in the phone’s settings, then come back here."
+msgstr "Dieses Telefon zeigt keine Mitteilungen von Journiv. Erlaube sie in den Einstellungen des Telefons und komm dann hierher zurück."
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "This place could not be loaded"
 msgstr "Dieser Ort konnte nicht geladen werden"
@@ -8480,12 +8510,17 @@ msgid "Tier"
 msgstr "Stufe"
 
 #: src/features/editor/EntryDateControl.tsx
+#: src/features/settings/reminder/ReminderPage.tsx
 msgid "Time"
 msgstr "Uhrzeit"
 
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Time format"
 msgstr "Zeitformat"
+
+#: src/platform/reminder.ts
+msgid "Time to write"
+msgstr "Zeit zum Schreiben"
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/shell/AppSidebar.tsx

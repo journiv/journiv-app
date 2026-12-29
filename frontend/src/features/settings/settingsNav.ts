@@ -15,6 +15,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import {
   BadgeCheck,
+  Bell,
   CircleHelp,
   FolderInput,
   FolderOutput,
@@ -35,6 +36,7 @@ export type SettingsRouteTo =
   | "/settings/security"
   | "/settings/appearance"
   | "/settings/app"
+  | "/settings/reminder"
   | "/settings/admin/users"
   | "/settings/admin/updates-license"
   | "/settings/integrations"
@@ -51,6 +53,7 @@ export type SettingsNavItem = {
     | "security"
     | "appearance"
     | "app"
+    | "reminder"
     | "users"
     | "updatesLicense"
     | "integrations"
@@ -106,6 +109,17 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     label: msg`App`,
     items: [
+      // A browser can't send one while Journiv is closed.
+      ...(isNativeApp()
+        ? [
+            {
+              id: "reminder" as const,
+              icon: Bell,
+              label: msg`Daily reminder`,
+              to: "/settings/reminder" as const,
+            },
+          ]
+        : []),
       {
         id: "app",
         icon: Smartphone,

@@ -947,6 +947,10 @@ msgstr "A mood can belong to more than one group. If you choose none, it goes in
 msgid "A new version of Journiv is ready."
 msgstr "A new version of Journiv is ready."
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "A notification from this phone, once a day. It shows nothing from your journal."
+msgstr "A notification from this phone, once a day. It shows nothing from your journal."
+
 #: src/features/library/PeoplePage.tsx
 msgid "A person can belong to more than one group."
 msgstr "A person can belong to more than one group."
@@ -1447,6 +1451,10 @@ msgstr "Analytics could not be loaded"
 #: src/lib/journalIcons.ts
 msgid "Anchor"
 msgstr "Anchor"
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Android can show it up to an hour later, to save battery."
+msgstr "Android can show it up to an hour later, to save battery."
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
 msgid "API key"
@@ -2499,6 +2507,12 @@ msgstr "Cyan"
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Daily"
 msgstr "Daily"
+
+#: src/features/settings/reminder/ReminderPage.tsx
+#: src/features/settings/settingsNav.ts
+#: src/platform/reminder.ts
+msgid "Daily reminder"
+msgstr "Daily reminder"
 
 #: src/features/more/MorePage.tsx
 #: src/features/settings/appearance/AppearancePage.tsx
@@ -6548,6 +6562,10 @@ msgstr "Registering…"
 msgid "Relationships"
 msgstr "Relationships"
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Remind me to write"
+msgstr "Remind me to write"
+
 #: src/features/library/GoalsPage.tsx
 msgid "Reminder time"
 msgstr "Reminder time"
@@ -7590,6 +7608,10 @@ msgstr "Tags are created as you add them to moments. You can also start one here
 msgid "Tags could not be loaded"
 msgstr "Tags could not be loaded"
 
+#: src/platform/reminder.ts
+msgid "Take a moment for your journal."
+msgstr "Take a moment for your journal."
+
 #: src/lib/journalIcons.ts
 msgid "Target"
 msgstr "Target"
@@ -7984,6 +8006,10 @@ msgstr "The recording is removed from this moment and permanently deleted. The w
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "The release service is rate limiting this installation. Try again in {0}."
 msgstr "The release service is rate limiting this installation. Try again in {0}."
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "The reminder couldn’t be changed. Try again."
+msgstr "The reminder couldn’t be changed. Try again."
 
 #: src/features/library/MoodsPage.tsx
 msgid "The score determines whether Journiv categorises this mood as positive, neutral or negative."
@@ -8380,6 +8406,10 @@ msgstr "This permanently deletes your Journiv account and everything stored in i
 msgid "This permanently removes the goal and its completion history. This cannot be undone."
 msgstr "This permanently removes the goal and its completion history. This cannot be undone."
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "This phone doesn’t show notifications from Journiv. Allow them in the phone’s settings, then come back here."
+msgstr "This phone doesn’t show notifications from Journiv. Allow them in the phone’s settings, then come back here."
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "This place could not be loaded"
 msgstr "This place could not be loaded"
@@ -8480,12 +8510,17 @@ msgid "Tier"
 msgstr "Tier"
 
 #: src/features/editor/EntryDateControl.tsx
+#: src/features/settings/reminder/ReminderPage.tsx
 msgid "Time"
 msgstr "Time"
 
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Time format"
 msgstr "Time format"
+
+#: src/platform/reminder.ts
+msgid "Time to write"
+msgstr "Time to write"
 
 #: src/features/atlas/AtlasReaderPanel.tsx
 #: src/features/shell/AppSidebar.tsx

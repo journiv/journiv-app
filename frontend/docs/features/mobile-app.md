@@ -357,6 +357,26 @@ fingerprint or the phone's passcode when the app starts and each time it was lef
 - Android opens the camera, the photo picker and the share sheet as other apps.
   Coming back from them within two minutes doesn't ask.
 
+## Daily reminder
+
+Settings → Daily reminder sends one notification a day (`src/platform/reminder.ts`).
+The phone does it by itself with `@capacitor/local-notifications`: there is no
+push service, and the server doesn't know about it.
+
+- Its text is always the same, because others can read it on a locked phone.
+  Never put anything from the journal in it.
+- Tapping it opens an empty entry, or the one already being written. On iPhone a
+  tap that starts the app comes before the plugin listens, so `SceneDelegate.swift`
+  passes it on as a shortcut.
+- Notifications are asked for only when it is turned on. If the phone refuses, it
+  stays off and the page says where to allow them.
+- It belongs to the phone. Signing out turns it off, because whoever has the phone
+  next couldn't. A session the server ended doesn't.
+- Each start schedules it anew, in the language used now.
+- On Android it can come up to an hour late: exact alarms need a permission of
+  their own, which the manifest removes. Its icon is `res/drawable/reminder.xml`,
+  named in `capacitor.config.ts`.
+
 ## Script rules
 
 `npm run build:native` builds the web app and copies it to `dist-native/` with a

@@ -4,7 +4,8 @@ import UIKit
 
 // SwiftUI owns the app's window, and a scene delegate that implements
 // scene(_:openURLContexts:) would take URL delivery away from App.swift's .onOpenURL.
-// This one only covers the journal while it is locked or in the app switcher.
+// This one covers the journal while it is locked or in the app switcher, and takes the
+// tap on the daily reminder that started the app.
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private let lock = AppLock.shared
     /// A window of its own, because share sheets, photo pickers and sign-in
@@ -16,6 +17,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         self.scene = scene as? UIWindowScene
+        // The page's plugin, which hears of every later tap, isn't there yet.
+        if options.notificationResponse != nil {
+            LaunchAction.request(.newEntry)
+        }
         lock.onChange = { [weak self] in self?.update() }
         update()
     }

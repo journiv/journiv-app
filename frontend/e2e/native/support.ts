@@ -95,8 +95,8 @@ async function addShell(
             { eventName }: { eventName: string },
             listener: (data: object) => void,
           ) => {
-            document.addEventListener(`${plugin}.${eventName}`, () =>
-              listener({}),
+            document.addEventListener(`${plugin}.${eventName}`, (event) =>
+              listener((event as CustomEvent<object>).detail),
             );
             return "1";
           },
@@ -125,10 +125,11 @@ export async function signIn(
 }
 
 /** Tells the page something happened, as the bridge does. */
-export function shellEvent(page: Page, name: string) {
+export function shellEvent(page: Page, name: string, data: object = {}) {
   return page.evaluate(
-    (event) => void document.dispatchEvent(new Event(event)),
-    name,
+    ([event, detail]) =>
+      void document.dispatchEvent(new CustomEvent(event, { detail })),
+    [name, data] as const,
   );
 }
 

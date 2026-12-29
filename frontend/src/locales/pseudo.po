@@ -947,6 +947,10 @@ msgstr ""
 msgid "A new version of Journiv is ready."
 msgstr ""
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "A notification from this phone, once a day. It shows nothing from your journal."
+msgstr ""
+
 #: src/features/library/PeoplePage.tsx
 msgid "A person can belong to more than one group."
 msgstr ""
@@ -1446,6 +1450,10 @@ msgstr ""
 
 #: src/lib/journalIcons.ts
 msgid "Anchor"
+msgstr ""
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Android can show it up to an hour later, to save battery."
 msgstr ""
 
 #: src/features/settings/integrations/ImmichConnectForm.tsx
@@ -2498,6 +2506,12 @@ msgstr ""
 #: src/features/library/GoalsPage.tsx
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Daily"
+msgstr ""
+
+#: src/features/settings/reminder/ReminderPage.tsx
+#: src/features/settings/settingsNav.ts
+#: src/platform/reminder.ts
+msgid "Daily reminder"
 msgstr ""
 
 #: src/features/more/MorePage.tsx
@@ -6548,6 +6562,10 @@ msgstr ""
 msgid "Relationships"
 msgstr ""
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Remind me to write"
+msgstr ""
+
 #: src/features/library/GoalsPage.tsx
 msgid "Reminder time"
 msgstr ""
@@ -7590,6 +7608,10 @@ msgstr ""
 msgid "Tags could not be loaded"
 msgstr ""
 
+#: src/platform/reminder.ts
+msgid "Take a moment for your journal."
+msgstr ""
+
 #: src/lib/journalIcons.ts
 msgid "Target"
 msgstr ""
@@ -7983,6 +8005,10 @@ msgstr ""
 #. placeholder {0}: retryDuration(cooldown.seconds)
 #: src/features/settings/admin/UpdatesLicensePage.tsx
 msgid "The release service is rate limiting this installation. Try again in {0}."
+msgstr ""
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "The reminder couldn’t be changed. Try again."
 msgstr ""
 
 #: src/features/library/MoodsPage.tsx
@@ -8380,6 +8406,10 @@ msgstr ""
 msgid "This permanently removes the goal and its completion history. This cannot be undone."
 msgstr ""
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "This phone doesn’t show notifications from Journiv. Allow them in the phone’s settings, then come back here."
+msgstr ""
+
 #: src/features/atlas/AtlasPlaceDetailPage.tsx
 msgid "This place could not be loaded"
 msgstr ""
@@ -8480,11 +8510,16 @@ msgid "Tier"
 msgstr ""
 
 #: src/features/editor/EntryDateControl.tsx
+#: src/features/settings/reminder/ReminderPage.tsx
 msgid "Time"
 msgstr ""
 
 #: src/features/settings/appearance/AppearancePage.tsx
 msgid "Time format"
+msgstr ""
+
+#: src/platform/reminder.ts
+msgid "Time to write"
 msgstr ""
 
 #: src/features/atlas/AtlasReaderPanel.tsx

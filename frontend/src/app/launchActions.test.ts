@@ -10,7 +10,12 @@ const shell = vi.hoisted(() => ({
   addListener: vi.fn(),
   discardSharedContent: vi.fn(),
 }));
+const reminder = vi.hoisted(() => ({
+  startReminder: vi.fn(),
+  forgetReminder: vi.fn(),
+}));
 vi.mock("../platform/nativePlugins", () => ({ JournivShell: shell }));
+vi.mock("../platform/reminder", () => reminder);
 
 const asked = (action: string, requestedAt = Date.now()) => ({
   action,
@@ -38,6 +43,8 @@ beforeEach(() => {
   shell.takeLaunchAction.mockReset().mockResolvedValue({});
   shell.addListener.mockResolvedValue({});
   shell.discardSharedContent.mockResolvedValue(undefined);
+  reminder.startReminder.mockResolvedValue(undefined);
+  reminder.forgetReminder.mockResolvedValue(undefined);
   localStorage.clear();
   resetSessionForTests();
   stop = onVoiceNoteRequest(record);
@@ -189,4 +196,22 @@ it("knows after a restart whose shares are waiting", async () => {
   await vi.waitFor(() =>
     expect(shell.discardSharedContent).toHaveBeenCalledTimes(1),
   );
+});
+
+it("opens an empty entry from the reminder", async () => {
+  const router = routerAt("/timeline");
+  await startLaunchActions(router);
+  reminder.startReminder.mock.calls[0][0]();
+  expect(router.navigate).toHaveBeenCalledWith({
+    to: "/timeline/new",
+    search: { q: "" },
+  });
+});
+
+it("turns the reminder off when someone signs out", async () => {
+  await startLaunchActions(routerAt("/timeline"));
+  signIn("robin");
+  expect(reminder.forgetReminder).not.toHaveBeenCalled();
+  sessionStore.clear();
+  expect(reminder.forgetReminder).toHaveBeenCalledTimes(1);
 });
