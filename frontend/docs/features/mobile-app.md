@@ -324,12 +324,19 @@ it stays there after signing out.
 
 ## Sharing to Journiv
 
-`mobile/ios/App/Share/` puts Journiv in the share sheet of other apps, for up to
-20 photos, 5 videos, a link and text. It has no account and no network. It copies
-what was shared to a folder it has in common with the app (`ShareInbox.swift`)
-and opens the app, which leaves the request `share` as for a shortcut. iOS has no
-direct way for a share sheet to open its app; if that fails, it says to open
+Journiv is in the share sheet of other apps, for photos, videos, a link and text.
+What puts it there has no account and no network. It copies what was shared to a
+folder of its own (`ShareInbox`) and opens the app, which leaves the request
+`share` as for a shortcut.
+
+On iPhone that is `mobile/ios/App/Share/`, for up to 20 photos and 5 videos. The
+folder is one it has in common with the app. iOS has no direct way for a share sheet to open its app; if that fails, it says to open
 Journiv, and the app looks in the folder each time it comes to the front.
+
+On Android it is `ShareActivity.kt`. It is open to every app, so it takes only
+`content:` addresses: any other could name one of the app's own private files. It
+copies at once, because the permission to read them ends with it, and shows
+nothing of the journal, because it is there before app lock asks.
 
 `src/features/editor/sharedContent.ts` adds it below what is written in a new
 entry, one that is already open or else an empty one. It waits there through
@@ -345,7 +352,7 @@ editor keeps the files until an upload has them, doesn't save before that, and
 gives them back if it is left while they are read. A share is limited to 500 MB
 because the page holds the files in memory.
 
-The folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
+The iPhone's folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
 it works, but offers no sharing.
 
 ## App lock

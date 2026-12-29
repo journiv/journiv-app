@@ -11,7 +11,9 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.File
 import java.util.Base64
+import org.json.JSONArray
 
 /** What only the shell knows about itself. */
 @CapacitorPlugin(name = "JournivShell")
@@ -19,7 +21,18 @@ class JournivShellPlugin : Plugin() {
     override fun load() {
         bridge.webViewClient = PageClient(bridge)
         LaunchAction.onRequest = tellPage
+        taken.deleteRecursively()
+        inbox.removeAbandoned()
     }
+
+    private val inbox by lazy { ShareInbox(context) }
+
+    /** Taken shares, while the page reads them. */
+    private val taken by lazy { File(context.filesDir, "taken-shares") }
+
+    /** Shares the page was told about. Each is announced once, so that someone
+     *  who stays in the entry they are writing isn't asked again and again. */
+    private var announced = emptySet<String>()
 
     private val tellPage = { notifyListeners("launchAction", JSObject()) }
 
@@ -32,9 +45,11 @@ class JournivShellPlugin : Plugin() {
      *  when the page isn't running, so the page also asks when it starts. */
     @PluginMethod
     fun takeLaunchAction(call: PluginCall) = activity.runOnUiThread {
+        // The last page may have gone before it took what it was told about.
+        if (call.getBoolean("pageStarted") == true) announced = emptySet()
         // Nothing opens, and above all nothing records, behind the lock.
         // Unlocking sends the event again.
-        val request = if (appLock.state.isLocked) null else LaunchAction.take()
+        val request = if (appLock.state.isLocked) null else LaunchAction.take() ?: takeNewShares()
         call.resolve(JSObject().apply {
             if (request != null) {
                 put("action", request.action.name)
@@ -70,6 +85,32 @@ class JournivShellPlugin : Plugin() {
             .put("available", appLock.isAvailable)
             .put("enabled", appLock.state.isEnabled),
     )
+
+    private fun takeNewShares(): LaunchAction.Request? {
+        val waiting = inbox.waiting().toSet()
+        val isNew = (waiting - announced).isNotEmpty()
+        announced = waiting
+        return if (isNew) LaunchAction.Request(LaunchAction.share, System.currentTimeMillis()) else null
+    }
+
+    /** Hands over everything that was shared, once. The page then calls
+     *  `clearSharedContent`. */
+    @PluginMethod
+    fun takeSharedContent(call: PluginCall) =
+        call.resolve(JSObject().put("shares", JSONArray(inbox.take(taken).map { it.toJson() })))
+
+    @PluginMethod
+    fun clearSharedContent(call: PluginCall) {
+        taken.deleteRecursively()
+        call.resolve()
+    }
+
+    /** What was shared for an account that is no longer signed in. */
+    @PluginMethod
+    fun discardSharedContent(call: PluginCall) {
+        inbox.removeAll()
+        clearSharedContent(call)
+    }
 
     /** Changes parts of a file in place: Capacitor's own plugin can't. */
     @PluginMethod
