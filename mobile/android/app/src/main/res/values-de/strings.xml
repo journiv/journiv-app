@@ -9,4 +9,5 @@
     <string name="share_incomplete">Ein Teil wurde weggelassen. Journiv kann Fotos, Videos, Links und Text übernehmen.</string>
     <string name="share_too_large">Das ist zu groß zum Teilen. Füge es stattdessen direkt in Journiv hinzu.</string>
     <string name="share_failed">Das konnte nicht geteilt werden. Versuche es erneut.</string>
+    <string name="health_privacy">Journiv liest deine Trainings, deinen Schlaf und deine Schritte für den Tag eines Eintrags, und nur, wenn du sie dort abrufst. Nur was du antippst, kommt in den Eintrag, der auf deinem Journiv-Server gespeichert wird. Nichts wird woandershin gesendet.</string>
 </resources>

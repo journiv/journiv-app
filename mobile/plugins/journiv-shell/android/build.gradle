@@ -22,6 +22,7 @@ dependencies {
     implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
     implementation "androidx.biometric:biometric:$rootProject.ext.androidxBiometricVersion"
     implementation "androidx.browser:browser:$rootProject.ext.androidxBrowserVersion"
+    implementation "androidx.health.connect:connect-client:$rootProject.ext.androidxHealthConnectVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$rootProject.ext.kotlinxCoroutinesVersion"
 
     testImplementation "junit:junit:$rootProject.ext.junitVersion"

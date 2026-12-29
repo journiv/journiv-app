@@ -384,7 +384,16 @@ export function EditorToolbar({
                   </ToolbarButton>
                 )}
                 {details && (
-                  <MomentDetailsPopover {...details} disabled={disabled} />
+                  <MomentDetailsPopover
+                    {...details}
+                    disabled={disabled}
+                    onAddLine={(text) => {
+                      const focused = document.activeElement;
+                      editor.current?.appendLines([{ insert: `${text}\n` }]);
+                      // The sheet stays open: a phone's keyboard would cover it.
+                      if (focused instanceof HTMLElement) focused.focus();
+                    }}
+                  />
                 )}
                 {onPickPrompt && (
                   <ToolbarButton

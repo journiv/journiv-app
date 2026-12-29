@@ -10,4 +10,5 @@
     <string name="share_incomplete">Some of this was left out. Journiv can take photos, videos, links and text.</string>
     <string name="share_too_large">This is too large to share. Add it from within Journiv instead.</string>
     <string name="share_failed">This couldn’t be shared. Try again.</string>
+    <string name="health_privacy">Journiv reads your workouts, sleep and steps for the day of an entry, and only when you ask for them there. It adds only what you tap to the entry, which is saved on your Journiv server. Nothing is sent anywhere else.</string>
 </resources>
