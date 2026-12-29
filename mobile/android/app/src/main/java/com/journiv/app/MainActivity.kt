@@ -54,6 +54,9 @@ class MainActivity : BridgeActivity(), AppLock.Host {
             setOnExitAnimationListener { it.remove() }
         }
         enableEdgeToEdge()
+        // Android starts it again with the tap on the reminder that started it
+        // before, and that one has been dealt with.
+        if (savedInstanceState != null) intent.removeExtra("LocalNotificationId")
         super.onCreate(savedInstanceState)
         // After the page's own, so this one comes first.
         onBackPressedDispatcher.addCallback(this, leaveWhileLocked)
