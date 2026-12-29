@@ -1,6 +1,7 @@
 // Checks what must agree between this folder, ../frontend and the server, and
 // that nobody's own signing details got into the project.
 import { readFileSync } from "node:fs";
+import { serverVersion, versionCode } from "./version.mjs";
 
 const read = (file) =>
   readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -29,6 +30,13 @@ for (const [file, app] of [
     problems.push(
       `The version in ${file} is ${app}, but the server is ${server?.[1]}`,
     );
+
+// A release takes its version code from it (version.mjs).
+try {
+  versionCode(serverVersion());
+} catch (error) {
+  problems.push(error.message);
+}
 
 // iOS shows this one, not the display name, when someone signs in with single
 // sign-on.
