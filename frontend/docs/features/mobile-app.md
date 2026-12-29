@@ -366,6 +366,13 @@ records it either way, and the phone has to allow that:
   `RecordingService.kt` runs, with a notification that says only that a voice
   note is being recorded. It ends with the recording, with the page and when the
   app is swiped away.
+- **Android's web view** also stops a page a while after it was hidden: 5 minutes
+  in older versions, 1 in version 159. The sound would then only be in memory, and
+  lost if the app ended before it was opened again. So a second after the app is
+  left, `JournivShellPlugin.kt` tells the web view that a page that records can be
+  seen, and `document.visibilityState` is `visible` until the recording ends or
+  the app is left again. Older versions went on anyway, because they take the
+  silent output of the level meter for sound: a test there proves nothing.
 - **iPhone** pauses the whole app unless `UIBackgroundModes` in `Info.plist` has
   `audio`. WebKit does the rest. The Simulator can't show it: WebKit has no right
   to record in the background there, so the recording ends as interrupted.

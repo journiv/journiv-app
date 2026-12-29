@@ -2,6 +2,7 @@ package com.journiv.shell
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -37,7 +38,31 @@ class JournivShellPlugin : Plugin() {
 
     private val tellPage = { notifyListeners("launchAction", JSObject()) }
 
+    private var isRecording = false
+    private var isOnScreen = true
+    private val keepPageRunning = Runnable { setPageVisible(true) }
+
+    override fun handleOnStart() {
+        isOnScreen = true
+        bridge.webView.removeCallbacks(keepPageRunning)
+    }
+
+    /**
+     * The web view stops a page that has been hidden for some minutes, and then
+     * nothing of a recording is kept any more until the app is opened again. So
+     * it is told that the page can be seen, once the page has dealt with being
+     * hidden (it pauses sound and keeps the draft).
+     */
+    override fun handleOnStop() {
+        isOnScreen = false
+        if (isRecording) bridge.webView.postDelayed(keepPageRunning, 1_000)
+    }
+
+    private fun setPageVisible(isVisible: Boolean) = bridge.webView
+        .dispatchWindowVisibilityChanged(if (isVisible) View.VISIBLE else View.GONE)
+
     override fun handleOnDestroy() {
+        bridge.webView.removeCallbacks(keepPageRunning)
         RecordingService.stop(context)
         // A new activity may have its own by now.
         if (LaunchAction.onRequest === tellPage) LaunchAction.onRequest = null
@@ -92,6 +117,13 @@ class JournivShellPlugin : Plugin() {
     @PluginMethod
     fun setRecording(call: PluginCall) {
         val isRecording = call.getBoolean("recording") ?: return call.reject("Incomplete request")
+        activity.runOnUiThread {
+            this.isRecording = isRecording
+            if (!isRecording && !isOnScreen) {
+                bridge.webView.removeCallbacks(keepPageRunning)
+                setPageVisible(false)
+            }
+        }
         try {
             if (isRecording) RecordingService.start(context) else RecordingService.stop(context)
             call.resolve()
