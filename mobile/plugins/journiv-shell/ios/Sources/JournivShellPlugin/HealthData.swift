@@ -15,7 +15,13 @@ struct HealthData {
     private static let steps = HKQuantityType(.stepCount)
     private let store = HKHealthStore()
 
-    static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+    /// Not in the app for AltStore and SideStore, which is signed without it. The
+    /// text is missing there (mobile/scripts/release-ios.sh). Only from its
+    /// Info.plist: the translations still have it.
+    static var isAvailable: Bool {
+        HKHealthStore.isHealthDataAvailable()
+            && Bundle.main.infoDictionary?["NSHealthShareUsageDescription"] != nil
+    }
 
     /// iOS asks once, and never tells an app that the answer was no: there is
     /// just nothing to read.

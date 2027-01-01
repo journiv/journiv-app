@@ -405,7 +405,8 @@ reads Apple Health (`HealthData.swift`) or Health Connect (`HealthData.kt`).
 - Android shows no app's question without a screen about privacy:
   `HealthPrivacyActivity.kt`.
 - The app never writes health data. On iPhone it needs the HealthKit entitlement
-  (`App.entitlements`), which a free Apple ID can sign.
+  (`App.entitlements`), which a free Apple ID can sign in Xcode. The app for
+  AltStore and SideStore goes without it, and doesn't offer health data.
 
 ## App lock
 

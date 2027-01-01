@@ -5,6 +5,24 @@ The iPhone and Android apps: the web app from [`../frontend`](../frontend), bund
 choose. What the page expects from the shell is in
 [`../frontend/docs/features/mobile-app.md`](../frontend/docs/features/mobile-app.md).
 
+## Install a release
+
+Journiv releases have the apps attached to them: see
+[Releases](https://github.com/journiv/journiv-app/releases). The app's version is
+the server's. Use an app that is as new as your server, or newer.
+
+- **Android:** install `journiv-android-….apk`. For updates, add
+  `https://github.com/journiv/journiv-app` to
+  [Obtainium](https://github.com/ImranR98/Obtainium).
+- **iPhone:** in [AltStore](https://altstore.io) Classic or
+  [SideStore](https://sidestore.io), add this source, then install Journiv from it:
+  `https://github.com/journiv/journiv-app/releases/latest/download/altstore.json`
+
+AltStore and SideStore sign the app with your own Apple ID, and renew that every
+7 days. A free Apple ID allows only a few apps and app parts, so this version has
+no share sheet entry, no widgets and no health data. To have those, build the app
+yourself, as described next.
+
 ## Build the iPhone app
 
 You need a Mac with Xcode 26 and the Node version from `frontend/package.json`.
@@ -77,7 +95,8 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 cd mobile/android && ./gradlew :app:assembleDebug
 ```
 
-`:app:assembleRelease` builds the release app without signing it. Never add a
+`:app:assembleRelease` builds the release app without signing it, which
+`scripts/release-android.sh` does with the key it is given. Never add a
 signing key or its password to the repository: whoever has them can replace the
 app on people's phones. `npm run check` looks for them.
 
@@ -95,7 +114,19 @@ app on people's phones. `npm run check` looks for them.
 | `ios/App/CapApp-SPM/` | Written by `cap sync`; don't edit it |
 | `android/app/src/main/` | The Android app's screen, widget, share sheet entry, icon, launch screen, permissions, and network and backup rules |
 | `android/gradle.properties` | Version and distribution channel |
+| `scripts/release-*.sh` | Build what a release has attached (`.github/workflows/mobile-release.yml`) |
 | `android/capacitor.settings.gradle`, `android/app/capacitor.build.gradle` | Written by `cap sync`; don't edit them |
+
+## Releases
+
+`.github/workflows/mobile-release.yml` builds both apps from a release's tag and
+attaches them. The version comes from `pyproject.toml` (`scripts/version.mjs`); the
+one in the project files is only for builds of your own.
+
+The Android key is in the repository secrets `ANDROID_KEYSTORE_BASE64` and
+`ANDROID_KEYSTORE_PASSWORD`. Android installs an update only if it is signed with
+the same key: without it, everyone has to remove the app first, and loses what
+wasn't saved to the server.
 
 ## Checks
 
