@@ -10,6 +10,7 @@ import {
   useOverlayAutoFocus,
 } from "../../components/journiv/AppAdaptiveDialog";
 import { Button } from "../../components/ui/button";
+import { FieldDescription } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Textarea } from "../../components/ui/textarea";
@@ -21,6 +22,7 @@ export type JournalFormValues = {
   description: string | null;
   color: JournalColor | null;
   icon: string | null;
+  entry_template: string | null;
 };
 
 /**
@@ -53,12 +55,14 @@ export function JournalFormDialog({
   const formId = useId();
   const titleId = useId();
   const descId = useId();
+  const templateId = useId();
   const colorName = useId();
   const iconName = useId();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState<JournalColor | "">("");
   const [icon, setIcon] = useState("");
+  const [entryTemplate, setEntryTemplate] = useState("");
   const [touched, setTouched] = useState(false);
 
   // Seed from the journal each time the dialog opens.
@@ -68,6 +72,7 @@ export function JournalFormDialog({
     setDescription(journal?.description ?? "");
     setColor((journal?.color as JournalColor | undefined) ?? "");
     setIcon(journal?.icon ?? "");
+    setEntryTemplate(journal?.entry_template ?? "");
     setTouched(false);
   }, [open, journal, first, suggestedTitle]);
 
@@ -85,6 +90,9 @@ export function JournalFormDialog({
       description: description.trim() || null,
       color: color || null,
       icon: icon || null,
+      // Leading spaces and blank lines are the writer's layout; only trailing
+      // whitespace goes. Blank means no template (the backend agrees).
+      entry_template: entryTemplate.trimEnd() || null,
     });
   }
 
@@ -101,7 +109,7 @@ export function JournalFormDialog({
       }
       description={
         editing
-          ? t`Change the name, description or appearance.`
+          ? t`Change the name, description, template or appearance.`
           : first
             ? t`Every entry lives in a journal. Name this one, then start writing.`
             : t`Journals group the moments you write.`
@@ -161,6 +169,27 @@ export function JournalFormDialog({
           maxLength={1000}
           rows={2}
         />
+
+        <Label htmlFor={templateId}>
+          <Trans>Entry template</Trans>
+        </Label>
+        <Textarea
+          id={templateId}
+          className="jv-jform__textarea"
+          value={entryTemplate}
+          onChange={(e) => setEntryTemplate(e.target.value)}
+          maxLength={5000}
+          rows={4}
+          placeholder={[
+            t`How am I feeling?`,
+            t`One win today:`,
+            t`What’s on my mind?`,
+          ].join("\n")}
+          aria-describedby={`${templateId}-hint`}
+        />
+        <FieldDescription id={`${templateId}-hint`}>
+          <Trans>Every new entry in this journal starts with this text.</Trans>
+        </FieldDescription>
 
         <fieldset className="jv-jform__group">
           <legend>

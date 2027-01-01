@@ -1869,8 +1869,8 @@ msgid "Change server"
 msgstr "Server ändern"
 
 #: src/features/journals/JournalFormDialog.tsx
-msgid "Change the name, description or appearance."
-msgstr "Ändere den Namen, die Beschreibung oder das Aussehen."
+msgid "Change the name, description, template or appearance."
+msgstr "Ändere den Namen, die Beschreibung, die Vorlage oder das Aussehen."
 
 #: src/features/settings/security/SecurityPage.tsx
 msgid "Change the password you use to sign in to Journiv."
@@ -3256,6 +3256,10 @@ msgstr "Der Eintrag konnte nicht gespeichert werden. Dein Text ist noch da; vers
 msgid "Entry date & time"
 msgstr "Datum und Uhrzeit des Eintrags"
 
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Entry template"
+msgstr "Eintragsvorlage"
+
 #: src/features/editor/EntryEditorPage.tsx
 msgid "Entry title"
 msgstr "Titel des Eintrags"
@@ -3297,6 +3301,10 @@ msgstr "Alle Einträge in diesem Journal werden endgültig entfernt. Fotos, Stim
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "Every journal, entry, and its metadata."
 msgstr "Alle Journale, Einträge und ihre Metadaten."
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "Every new entry in this journal starts with this text."
+msgstr "Jeder neue Eintrag in diesem Journal beginnt mit diesem Text."
 
 #: src/features/sharing/SharingDialog.tsx
 msgid "Everyone else loses access and open invitations are cancelled. Their entries stay in the journal."
@@ -3718,6 +3726,10 @@ msgstr "Stündlich"
 #: src/lib/journalIcons.ts
 msgid "House"
 msgstr "Haus"
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "How am I feeling?"
+msgstr "Wie fühle ich mich?"
 
 #: src/features/settings/profile/ProfilePage.tsx
 msgid "How you appear in Journiv, and the timezone new moments are stamped with."
@@ -5937,6 +5949,10 @@ msgstr "Bei diesem Moment"
 #: src/features/settings/backup/ExportPage.tsx
 msgid "One Markdown file per Moment with media. Open it as an Obsidian vault."
 msgstr "Eine Markdown-Datei pro Moment, mit Medien. Öffne sie als Obsidian-Vault."
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "One win today:"
+msgstr "Ein Erfolg heute:"
 
 #: src/features/drafts/DraftsPage.tsx
 msgid "Only on this device"
@@ -9197,6 +9213,10 @@ msgstr "Was importiert wurde"
 #: src/features/editor/LeaveEditorDialog.tsx
 msgid "What you added isn’t in your journal yet."
 msgstr "Was du hinzugefügt hast, ist noch nicht in deinem Journal."
+
+#: src/features/journals/JournalFormDialog.tsx
+msgid "What’s on my mind?"
+msgstr "Was beschäftigt mich?"
 
 #: src/features/settings/markdownSync/MarkdownSyncPage.tsx
 msgid "When a Moment is deleted in Journiv"

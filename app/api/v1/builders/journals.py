@@ -53,6 +53,7 @@ def build_journal_response(view: JournalView) -> JournalResponse:
         description=journal.description,
         color=journal.color,
         icon=journal.icon,
+        entry_template=journal.entry_template,
         is_favorite=view.is_favorite,
         is_archived=view.is_archived,
         position=view.position,

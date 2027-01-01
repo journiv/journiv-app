@@ -318,6 +318,7 @@ class JournalService:
                 description=journal_data.description,
                 color=journal_data.color,
                 icon=journal_data.icon,
+                entry_template=journal_data.entry_template,
                 user_id=user_id,
                 position=0,  # New journals appear at the top of regular section
             )
@@ -340,6 +341,8 @@ class JournalService:
         favourite and archive preferences (anyone who can see it)."""
         access = self.get_access(journal_id, user_id)
         fields = {k for k, v in journal_data.model_dump(exclude_unset=True).items() if v is not None}
+        # Null removes the template, so it changes the journal like a value does
+        fields |= journal_data.model_fields_set & {"entry_template"}
         changes_journal = bool(fields - _PREFERENCE_FIELDS)
         if changes_journal:
             require(access, Capability.MANAGE_JOURNAL)
@@ -355,6 +358,11 @@ class JournalService:
             journal.color = journal_data.color
         if journal_data.icon is not None:
             journal.icon = journal_data.icon
+        # Unlike the fields above, a template can be removed: an explicit null
+        # (or blank text, normalised to null by the schema) clears it, while an
+        # omitted field leaves it as it was.
+        if "entry_template" in journal_data.model_fields_set:
+            journal.entry_template = journal_data.entry_template
         if journal_data.co_editing is not None and journal_data.co_editing != journal.co_editing:
             journal.co_editing = journal_data.co_editing
             from app.services.sharing.members import record_activity

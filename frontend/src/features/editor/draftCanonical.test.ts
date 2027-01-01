@@ -380,6 +380,28 @@ describe("hasDraftContent", () => {
     expect(hasDraftContent(promptOnly, "", prompt)).toBe(false);
   });
 
+  it("returns false when body contains only the journal's entry template", () => {
+    const prompt = "What made you smile today?";
+    const template = "Mood:\nOne win:";
+    const heading = [
+      { insert: prompt },
+      { insert: "\n", attributes: { header: 3 } },
+    ];
+    const lines = { insert: `${template}\n` };
+    expect(hasDraftContent(durable([lines]), "", null, template)).toBe(false);
+    expect(
+      hasDraftContent(durable([...heading, lines]), "", prompt, template),
+    ).toBe(false);
+    expect(
+      hasDraftContent(
+        durable([{ insert: "Mood: good\nOne win:\n" }]),
+        "",
+        null,
+        template,
+      ),
+    ).toBe(true);
+  });
+
   it("returns true when user writes below a seeded prompt", () => {
     const prompt = "What made you smile today?";
     const answered = durable([

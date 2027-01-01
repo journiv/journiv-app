@@ -80,6 +80,13 @@ export interface QuillSurfaceHandle {
    */
   seedPromptHeading(text: string): void;
   /**
+   * Replaces the whole document without marking it as the writer's edit, and
+   * clears undo history so the swap cannot be undone into the old seed. Used
+   * only while a NEW entry's body is untouched, when its journal's template
+   * turns out to be another one (docs/features/editor.md). Never takes focus.
+   */
+  replaceSeed(content: QuillDelta): void;
+  /**
    * Inserts a durable media embed at the caret, on its own line. Used to place
    * media that is already attached to the Moment (the editor's attached-media
    * gallery, docs/features/editor.md) into the prose — the source is a signed
@@ -527,6 +534,19 @@ export const QuillSurface = forwardRef<QuillSurfaceHandle, QuillSurfaceProps>(
           );
           quill.setSelection(trimmed.length + 1, 0, "silent");
           quill.focus();
+        },
+        replaceSeed: (content) => {
+          const quill = quillRef.current;
+          if (!quill) return;
+          // "api", not "user": this is only called while the body is untouched,
+          // and the swap must not be reported as the writer's edit.
+          lastRangeRef.current = null;
+          quill.setContents(documentDelta(content), "api");
+          quill.history.clear();
+          // Setting a caret takes the focus, and the writer may be in the title
+          // or the journal selector.
+          if (quill.hasFocus())
+            quill.setSelection(quill.getLength() - 1, 0, "silent");
         },
         insertMedia: (kind, source) => {
           const quill = quillRef.current;

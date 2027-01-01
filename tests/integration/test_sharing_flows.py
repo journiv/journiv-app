@@ -261,6 +261,23 @@ def test_transfer_accept_decline_cancel(api_client, people):
     api_client.delete_journal(walt.access_token, journal["id"])
 
 
+def test_only_managers_change_a_shared_journals_entry_template(api_client, people):
+    olive, walt = people(2)
+    journal = _journal(api_client, olive)
+    _share(api_client, olive, journal["id"], walt)
+    api_client.update_journal(olive.access_token, journal["id"], {"entry_template": "Mood:"})
+
+    # Members start their entries from it too
+    assert api_client.get_journal(walt.access_token, journal["id"])["entry_template"] == "Mood:"
+    # Null removes a template, so it needs the same right as setting one
+    for value in ("Mine now", "", None):
+        api_client.request(
+            "PUT", f"/journals/{journal['id']}", token=walt.access_token,
+            json={"entry_template": value}, expected=(403,),
+        )
+    assert api_client.get_journal(olive.access_token, journal["id"])["entry_template"] == "Mood:"
+
+
 def test_clients_without_sharing_see_only_their_own_journals(api_client, people):
     olive, walt = people(2)
     journal = _journal(api_client, olive)
