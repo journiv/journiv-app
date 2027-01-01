@@ -39,7 +39,7 @@ jobs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
       # The newest main, even when an old run is started again.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/heads/main
           persist-credentials: false
