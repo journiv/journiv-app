@@ -143,3 +143,31 @@ it("asks for the days once a day, and keeps the old ones without an answer", asy
   await refreshOnThisDay();
   expect(memoryDays).toHaveBeenCalledTimes(3);
 });
+
+it("turns both off at once while the server doesn't answer", async () => {
+  vi.useFakeTimers({ now: new Date(2027, 2, 1, 12), toFake: ["Date"] });
+  memoryDays.mockResolvedValue([]);
+  await saveReminder("daily", { enabled: true, time: "20:00" });
+  await saveReminder("onThisDay", { enabled: true, time: "09:00" });
+  expect(memoryDays).toHaveBeenLastCalledWith({
+    start: "2027-03-01",
+    days: 30,
+  });
+
+  let answer = (_days: string[]) => {};
+  memoryDays.mockReturnValue(
+    new Promise<string[]>((resolve) => {
+      answer = resolve;
+    }),
+  );
+  const refreshing = refreshOnThisDay();
+  const saving = saveReminder("onThisDay", { enabled: true, time: "10:00" });
+  await forgetReminders();
+  vi.clearAllMocks();
+  // The answer comes after all, for someone who has signed out.
+  answer(["2027-03-05"]);
+  await Promise.all([refreshing, saving]);
+  expect(notifications.schedule).not.toHaveBeenCalled();
+  expect((await getReminder("daily")).enabled).toBe(false);
+  expect((await getReminder("onThisDay")).enabled).toBe(false);
+});

@@ -889,7 +889,7 @@ export const getMemoriesApiV1MomentsMemoriesGet = <ThrowOnError extends boolean 
 /**
  * Get Memory Days
  *
- * The days from today on for which ``/memories?filter=last_years`` will have
+ * The days from `start` on for which ``/memories?filter=last_years`` will have
  * an entry. The mobile app schedules its notifications with it.
  */
 export const getMemoryDaysApiV1MomentsMemoriesDaysGet = <ThrowOnError extends boolean = false>(options?: Options<GetMemoryDaysApiV1MomentsMemoriesDaysGetData, ThrowOnError>): RequestResult<GetMemoryDaysApiV1MomentsMemoriesDaysGetResponses, GetMemoryDaysApiV1MomentsMemoriesDaysGetErrors, ThrowOnError> => (options?.client ?? client).get<GetMemoryDaysApiV1MomentsMemoriesDaysGetResponses, GetMemoryDaysApiV1MomentsMemoriesDaysGetErrors, ThrowOnError>({

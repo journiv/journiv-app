@@ -9776,6 +9776,12 @@ export type GetMemoryDaysApiV1MomentsMemoriesDaysGetData = {
          * Days
          */
         days?: number;
+        /**
+         * Start
+         *
+         * First day; today in the user's timezone if left out
+         */
+        start?: string | null;
     };
     url: '/api/v1/moments/memories/days';
 };

@@ -54,11 +54,15 @@ public struct ShareInbox {
     public func newShare() throws -> URL {
         let share = folder.appending(path: Self.unfinished + UUID().uuidString, directoryHint: .isDirectory)
         try files.createDirectory(at: share, withIntermediateDirectories: true)
+        try keepOutOfBackups(folder)
+        return share
+    }
+
+    private func keepOutOfBackups(_ folder: URL) throws {
+        var folder = folder
         var excluded = URLResourceValues()
         excluded.isExcludedFromBackup = true
-        var folder = folder
         try folder.setResourceValues(excluded)
-        return share
     }
 
     public func add(_ content: SharedContent, in share: URL) throws {
@@ -81,12 +85,12 @@ public struct ShareInbox {
     /// once. A share that can't be moved stays, and doesn't hold up the others.
     public func take(into destination: URL) throws -> [SharedContent] {
         try files.createDirectory(at: destination, withIntermediateDirectories: true)
+        try keepOutOfBackups(destination)
         removeAbandoned()
         return waiting().compactMap { name in
             let share = destination.appending(path: name, directoryHint: .isDirectory)
             guard (try? files.moveItem(at: folder.appending(path: name), to: share)) != nil,
-                  let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
-                  var content = try? JSONDecoder().decode(SharedContent.self, from: data)
+                  var content = read(share)
             else { return nil }
             for index in content.files.indices {
                 content.files[index].path = share.appending(path: content.files[index].path).path
@@ -107,16 +111,13 @@ public struct ShareInbox {
     }
 
     /// The page that took these is gone, and never said it is done with the files
-    /// that are left. Text isn't repeated: the page keeps it in its draft. Only
-    /// twice, in case they are what stops the page.
+    /// that are left. Only twice, in case they are what stops the page.
     public func offerAgain(from taken: URL) {
-        for (share, var content) in shares(in: taken) {
-            content.files = left(of: content, in: share)
-            content.text = nil
-            content.url = nil
+        for (share, content) in shares(in: taken) {
             let name = share.lastPathComponent
-            guard !content.files.isEmpty, name.filter({ $0 == Self.again }).count < 2 else { continue }
-            try? JSONEncoder().encode(content).write(to: share.appending(path: Self.contentFile))
+            guard !left(of: content, in: share).isEmpty,
+                  name.filter({ $0 == Self.again }).count < 2
+            else { continue }
             try? files.moveItem(at: share, to: folder.appending(path: name + String(Self.again)))
         }
         discard(taken)
@@ -125,11 +126,18 @@ public struct ShareInbox {
     private func shares(in taken: URL) -> [(URL, SharedContent)] {
         ((try? files.contentsOfDirectory(atPath: taken.path)) ?? []).compactMap { name in
             let share = taken.appending(path: name, directoryHint: .isDirectory)
-            guard let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
-                  let content = try? JSONDecoder().decode(SharedContent.self, from: data)
-            else { return nil }
-            return (share, content)
+            return read(share).map { (share, $0) }
         }
+    }
+
+    /// Of a share offered again only the files that are left: the page keeps the
+    /// text in its draft.
+    private func read(_ share: URL) -> SharedContent? {
+        guard let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
+              let content = try? JSONDecoder().decode(SharedContent.self, from: data)
+        else { return nil }
+        guard share.lastPathComponent.contains(Self.again) else { return content }
+        return SharedContent(files: left(of: content, in: share))
     }
 
     private func left(of content: SharedContent, in share: URL) -> [SharedContent.File] {

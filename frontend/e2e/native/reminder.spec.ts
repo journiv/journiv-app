@@ -97,6 +97,35 @@ test("an older server can't say on which days", async ({ page }) => {
   await expect(reminder).not.toBeChecked();
 });
 
+test("a time that can't be saved goes back to the one that is", async ({
+  page,
+  shell,
+}) => {
+  let works = true;
+  await page.route("**/api/v1/moments/memories/days*", (route) =>
+    works
+      ? route.fulfill({
+          json: [],
+          headers: { "access-control-allow-origin": "https://localhost" },
+        })
+      : route.abort(),
+  );
+  await page.goto("/settings/reminder");
+  const reminder = page.getByRole("switch", {
+    name: "Remind me of earlier entries",
+  });
+  await reminder.click();
+  await expect(reminder).toBeEnabled();
+  works = false;
+  const time = page.getByLabel("Time");
+  await time.fill("10:00");
+  await time.fill("11:00");
+  await expect(page.getByText(/couldn’t be changed/)).toBeVisible();
+  await expect(time).toHaveValue("09:00");
+  await expect(reminder).toBeChecked();
+  expect(shell.notifications.size).toBe(0);
+});
+
 test("a phone that doesn't allow notifications says so", async ({
   page,
   shell,

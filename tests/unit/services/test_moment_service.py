@@ -758,6 +758,11 @@ def test_get_memory_days_lists_the_coming_days_with_an_earlier_entry(
         date(2027, 1, 1),
         date(2027, 1, 5),
     ]
+    # A phone in another time zone than the account is still a day behind.
+    write(date(2025, 12, 29))
+    assert test_moment_service.get_memory_days(
+        test_user.id, days=2, start=date(2026, 12, 29)
+    ) == [date(2026, 12, 29), date(2026, 12, 30)]
 
 
 def test_get_memories_auto_prefers_last_years(

@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { api } from "../api/client/api";
+import { todayInTimezone } from "../lib/datetime";
 import { nativePlatform } from "./env";
 
 /**
@@ -58,13 +59,31 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/** Goes up with each choice. One that waited for the server while another was
+ *  made no longer counts. */
+const choices: Record<ReminderKind, number> = { daily: 0, onThisDay: 0 };
+
+/** Asked for before `inTurn`: an unreachable server can take minutes to fail, and
+ *  turning the reminders off must not wait for it. */
+async function daysFor(kind: ReminderKind): Promise<string[]> {
+  if (kind === "daily") return [];
+  // The phone's own day: the account may have another time zone.
+  const start = todayInTimezone(
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+  return api.memoryDays({ start, days: DAYS });
+}
+
 /** Resolves with how it is afterwards: still off when the phone doesn't allow
  *  notifications. Only turning it on asks for that. */
-export function saveReminder(
+export async function saveReminder(
   kind: ReminderKind,
   wanted: Reminder,
 ): Promise<Reminder> {
+  const choice = ++choices[kind];
+  const days = wanted.enabled ? await daysFor(kind) : [];
   return inTurn(async () => {
+    if (choice !== choices[kind]) return wanted;
     const { LocalNotifications, Preferences } = await plugins();
     let { enabled } = wanted;
     if (enabled && !(await mayNotify())) {
@@ -72,7 +91,7 @@ export function saveReminder(
       enabled = answer.display === "granted";
     }
     const reminder = { ...wanted, enabled };
-    if (enabled) await schedule[kind](reminder.time);
+    if (enabled) await schedule[kind](reminder.time, days);
     else await cancel(kind);
     await Preferences.set({
       key: KINDS[kind].key,
@@ -97,7 +116,10 @@ async function createChannel(id: string, name: string) {
 // Others can read them on a locked phone: nothing from the journal. An exact
 // alarm would send people to Android's settings to allow it. Without one it can
 // be up to an hour late, and usually isn't.
-const schedule: Record<ReminderKind, (time: string) => Promise<void>> = {
+const schedule: Record<
+  ReminderKind,
+  (time: string, days: string[]) => Promise<void>
+> = {
   /** Replaces the one before it, which has the same id. */
   async daily(time) {
     const { LocalNotifications } = await plugins();
@@ -116,9 +138,7 @@ const schedule: Record<ReminderKind, (time: string) => Promise<void>> = {
       ],
     });
   },
-  async onThisDay(time) {
-    // First, so that the ones there are stay when the server can't be reached.
-    const days = await api.memoryDays({ days: DAYS });
+  async onThisDay(time, days) {
     const { LocalNotifications } = await plugins();
     await createChannel("on-this-day", t`On this day`);
     await cancel("onThisDay");
@@ -139,20 +159,34 @@ const schedule: Record<ReminderKind, (time: string) => Promise<void>> = {
 };
 
 /** Someone signed out: whoever has the phone next couldn't turn them off. */
-export async function forgetReminders(): Promise<void> {
-  for (const kind of ["daily", "onThisDay"] as const) {
-    const reminder = await getReminder(kind);
-    if (reminder.enabled)
-      await saveReminder(kind, { ...reminder, enabled: false });
-  }
+export function forgetReminders(): Promise<void> {
+  choices.daily++;
+  choices.onThisDay++;
+  return inTurn(async () => {
+    const { Preferences } = await plugins();
+    for (const kind of ["daily", "onThisDay"] as const) {
+      const reminder = await getReminder(kind);
+      if (!reminder.enabled) continue;
+      await cancel(kind);
+      await Preferences.set({
+        key: KINDS[kind].key,
+        value: JSON.stringify({ ...reminder, enabled: false }),
+      });
+    }
+  });
 }
 
 /** Anew, in the language used now, and in case the phone dropped it. */
-const scheduleAgain = (kind: ReminderKind) =>
-  inTurn(async () => {
+async function scheduleAgain(kind: ReminderKind) {
+  if (!(await getReminder(kind)).enabled) return;
+  const choice = choices[kind];
+  const days = await daysFor(kind);
+  await inTurn(async () => {
+    if (choice !== choices[kind]) return;
     const { enabled, time } = await getReminder(kind);
-    if (enabled) await schedule[kind](time);
+    if (enabled) await schedule[kind](time, days);
   });
+}
 
 let refreshedOn = "";
 

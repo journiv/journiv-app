@@ -85,14 +85,11 @@ class ShareInbox(private val folder: File) {
 
     /**
      * The page that took these is gone, and never said it is done with the files
-     * that are left. Text isn't repeated: the page keeps it in its draft. Only
-     * twice, in case they are what stops the page.
+     * that are left. Only twice, in case they are what stops the page.
      */
     fun offerAgain(taken: File) {
         for ((share, content) in shares(taken)) {
-            val files = left(content, share)
-            if (files.isEmpty() || share.name.count { it == AGAIN } >= 2) continue
-            File(share, CONTENT).writeText(SharedContent(files = files).toJson().toString())
+            if (left(content, share).isEmpty() || share.name.count { it == AGAIN } >= 2) continue
             folder.mkdirs()
             share.renameTo(File(folder, share.name + AGAIN))
         }
@@ -102,8 +99,11 @@ class ShareInbox(private val folder: File) {
     private fun shares(taken: File): List<Pair<File, SharedContent>> =
         taken.listFiles().orEmpty().mapNotNull { share -> read(share)?.let { share to it } }
 
+    /** Of a share offered again only the files that are left: the page keeps the
+     *  text in its draft. */
     private fun read(share: File): SharedContent? = try {
-        SharedContent.fromJson(JSONObject(File(share, CONTENT).readText()))
+        val content = SharedContent.fromJson(JSONObject(File(share, CONTENT).readText()))
+        if (AGAIN in share.name) SharedContent(files = left(content, share)) else content
     } catch (caught: Exception) {
         null
     }

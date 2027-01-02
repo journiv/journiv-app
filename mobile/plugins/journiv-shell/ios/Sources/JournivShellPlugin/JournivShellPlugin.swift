@@ -63,15 +63,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     private let inbox = ShareInbox()
     /// Taken shares, until the page is done with their files. Not in the folder
     /// for temporary files, which iOS empties.
-    private let taken: URL = {
-        var folder = URL.applicationSupportDirectory
-            .appending(path: "TakenShares", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var excluded = URLResourceValues()
-        excluded.isExcludedFromBackup = true
-        try? folder.setResourceValues(excluded)
-        return folder
-    }()
+    private let taken = URL.applicationSupportDirectory
+        .appending(path: "TakenShares", directoryHint: .isDirectory)
     /// Shares the page was told about. Each is announced once, so that someone
     /// who stays in the entry they are writing isn't asked again and again.
     @MainActor private var announced: Set<String> = []

@@ -102,6 +102,8 @@ final class ShareInboxTests: XCTestCase {
             inbox.offerAgain(from: taken)
             let again = try inbox.take(into: taken)
             XCTAssertEqual(again.map(\.text), [nil])
+            let kept = URL(fileURLWithPath: taken.path)
+            XCTAssertEqual(try kept.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
             XCTAssertEqual(again.flatMap(\.files).map(\.name), ["2.heic"])
             let path = try XCTUnwrap(again.first?.files.first?.path)
             XCTAssertEqual(try String(contentsOfFile: path, encoding: .utf8), "2.heic")

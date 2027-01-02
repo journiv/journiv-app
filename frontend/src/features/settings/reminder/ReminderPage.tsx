@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client/errors";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { Input } from "../../../components/ui/input";
@@ -20,29 +20,28 @@ export function ReminderPage() {
   /** The phone keeps the app's notifications to itself. */
   const [blocked, setBlocked] = useState(false);
 
-  useEffect(() => {
-    let left = false;
-    // Someone may come back from allowing or stopping them in the phone's
-    // settings.
-    const check = async () => {
-      if (document.visibilityState !== "visible") return;
+  const check = useCallback(async () => {
+    if (document.visibilityState !== "visible") return;
+    try {
       const allowed = await mayNotify();
       const wanted = await Promise.all([
         getReminder("daily"),
         getReminder("onThisDay"),
       ]);
-      if (left) return;
-      if (allowed) setBlocked(false);
-      else setBlocked(wanted.some(({ enabled }) => enabled));
-    };
-    const checkQuietly = () => void check().catch(() => {});
-    checkQuietly();
-    document.addEventListener("visibilitychange", checkQuietly);
-    return () => {
-      left = true;
-      document.removeEventListener("visibilitychange", checkQuietly);
-    };
+      setBlocked(!allowed && wanted.some(({ enabled }) => enabled));
+    } catch {
+      // As it was.
+    }
   }, []);
+
+  useEffect(() => {
+    // Someone may come back from allowing or stopping them in the phone's
+    // settings.
+    const checkAgain = () => void check();
+    checkAgain();
+    document.addEventListener("visibilitychange", checkAgain);
+    return () => document.removeEventListener("visibilitychange", checkAgain);
+  }, [check]);
 
   return (
     <div className="jv-settings__body">
@@ -51,14 +50,14 @@ export function ReminderPage() {
         title={t`Daily reminder`}
         intro={t`A notification from this phone, once a day. It shows nothing from your journal.`}
         label={t`Remind me to write`}
-        onBlocked={setBlocked}
+        onSaved={(refused) => (refused ? setBlocked(true) : void check())}
       />
       <ReminderSection
         kind="onThisDay"
         title={t`On this day`}
         intro={t`A notification on days when you wrote an entry in an earlier year. It shows nothing from your journal. Open Journiv at least once a month to keep getting them.`}
         label={t`Remind me of earlier entries`}
-        onBlocked={setBlocked}
+        onSaved={(refused) => (refused ? setBlocked(true) : void check())}
       />
       {blocked && (
         <Alert role="status">
@@ -79,13 +78,14 @@ function ReminderSection({
   title,
   intro,
   label,
-  onBlocked,
+  onSaved,
 }: {
   kind: ReminderKind;
   title: string;
   intro: string;
   label: string;
-  onBlocked: (blocked: boolean) => void;
+  /** Says whether the phone refused to show them. */
+  onSaved: (refused: boolean) => void;
 }) {
   const { t } = useLingui();
   const [reminder, setReminder] = useState<Reminder>();
@@ -104,17 +104,17 @@ function ReminderSection({
   }, [kind]);
 
   async function save(wanted: Reminder) {
-    const before = reminder;
     setReminder(wanted);
     setPending(true);
     setFailed("");
     try {
       const saved = await saveReminder(kind, wanted);
-      onBlocked(wanted.enabled && !saved.enabled);
+      onSaved(wanted.enabled && !saved.enabled);
       // Not the time: a newer one may be on its way.
       setReminder((now) => now && { ...now, enabled: saved.enabled });
     } catch (error) {
-      setReminder(before);
+      // Not the one before: that may have failed too.
+      setReminder(await getReminder(kind));
       const unknown = error instanceof ApiError && error.status === 404;
       setFailed(unknown ? "oldServer" : "failed");
     } finally {

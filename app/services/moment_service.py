@@ -1190,11 +1190,13 @@ class MomentService:
         )
         return self.session.exec(probe_statement.limit(1)).first() is not None
 
-    def get_memory_days(self, user_id: uuid.UUID, *, days: int) -> List[date]:
-        """Of the next `days` days, today included, those on which the user wrote
-        an entry in an earlier year."""
-        today = self._resolve_user_local_today(user_id)
-        upcoming = [today + timedelta(days=offset) for offset in range(days)]
+    def get_memory_days(
+        self, user_id: uuid.UUID, *, days: int, start: Optional[date] = None
+    ) -> List[date]:
+        """Of the `days` days from `start` (the user's today) on, those on which the
+        user wrote an entry in an earlier year."""
+        start = start or self._resolve_user_local_today(user_id)
+        upcoming = [start + timedelta(days=offset) for offset in range(days)]
         written = self.session.exec(
             select(col(Moment.logged_date_tz))
             .join(Entry, col(Entry.moment_id) == col(Moment.id))

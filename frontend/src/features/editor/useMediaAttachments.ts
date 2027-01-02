@@ -43,6 +43,9 @@ function kindForFile(file: File): InlineMediaKind {
   return "image";
 }
 
+/** The file itself is the problem, so that trying again later won't help. */
+const REFUSED = new Set(["unsupported-type", "too-large", "invalid"]);
+
 /**
  * Attaching media while writing.
  *
@@ -166,6 +169,9 @@ export function useMediaAttachments({
           );
           return;
         }
+        // The server would refuse it at the next start too.
+        if (error instanceof MediaUploadError && REFUSED.has(error.kind))
+          releaseSharedFile(file);
         surfaceRef.current?.setPlaceholderState(uploadId, "failed");
         patch(uploadId, {
           state: "failed",
