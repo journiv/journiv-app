@@ -1033,9 +1033,14 @@ def get_asset_url(
 
     For variant='original', uses the provided asset_type to determine
     if it's a video playback URL or image thumbnail.
+
+    Images are requested with edited=true so a photo cropped or rotated in
+    Immich looks the same in Journiv. Immich returns the unedited image when
+    there are no edits, and versions before 2.5 ignore the parameter.
     """
+    thumbnail_url = f"{base_url}{IMMICH_API_ASSET_THUMBNAIL.format(asset_id=asset_id)}"
     if variant == "thumbnail":
-        return f"{base_url}{IMMICH_API_ASSET_THUMBNAIL.format(asset_id=asset_id)}"
+        return f"{thumbnail_url}?edited=true"
 
     if variant == "original":
         if asset_type == AssetType.VIDEO:
@@ -1043,7 +1048,7 @@ def get_asset_url(
         else:
             # Default to image (preview)
             # Use thumbnail?size=preview to get JPEG/WebP (avoids HEIC issues)
-            return f"{base_url}/api/assets/{asset_id}/thumbnail?size=preview"
+            return f"{thumbnail_url}?size=preview&edited=true"
 
     raise ValueError(f"Unknown variant {variant}")
 

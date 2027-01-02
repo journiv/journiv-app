@@ -310,18 +310,15 @@ class TestImmichProvider:
 
         # Image original
         url = immich.get_asset_url(base_url, asset_id, "original", AssetType.IMAGE)
-        assert "/thumbnail?size=preview" in url
-        assert asset_id in url
+        assert url == f"{base_url}/api/assets/{asset_id}/thumbnail?size=preview&edited=true"
 
         # Video original
         url = immich.get_asset_url(base_url, asset_id, "original", AssetType.VIDEO)
-        assert "/video/playback" in url
-        assert asset_id in url
+        assert url == f"{base_url}/api/assets/{asset_id}/video/playback"
 
         # Thumbnail (type doesn't matter)
         url = immich.get_asset_url(base_url, asset_id, "thumbnail", AssetType.IMAGE)
-        assert "/thumbnail" in url
-        assert "size=preview" not in url
+        assert url == f"{base_url}/api/assets/{asset_id}/thumbnail?edited=true"
 
     @pytest.mark.asyncio
     async def test_get_asset_info_success(self):

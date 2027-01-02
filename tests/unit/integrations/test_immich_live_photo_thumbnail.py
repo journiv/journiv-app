@@ -360,8 +360,8 @@ class TestFetchProxyAssetLivePhotoFallback:
         response_404.aclose.assert_awaited_once()
         mock_resolve.assert_awaited_once_with(str(user_id), "http://immich.test", "api-key", "video-1")
         assert len(built_requests) == 2
-        assert str(built_requests[0].url) == "http://immich.test/api/assets/video-1/thumbnail"
-        assert str(built_requests[1].url) == "http://immich.test/api/assets/photo-1/thumbnail"
+        assert str(built_requests[0].url) == "http://immich.test/api/assets/video-1/thumbnail?edited=true"
+        assert str(built_requests[1].url) == "http://immich.test/api/assets/photo-1/thumbnail?edited=true"
         assert built_requests[1].extensions[ALLOWED_HOST_EXTENSION] == "immich.test"
         assert built_requests[1].extensions[ALLOWED_SCHEME_EXTENSION] == "http"
 
@@ -402,7 +402,7 @@ class TestFetchProxyAssetLivePhotoFallback:
 
         assert result is response_200
         assert len(built_requests) == 1
-        assert str(built_requests[0].url) == "http://immich.test/api/assets/photo-1/thumbnail"
+        assert str(built_requests[0].url) == "http://immich.test/api/assets/photo-1/thumbnail?edited=true"
         mock_resolve.assert_not_awaited()
 
     @pytest.mark.asyncio
