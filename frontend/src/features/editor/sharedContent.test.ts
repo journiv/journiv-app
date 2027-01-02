@@ -3,6 +3,7 @@ import {
   forgetSharedContent,
   offerSharedContent,
   onSharedContent,
+  releaseSharedFile,
   returnSharedContent,
   sharedOps,
   takeSharedContent,
@@ -66,7 +67,7 @@ it("never makes a link of an unsafe address", () => {
   expect(sharedOps({ url: unsafe, files: [] })).toEqual([]);
 });
 
-it("reads the files, then lets the shell delete them", async () => {
+it("lets the shell delete a file once it is released, not before", async () => {
   shell.takeSharedContent.mockResolvedValue({
     shares: [
       { files: [{ path: "/a/1.png", name: "Tree.png", type: "image/png" }] },
@@ -82,7 +83,13 @@ it("reads the files, then lets the shell delete them", async () => {
   expect(files.map(({ name, type, size }) => [name, type, size])).toEqual([
     ["Tree.png", "image/png", 5],
   ]);
-  expect(shell.clearSharedContent).toHaveBeenCalledTimes(1);
+  expect(shell.clearSharedContent).not.toHaveBeenCalled();
+  for (const file of [files[0], files[0], new File([], "Other.png")])
+    releaseSharedFile(file);
+  await vi.waitFor(() => expect(shell.clearSharedContent).toHaveBeenCalled());
+  expect(shell.clearSharedContent.mock.calls).toEqual([
+    [{ paths: ["/a/1.png"] }],
+  ]);
 });
 
 const photo = (path: string) => ({ path, name: path, type: "image/png" });
@@ -106,18 +113,17 @@ it("keeps the rest when one file can’t be read", async () => {
   expect(content.files.map(({ name }) => name)).toEqual(["good"]);
   expect(content.ops).toEqual([{ insert: "Hi\n" }]);
   expect(content.incomplete).toBe(true);
+  // It would fail again at each start.
+  expect(shell.clearSharedContent.mock.calls).toEqual([[{ paths: ["bad"] }]]);
   warn.mockRestore();
 });
 
-it("takes one share at a time, as clearing deletes the files of all", async () => {
+it("takes one share at a time", async () => {
   const steps: string[] = [];
   let finishReading = () => {};
   shell.takeSharedContent.mockImplementation(async () => {
     steps.push("take");
     return { shares: [{ files: [photo("a")] }] };
-  });
-  shell.clearSharedContent.mockImplementation(async () => {
-    steps.push("clear");
   });
   vi.stubGlobal(
     "fetch",
@@ -137,7 +143,7 @@ it("takes one share at a time, as clearing deletes the files of all", async () =
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   finishReading();
   await second;
-  expect(steps).toEqual(["take", "clear", "take", "clear"]);
+  expect(steps).toEqual(["take", "take"]);
 });
 
 it("offers what an editor gave back to the next one, once", async () => {

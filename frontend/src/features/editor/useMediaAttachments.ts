@@ -15,6 +15,7 @@ import {
   uploadMedia,
 } from "./mediaUpload";
 import type { QuillSurfaceHandle } from "./QuillSurface";
+import { releaseSharedFile } from "./sharedContent";
 import { registerPlaceholder } from "./uploadPlaceholder";
 
 export type Attachment = {
@@ -173,6 +174,7 @@ export function useMediaAttachments({
         return;
       }
       handles.current.delete(uploadId);
+      releaseSharedFile(file);
       patch(uploadId, { mediaId: media.id });
 
       // THE RACE CHECK. If the placeholder is gone the user does not want this
@@ -384,6 +386,7 @@ export function useMediaAttachments({
       // document referenced, so an unsaved one would otherwise stay on the
       // Moment as an "unavailable" attachment.
       const attachment = attachments.find((item) => item.uploadId === uploadId);
+      if (attachment) releaseSharedFile(attachment.file);
       if (placed.current.has(uploadId)) {
         if (!options.keepPlacedMedia && attachment?.mediaId) {
           const removed = surfaceRef.current?.removeEmbedForMediaId(

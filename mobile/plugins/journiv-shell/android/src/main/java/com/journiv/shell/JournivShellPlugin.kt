@@ -23,13 +23,12 @@ class JournivShellPlugin : Plugin() {
     override fun load() {
         bridge.webViewClient = PageClient(bridge)
         LaunchAction.onRequest = tellPage
-        taken.deleteRecursively()
         inbox.removeAbandoned()
     }
 
     private val inbox by lazy { ShareInbox(context) }
 
-    /** Taken shares, while the page reads them. */
+    /** Taken shares, until the page is done with their files. */
     private val taken by lazy { File(context.filesDir, "taken-shares") }
 
     /** Shares the page was told about. Each is announced once, so that someone
@@ -73,7 +72,10 @@ class JournivShellPlugin : Plugin() {
     @PluginMethod
     fun takeLaunchAction(call: PluginCall) = activity.runOnUiThread {
         // The last page may have gone before it took what it was told about.
-        if (call.getBoolean("pageStarted") == true) announced = emptySet()
+        if (call.getBoolean("pageStarted") == true) {
+            announced = emptySet()
+            inbox.offerAgain(taken)
+        }
         // Nothing opens, and above all nothing records, behind the lock.
         // Unlocking sends the event again.
         val request = if (appLock.state.isLocked) null else LaunchAction.take() ?: takeNewShares()
@@ -139,15 +141,16 @@ class JournivShellPlugin : Plugin() {
         return if (isNew) LaunchAction.Request(LaunchAction.share, System.currentTimeMillis()) else null
     }
 
-    /** Hands over everything that was shared, once. The page then calls
-     *  `clearSharedContent`. */
+    /** Hands over everything that was shared, once. The page calls
+     *  `clearSharedContent` for each file it is done with. */
     @PluginMethod
     fun takeSharedContent(call: PluginCall) =
         call.resolve(JSObject().put("shares", JSONArray(inbox.take(taken).map { it.toJson() })))
 
     @PluginMethod
     fun clearSharedContent(call: PluginCall) {
-        taken.deleteRecursively()
+        val paths = call.getArray("paths") ?: return call.reject("Incomplete request")
+        inbox.remove(paths.toList<String>(), taken)
         call.resolve()
     }
 
@@ -155,7 +158,8 @@ class JournivShellPlugin : Plugin() {
     @PluginMethod
     fun discardSharedContent(call: PluginCall) {
         inbox.removeAll()
-        clearSharedContent(call)
+        taken.deleteRecursively()
+        call.resolve()
     }
 
     /** Changes parts of a file in place: Capacitor's own plugin can't. */

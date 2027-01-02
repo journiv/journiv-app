@@ -129,3 +129,42 @@ test("keeps a share that arrives during a save", async ({
   await expect(page).toHaveURL(/\/timeline\/new/);
   await expect(editor.getByRole("link", { name: "Seed list" })).toBeVisible();
 });
+
+// Proves: closing the app during the upload doesn't lose a shared photo. The
+// next start offers it again, and an uploaded one isn't offered any more.
+test("offers a shared photo again when the app was closed during its upload", async ({
+  page,
+  data,
+  shell,
+  journivUser,
+}) => {
+  await data.journal();
+  await signIn(page, journivUser);
+  shell.files.set("/shares/1.png", PHOTO);
+  shell.shares = [
+    {
+      text: "From the garden",
+      files: [{ path: "/shares/1.png", name: "Tree.png", type: "image/png" }],
+    },
+  ];
+  shell.launchAction = "share";
+  const uploads = "**/api/v1/media/upload*";
+  // Never answered: the server is slow, and the app is closed meanwhile.
+  await page.route(uploads, () => {});
+  const upload = page.waitForRequest(uploads);
+  await shellEvent(page, "JournivShell.launchAction");
+  await upload;
+  await page.unroute(uploads);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/timeline\/new/);
+  const editor = page.locator(".ql-editor");
+  await expect(editor.locator('img[src*="/media/"]')).toHaveCount(1);
+  await expect.poll(() => shell.files.has("/shares/1.png")).toBe(false);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/timeline(\?.*)?$/);
+});

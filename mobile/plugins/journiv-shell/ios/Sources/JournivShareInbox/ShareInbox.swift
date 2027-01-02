@@ -31,6 +31,8 @@ public struct SharedContent: Codable, Equatable {
 public struct ShareInbox {
     private static let contentFile = "content.json"
     private static let unfinished = "unfinished-"
+    /// At the end of a share's name, once for each time it was offered again.
+    private static let again: Character = "+"
 
     private let folder: URL
     private let files = FileManager.default
@@ -75,9 +77,8 @@ public struct ShareInbox {
         names().filter { !$0.hasPrefix(Self.unfinished) }.sorted()
     }
 
-    /// Moves everything into a folder of the app's own, so that nothing is
-    /// offered twice, not even if the app can't cope with it and crashes. A share
-    /// that can't be moved stays, and doesn't hold up the others.
+    /// Moves everything into a folder of the app's own, so that the page gets it
+    /// once. A share that can't be moved stays, and doesn't hold up the others.
     public func take(into destination: URL) throws -> [SharedContent] {
         try files.createDirectory(at: destination, withIntermediateDirectories: true)
         removeAbandoned()
@@ -92,6 +93,47 @@ public struct ShareInbox {
             }
             return content
         }
+    }
+
+    /// Deletes the files the page is done with, by the paths `take` gave them.
+    public func remove(_ paths: [String], from taken: URL) {
+        for (share, content) in shares(in: taken) {
+            for file in content.files {
+                let file = share.appending(path: file.path)
+                if paths.contains(file.path) { discard(file) }
+            }
+            if left(of: content, in: share).isEmpty { discard(share) }
+        }
+    }
+
+    /// The page that took these is gone, and never said it is done with the files
+    /// that are left. Text isn't repeated: the page keeps it in its draft. Only
+    /// twice, in case they are what stops the page.
+    public func offerAgain(from taken: URL) {
+        for (share, var content) in shares(in: taken) {
+            content.files = left(of: content, in: share)
+            content.text = nil
+            content.url = nil
+            let name = share.lastPathComponent
+            guard !content.files.isEmpty, name.filter({ $0 == Self.again }).count < 2 else { continue }
+            try? JSONEncoder().encode(content).write(to: share.appending(path: Self.contentFile))
+            try? files.moveItem(at: share, to: folder.appending(path: name + String(Self.again)))
+        }
+        discard(taken)
+    }
+
+    private func shares(in taken: URL) -> [(URL, SharedContent)] {
+        ((try? files.contentsOfDirectory(atPath: taken.path)) ?? []).compactMap { name in
+            let share = taken.appending(path: name, directoryHint: .isDirectory)
+            guard let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
+                  let content = try? JSONDecoder().decode(SharedContent.self, from: data)
+            else { return nil }
+            return (share, content)
+        }
+    }
+
+    private func left(of content: SharedContent, in share: URL) -> [SharedContent.File] {
+        content.files.filter { files.fileExists(atPath: share.appending(path: $0.path).path) }
     }
 
     /// Also what the share sheet is still copying: `add` then fails, and it asks

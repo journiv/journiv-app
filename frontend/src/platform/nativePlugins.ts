@@ -116,8 +116,9 @@ export interface JournivShellPlugin {
   >;
   /** Everything shared since the last call, once. */
   takeSharedContent(): Promise<{ shares: SharedItem[] }>;
-  /** The files have been read, so the shell can delete them. */
-  clearSharedContent(): Promise<void>;
+  /** The page is done with these files of it, so the shell can delete them. It
+   *  offers the others again when the next page starts. */
+  clearSharedContent(options: { paths: string[] }): Promise<void>;
   /** Deletes everything shared, also what the page never took. */
   discardSharedContent(): Promise<void>;
   addListener(

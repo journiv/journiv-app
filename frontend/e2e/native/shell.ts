@@ -1,3 +1,5 @@
+import type { SharedItem } from "../../src/platform/nativePlugins";
+
 /**
  * A stand-in for the app shell, running in Node: what the page can't do for
  * itself. It follows the contract in docs/features/mobile-app.md, so its
@@ -24,7 +26,9 @@ export class TestShell {
   /** `isOwner` is whether the phone recognises who is holding it. */
   appLock = { available: true, enabled: false, isOwner: true };
   /** What the share sheet left. Its files are in `files`, under "/shares/". */
-  shares: object[] = [];
+  shares: SharedItem[] = [];
+  /** Handed to the page. What it hasn't cleared is offered to the next one. */
+  private taken: SharedItem[] = [];
   /** What the iPhone's speech models would hear, and the languages it has. */
   speech: { installed: string[]; text: string } = { installed: [], text: "" };
   /** What Apple Health or Health Connect answers, and how often it was asked. */
@@ -111,6 +115,7 @@ export class TestShell {
         return { available, enabled };
       }
       case "JournivShell.takeLaunchAction": {
+        if (options.pageStarted) this.offerAgain();
         const action = this.launchAction;
         this.launchAction = undefined;
         return action
@@ -121,13 +126,16 @@ export class TestShell {
         this.isRecording = Boolean(options.recording);
         return {};
       case "JournivShell.takeSharedContent":
+        this.taken.push(...this.shares);
         return { shares: this.shares.splice(0) };
       case "JournivShell.discardSharedContent":
         this.shares.length = 0;
-        return this.call("JournivShell.clearSharedContent", {});
-      case "JournivShell.clearSharedContent":
         for (const file of this.files.keys())
           if (file.startsWith("/shares/")) this.files.delete(file);
+        return {};
+      case "JournivShell.clearSharedContent":
+        for (const path of options.paths as unknown as string[])
+          this.files.delete(path);
         return {};
       case "JournivHealth.isAvailable":
         return { available: true };
@@ -278,6 +286,16 @@ export class TestShell {
         return {};
       default:
         throw new Error(`The test shell has no ${name}`);
+    }
+  }
+
+  /** As `ShareInbox.offerAgain`: the files only. */
+  private offerAgain() {
+    for (const { files } of this.taken.splice(0)) {
+      const left = files.filter(({ path }) => this.files.has(path));
+      if (!left.length) continue;
+      this.shares.push({ files: left });
+      this.launchAction ??= "share";
     }
   }
 
