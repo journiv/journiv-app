@@ -971,6 +971,10 @@ msgstr "Eine neue Version von Journiv ist bereit."
 msgid "A notification from this phone, once a day. It shows nothing from your journal."
 msgstr "Eine Mitteilung von diesem Telefon, einmal am Tag. Sie zeigt nichts aus deinem Tagebuch."
 
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "A notification on days when you wrote an entry in an earlier year. It shows nothing from your journal. Open Journiv at least once a month to keep getting them."
+msgstr "Eine Mitteilung an Tagen, an denen du in einem früheren Jahr etwas geschrieben hast. Sie zeigt nichts aus deinem Tagebuch. Öffne Journiv mindestens einmal im Monat, damit sie weiter kommt."
+
 #: src/features/library/PeoplePage.tsx
 msgid "A person can belong to more than one group."
 msgstr "Eine Person kann zu mehreren Gruppen gehören."
@@ -2537,7 +2541,6 @@ msgid "Daily"
 msgstr "Täglich"
 
 #: src/features/settings/reminder/ReminderPage.tsx
-#: src/features/settings/settingsNav.ts
 #: src/platform/reminder.ts
 msgid "Daily reminder"
 msgstr "Tägliche Erinnerung"
@@ -5926,7 +5929,9 @@ msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm."
 msgid "On iPhone or iPad: tap Share, then Add to Home Screen. This connection isn't secure because it doesn't use HTTPS, so the installed app won't work offline — only the online-only shortcut."
 msgstr "Auf iPhone oder iPad: Tippe auf Teilen, dann auf Zum Home-Bildschirm. Diese Verbindung ist nicht sicher, weil sie kein HTTPS nutzt. Die installierte App funktioniert daher nicht offline – nur als Verknüpfung, die online sein muss."
 
+#: src/features/settings/reminder/ReminderPage.tsx
 #: src/features/timeline/OnThisDay.tsx
+#: src/platform/reminder.ts
 msgid "On this day"
 msgstr "An diesem Tag"
 
@@ -6616,12 +6621,20 @@ msgid "Relationships"
 msgstr "Beziehungen"
 
 #: src/features/settings/reminder/ReminderPage.tsx
+msgid "Remind me of earlier entries"
+msgstr "An frühere Einträge erinnern"
+
+#: src/features/settings/reminder/ReminderPage.tsx
 msgid "Remind me to write"
 msgstr "Ans Schreiben erinnern"
 
 #: src/features/library/GoalsPage.tsx
 msgid "Reminder time"
 msgstr "Erinnerungszeit"
+
+#: src/features/settings/settingsNav.ts
+msgid "Reminders"
+msgstr "Erinnerungen"
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 #: src/features/editor/EditorToolbar.tsx
@@ -9385,6 +9398,10 @@ msgstr "Du meldest dich über deinen Identitätsanbieter bei Journiv an. Verwalt
 msgid "You wrote on {days} of {total} days. Days that aren’t in the table have no entries."
 msgstr "Du hast an {days} von {total} Tagen geschrieben. Tage, die nicht in der Tabelle stehen, haben keine Einträge."
 
+#: src/platform/reminder.ts
+msgid "You wrote something on this day in an earlier year."
+msgstr "An diesem Tag hast du in einem früheren Jahr etwas geschrieben."
+
 #: src/features/settings/app/ConnectedServerSection.tsx
 msgid "You’ll be signed out, and entries kept for offline reading are removed from this device. Nothing changes on the server."
 msgstr "Du wirst abgemeldet, und die zum Offline-Lesen gespeicherten Einträge werden von diesem Gerät entfernt. Auf dem Server ändert sich nichts."
@@ -9501,6 +9518,10 @@ msgstr "Deine Journiv-Plus-Lizenz ist abgelaufen. Mitinhaber:innen und das Aktiv
 #: src/features/sharing/SharingDialog.tsx
 msgid "Your Journiv Plus licence has lapsed. Co-owners and the activity log return with Journiv Plus."
 msgstr "Deine Journiv-Plus-Lizenz ist abgelaufen. Mitinhaber:innen und das Aktivitätsprotokoll sind mit Journiv Plus wieder da."
+
+#: src/features/settings/reminder/ReminderPage.tsx
+msgid "Your Journiv server doesn’t know this yet. Update the server, then try again."
+msgstr "Dein Journiv-Server kennt das noch nicht. Aktualisiere den Server und versuche es dann erneut."
 
 #: src/components/journiv/MomentDetailsPanel.tsx
 msgid "Your location couldn't be saved. Try again."

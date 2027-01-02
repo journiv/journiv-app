@@ -77,6 +77,7 @@ import {
   getLicenseInfoApiV1InstanceLicenseInfoGet,
   getMediaLibraryApiV1MediaGet,
   getMomentApiV1MomentsMomentIdGet,
+  getMemoryDaysApiV1MomentsMemoriesDaysGet,
   getMomentCalendarApiV1MomentsCalendarGet,
   getMomentMediaApiV1MomentsMomentIdMediaGet,
   getMemoriesApiV1MomentsMemoriesGet,
@@ -183,6 +184,7 @@ import type {
   GetAtlasPlaceDetailApiV1PlusAtlasPlacesPlaceKeyGetData,
   GetAtlasPlacesApiV1PlusAtlasPlacesGetData,
   GetMediaLibraryApiV1MediaGetData,
+  GetMemoryDaysApiV1MomentsMemoriesDaysGetData,
   GetMomentCalendarApiV1MomentsCalendarGetData,
   GetMemoriesApiV1MomentsMemoriesGetData,
   GetMomentsApiV1MomentsGetData,
@@ -1268,6 +1270,12 @@ export const api = {
   memories: (
     query: NonNullable<GetMemoriesApiV1MomentsMemoriesGetData["query"]>,
   ) => data(getMemoriesApiV1MomentsMemoriesGet({ ...options(), query })),
+  /** The coming days that have an entry from an earlier year. */
+  memoryDays: (
+    query: NonNullable<
+      GetMemoryDaysApiV1MomentsMemoriesDaysGetData["query"]
+    > = {},
+  ) => data(getMemoryDaysApiV1MomentsMemoriesDaysGet({ ...options(), query })),
   /** Per-day moment counts, primary mood and a thumbnail — the calendar grid. */
   momentCalendar: (
     query: NonNullable<GetMomentCalendarApiV1MomentsCalendarGetData["query"]>,

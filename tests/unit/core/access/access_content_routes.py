@@ -132,6 +132,7 @@ CONTENT_ROUTES = {
     "GET /api/v1/moments": "list:visible",
     "GET /api/v1/moments/calendar": "list:visible",
     "GET /api/v1/moments/memories": "list:own",
+    "GET /api/v1/moments/memories/days": "list:own",
     "GET /api/v1/moments/{moment_id}": "moment:read",
     "PUT /api/v1/moments/{moment_id}": "moment:author",
     "DELETE /api/v1/moments/{moment_id}": "moment:author",

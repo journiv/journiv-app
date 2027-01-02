@@ -62,23 +62,54 @@ class ShareInbox(private val folder: File) {
     fun waiting(): List<String> = names().filter { !it.startsWith(UNFINISHED) }.sorted()
 
     /**
-     * Moves everything into another folder, so that nothing is offered twice, not
-     * even if the page can't cope with it. A share that can't be moved stays, and
-     * doesn't hold up the others.
+     * Moves everything into another folder, so that the page gets it once. A share
+     * that can't be moved stays, and doesn't hold up the others.
      */
     fun take(destination: File): List<SharedContent> {
         destination.mkdirs()
         return waiting().mapNotNull { name ->
             val share = File(destination, name)
             if (!File(folder, name).renameTo(share)) return@mapNotNull null
-            try {
-                val content = SharedContent.fromJson(JSONObject(File(share, CONTENT).readText()))
-                content.copy(files = content.files.map { it.copy(path = File(share, it.path).path) })
-            } catch (caught: Exception) {
-                null
-            }
+            val content = read(share) ?: return@mapNotNull null
+            content.copy(files = content.files.map { it.copy(path = File(share, it.path).path) })
         }
     }
+
+    /** Deletes the files the page is done with, by the paths `take` gave them. */
+    fun remove(paths: Collection<String>, taken: File) {
+        for ((share, content) in shares(taken)) {
+            content.files.map { File(share, it.path) }.filter { it.path in paths }.forEach { it.delete() }
+            if (left(content, share).isEmpty()) share.deleteRecursively()
+        }
+    }
+
+    /**
+     * The page that took these is gone, and never said it is done with the files
+     * that are left. Only twice, in case they are what stops the page.
+     */
+    fun offerAgain(taken: File) {
+        for ((share, content) in shares(taken)) {
+            if (left(content, share).isEmpty() || share.name.count { it == AGAIN } >= 2) continue
+            folder.mkdirs()
+            share.renameTo(File(folder, share.name + AGAIN))
+        }
+        taken.deleteRecursively()
+    }
+
+    private fun shares(taken: File): List<Pair<File, SharedContent>> =
+        taken.listFiles().orEmpty().mapNotNull { share -> read(share)?.let { share to it } }
+
+    /** Of a share offered again only the files that are left: the page keeps the
+     *  text in its draft. */
+    private fun read(share: File): SharedContent? = try {
+        val content = SharedContent.fromJson(JSONObject(File(share, CONTENT).readText()))
+        if (AGAIN in share.name) SharedContent(files = left(content, share)) else content
+    } catch (caught: Exception) {
+        null
+    }
+
+    private fun left(content: SharedContent, share: File) =
+        content.files.filter { File(share, it.path).exists() }
 
     /** Also what is still being copied: `add` then fails, and people are asked to
      *  share again. */
@@ -100,5 +131,7 @@ class ShareInbox(private val folder: File) {
     private companion object {
         const val CONTENT = "content.json"
         const val UNFINISHED = "unfinished-"
+        /** At the end of a share's name, once for each time it was offered again. */
+        const val AGAIN = '+'
     }
 }

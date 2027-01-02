@@ -3,9 +3,12 @@ import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client/api";
 import type { QuillSurfaceHandle } from "./QuillSurface";
+import { MediaUploadError } from "./mediaUpload";
 import { useMediaAttachments } from "./useMediaAttachments";
 
 const { readExifMock } = vi.hoisted(() => ({ readExifMock: vi.fn() }));
+const releaseSharedFile = vi.hoisted(() => vi.fn());
+vi.mock("./sharedContent", () => ({ releaseSharedFile }));
 vi.mock("./exifMetadata", () => ({ readFirstPhotoExif: readExifMock }));
 
 vi.mock("../../api/client/api", () => ({
@@ -319,6 +322,29 @@ describe("useMediaAttachments", () => {
     // The placeholder stays put, so the writing around it is untouched.
     expect(handle.removePlaceholder).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["too-large", 1],
+    ["network", 0],
+  ] as const)(
+    "after a failure (%s) lets a shared file go only if it was refused",
+    async (kind, times) => {
+      releaseSharedFile.mockClear();
+      const failing = deferred();
+      uploadMock.mockReturnValue({ promise: failing.promise, abort: vi.fn() });
+      const { hook } = setup();
+      await act(async () => {
+        void hook.result.current.attach([photo()]);
+        await Promise.resolve();
+      });
+      await act(async () => {
+        failing.reject(new MediaUploadError(kind, ""));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await waitFor(() => expect(hook.result.current.failed).toHaveLength(1));
+      expect(releaseSharedFile).toHaveBeenCalledTimes(times);
+    },
+  );
 
   it("creates a local preview URL for images only", async () => {
     uploadMock.mockReturnValue({

@@ -9768,6 +9768,52 @@ export type GetMemoriesApiV1MomentsMemoriesGetResponses = {
 
 export type GetMemoriesApiV1MomentsMemoriesGetResponse = GetMemoriesApiV1MomentsMemoriesGetResponses[keyof GetMemoriesApiV1MomentsMemoriesGetResponses];
 
+export type GetMemoryDaysApiV1MomentsMemoriesDaysGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Days
+         */
+        days?: number;
+        /**
+         * Start
+         *
+         * First day; today in the user's timezone if left out
+         */
+        start?: string | null;
+    };
+    url: '/api/v1/moments/memories/days';
+};
+
+export type GetMemoryDaysApiV1MomentsMemoriesDaysGetErrors = {
+    /**
+     * Not authenticated
+     */
+    401: unknown;
+    /**
+     * Account inactive
+     */
+    403: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMemoryDaysApiV1MomentsMemoriesDaysGetError = GetMemoryDaysApiV1MomentsMemoriesDaysGetErrors[keyof GetMemoryDaysApiV1MomentsMemoriesDaysGetErrors];
+
+export type GetMemoryDaysApiV1MomentsMemoriesDaysGetResponses = {
+    /**
+     * Response Get Memory Days Api V1 Moments Memories Days Get
+     *
+     * Successful Response
+     */
+    200: Array<string>;
+};
+
+export type GetMemoryDaysApiV1MomentsMemoriesDaysGetResponse = GetMemoryDaysApiV1MomentsMemoriesDaysGetResponses[keyof GetMemoryDaysApiV1MomentsMemoriesDaysGetResponses];
+
 export type DeleteMomentApiV1MomentsMomentIdDeleteData = {
     body?: never;
     path: {

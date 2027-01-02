@@ -139,6 +139,7 @@ import { useDictation } from "./useDictation";
 import { useDraftRecovery } from "./useDraftRecovery";
 import {
   onSharedContent,
+  releaseSharedFile,
   returnSharedContent,
   takeSharedContent,
 } from "./sharedContent";
@@ -1796,6 +1797,8 @@ function EntryEditorForm({
   /** Leave with the copy on this device in place, to be offered back later. */
   const keepAndLeave = () => {
     setLeaveKeep(null);
+    // As the question said.
+    sharedFilesRef.current.forEach(releaseSharedFile);
     allowNavigationRef.current = true;
     leaveTo.current();
   };
@@ -1821,6 +1824,7 @@ function EntryEditorForm({
       }
     }
     allowNavigationRef.current = true;
+    sharedFilesRef.current.forEach(releaseSharedFile);
     if (!moment && !reopenedDraft) void dictation.discardAllUnfinished();
     const localSettled = reopened?.record
       ? Promise.resolve()

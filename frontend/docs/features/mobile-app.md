@@ -346,10 +346,13 @@ as someone else deletes it. A session the server ended doesn't. The app
 remembers whose session that was, also after a restart. Something shared after
 signing out is for whoever signs in next.
 An entry that is being saved takes nothing: the share then waits for the next.
-The shell hands it over once, so that a file the page can't cope with doesn't
-stop the app again at every start. From then on the page must not lose it: the
-editor keeps the files until an upload has them, doesn't save before that, and
-gives them back if it is left while they are read. A share is limited to 500 MB
+The shell hands it over once. The editor keeps the files until an upload has them,
+doesn't save before that, and gives them back if it is left while they are read.
+The shell keeps its copy of each file until the page says it is done with it
+(`releaseSharedFile`): it is uploaded, or the writer gave it up. Files left over
+because the app was closed are offered again when the next page starts, without the
+text, which is in the draft. That happens twice at most, so that a file the page
+can't cope with doesn't stop the app at every start. A share is limited to 500 MB
 because the page holds the files in memory.
 
 The iPhone's folder is `JOURNIV_APP_GROUP` in `Journiv.xcconfig`. A build signed without
@@ -430,24 +433,29 @@ fingerprint or the phone's passcode when the app starts and each time it was lef
 - Android opens the camera, the photo picker and the share sheet as other apps.
   Coming back from them within two minutes doesn't ask.
 
-## Daily reminder
+## Reminders
 
-Settings → Daily reminder sends one notification a day (`src/platform/reminder.ts`).
-The phone does it by itself with `@capacitor/local-notifications`: there is no
-push service, and the server doesn't know about it.
+Settings → Reminders has two (`src/platform/reminder.ts`): one notification a day,
+and "On this day", on days with an entry from an earlier year. The phone sends them
+by itself with `@capacitor/local-notifications`: there is no push service, and the
+server doesn't know about them.
 
-- Its text is always the same, because others can read it on a locked phone.
+- Their text is always the same, because others can read it on a locked phone.
   Never put anything from the journal in it.
-- Tapping it opens an empty entry, or the one already being written. On iPhone a
-  tap that starts the app comes before the plugin listens, so `SceneDelegate.swift`
-  passes it on as a shortcut.
+- "On this day" needs to know the days ahead. The app asks the server for the next
+  30 (`GET /moments/memories/days`) on each day it is used, so the notifications
+  stop if it isn't opened for a month. An older server doesn't have the request;
+  the switch then says so.
+- Tapping the daily one opens an empty entry, or the one already being written; "On
+  this day" opens the timeline. On iPhone a tap that starts the app comes before the
+  plugin listens, so `SceneDelegate.swift` passes it on as a shortcut.
 - Notifications are asked for only when it is turned on. If the phone refuses, it
   stays off and the page says where to allow them.
-- It belongs to the phone. Signing out turns it off, because whoever has the phone
+- They belong to the phone. Signing out turns them off, because whoever has the phone
   next couldn't. A session the server ended doesn't.
-- Each start schedules it anew, in the language used now.
-- On Android it can come up to an hour late: exact alarms need a permission of
-  their own, which the manifest removes. Its icon is `res/drawable/reminder.xml`,
+- Each start schedules the daily one anew, in the language used now.
+- On Android they can come up to an hour late: exact alarms need a permission of
+  their own, which the manifest removes. Their icon is `res/drawable/reminder.xml`,
   named in `capacitor.config.ts`.
 
 ## Script rules

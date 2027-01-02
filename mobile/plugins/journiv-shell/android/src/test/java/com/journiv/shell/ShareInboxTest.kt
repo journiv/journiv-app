@@ -80,4 +80,38 @@ class ShareInboxTest {
         inbox.add(new, inbox.newShare())
         assertEquals(listOf(new), inbox.take(taken))
     }
+
+    @Test
+    fun `offers files again until the page is done with them`() {
+        val share = inbox.newShare()
+        val photos = listOf("1", "2").map { SharedContent.Item(it, "$it.jpg", "image/jpeg") }
+        photos.forEach { File(share, it.path).writeText(it.name) }
+        inbox.add(SharedContent("In the draft", files = photos), share)
+        inbox.add(SharedContent("Only text"), inbox.newShare())
+        val first = inbox.take(taken).flatMap { it.files }
+        assertEquals(2, first.size)
+        inbox.remove(listOf(first[0].path, root.root.path), taken)
+
+        // The page went away during the second upload, three times.
+        repeat(2) {
+            inbox.offerAgain(taken)
+            val again = inbox.take(taken).single()
+            assertEquals(null, again.text)
+            assertEquals("2.jpg", File(again.files.single().path).readText())
+        }
+        inbox.offerAgain(taken)
+        assertEquals(emptyList<String>(), inbox.waiting())
+        assertFalse(taken.exists())
+    }
+
+    @Test
+    fun `offers nothing again once every file is done with`() {
+        val share = inbox.newShare()
+        File(share, "1").writeText("photo")
+        inbox.add(SharedContent(files = listOf(SharedContent.Item("1", "1.jpg", "image/jpeg"))), share)
+        inbox.remove(inbox.take(taken).flatMap { it.files }.map { it.path }, taken)
+        assertEquals(emptyList<String>(), taken.list().orEmpty().toList())
+        inbox.offerAgain(taken)
+        assertEquals(emptyList<String>(), inbox.waiting())
+    }
 }

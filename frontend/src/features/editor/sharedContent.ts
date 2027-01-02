@@ -61,6 +61,8 @@ export interface SharedContent {
 
 /** Taken from the shell by an editor that was left before it could use it. */
 let returned: SharedContent | null = null;
+/** Where the shell keeps each file, until it is on the server or given up. */
+const kept = new WeakMap<File, string>();
 let lastTake: Promise<unknown> = Promise.resolve();
 /** Goes up when what was shared until then must not reach an entry any more. */
 let forgotten = 0;
@@ -80,20 +82,40 @@ async function readShares(): Promise<SharedContent> {
   for (const { path, name, type } of shares.flatMap((share) => share.files)) {
     try {
       const response = await fetch(Capacitor.convertFileSrc(path));
-      content.files.push(new File([await response.blob()], name, { type }));
+      const file = new File([await response.blob()], name, { type });
+      kept.set(file, path);
+      content.files.push(file);
     } catch (error) {
       console.warn("A shared file couldn't be read", error);
       content.incomplete = true;
+      await clear(path);
     }
   }
-  await JournivShell.clearSharedContent().catch(() => {});
   return before === forgotten
     ? content
     : { ops: [], files: [], incomplete: false };
 }
 
+async function clear(path: string) {
+  try {
+    const { JournivShell } = await import("../../platform/nativePlugins");
+    await JournivShell.clearSharedContent({ paths: [path] });
+  } catch (error) {
+    console.warn("A shared file couldn't be deleted", error);
+  }
+}
+
+/** The file is on the server, or the writer gave it up. Until then the next
+ *  start offers it again. Does nothing for a file that wasn't shared. */
+export function releaseSharedFile(file: File) {
+  const path = kept.get(file);
+  if (!path) return;
+  kept.delete(file);
+  void clear(path);
+}
+
 /** Takes everything that was shared. The shell hands it over only once. One at a
- *  time, because `clearSharedContent` deletes the files of every take. */
+ *  time, so that files stay in the order they were shared. */
 export function takeSharedContent(): Promise<SharedContent> {
   const take = lastTake.then(readShares);
   // Not the result: that would keep the files in memory.

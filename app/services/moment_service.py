@@ -1190,6 +1190,36 @@ class MomentService:
         )
         return self.session.exec(probe_statement.limit(1)).first() is not None
 
+    def get_memory_days(
+        self, user_id: uuid.UUID, *, days: int, start: Optional[date] = None
+    ) -> List[date]:
+        """Of the `days` days from `start` (the user's today) on, those on which the
+        user wrote an entry in an earlier year."""
+        start = start or self._resolve_user_local_today(user_id)
+        upcoming = [start + timedelta(days=offset) for offset in range(days)]
+        written = self.session.exec(
+            select(col(Moment.logged_date_tz))
+            .join(Entry, col(Entry.moment_id) == col(Moment.id))
+            .where(moments_authored_by(user_id))
+            .where(col(Entry.is_draft).is_(False))
+            .where(
+                extract("month", col(Moment.logged_date_tz)).in_(
+                    {day.month for day in upcoming}
+                )
+            )
+            .where(col(Moment.logged_date_tz) < upcoming[-1])
+            .distinct()
+        )
+        first_year: dict[tuple[int, int], int] = {}
+        for day in written:
+            key = (day.month, day.day)
+            first_year[key] = min(day.year, first_year.get(key, day.year))
+        return [
+            day
+            for day in upcoming
+            if first_year.get((day.month, day.day), day.year) < day.year
+        ]
+
     def get_memories(
         self,
         user_id: uuid.UUID,

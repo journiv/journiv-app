@@ -763,6 +763,30 @@ async def get_memories(
 
 
 @router.get(
+    "/memories/days",
+    response_model=List[date],
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Account inactive"},
+    },
+)
+def get_memory_days(
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    days: Annotated[int, Query(ge=1, le=60)] = 30,
+    start: Annotated[
+        Optional[date],
+        Query(description="First day; today in the user's timezone if left out"),
+    ] = None,
+):
+    """The days from `start` on for which ``/memories?filter=last_years`` will have
+    an entry. The mobile app schedules its notifications with it."""
+    return MomentService(session).get_memory_days(
+        current_user.id, days=days, start=start
+    )
+
+
+@router.get(
     "/{moment_id}",
     response_model=MomentResponse,
     responses={

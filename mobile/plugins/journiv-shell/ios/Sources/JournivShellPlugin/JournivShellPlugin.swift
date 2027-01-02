@@ -61,15 +61,15 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private let inbox = ShareInbox()
-    /// Taken shares, while the page reads them.
-    private let taken = FileManager.default.temporaryDirectory
+    /// Taken shares, until the page is done with their files. Not in the folder
+    /// for temporary files, which iOS empties.
+    private let taken = URL.applicationSupportDirectory
         .appending(path: "TakenShares", directoryHint: .isDirectory)
     /// Shares the page was told about. Each is announced once, so that someone
     /// who stays in the entry they are writing isn't asked again and again.
     @MainActor private var announced: Set<String> = []
 
     override public func load() {
-        try? FileManager.default.removeItem(at: taken)
         NotificationCenter.default.addObserver(
             self, selector: #selector(announceShares),
             name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -110,8 +110,8 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
         return new.isEmpty ? nil : (.share, Date())
     }
 
-    /// Hands over everything that was shared, once. The page then calls
-    /// `clearSharedContent`.
+    /// Hands over everything that was shared, once. The page calls
+    /// `clearSharedContent` for each file it is done with.
     @objc func takeSharedContent(_ call: CAPPluginCall) {
         do {
             let shares = try inbox?.take(into: taken) ?? []
@@ -122,14 +122,16 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func clearSharedContent(_ call: CAPPluginCall) {
-        try? FileManager.default.removeItem(at: taken)
+        guard let paths = call.getArray("paths", String.self) else { return call.reject("Incomplete request") }
+        inbox?.remove(paths, from: taken)
         call.resolve()
     }
 
     /// What was shared for an account that is no longer signed in.
     @objc func discardSharedContent(_ call: CAPPluginCall) {
         inbox?.removeAll()
-        clearSharedContent(call)
+        try? FileManager.default.removeItem(at: taken)
+        call.resolve()
     }
 
     /// Answers each request once. The event only says there is one: it is lost
@@ -137,7 +139,10 @@ public class JournivShellPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func takeLaunchAction(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             // The last page may have gone before it took what it was told about.
-            if call.getBool("pageStarted") ?? false { self.announced = [] }
+            if call.getBool("pageStarted") ?? false {
+                self.announced = []
+                self.inbox?.offerAgain(from: self.taken)
+            }
             // Nothing opens, and above all nothing records, behind the lock.
             // Unlocking sends the event again.
             guard !AppLock.shared.isLocked else { return call.resolve([:]) }

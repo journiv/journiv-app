@@ -31,6 +31,8 @@ public struct SharedContent: Codable, Equatable {
 public struct ShareInbox {
     private static let contentFile = "content.json"
     private static let unfinished = "unfinished-"
+    /// At the end of a share's name, once for each time it was offered again.
+    private static let again: Character = "+"
 
     private let folder: URL
     private let files = FileManager.default
@@ -52,11 +54,15 @@ public struct ShareInbox {
     public func newShare() throws -> URL {
         let share = folder.appending(path: Self.unfinished + UUID().uuidString, directoryHint: .isDirectory)
         try files.createDirectory(at: share, withIntermediateDirectories: true)
+        try keepOutOfBackups(folder)
+        return share
+    }
+
+    private func keepOutOfBackups(_ folder: URL) throws {
+        var folder = folder
         var excluded = URLResourceValues()
         excluded.isExcludedFromBackup = true
-        var folder = folder
         try folder.setResourceValues(excluded)
-        return share
     }
 
     public func add(_ content: SharedContent, in share: URL) throws {
@@ -75,23 +81,67 @@ public struct ShareInbox {
         names().filter { !$0.hasPrefix(Self.unfinished) }.sorted()
     }
 
-    /// Moves everything into a folder of the app's own, so that nothing is
-    /// offered twice, not even if the app can't cope with it and crashes. A share
-    /// that can't be moved stays, and doesn't hold up the others.
+    /// Moves everything into a folder of the app's own, so that the page gets it
+    /// once. A share that can't be moved stays, and doesn't hold up the others.
     public func take(into destination: URL) throws -> [SharedContent] {
         try files.createDirectory(at: destination, withIntermediateDirectories: true)
+        try keepOutOfBackups(destination)
         removeAbandoned()
         return waiting().compactMap { name in
             let share = destination.appending(path: name, directoryHint: .isDirectory)
             guard (try? files.moveItem(at: folder.appending(path: name), to: share)) != nil,
-                  let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
-                  var content = try? JSONDecoder().decode(SharedContent.self, from: data)
+                  var content = read(share)
             else { return nil }
             for index in content.files.indices {
                 content.files[index].path = share.appending(path: content.files[index].path).path
             }
             return content
         }
+    }
+
+    /// Deletes the files the page is done with, by the paths `take` gave them.
+    public func remove(_ paths: [String], from taken: URL) {
+        for (share, content) in shares(in: taken) {
+            for file in content.files {
+                let file = share.appending(path: file.path)
+                if paths.contains(file.path) { discard(file) }
+            }
+            if left(of: content, in: share).isEmpty { discard(share) }
+        }
+    }
+
+    /// The page that took these is gone, and never said it is done with the files
+    /// that are left. Only twice, in case they are what stops the page.
+    public func offerAgain(from taken: URL) {
+        for (share, content) in shares(in: taken) {
+            let name = share.lastPathComponent
+            guard !left(of: content, in: share).isEmpty,
+                  name.filter({ $0 == Self.again }).count < 2
+            else { continue }
+            try? files.moveItem(at: share, to: folder.appending(path: name + String(Self.again)))
+        }
+        discard(taken)
+    }
+
+    private func shares(in taken: URL) -> [(URL, SharedContent)] {
+        ((try? files.contentsOfDirectory(atPath: taken.path)) ?? []).compactMap { name in
+            let share = taken.appending(path: name, directoryHint: .isDirectory)
+            return read(share).map { (share, $0) }
+        }
+    }
+
+    /// Of a share offered again only the files that are left: the page keeps the
+    /// text in its draft.
+    private func read(_ share: URL) -> SharedContent? {
+        guard let data = try? Data(contentsOf: share.appending(path: Self.contentFile)),
+              let content = try? JSONDecoder().decode(SharedContent.self, from: data)
+        else { return nil }
+        guard share.lastPathComponent.contains(Self.again) else { return content }
+        return SharedContent(files: left(of: content, in: share))
+    }
+
+    private func left(of content: SharedContent, in share: URL) -> [SharedContent.File] {
+        content.files.filter { files.fileExists(atPath: share.appending(path: $0.path).path) }
     }
 
     /// Also what the share sheet is still copying: `add` then fails, and it asks

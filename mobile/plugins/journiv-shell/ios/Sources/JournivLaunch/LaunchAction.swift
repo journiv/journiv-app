@@ -1,8 +1,8 @@
 import Foundation
 
-/// What a shortcut, a widget or the share sheet asked the app to open. It waits here until the page takes it.
+/// What a shortcut, a widget, a notification or the share sheet asked the app to open. It waits here until the page takes it.
 public enum LaunchAction: String {
-    case newEntry, newVoiceNote, share
+    case newEntry, newVoiceNote, onThisDay, share
 
     @MainActor private static var waiting: (action: LaunchAction, requestedAt: Date)?
     @MainActor public static var onRequest: (() -> Void)?
