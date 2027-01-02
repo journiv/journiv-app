@@ -74,6 +74,7 @@ CONTENT_ROUTES = {
     "DELETE /api/v1/people/{person_id}": "own",
     "POST /api/v1/people/{person_id}/profile-image": "own",
     "DELETE /api/v1/people/{person_id}/profile-image": "own",
+    "GET /api/v1/people/{person_id}/profile-image/signed": "own",
     "POST /api/v1/people/{person_id}/restore": "own",
     "POST /api/v1/people/{source_id}/merge/{target_id}": "own",
     "GET /api/v1/people-groups/": "own",

@@ -5,11 +5,16 @@ import uuid
 from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlmodel import Session
 
 from app.api.dependencies import get_current_user
+from app.core import database as database_module
+from app.core.config import settings
 from app.core.database import get_session
 from app.core.logging_config import log_error
+from app.core.media_signing import is_signature_expired
+from app.core.signing import verify_media_signature
 from app.models.user import User
 from app.schemas.person import PersonCreate, PersonResponse, PersonSort, PersonUpdate
 from app.services.person_service import PersonService
@@ -191,6 +196,44 @@ async def upload_person_profile_image(
         raise HTTPException(status_code=400, detail=message) from None
     except Exception as exc:
         _raise_internal_server_error(exc, current_user.id)
+
+
+@router.get(
+    "/{person_id}/profile-image/signed",
+    name="get_person_profile_image_signed",
+    response_class=FileResponse,
+    responses={
+        403: {"description": "Invalid or expired signature"},
+        404: {"description": "Profile image not found"},
+    },
+)
+def get_person_profile_image_signed(
+    person_id: uuid.UUID,
+    uid: Annotated[uuid.UUID, Query()],
+    exp: Annotated[int, Query()],
+    sig: Annotated[str, Query()],
+):
+    """Get a person's profile photo using a short-lived signed URL."""
+    if is_signature_expired(exp, settings.media_signed_url_grace_seconds):
+        raise HTTPException(status_code=403, detail="Signed URL expired")
+    if not verify_media_signature(
+        "person", "profile", str(person_id), str(uid), exp, sig, settings.secret_key
+    ):
+        raise HTTPException(status_code=403, detail="Invalid signature")
+
+    try:
+        # Release the connection before the file is sent
+        with database_module.get_session_context() as session:
+            path = PersonService(session).get_profile_image_file(uid, person_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Profile image not found") from None
+    return FileResponse(
+        path,
+        media_type=PersonService.PROFILE_IMAGE_EXTENSION_TO_MIME_TYPE.get(
+            path.suffix.lower(), "application/octet-stream"
+        ),
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.delete(

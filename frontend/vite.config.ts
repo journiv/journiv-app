@@ -173,7 +173,6 @@ export default defineConfig(({ mode }) => {
       port: process.env.PORT ? Number(process.env.PORT) : undefined,
       proxy: {
         "/api": backendProxy,
-        "/media": backendProxy,
       },
     },
     // The service worker is disabled in dev (devOptions.enabled: false), so
@@ -183,7 +182,6 @@ export default defineConfig(({ mode }) => {
     preview: {
       proxy: {
         "/api": backendProxy,
-        "/media": backendProxy,
       },
     },
   };

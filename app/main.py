@@ -396,10 +396,10 @@ static_path = Path(__file__).resolve().parent / "static"
 if static_path.exists():
     app.mount("/static", StaticFiles(directory=str(static_path)), name="static")
 
+# Never mount this folder: its files are private, and are served only by
+# endpoints that check access first.
 media_path = Path(settings.media_root)
-if media_path.exists():
-    app.mount("/media", StaticFiles(directory=str(media_path)), name="media")
-else:
+if not media_path.exists():
     log_warning(
         f"Media directory {media_path} does not exist. File uploads may not work properly."
     )

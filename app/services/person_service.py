@@ -8,7 +8,6 @@ from io import BytesIO
 from pathlib import Path
 from types import ModuleType
 from typing import List, Optional, Sequence, Tuple
-from urllib.parse import quote
 
 from sqlalchemy import case, desc, func, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -19,6 +18,7 @@ from app.core.access import authored_moment_ids
 from app.core.config import settings
 from app.core.db_utils import normalize_uuid_list
 from app.core.logging_config import log_error, log_info
+from app.core.media_signing import signed_url_for_person_photo
 from app.core.time_utils import utc_now
 from app.models.immich_asset_face import ImmichAssetFace
 from app.models.moment import Moment
@@ -68,6 +68,13 @@ class PersonService:
         "HEIF": ".heic",
         "HEIC": ".heic",
     }
+    # Not guessed from the name: Python in the image doesn't know all of them.
+    PROFILE_IMAGE_EXTENSION_TO_MIME_TYPE = {
+        ".jpg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".heic": "image/heic",
+    }
 
     def __init__(self, session: Session):
         self.session = session
@@ -112,8 +119,18 @@ class PersonService:
         if not person.profile_image_path:
             return None
         version = int((person.updated_at or person.created_at or utc_now()).timestamp())
-        encoded_path = quote(person.profile_image_path.replace("\\", "/"), safe="/")
-        return f"/media/{encoded_path}?v={version}"
+        return signed_url_for_person_photo(str(person.id), str(person.user_id), version)
+
+    def get_profile_image_file(self, user_id: uuid.UUID, person_id: uuid.UUID) -> Path:
+        """The stored photo of one of the user's people, archived or not."""
+        person = self._get_owned_person(user_id, person_id, include_archived=True)
+        if person.profile_image_path:
+            path = self._profile_image_absolute_path(
+                person.profile_image_path.replace("\\", "/")
+            )
+            if path.is_file():
+                return path
+        raise ValueError("Profile image not found")
 
     @classmethod
     def _validate_profile_image_bytes(
