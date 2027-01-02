@@ -354,3 +354,48 @@ async def test_post_processing_runs_off_the_event_loop_thread():
 
     assert len(ran_on) == 1
     assert ran_on[0] != loop_thread
+
+
+@pytest.mark.asyncio
+async def test_heic_copy_uses_the_unedited_preview_like_the_copied_original():
+    """Linked photos ask Immich for the edited image. A copy saves the unedited
+    original and thumbnail, so its HEIC display version must match them."""
+    session = _setup_session()
+    user = _create_user(session)
+    moment = _create_moment(session, user.id)
+    integration = _create_integration(session, user.id)
+    asset_id = "asset-heic"
+    _create_placeholder(session, moment.id, asset_id)
+
+    service = ImportJobService(session)
+    fetch = AsyncMock(return_value=None)
+    with patch(
+        "app.services.import_job_service.immich.get_asset_info",
+        new=AsyncMock(return_value={
+            "id": asset_id, "type": "IMAGE", "originalFileName": "photo.heic", "isEdited": True,
+        }),
+    ), patch(
+        "app.services.import_job_service.get_http_client",
+        new=AsyncMock(return_value=_FakeClient(b"irrelevant-bytes")),
+    ), patch.object(
+        service.media_service, "save_uploaded_file",
+        new=AsyncMock(return_value={
+            "file_path": "images/stored.heic", "full_file_path": "/tmp/does-not-matter.heic",
+        }),
+    ), patch.object(
+        service.media_service, "process_uploaded_file"
+    ), patch.object(service, "_fetch_with_retry", new=fetch):
+        await service._download_and_save_original(
+            asset_id=asset_id,
+            base_url=integration.base_url,
+            api_key="key",
+            user_id=str(user.id),
+            moment_id=moment.id,
+            integration=integration,
+            session=session,
+        )
+
+    fetch.assert_awaited_once()
+    assert fetch.await_args.args[0] == (
+        f"{integration.base_url}/api/assets/{asset_id}/thumbnail?size=preview"
+    )

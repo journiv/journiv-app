@@ -174,3 +174,23 @@ def test_extract_immich_metadata_prefers_original_filename_over_title():
     )
 
     assert metadata["original_filename"] == "IMG_0001.HEIC"
+
+
+def test_extract_immich_metadata_uses_edited_size_for_an_edited_photo():
+    """EXIF keeps the pre-crop size. Journiv shows the edited image, so the
+    stored size must describe that one or the photo sits in a wrong frame."""
+    service = ImportJobService(_setup_session())
+    asset = {
+        "id": "x",
+        "type": "IMAGE",
+        "width": 1000,
+        "height": 1000,
+        "isEdited": True,
+        "exifInfo": {"exifImageWidth": 4000, "exifImageHeight": 3000},
+    }
+
+    edited = service._extract_immich_metadata(asset)
+    assert (edited["width"], edited["height"]) == (1000, 1000)
+
+    unedited = service._extract_immich_metadata({**asset, "isEdited": False})
+    assert (unedited["width"], unedited["height"]) == (4000, 3000)

@@ -279,6 +279,11 @@ class ImportJobService:
         # Extract dimensions and duration
         width = exif_info.get("exifImageWidth") or asset_data.get("width")
         height = exif_info.get("exifImageHeight") or asset_data.get("height")
+        if asset_data.get("isEdited"):
+            # EXIF keeps the size from before a crop or rotation in Immich;
+            # the asset's own width/height describe the edited image.
+            width = asset_data.get("width") or width
+            height = asset_data.get("height") or height
         duration = self._parse_duration_seconds(asset_data.get("duration"))
         file_size = exif_info.get("fileSizeInByte") or asset_data.get("fileSizeInByte")
 
@@ -1485,14 +1490,15 @@ class ImportJobService:
                     # Continue without thumbnail - not critical
 
             # Download web-compatible preview from Immich for HEIC/HEIF files.
-            # get_asset_url("original") returns thumbnail?size=preview (JPEG/WebP),
-            # avoiding the need for local pillow-heif transcoding.
+            # thumbnail?size=preview is a JPEG/WebP, avoiding the need for local
+            # pillow-heif transcoding. Not get_asset_url, which asks for the
+            # edited image: the original and thumbnail copied above are unedited.
             try:
                 mime_type = metadata.get("mime_type", "")
                 file_ext = Path(filename).suffix.lower()
 
                 if file_ext in MediaService.HEIC_EXTENSIONS or mime_type in MediaService.HEIC_MIME_TYPES:
-                    preview_url = immich.get_asset_url(base_url, asset_id, "original")
+                    preview_url = f"{base_url}/api/assets/{asset_id}/thumbnail?size=preview"
                     response = await self._fetch_with_retry(
                         preview_url, headers={"x-api-key": api_key}, timeout=30.0,
                     )
