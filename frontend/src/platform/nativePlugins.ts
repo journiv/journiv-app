@@ -76,7 +76,7 @@ export type DistributionChannel = "sideload" | "appstore" | "play";
 
 /** What a shortcut outside the app, such as Siri, or the share sheet asked it to
  *  open. */
-export type LaunchAction = "newEntry" | "newVoiceNote" | "share";
+export type LaunchAction = "newEntry" | "newVoiceNote" | "onThisDay" | "share";
 
 /** One use of the share sheet. */
 export type SharedItem = {

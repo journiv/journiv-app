@@ -710,6 +710,56 @@ def test_update_moment_updates_existing_entry(
     assert db_entry.title == "Updated Title"
 
 
+def test_get_memory_days_lists_the_coming_days_with_an_earlier_entry(
+    test_db: Session,
+    test_user: User,
+    test_moment_service: MomentService,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    fake_now = datetime(2026, 12, 30, 12, 0, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.services.moment_service.utc_now", lambda: fake_now)
+    other = User(email="other@example.com", password="hashed", name="Other")
+    test_db.add(other)
+    test_db.commit()
+
+    def write(day: date, *, user: User = test_user, draft: bool = False, entry: bool = True):
+        moment = Moment(
+            user_id=user.id,
+            logged_at_utc=datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc),
+            logged_date_tz=day,
+        )
+        journal = Journal(title="Journal", user_id=user.id)
+        test_db.add_all([moment, journal])
+        test_db.flush()
+        if entry:
+            test_db.add(
+                Entry(
+                    title="Entry",
+                    user_id=user.id,
+                    journal_id=journal.id,
+                    moment_id=moment.id,
+                    is_draft=draft,
+                )
+            )
+        test_db.commit()
+
+    write(date(2024, 12, 30))  # today
+    write(date(2026, 1, 1))  # the earlier year is the one before the new year
+    write(date(2023, 1, 5))
+    write(date(2025, 1, 5))  # the same day again
+    write(date(2026, 12, 30))  # this year
+    write(date(2025, 1, 2), draft=True)
+    write(date(2025, 1, 3), entry=False)
+    write(date(2025, 1, 4), user=other)
+    write(date(2025, 1, 29))  # after the last day asked for
+
+    assert test_moment_service.get_memory_days(test_user.id, days=30) == [
+        date(2026, 12, 30),
+        date(2027, 1, 1),
+        date(2027, 1, 5),
+    ]
+
+
 def test_get_memories_auto_prefers_last_years(
     test_db: Session,
     test_user: User,

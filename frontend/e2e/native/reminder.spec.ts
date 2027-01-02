@@ -1,3 +1,4 @@
+import { API_URL } from "../env";
 import { expect, shellEvent, signIn, test } from "./support";
 
 test.beforeEach(async ({ page, data, journivUser }) => {
@@ -30,6 +31,7 @@ test("a daily reminder is scheduled, opens an entry and ends with the session", 
     "LocalNotifications.localNotificationActionPerformed",
     {
       actionId: "tap",
+      notification: { id: 1 },
     },
   );
   await expect(page).toHaveURL(/\/timeline\/new/);
@@ -38,6 +40,61 @@ test("a daily reminder is scheduled, opens an entry and ends with the session", 
   await page.getByRole("button", { name: /Log out/ }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect.poll(() => shell.notifications.size).toBe(0);
+});
+
+// Proves: the server's days become notifications, which show nothing of the entry
+// and open the timeline, where "On this day" is.
+test("a notification comes on a day with an entry from an earlier year", async ({
+  page,
+  data,
+  shell,
+}) => {
+  const days = await page.request.get(
+    `${API_URL}/api/v1/moments/memories/days`,
+  );
+  test.skip(days.status() === 404, "This server is from before the request");
+  const loggedAt = new Date();
+  loggedAt.setDate(loggedAt.getDate() + 3);
+  loggedAt.setFullYear(loggedAt.getFullYear() - 1);
+  const journal = await data.journal();
+  await data.moment({
+    journalId: journal.id,
+    title: "First snow",
+    loggedAt,
+  });
+  await page.goto("/settings/reminder");
+  const reminder = page.getByRole("switch", {
+    name: "Remind me of earlier entries",
+  });
+  await reminder.click();
+  await expect.poll(() => shell.notifications.size).toBe(1);
+  const sent = [...shell.notifications.values()];
+  expect(JSON.stringify(sent)).not.toContain("First snow");
+  expect(sent[0]).toMatchObject({ title: "On this day" });
+
+  await shellEvent(
+    page,
+    "LocalNotifications.localNotificationActionPerformed",
+    { actionId: "tap", notification: { id: sent[0].id } },
+  );
+  await expect(page).toHaveURL(/\/timeline\?q=$/);
+});
+
+test("an older server can't say on which days", async ({ page }) => {
+  await page.route("**/api/v1/moments/memories/days*", (route) =>
+    route.fulfill({
+      status: 404,
+      json: { detail: "Not Found" },
+      headers: { "access-control-allow-origin": "https://localhost" },
+    }),
+  );
+  await page.goto("/settings/reminder");
+  const reminder = page.getByRole("switch", {
+    name: "Remind me of earlier entries",
+  });
+  await reminder.click();
+  await expect(page.getByText(/Update the server/)).toBeVisible();
+  await expect(reminder).not.toBeChecked();
 });
 
 test("a phone that doesn't allow notifications says so", async ({

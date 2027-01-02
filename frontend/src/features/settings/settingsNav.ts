@@ -115,7 +115,7 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
             {
               id: "reminder" as const,
               icon: Bell,
-              label: msg`Daily reminder`,
+              label: msg`Reminders`,
               to: "/settings/reminder" as const,
             },
           ]
