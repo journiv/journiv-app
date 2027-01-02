@@ -348,7 +348,6 @@ Flutter web release:
 /legacy/       Flutter SPA (temporary; built with --base-href /legacy/)
 /api/v1/*      FastAPI API
 /pub/*         Backend publishing routes
-/media/*       Backend media routes
 /openapi.json  OpenAPI schema
 ```
 

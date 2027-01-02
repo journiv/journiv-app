@@ -12166,6 +12166,55 @@ export type UploadPersonProfileImageApiV1PeoplePersonIdProfileImagePostResponses
 
 export type UploadPersonProfileImageApiV1PeoplePersonIdProfileImagePostResponse = UploadPersonProfileImageApiV1PeoplePersonIdProfileImagePostResponses[keyof UploadPersonProfileImageApiV1PeoplePersonIdProfileImagePostResponses];
 
+export type GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Exp
+         */
+        exp: number;
+        /**
+         * Sig
+         */
+        sig: string;
+    };
+    url: '/api/v1/people/{person_id}/profile-image/signed';
+};
+
+export type GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetErrors = {
+    /**
+     * Invalid or expired signature
+     */
+    403: unknown;
+    /**
+     * Profile image not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetError = GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetErrors[keyof GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetErrors];
+
+export type GetPersonProfileImageSignedApiV1PeoplePersonIdProfileImageSignedGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type RestorePersonApiV1PeoplePersonIdRestorePostData = {
     body?: never;
     path: {

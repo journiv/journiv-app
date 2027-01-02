@@ -3,6 +3,8 @@ People API integration tests.
 """
 import io
 
+from PIL import Image
+
 from tests.integration.helpers import (
     UNKNOWN_UUID,
     EndpointCase,
@@ -372,3 +374,25 @@ def test_people_endpoints_require_auth(api_client: JournivApiClient):
             EndpointCase("DELETE", f"/moments/{UNKNOWN_UUID}/people/{UNKNOWN_UUID}"),
         ],
     )
+
+
+def test_profile_photo_opens_only_through_its_signed_link(
+    api_client: JournivApiClient,
+    api_user: ApiUser,
+):
+    person = _create_person(api_client, api_user.access_token, name="Photo person")
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "navy").save(buffer, format="JPEG")
+    url = api_client.request(
+        "POST",
+        f"/people/{person['id']}/profile-image",
+        token=api_user.access_token,
+        files={"file": ("profile.jpg", buffer.getvalue(), "image/jpeg")},
+        expected=(200,),
+    ).json()["profile_image_url"]
+
+    photo = api_client.request("GET", url, absolute=True, expected=(200,))
+    assert photo.headers["content-type"] == "image/jpeg"
+    assert photo.content == buffer.getvalue()
+    api_client.request("GET", url.split("?")[0], absolute=True, expected=(422,))
+    api_client.request("GET", url.replace("sig=", "sig=0"), absolute=True, expected=(403,))

@@ -91,6 +91,28 @@ def signed_url_for_immich(
     )
 
 
+def signed_url_for_person_photo(
+    person_id: str,
+    user_id: str,
+    version: int,
+    now: Optional[int] = None,
+) -> str:
+    """Generate a signed URL for a person's profile photo.
+
+    The expiry moves in steps, so lists fetched shortly after each other carry
+    the same address and the browser can reuse the photo.
+    """
+    ttl_seconds = settings.media_thumbnail_signed_url_ttl_seconds
+    step = max(ttl_seconds // 24, 1)
+    current = now if now is not None else int(time.time())
+    expires_at = (current + ttl_seconds) // step * step
+    query = build_signed_query("person", "profile", person_id, user_id, expires_at)
+    return _build_signed_url(
+        f"/api/v1/people/{person_id}/profile-image/signed",
+        {**query, "v": version},
+    )
+
+
 def attach_signed_urls(
     response: MomentMediaResponse,
     user_id: str,
